@@ -16,21 +16,26 @@ enum TransmissionMode { AUTO, MANUAL }
 @export var brake_force_max: float = 6800.0
 @export var handbrake_force: float = 4200.0
 
-# --- Suspension Tuning ---
-@export var suspension_rest_dist: float = 0.55
+# --- Suspension Tuning (Calibrated for Ray Y = 0.65m -> Zero Floating at Rest) ---
+# Weight/wheel = 1150 * 9.8 / 4 = 2817.5 N -> eq compression = 2817.5 / 24000 = 0.1174m
+# Contact at rest = 0.65 - (0.45 + 0.32 - 0.1174) = -0.0026m (flush on road y=0)
+@export var suspension_rest_dist: float = 0.45
 @export var wheel_radius: float = 0.32
-@export var spring_stiffness: float = 22000.0
-@export var spring_damping: float = 2800.0
+@export var spring_stiffness: float = 24000.0
+@export var spring_damping: float = 3200.0
 
-# --- Tire Grip & Steering ---
-@export var front_lateral_grip: float = 7.6
-@export var rear_lateral_grip: float = 7.0
+# --- Tire Grip & Progressive Steering ---
+@export var front_lateral_grip: float = 5.8
+@export var rear_lateral_grip: float = 6.2
 @export var handbrake_rear_grip: float = 1.65
-@export var drift_rear_grip: float = 3.2
-@export var low_speed_steer_deg: float = 34.0
-@export var high_speed_steer_deg: float = 12.0
-@export var steer_response_speed: float = 7.5
-@export var counter_steer_assist_strength: float = 0.38
+@export var drift_rear_grip: float = 3.1
+@export var low_speed_steer_deg: float = 28.0
+@export var high_speed_steer_deg: float = 9.0
+@export var counter_steer_assist_strength: float = 0.35
+
+# Runtime configurable via GameConfig Settings
+var steering_sensitivity: float = 0.65
+var steering_return_speed: float = 1.0
 
 # --- Aerodynamics ---
 @export var aero_drag_coeff: float = 0.68
@@ -48,7 +53,7 @@ var input_handbrake: bool = false
 
 # --- Runtime Telemetry (Read by HUD, Audio, Visuals, Minimap) ---
 var transmission_mode: int = TransmissionMode.AUTO
-var current_gear_idx: int = 2 # Starts in Gear 1
+var current_gear_idx: int = 2
 var current_rpm: float = 900.0
 var speed_kmh: float = 0.0
 var forward_speed: float = 0.0
@@ -60,10 +65,11 @@ var grounded_wheels: int = 0
 var is_braking_visual: bool = false
 var is_reversing_visual: bool = false
 var rev_limiter_active: bool = false
-var wheel_compression: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var wheel_compression: Array[float] = [0.26, 0.26, 0.26, 0.26]
 var wheel_grounded: Array[bool] = [false, false, false, false]
 var wheel_contact_points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 
+var _steer_axis: float = 0.0
 var _shift_cooldown: float = 0.0
 var _rev_cut_timer: float = 0.0
 var _air_timer: float = 0.0
@@ -82,9 +88,9 @@ var _spawn_transform: Transform3D
 func _ready() -> void:
 	mass = 1150.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0.0, -0.35, 0.0)
+	center_of_mass = Vector3(0.0, -0.30, 0.0)
 	linear_damp = 0.04
-	angular_damp = 0.35
+	angular_damp = 0.42
 	can_sleep = false
 	continuous_cd = true
 	_spawn_transform = global_transform
@@ -94,7 +100,17 @@ func _ready() -> void:
 		ray.enabled = true
 		ray.exclude_parent = true
 
+	_apply_settings(GameConfig.settings)
+	GameConfig.settings_changed.connect(_apply_settings)
 	emit_signal("gear_changed", get_gear_label(), current_gear_idx)
+
+
+func _apply_settings(cfg: Dictionary) -> void:
+	steering_sensitivity = clampf(float(cfg.get("steer_sensitivity", 0.65)), 0.30, 1.50)
+	steering_return_speed = clampf(float(cfg.get("steer_return", 1.0)), 0.50, 2.00)
+	var saved_trans := int(cfg.get("transmission_mode", TransmissionMode.AUTO))
+	if saved_trans != transmission_mode:
+		set_transmission_mode(saved_trans)
 
 
 func get_gear_label() -> String:
@@ -102,7 +118,7 @@ func get_gear_label() -> String:
 
 
 func set_transmission_mode(mode: int) -> void:
-	transmission_mode = mode
+	transmission_mode = clampi(mode, 0, 1)
 	if transmission_mode == TransmissionMode.AUTO and current_gear_idx == 1:
 		_set_gear(2)
 
@@ -112,6 +128,7 @@ func toggle_transmission_mode() -> int:
 		set_transmission_mode(TransmissionMode.MANUAL)
 	else:
 		set_transmission_mode(TransmissionMode.AUTO)
+	GameConfig.set_setting("transmission_mode", transmission_mode, true)
 	return transmission_mode
 
 
@@ -141,12 +158,14 @@ func _set_gear(idx: int) -> void:
 func recover_vehicle() -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	_steer_axis = 0.0
+	current_steer_rad = 0.0
 	var pos := global_position
 	if pos.y < -5.0 or absf(pos.x) > 150.0 or absf(pos.z) > 150.0:
 		global_transform = _spawn_transform
 	else:
 		var yaw := global_rotation.y
-		global_position = Vector3(pos.x, maxf(pos.y + 1.4, 1.4), pos.z)
+		global_position = Vector3(pos.x, maxf(pos.y + 0.9, 0.55), pos.z)
 		global_rotation = Vector3(0.0, yaw, 0.0)
 	if transmission_mode == TransmissionMode.AUTO:
 		_set_gear(2)
@@ -185,18 +204,34 @@ func _physics_process(delta: float) -> void:
 	var lateral_speed := linear_velocity.dot(right_dir)
 	speed_kmh = absf(forward_speed) * 3.6
 
-	# --- 1. Speed-Sensitive Steering + Smoothing + Counter-Steer Assist ---
+	# --- 1. Progressive Speed-Sensitive Steering (Smooth & Tunable via Settings) ---
+	var raw_steer := clampf(input_steer, -1.0, 1.0)
+	var sens_t := clampf((steering_sensitivity - 0.30) / 1.20, 0.0, 1.0)
+	var ramp_rate := lerpf(1.35, 4.40, sens_t)
+	var return_rate := 3.20 * steering_return_speed
+
+	if absf(raw_steer) > 0.03:
+		# Snap faster when reversing steer direction so counter-steering feels natural
+		var rate := ramp_rate * (1.6 if signf(raw_steer) != signf(_steer_axis) and absf(_steer_axis) > 0.1 else 1.0)
+		_steer_axis = move_toward(_steer_axis, raw_steer, rate * delta)
+	else:
+		_steer_axis = move_toward(_steer_axis, 0.0, return_rate * delta)
+
+	# Non-linear curve: small taps make gentle adjustments, holding builds smoothly to full lock
+	var curved_axis := signf(_steer_axis) * pow(absf(_steer_axis), 1.35)
+
 	var speed_ratio := clampf(speed_kmh / 145.0, 0.0, 1.0)
-	var max_steer_rad := deg_to_rad(lerpf(low_speed_steer_deg, high_speed_steer_deg, speed_ratio))
-	var target_steer := clampf(input_steer, -1.0, 1.0) * max_steer_rad
+	var max_steer_deg := lerpf(low_speed_steer_deg, high_speed_steer_deg, speed_ratio)
+	# Also scale max high-speed deflection subtly with sensitivity
+	var max_steer_rad := deg_to_rad(max_steer_deg * lerpf(0.82, 1.12, sens_t))
+	var target_steer := curved_axis * max_steer_rad
 
 	if absf(lateral_speed) > 2.4 and forward_speed > 5.0 and grounded_wheels >= 2:
-		var assist := clampf(-lateral_speed * 0.035 * counter_steer_assist_strength, -0.24, 0.24)
+		var assist := clampf(-lateral_speed * 0.032 * counter_steer_assist_strength, -0.22, 0.22)
 		if signf(target_steer) == 0.0 or signf(target_steer) == signf(assist):
 			target_steer = clampf(target_steer + assist, -max_steer_rad, max_steer_rad)
 
-	var smooth_rate := steer_response_speed if absf(input_steer) > 0.05 else steer_response_speed * 1.45
-	current_steer_rad = move_toward(current_steer_rad, target_steer, smooth_rate * max_steer_rad * delta * 1.35)
+	current_steer_rad = target_steer
 
 	# --- 2. Resolve Effective Throttle & Brake (with Auto-Reverse in AT Mode) ---
 	var eff_throttle := clampf(input_throttle, 0.0, 1.0)
@@ -206,10 +241,8 @@ func _physics_process(delta: float) -> void:
 	if transmission_mode == TransmissionMode.AUTO:
 		if eff_brake > 0.1 and eff_throttle < 0.1:
 			if forward_speed > 1.2 and current_gear_idx >= 2:
-				# Normal forward braking
 				drive_sign = 1.0
 			else:
-				# Stopped or already reversing -> shift to R and drive backward
 				if current_gear_idx != 0:
 					_set_gear(0)
 				eff_throttle = eff_brake
@@ -218,7 +251,6 @@ func _physics_process(delta: float) -> void:
 		elif eff_throttle > 0.1:
 			if current_gear_idx == 0:
 				if forward_speed < -1.2:
-					# Braking while moving backward
 					eff_brake = eff_throttle
 					eff_throttle = 0.0
 				else:
@@ -227,7 +259,6 @@ func _physics_process(delta: float) -> void:
 			else:
 				drive_sign = 1.0
 	else:
-		# Manual mode
 		if current_gear_idx == 0:
 			drive_sign = -1.0
 		elif current_gear_idx == 1:
@@ -244,23 +275,19 @@ func _physics_process(delta: float) -> void:
 	var target_rpm := idle_rpm
 
 	if current_gear_idx == 1:
-		# Neutral free-rev
 		target_rpm = lerpf(idle_rpm, max_rpm, eff_throttle)
 	else:
 		var coupled_rpm := wheel_rpm * absf(gear_ratio) * final_drive
-		var clutch_slip_rpm := lerpf(idle_rpm, 2600.0, eff_throttle)
+		var clutch_slip_rpm := lerpf(idle_rpm, 2500.0, eff_throttle)
 		target_rpm = maxf(coupled_rpm, clutch_slip_rpm)
 
 	current_rpm = move_toward(current_rpm, clampf(target_rpm, idle_rpm, max_rpm + 150.0), delta * 6800.0)
 
 	if transmission_mode == TransmissionMode.AUTO and current_gear_idx >= 2 and _shift_cooldown <= 0.0:
-		# Upshift near redline
 		if current_rpm >= 6050.0 and current_gear_idx < gear_ratios.size() - 1 and eff_throttle > 0.15:
 			_set_gear(current_gear_idx + 1)
-		# Normal downshift when lugging
 		elif current_rpm <= 2200.0 and current_gear_idx > 2:
 			_set_gear(current_gear_idx - 1)
-		# Kickdown on full throttle for hills / overtaking
 		elif eff_throttle > 0.85 and current_rpm < 3850.0 and current_gear_idx > 2:
 			var lower_ratio := absf(gear_ratios[current_gear_idx - 1])
 			var predicted_rpm := wheel_rpm * lower_ratio * final_drive
@@ -276,7 +303,6 @@ func _physics_process(delta: float) -> void:
 	var engine_torque := 0.0
 	if not rev_limiter_active and current_gear_idx != 1 and _shift_cooldown <= 0.08:
 		engine_torque = peak_engine_torque * torque_curve * eff_throttle
-		# Gentle speed-cap taper at redline in current gear
 		if current_rpm > redline_rpm:
 			var taper := clampf(1.0 - (current_rpm - redline_rpm) / (max_rpm - redline_rpm), 0.0, 1.0)
 			engine_torque *= taper
@@ -307,17 +333,14 @@ func _physics_process(delta: float) -> void:
 		var compression_dist := suspension_rest_dist - spring_len
 		wheel_compression[i] = clampf(compression_dist / suspension_rest_dist, 0.0, 1.0)
 
-		# Point velocity at wheel mount
 		var wheel_offset := ray.global_position - global_position
 		var wheel_vel := linear_velocity + angular_velocity.cross(wheel_offset)
 
-		# Spring + Damper force along vehicle up axis
 		var spring_vel := wheel_vel.dot(up_dir)
 		var susp_force_mag := compression_dist * spring_stiffness - spring_vel * spring_damping
 		susp_force_mag = clampf(susp_force_mag, 0.0, mass * 26.0)
 		apply_force(up_dir * susp_force_mag, wheel_offset)
 
-		# Tire orientation (front wheels steer)
 		var w_fwd := fwd_dir
 		var w_right := right_dir
 		if is_front:
@@ -325,10 +348,8 @@ func _physics_process(delta: float) -> void:
 			w_fwd = (steer_basis * fwd_dir).normalized()
 			w_right = (steer_basis * right_dir).normalized()
 
-		# Apply horizontal tire forces near center height to prevent traction-roll flipping
-		var horiz_offset := wheel_offset - up_dir * 0.22
+		var horiz_offset := wheel_offset - up_dir * 0.20
 
-		# Lateral grip force
 		var w_lat_speed := wheel_vel.dot(w_right)
 		var grip := front_lateral_grip
 		if not is_front:
@@ -340,20 +361,18 @@ func _physics_process(delta: float) -> void:
 				grip = rear_lateral_grip
 
 		var desired_lat_force := -w_lat_speed * (mass * 0.25) * grip
-		var max_lat_grip := maxf(susp_force_mag, mass * 2.4) * (1.35 if is_front else (0.42 if input_handbrake else 1.15))
+		var max_lat_grip := maxf(susp_force_mag, mass * 2.4) * (1.28 if is_front else (0.42 if input_handbrake else 1.15))
 		var lat_force := clampf(desired_lat_force, -max_lat_grip, max_lat_grip)
 		apply_force(w_right * lat_force, horiz_offset)
 
 		if not is_front and absf(w_lat_speed) > 2.6 and speed_kmh > 22.0:
 			rear_slip_active = true
 
-		# Longitudinal drive (RWD-biased 75% rear / 25% front for fun drift + stable climb)
 		var drive_share := 0.15 if is_front else 0.35
 		if total_drive_force > 0.0 and not (not is_front and input_handbrake):
 			var long_force := total_drive_force * drive_share * drive_sign
 			apply_force(w_fwd * long_force, horiz_offset)
 
-		# Braking & Handbrake
 		var w_fwd_speed := wheel_vel.dot(w_fwd)
 		if eff_brake > 0.05 and absf(w_fwd_speed) > 0.15:
 			var brake_share := 0.30 if is_front else 0.20
@@ -363,7 +382,6 @@ func _physics_process(delta: float) -> void:
 			var hb_force := -signf(w_fwd_speed) * handbrake_force * 0.5
 			apply_force(w_fwd * hb_force, horiz_offset)
 		elif eff_throttle < 0.05 and absf(w_fwd_speed) > 0.1:
-			# Subtle engine braking & rolling resistance
 			var roll_drag := -w_fwd_speed * 26.0
 			apply_force(w_fwd * roll_drag, horiz_offset)
 

@@ -1,9 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/HUDController.gd" id="1_hud"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_dark"]
-bg_color = Color(0.06, 0.09, 0.15, 0.76)
+bg_color = Color(0.06, 0.09, 0.15, 0.78)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -13,6 +13,18 @@ corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_modal"]
+bg_color = Color(0.05, 0.08, 0.14, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.98, 0.52, 0.14, 0.85)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_pad"]
 bg_color = Color(0.10, 0.15, 0.24, 0.82)
@@ -89,14 +101,14 @@ theme_override_font_sizes/font_size = 16
 text = "v1.0.0 | 60 FPS"
 
 [node name="BtnTrans" type="Button" parent="TopLeftBar/Margin/HBox"]
-custom_minimum_size = Vector2(68, 40)
+custom_minimum_size = Vector2(64, 40)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 16
 text = "AT"
 
 [node name="BtnCtrl" type="Button" parent="TopLeftBar/Margin/HBox"]
-custom_minimum_size = Vector2(150, 40)
+custom_minimum_size = Vector2(146, 40)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
@@ -106,7 +118,7 @@ text = "KAWAL: BTN"
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -290.0
+offset_left = -408.0
 offset_top = 16.0
 offset_right = -18.0
 offset_bottom = 72.0
@@ -125,18 +137,25 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="BtnCam" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(138, 40)
+custom_minimum_size = Vector2(132, 40)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
 text = "CAM: JAUH"
 
 [node name="BtnReset" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(96, 40)
+custom_minimum_size = Vector2(90, 40)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
 text = "RESET"
+
+[node name="BtnSettings" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(114, 40)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "TETAPAN"
 
 [node name="CenterToast" type="Label" parent="."]
 anchors_preset = 5
@@ -421,3 +440,193 @@ theme_override_font_sizes/font_size = 26
 text = "GAS"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="SettingsOverlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.72)
+
+[node name="CenterBox" type="CenterContainer" parent="SettingsOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SettingsPanel" type="PanelContainer" parent="SettingsOverlay/CenterBox"]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_modal")
+
+[node name="Margin" type="MarginContainer" parent="SettingsOverlay/CenterBox/SettingsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
+theme_override_font_sizes/font_size = 26
+text = "TETAPAN PEMANDUAN & GRAFIK"
+horizontal_alignment = 1
+
+[node name="SensRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Sensitiviti Stereng"
+
+[node name="SldSens" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.3
+max_value = 1.5
+step = 0.05
+value = 0.65
+
+[node name="LblSensVal" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "65%"
+horizontal_alignment = 2
+
+[node name="ReturnRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Auto-Lurus Stereng"
+
+[node name="SldReturn" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 2.0
+step = 0.1
+value = 1.0
+
+[node name="LblReturnVal" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "100%"
+horizontal_alignment = 2
+
+[node name="GfxRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Kualiti Grafik"
+
+[node name="BtnGfxLow" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
+custom_minimum_size = Vector2(115, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "RENDAH"
+
+[node name="BtnGfxMed" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
+custom_minimum_size = Vector2(115, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "SEDERHANA"
+
+[node name="BtnGfxHigh" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
+custom_minimum_size = Vector2(115, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "TINGGI"
+
+[node name="AudioRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Audio Enjin"
+
+[node name="BtnAudioToggle" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
+custom_minimum_size = Vector2(130, 42)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "BUNYI: ON"
+
+[node name="SldVol" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.7
+
+[node name="CarRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Model Kereta"
+
+[node name="BtnCarPrev" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
+custom_minimum_size = Vector2(54, 42)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "<"
+
+[node name="LblCarModel" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "1/1: sedan"
+horizontal_alignment = 1
+clip_text = true
+
+[node name="BtnCarNext" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
+custom_minimum_size = Vector2(54, 42)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = ">"
+
+[node name="BtnCloseSettings" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "SIMPAN & TUTUP"

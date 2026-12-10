@@ -4,6 +4,7 @@ class_name HUDController
 enum SteerMode { BUTTONS, WHEEL, GYRO }
 
 var car: CarPhysics
+var car_visuals: CarVisuals
 var follow_cam: FollowCamera
 var steer_mode: int = SteerMode.BUTTONS
 
@@ -14,6 +15,7 @@ var _wheel_touch_id: int = -1
 var _wheel_steer_val: float = 0.0
 var _toast_timer: float = 0.0
 var _total_style_points: int = 0
+var _syncing_ui: bool = false
 
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
@@ -21,6 +23,7 @@ var _total_style_points: int = 0
 
 @onready var btn_cam: Button = $TopRightBar/Margin/HBox/BtnCam
 @onready var btn_reset: Button = $TopRightBar/Margin/HBox/BtnReset
+@onready var btn_settings: Button = $TopRightBar/Margin/HBox/BtnSettings
 
 @onready var lbl_toast: Label = $CenterToast
 
@@ -45,30 +48,142 @@ var _total_style_points: int = 0
 @onready var pad_brake: Panel = $RightPedals/PadBrake
 @onready var pad_gas: Panel = $RightPedals/PadGas
 
+# Settings Modal Controls
+@onready var settings_overlay: Control = $SettingsOverlay
+@onready var sld_sens: HSlider = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow/SldSens
+@onready var lbl_sens_val: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow/LblSensVal
+@onready var sld_return: HSlider = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow/SldReturn
+@onready var lbl_return_val: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow/LblReturnVal
+@onready var btn_gfx_low: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow/BtnGfxLow
+@onready var btn_gfx_med: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow/BtnGfxMed
+@onready var btn_gfx_high: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow/BtnGfxHigh
+@onready var btn_audio_toggle: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow/BtnAudioToggle
+@onready var sld_vol: HSlider = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow/SldVol
+@onready var btn_car_prev: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/BtnCarPrev
+@onready var lbl_car_model: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/LblCarModel
+@onready var btn_car_next: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/BtnCarNext
+@onready var btn_close_settings: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/BtnCloseSettings
+
 
 func bind_vehicle(target_car: CarPhysics) -> void:
 	car = target_car
 	if car != null:
 		follow_cam = car.get_node_or_null("CameraPivot") as FollowCamera
+		car_visuals = car.get_node_or_null("VisualRoot") as CarVisuals
 		car.gear_changed.connect(_on_gear_changed)
 		car.drift_updated.connect(_on_drift_updated)
 		car.airtime_landed.connect(_on_airtime_landed)
 		_refresh_transmission_ui()
 		if follow_cam != null:
 			btn_cam.text = follow_cam.get_mode_label()
+		if car_visuals != null:
+			lbl_car_model.text = car_visuals.get_vehicle_display_label()
 
 
 func _ready() -> void:
+	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 2)
+
 	btn_trans.pressed.connect(_on_toggle_trans)
 	btn_ctrl.pressed.connect(_on_cycle_steer_mode)
 	btn_cam.pressed.connect(_on_cycle_camera)
 	btn_reset.pressed.connect(_on_reset_car)
+	btn_settings.pressed.connect(_on_open_settings)
+	btn_close_settings.pressed.connect(_on_close_settings)
 	btn_shift_up.pressed.connect(func(): if car != null: car.shift_up())
 	btn_shift_down.pressed.connect(func(): if car != null: car.shift_down())
 
+	sld_sens.value_changed.connect(_on_sens_changed)
+	sld_return.value_changed.connect(_on_return_changed)
+	btn_gfx_low.pressed.connect(func(): _set_graphics_quality(0))
+	btn_gfx_med.pressed.connect(func(): _set_graphics_quality(1))
+	btn_gfx_high.pressed.connect(func(): _set_graphics_quality(2))
+	btn_audio_toggle.pressed.connect(_on_toggle_audio)
+	sld_vol.value_changed.connect(_on_vol_changed)
+	btn_car_prev.pressed.connect(func(): _cycle_car_model(-1))
+	btn_car_next.pressed.connect(func(): _cycle_car_model(1))
+
 	lbl_toast.visible = false
+	settings_overlay.visible = false
 	_apply_steer_mode_ui()
 	_refresh_transmission_ui()
+	_sync_settings_ui()
+
+
+func _sync_settings_ui() -> void:
+	_syncing_ui = true
+	var sens := float(GameConfig.get_setting("steer_sensitivity", 0.65))
+	var ret := float(GameConfig.get_setting("steer_return", 1.0))
+	var gfx := int(GameConfig.get_setting("graphics_quality", 1))
+	var aud := bool(GameConfig.get_setting("audio_enabled", true))
+	var vol := float(GameConfig.get_setting("audio_volume", 0.70))
+
+	sld_sens.value = sens
+	lbl_sens_val.text = "%d%%" % int(round(sens * 100.0))
+	sld_return.value = ret
+	lbl_return_val.text = "%d%%" % int(round(ret * 100.0))
+	sld_vol.value = vol
+	btn_audio_toggle.text = "BUNYI: ON" if aud else "BUNYI: OFF"
+
+	btn_gfx_low.modulate = Color(0.98, 0.58, 0.16) if gfx == 0 else Color(0.75, 0.80, 0.88)
+	btn_gfx_med.modulate = Color(0.98, 0.58, 0.16) if gfx == 1 else Color(0.75, 0.80, 0.88)
+	btn_gfx_high.modulate = Color(0.98, 0.58, 0.16) if gfx == 2 else Color(0.75, 0.80, 0.88)
+
+	if car_visuals != null:
+		lbl_car_model.text = car_visuals.get_vehicle_display_label()
+	_syncing_ui = false
+
+
+func _on_open_settings() -> void:
+	_active_touches.clear()
+	_mouse_action = ""
+	_wheel_touch_id = -1
+	_wheel_steer_val = 0.0
+	_sync_settings_ui()
+	settings_overlay.visible = true
+
+
+func _on_close_settings() -> void:
+	GameConfig.save_settings()
+	settings_overlay.visible = false
+	_show_toast("Tetapan disimpan")
+
+
+func _on_sens_changed(val: float) -> void:
+	if _syncing_ui:
+		return
+	lbl_sens_val.text = "%d%%" % int(round(val * 100.0))
+	GameConfig.set_setting("steer_sensitivity", val, false)
+
+
+func _on_return_changed(val: float) -> void:
+	if _syncing_ui:
+		return
+	lbl_return_val.text = "%d%%" % int(round(val * 100.0))
+	GameConfig.set_setting("steer_return", val, false)
+
+
+func _set_graphics_quality(q: int) -> void:
+	GameConfig.set_setting("graphics_quality", q, true)
+	_sync_settings_ui()
+
+
+func _on_toggle_audio() -> void:
+	var cur := bool(GameConfig.get_setting("audio_enabled", true))
+	GameConfig.set_setting("audio_enabled", not cur, true)
+	_sync_settings_ui()
+
+
+func _on_vol_changed(val: float) -> void:
+	if _syncing_ui:
+		return
+	GameConfig.set_setting("audio_volume", val, false)
+
+
+func _cycle_car_model(step: int) -> void:
+	if car_visuals == null:
+		return
+	car_visuals.cycle_vehicle_model(step)
+	lbl_car_model.text = car_visuals.get_vehicle_display_label()
 
 
 func _on_toggle_trans() -> void:
@@ -95,6 +210,7 @@ func _on_cycle_steer_mode() -> void:
 	_active_touches.clear()
 	_wheel_touch_id = -1
 	_wheel_steer_val = 0.0
+	GameConfig.set_setting("steer_mode", steer_mode, true)
 	_apply_steer_mode_ui()
 
 
@@ -147,8 +263,13 @@ func _show_toast(msg: String) -> void:
 	_toast_timer = 1.6
 
 
-# --- Multi-Touch Input Router (Simultaneous Steer + Gas + Handbrake on Android) ---
+# --- Multi-Touch Input Router (Blocked cleanly when Settings Overlay is open) ---
 func _input(event: InputEvent) -> void:
+	if settings_overlay.visible:
+		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
+			_on_close_settings()
+		return
+
 	if event is InputEventScreenTouch:
 		var ev := event as InputEventScreenTouch
 		if ev.pressed:
@@ -195,6 +316,8 @@ func _input(event: InputEvent) -> void:
 			_on_reset_car()
 		elif ke.keycode == KEY_M:
 			_on_toggle_trans()
+		elif ke.keycode == KEY_ESCAPE:
+			_on_open_settings()
 		elif ke.keycode == KEY_E and car != null:
 			car.shift_up()
 		elif ke.keycode == KEY_Q and car != null:
@@ -244,7 +367,14 @@ func _process(delta: float) -> void:
 	if car == null:
 		return
 
-	# Collect Touch + Keyboard Inputs
+	if settings_overlay.visible:
+		car.input_throttle = 0.0
+		car.input_brake = 0.4
+		car.input_steer = 0.0
+		car.input_handbrake = false
+		lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
+		return
+
 	var gas := 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
 	var brake := 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
 	var hb := _has_action("handbrake") or Input.is_key_pressed(KEY_SPACE)
@@ -260,7 +390,6 @@ func _process(delta: float) -> void:
 		wheel_visual.rotation = -_wheel_steer_val * 1.45
 	elif steer_mode == SteerMode.GYRO:
 		var accel := Input.get_accelerometer()
-		# Landscape tilt on Android accelerometer
 		var tilt := clampf(-accel.y / 5.2, -1.0, 1.0)
 		if absf(tilt) < 0.07:
 			tilt = 0.0
@@ -277,14 +406,12 @@ func _process(delta: float) -> void:
 	car.input_handbrake = hb
 	car.input_steer = steer
 
-	# Visual feedback opacity on touch pads
 	pad_gas.modulate.a = 1.0 if gas > 0.1 else 0.72
 	pad_brake.modulate.a = 1.0 if brake > 0.1 else 0.72
 	pad_handbrake.modulate.a = 1.0 if hb else 0.72
 	pad_left.modulate.a = 1.0 if steer > 0.1 else 0.72
 	pad_right.modulate.a = 1.0 if steer < -0.1 else 0.72
 
-	# Update Digital Cluster
 	lbl_speed.text = "%03d" % int(round(car.speed_kmh))
 	lbl_gear.text = car.get_gear_label()
 
