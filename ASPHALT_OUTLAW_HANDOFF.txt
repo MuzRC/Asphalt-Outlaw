@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-10
-Fasa Terkini     : FASA 3 + HOTFIX 2.2 SIAP (3 daripada 5 Fasa)
+Fasa Terkini     : FASA 3 + HOTFIX 3.1 SIAP (3 daripada 5 Fasa)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -20,10 +20,17 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
    SECARA AUTOMATIK oleh GitHub Actions semasa proses build (ke dalam folder
    assets/kenney/ yang diabaikan oleh .gitignore). Jangan commit fail .glb/.ogg
    Kenney ke repositori.
-5. Kekalkan renderer GL Compatibility (ringan untuk Android) dengan MultiMesh,
-   tekstur prosedural ringan (dijana sekali dalam _ready), dan bayang sentuh
-   (grounded blob shadow) supaya prestasi kekal lancar 45-60 FPS di telefon.
-6. Semua fail ZIP hendaklah berstruktur sedia ekstrak terus ke root repositori
+5. PERATURAN KOD GDSCRIPT 4.6 KETAT (ELAK SKRIN GELAP):
+   - JANGAN guna `var arr := [...]` untuk tatasusunan (array) atau `for x in [...]`
+     jika elemen akan dipakai dalam `:=` (Godot 4.6 menolak inferens Variant!).
+   - Sentiasa taip secara eksplisit: `var arr: Array[Vector2] = [...]`,
+     `for x: float in arr:`, `var px: float = ...`, dan `maxi()/maxf()` (bukan `max()`).
+   - Untuk fungsi `-> Array[T]`, simpan dalam `var out: Array[T] = [...]` sebelum `return out`.
+   - Elakkan menamakan pemboleh ubah tempatan sama dengan sifat Node3D (`basis`, `size`).
+6. CI/CD kini mempunyai Step 6b (Semak Sintaks & Kompilasi GDScript) yang akan
+   menghentikan build lebih awal jika mana-mana fail `.gd` atau `.tscn` gagal
+   kompilasi di Godot 4.6 headless.
+7. Semua fail ZIP hendaklah berstruktur sedia ekstrak terus ke root repositori
    GitHub MuzRC/Asphalt-Outlaw.
 
 --------------------------------------------------------------------------------
@@ -39,10 +46,10 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
                     -> kemaskini version.json (apkVersionCode, apkUrl, patchVersion).
     - `pck_patch` : Export fail kemas kini kecil .pck -> GitHub Release
                     -> kemaskini version.json (patchVersion, pckUrl, pckSize).
-  * Mulai selepas APK Fasa 3 dipasang di telefon, kemas kini kecil kod/peta/AI
-    seterusnya (termasuk Fasa 4 & 5 selagi enjin/plugin tidak berubah) sudah
-    boleh dihantar terus menggunakan mod `pck_patch` dan dimuat turun dari dalam
-    app tanpa perlu pasang semula APK penuh!
+  * Step 6b (BARU pada Hotfix 3.1): Validator GDScript & Scene automatik sebelum
+    export supaya ralat sintaks/type-inference terus diberi amaran merah awal.
+  * Mulai selepas APK Fasa 3 (Hotfix 3.1) dipasang di telefon, kemas kini kecil
+    kod/peta/AI seterusnya sudah boleh dihantar melalui mod `pck_patch`.
   * Auto-versioning ikut jumlah commit: v1.0.<TOTAL_COMMITS>.
   * Auto release notes Bahasa Melayu mesra pemain guna Gemini API (gemini-2.5-flash-lite).
   * Repository Secrets sedia ada: GEMINI_API_KEY, KEYSTORE_BASE64, KEY_ALIAS,
@@ -55,11 +62,11 @@ Jumlah Keseluruhan Fasa: 5 FASA
 
 [SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
   Fail Fasa 1 (11 fail):
-    - .github/workflows/build-apk.yml
+    - .github/workflows/build-apk.yml     [DIUBAH PADA HOTFIX 3.1 - tambah Step 6b]
     - .gitignore
     - export_presets.cfg
     - icon.svg
-    - project.godot                       [DIUBAH PADA FASA 3 - tambah UpdateManager]
+    - project.godot                       [DIUBAH PADA FASA 3 - Autoload UpdateManager]
     - version.json
     - scripts/autoload/GameConfig.gd      [DIUBAH PADA HOTFIX 2.1]
     - scenes/main/Boot.tscn
@@ -73,54 +80,25 @@ Jumlah Keseluruhan Fasa: 5 FASA
     3 mod kamera, HUD multi-touch, dan Menu TETAPAN (user://settings.json).
   - Fail legasi tidak lagi dipakai sejak Fasa 3: scripts/world/Phase2TestTrack.gd.
 
-[SIAP] FASA 3 + HOTFIX 2.2: Dunia Open-World (4 Zon), Minimap 2D & Sistem Kemas Kini Dalam App
-  Status: SIAP DIJANA (Asphalt-Outlaw-Fasa3.zip — 11 fail sahaja; fail tak berubah
-          dari Fasa 1 & 2 tidak dijana ulang).
-  A. Pembaikan Hotfix 2.2 (Selesaikan isu kereta nampak terapung pada APK v1.0.9):
-     1. Bayang sentuh (blob_shadow) kini bersaiz tepat ikut AABB sebenar model
-        kereta (beserta 4 tompok gelap tepat bawah tayar) dan menggunakan
-        top_level = true supaya sentiasa melekat rapat pada titik sentuh raycast
-        jalan (wheel_contact_points) dan mengikut cerun bukit/ramp!
-     2. Model visual direndahkan sedikit (-0.055m) dan rest suspensi dirapatkan
-        (0.42m) supaya tayar kelihatan menekan asfalt dengan padu.
-     3. Tekstur prosedural berbintik (asfalt, konkrit, rumput, pasir) dijana
-        sekali semasa _ready() supaya permukaan jalan jelas bertekstur dan memberi
-        deria kelajuan serta sentuhan tayar yang nyata tanpa menjatuhkan FPS.
-  B. Dunia Open-World 4 Zon (1040m x 1040m Pulau Gelung + Lautan):
-     1. Pusat Bandar (Urban Core): Bulatan tengah (0,0) dengan menara mercu tanda,
-        grid jalan raya 2 lorong, 40+ bangunan bandar dalam 1 MultiMesh draw call,
-        dan 2 Stesen Bengkel / Baiki bercahaya hijau.
-     2. Lebuhraya Pesisir (Coastal Highway): Jalan gelung 4 lorong laju di tepi
-        pantai berpasir, pokok pesisir (MultiMesh), dan pemandangan lautan.
-     3. Zon Bukit & Selekoh Tajam (Mountain Pass / Touge - Barat Laut): Laluan
-        mendaki licin tanpa jurang dari Y=0 -> Y=14 -> Puncak Y=26 -> Y=13 -> Y=0
-        dengan 3 dek selekoh tajam (hairpin) dan penghadang keselamatan.
-     4. Zon Perindustrian & Pelabuhan (Timur Laut): Tapak konkrit luas, kontena
-        MultiMesh, gudang, Arena Drift, dan 3 Tanjakan Lompatan (Stunt Ramps).
-  C. Minimap 2D Berputar Tanpa Kamera 3D Kedua (Minimap2D.gd):
-     - Disegerakkan 1:1 dengan WorldMapData.gd (jalan, bulatan, zon, bengkel,
-       tanjakan) + penunjuk arah Utara + label nama zon semasa.
-     - Sedia dengan hook set_police_markers() (Fasa 4) & set_mission_marker() (Fasa 5).
-  D. Sistem Kemas Kini Dalam App (UpdateManager.gd — Autoload):
-     - Semakan automatik (senyap 2.5s selepas mula) & manual (butang SEMAK KEMAS KINI
-       dalam menu TETAPAN) ke version.json di GitHub.
-     - Muat turun Patch Kecil (.pck) 100% dalam app dengan bar kemajuan + muat
-       semula segera tanpa pasang semula APK.
-     - Muat turun APK Penuh melalui Android DownloadManager / pelayar sistem
-       (terus berjalan di latar belakang walau skrin padam) + hook sedia ada untuk
-       plugin native AsphaltUpdaterPlugin jika ditambah kelak.
-  Fail Dalam Arkib Fasa 3 (11 fail):
-    - project.godot                       [DIUBAH - Autoload UpdateManager]
-    - scripts/autoload/UpdateManager.gd   [BAHARU]
-    - scripts/vehicle/CarPhysics.gd       [DIUBAH - Hotfix 2.2 + sempadan pulau]
-    - scripts/vehicle/CarVisuals.gd       [DIUBAH - Hotfix 2.2 bayang melekat jalan]
-    - scripts/world/WorldMapData.gd       [BAHARU - sumber tunggal 3D & Minimap]
-    - scripts/world/OpenWorldBuilder.gd   [BAHARU - peta 4 zon + MultiMesh + tekstur]
-    - scenes/main/World.tscn              [DIUBAH - guna OpenWorldBuilder]
-    - scripts/ui/Minimap2D.gd             [BAHARU - minimap 2D berputar ringan]
-    - scripts/ui/HUDController.gd         [DIUBAH - minimap, zon & dialog update]
-    - scenes/ui/DrivingHUD.tscn           [DIUBAH - bingkai minimap & dialog update]
-    - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP FASA]
+[SIAP] FASA 3 + HOTFIX 2.2 + HOTFIX 3.1: Open-World 4 Zon, Minimap 2D & Updater
+  Status: SIAP & DIBAIKI (Asphalt-Outlaw-Fasa3-Hotfix3.1.zip — 7 fail sahaja).
+  Isu ujian Fasa 3 awal yang dibaiki dalam Hotfix 3.1:
+    - Skrin 3D gelap kosong & minimap kosong berlaku kerana Godot 4.6 menolak
+      inferens `:=` ke atas `Array` tidak bertaip (`Variant`) di dalam
+      `OpenWorldBuilder.gd` dan `CarVisuals.gd`, serta `return [...]` terus bagi
+      fungsi `-> Array[T]` di `WorldMapData.gd`.
+    - Semua tatasusunan, gelung `for`, dan pemboleh ubah dalam 5 skrip terbabit
+      kini ditaip secara eksplisit; arah kompas Utara pada `Minimap2D.gd` turut
+      dibetulkan (`Vector2(sin_a, -cos_a)`), saiz tekstur prosedural dipercepatkan
+      ke 64x64, dan Step 6b validator ditambah dalam `.github/workflows/build-apk.yml`.
+  Fail Dalam Arkib Hotfix 3.1 (7 fail sahaja; semua fail lain kekal di repo):
+    - scripts/world/WorldMapData.gd
+    - scripts/world/OpenWorldBuilder.gd
+    - scripts/vehicle/CarVisuals.gd
+    - scripts/ui/Minimap2D.gd
+    - scripts/autoload/UpdateManager.gd
+    - .github/workflows/build-apk.yml
+    - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP FASA/HOTFIX]
 
 [BELUM] FASA 4: Sistem AI Trafik & Kejar-Mengejar Polis (3 Bintang)
   Tujuan:
@@ -162,11 +140,14 @@ Jumlah Keseluruhan Fasa: 5 FASA
   * Ujian APK v1.0.9: FPS melonjak ke 45 FPS, lampu & tayar kemas, menu TETAPAN jalan;
     tetapi kereta masih nampak terapung kerana bayang terlalu lebar & lantai tiada tekstur.
 - [2026-12-10] FASA 3 + HOTFIX 2.2 (Asphalt-Outlaw-Fasa3.zip) — 11 fail:
-  * Selesai isu terapung (bayang sentuh top_level melekat jalan + tekstur asfalt prosedural).
-  * Siap Peta Open-World 4 Zon (Bandar, Pesisir, Bukit Touge, Pelabuhan) + MultiMesh.
-  * Siap Minimap 2D berputar ringan + UpdateManager (.pck dalam app & APK latar belakang).
-  * WAJIB build Fasa 3 ini guna `full_apk` SEKALI SAHAJA supaya UpdateManager & autoload
-    baharu terpasang dalam APK. Selepas itu, kemas kini kecil boleh guna `pck_patch`.
+  * Peta Open-World 4 Zon, Minimap 2D, UpdateManager (.pck & APK), bayang melekat jalan.
+  * Ujian APK Fasa 3 awal: skrin 3D gelap & minimap kosong kerana ralat type-inference
+    Godot 4.6 dalam OpenWorldBuilder.gd & CarVisuals.gd.
+- [2026-12-10] HOTFIX 3.1 (Asphalt-Outlaw-Fasa3-Hotfix3.1.zip) — 7 fail:
+  * Selesaikan semua ralat type-inference GDScript 4.6 (OpenWorldBuilder, CarVisuals,
+    WorldMapData, Minimap2D, UpdateManager) + betulkan kompas Utara minimap.
+  * Tambah Step 6b validator GDScript/.tscn dalam build-apk.yml untuk amaran awal CI.
+  * Bina guna `full_apk` untuk ujian penuh Fasa 3.
 
 --------------------------------------------------------------------------------
 5. KONTRAK KOD & ANTARAMUKA (UNTUK RUJUKAN PANTAS AI FASA 4 & 5)
@@ -199,10 +180,11 @@ CarPhysics & CarVisuals:
   - CarVisuals exposes: apply_paint(color, metallic, roughness), cycle_vehicle_model(step).
 
 --------------------------------------------------------------------------------
-6. LANGKAH SETERUSNYA (APABILA PENGGUNA SAHKAN FASA 3 & ARAHKAN FASA 4)
+6. LANGKAH SETERUSNYA (APABILA PENGGUNA SAHKAN HOTFIX 3.1 & ARAHKAN FASA 4)
 --------------------------------------------------------------------------------
-1. Tunggu pengesahan pengguna daripada ujian APK Fasa 3 di telefon (tiada lagi
-   rasa terapung, FPS stabil di 4 zon peta, Minimap 2D tepat, & semakan kemas kini jalan).
+1. Tunggu pengesahan pengguna daripada ujian APK Hotfix 3.1 di telefon (Step 6b CI
+   hijau semua, dunia 4 zon muncul dengan tekstur & bayang melekat jalan, Minimap 2D
+   berputar betul, & semakan kemas kini jalan).
 2. Apabila pengguna arahkan "jana fasa 4", bina TrafficManager + TrafficAI + PoliceAI
    (3 Bintang Wanted, siren, sekatan jalan, cooldown) menggunakan segmen jalan
    WorldMapData.gd, sambung ke Minimap2D, dan kemaskini ASPHALT_OUTLAW_HANDOFF.txt.

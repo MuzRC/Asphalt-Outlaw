@@ -47,16 +47,16 @@ func _process(delta: float) -> void:
 	_zone_check_timer += delta
 	if _zone_check_timer >= 0.45 and player_car != null:
 		_zone_check_timer = 0.0
-		var zname := WorldMapData.get_zone_name(player_car.global_position)
+		var zname: String = WorldMapData.get_zone_name(player_car.global_position)
 		if zname != _current_zone:
 			_current_zone = zname
 			hud.set_zone_name(_current_zone, true)
 
 
 func _apply_graphics_settings(cfg: Dictionary) -> void:
-	var quality := int(cfg.get("graphics_quality", 1))
-	var vp := get_viewport()
-	var cam := player_car.get_node_or_null("CameraPivot/Camera3D") as Camera3D
+	var quality: int = int(cfg.get("graphics_quality", 1))
+	var vp: Viewport = get_viewport()
+	var cam: Camera3D = player_car.get_node_or_null("CameraPivot/Camera3D") as Camera3D
 
 	if quality == 0:
 		vp.scaling_3d_scale = 0.65
@@ -110,16 +110,16 @@ func _setup_outlaw_atmosphere() -> void:
 
 # --- Procedural Tiled Textures (Generated ONCE at startup -> Eliminates floating illusion!) ---
 func _make_speckled_texture(base_col: Color, variance: float, grid_every: int, grid_darken: float, seed_val: int) -> ImageTexture:
-	var sz := 96
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var sz: int = 64
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
 	for y in range(sz):
 		for x in range(sz):
-			var n := rng.randf_range(-variance, variance)
-			var r := clampf(base_col.r + n, 0.0, 1.0)
-			var g := clampf(base_col.g + n, 0.0, 1.0)
-			var b := clampf(base_col.b + n, 0.0, 1.0)
+			var n: float = rng.randf_range(-variance, variance)
+			var r: float = clampf(base_col.r + n, 0.0, 1.0)
+			var g: float = clampf(base_col.g + n, 0.0, 1.0)
+			var b: float = clampf(base_col.b + n, 0.0, 1.0)
 			if grid_every > 0 and (x % grid_every == 0 or y % grid_every == 0):
 				r *= grid_darken
 				g *= grid_darken
@@ -130,35 +130,35 @@ func _make_speckled_texture(base_col: Color, variance: float, grid_every: int, g
 
 
 func _create_procedural_materials() -> void:
-	var asphalt_tex := _make_speckled_texture(Color(0.17, 0.18, 0.21), 0.045, 0, 1.0, 101)
+	var asphalt_tex: ImageTexture = _make_speckled_texture(Color(0.17, 0.18, 0.21), 0.045, 0, 1.0, 101)
 	_mat_asphalt = StandardMaterial3D.new()
 	_mat_asphalt.albedo_texture = asphalt_tex
 	_mat_asphalt.uv1_triplanar = true
 	_mat_asphalt.uv1_scale = Vector3(0.22, 0.22, 0.22)
 	_mat_asphalt.roughness = 0.92
 
-	var touge_tex := _make_speckled_texture(Color(0.21, 0.22, 0.24), 0.055, 0, 1.0, 202)
+	var touge_tex: ImageTexture = _make_speckled_texture(Color(0.21, 0.22, 0.24), 0.055, 0, 1.0, 202)
 	_mat_touge = StandardMaterial3D.new()
 	_mat_touge.albedo_texture = touge_tex
 	_mat_touge.uv1_triplanar = true
 	_mat_touge.uv1_scale = Vector3(0.24, 0.24, 0.24)
 	_mat_touge.roughness = 0.90
 
-	var concrete_tex := _make_speckled_texture(Color(0.30, 0.31, 0.33), 0.035, 32, 0.80, 303)
+	var concrete_tex: ImageTexture = _make_speckled_texture(Color(0.30, 0.31, 0.33), 0.035, 16, 0.80, 303)
 	_mat_concrete = StandardMaterial3D.new()
 	_mat_concrete.albedo_texture = concrete_tex
 	_mat_concrete.uv1_triplanar = true
 	_mat_concrete.uv1_scale = Vector3(0.14, 0.14, 0.14)
 	_mat_concrete.roughness = 0.88
 
-	var grass_tex := _make_speckled_texture(Color(0.14, 0.23, 0.14), 0.04, 0, 1.0, 404)
+	var grass_tex: ImageTexture = _make_speckled_texture(Color(0.14, 0.23, 0.14), 0.04, 0, 1.0, 404)
 	_mat_grass = StandardMaterial3D.new()
 	_mat_grass.albedo_texture = grass_tex
 	_mat_grass.uv1_triplanar = true
 	_mat_grass.uv1_scale = Vector3(0.08, 0.08, 0.08)
 	_mat_grass.roughness = 0.96
 
-	var sand_tex := _make_speckled_texture(Color(0.62, 0.54, 0.38), 0.035, 0, 1.0, 505)
+	var sand_tex: ImageTexture = _make_speckled_texture(Color(0.62, 0.54, 0.38), 0.035, 0, 1.0, 505)
 	_mat_sand = StandardMaterial3D.new()
 	_mat_sand.albedo_texture = sand_tex
 	_mat_sand.uv1_triplanar = true
@@ -188,20 +188,20 @@ func _create_procedural_materials() -> void:
 	_mat_ramp.roughness = 0.70
 
 
-func _add_solid_box(size: Vector3, pos: Vector3, rot_deg: Vector3, mat: StandardMaterial3D, cast_shadows: bool = false) -> StaticBody3D:
+func _add_solid_box(box_size: Vector3, pos: Vector3, rot_deg: Vector3, mat: StandardMaterial3D, cast_shadows: bool = false) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = pos
 	body.rotation_degrees = rot_deg
 
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = size
+	shape.size = box_size
 	col.shape = shape
 	body.add_child(col)
 
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = size
+	mesh.size = box_size
 	mi.mesh = mesh
 	mi.material_override = mat
 	if not cast_shadows:
@@ -212,10 +212,10 @@ func _add_solid_box(size: Vector3, pos: Vector3, rot_deg: Vector3, mat: Standard
 	return body
 
 
-func _add_visual_slab(size: Vector3, pos: Vector3, mat: StandardMaterial3D) -> void:
+func _add_visual_slab(slab_size: Vector3, pos: Vector3, mat: StandardMaterial3D) -> void:
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = size
+	mesh.size = slab_size
 	mi.mesh = mesh
 	mi.position = pos
 	mi.material_override = mat
@@ -243,34 +243,33 @@ func _build_island_and_ocean() -> void:
 
 
 func _build_flat_road_network() -> void:
-	# Collect road dashes into a single MultiMesh for ultra-low draw calls!
 	var dash_transforms: Array[Transform3D] = []
 
-	for seg in WorldMapData.get_road_segments():
-		if seg["kind"] == "touge":
+	for seg: Dictionary in WorldMapData.get_road_segments():
+		var kind_str: String = str(seg["kind"])
+		if kind_str == "touge":
 			continue # Elevated mountain pass built separately with exact 3D ramps
 
 		var a: Vector2 = seg["a"]
 		var b: Vector2 = seg["b"]
 		var w: float = float(seg["w"])
-		var mid := (a + b) * 0.5
-		var diff := b - a
-		var length := diff.length() + w * 0.85 # Overlap intersections cleanly
+		var mid: Vector2 = (a + b) * 0.5
+		var diff: Vector2 = b - a
+		var length: float = diff.length() + w * 0.85
 
-		var is_horiz := absf(diff.x) >= absf(diff.y)
-		var size := Vector3(length, 0.06, w) if is_horiz else Vector3(w, 0.06, length)
-		var y_off := 0.018 if seg["kind"] == "highway" or seg["kind"] == "coastal" else 0.015
-		_add_visual_slab(size, Vector3(mid.x, y_off, mid.y), _mat_asphalt)
+		var is_horiz: bool = absf(diff.x) >= absf(diff.y)
+		var road_size: Vector3 = Vector3(length, 0.06, w) if is_horiz else Vector3(w, 0.06, length)
+		var y_off: float = 0.018 if (kind_str == "highway" or kind_str == "coastal") else 0.015
+		_add_visual_slab(road_size, Vector3(mid.x, y_off, mid.y), _mat_asphalt)
 
 		# Center lane dashes every 14m
-		var dir := diff.normalized()
-		var seg_len := diff.length()
-		var steps := int(seg_len / 14.0)
-		var rot_y := atan2(-dir.x, -dir.y)
+		var dir: Vector2 = diff.normalized()
+		var seg_len: float = diff.length()
+		var steps: int = int(seg_len / 14.0)
+		var rot_y: float = atan2(-dir.x, -dir.y)
 		var b_rot := Basis(Vector3.UP, rot_y)
 		for s in range(1, steps):
-			var p := a + dir * (float(s) * 14.0)
-			# Skip dashes inside Central Roundabout
+			var p: Vector2 = a + dir * (float(s) * 14.0)
 			if p.length() < WorldMapData.ROUNDABOUT_RADIUS + 4.0:
 				continue
 			dash_transforms.append(Transform3D(b_rot, Vector3(p.x, y_off + 0.036, p.y)))
@@ -293,7 +292,6 @@ func _build_flat_road_network() -> void:
 
 
 func _build_central_roundabout() -> void:
-	# Asphalt roundabout apron at (0, 0)
 	var disc := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = WorldMapData.ROUNDABOUT_RADIUS
@@ -306,7 +304,6 @@ func _build_central_roundabout() -> void:
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(disc)
 
-	# Central raised island + Outlaw Landmark Tower
 	var curb_body := StaticBody3D.new()
 	var curb_col := CollisionShape3D.new()
 	var curb_shape := CylinderShape3D.new()
@@ -327,7 +324,6 @@ func _build_central_roundabout() -> void:
 	curb_body.add_child(curb_mi)
 	add_child(curb_body)
 
-	# Glowing Dusk Landmark Pillar in center of roundabout
 	var obelisk := MeshInstance3D.new()
 	var obox := BoxMesh.new()
 	obox.size = Vector3(3.2, 16.0, 3.2)
@@ -344,18 +340,18 @@ func _build_central_roundabout() -> void:
 
 # --- Mathematically Smooth 3D Ramp Helper (Zero seams / steps between endpoints) ---
 func _add_ramp_between(p1: Vector3, p2: Vector3, width: float, mat: StandardMaterial3D) -> void:
-	var diff := p2 - p1
-	var length := diff.length() + 1.8
-	var horiz := Vector2(diff.x, diff.z).length()
-	var pitch := atan2(diff.y, horiz)
-	var yaw := atan2(-diff.x, -diff.z)
+	var diff: Vector3 = p2 - p1
+	var length: float = diff.length() + 1.8
+	var horiz: float = Vector2(diff.x, diff.z).length()
+	var pitch: float = atan2(diff.y, horiz)
+	var yaw: float = atan2(-diff.x, -diff.z)
 
-	var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
-	var thickness := 1.4
-	var center := (p1 + p2) * 0.5 - basis.y * (thickness * 0.5)
+	var ramp_basis: Basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+	var thickness: float = 1.4
+	var center: Vector3 = (p1 + p2) * 0.5 - ramp_basis.y * (thickness * 0.5)
 
 	var body := StaticBody3D.new()
-	body.transform = Transform3D(basis, center)
+	body.transform = Transform3D(ramp_basis, center)
 
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -371,8 +367,8 @@ func _add_ramp_between(p1: Vector3, p2: Vector3, width: float, mat: StandardMate
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(mi)
 
-	# Side safety curbs along elevated Touge ramps
-	for side in [-1.0, 1.0]:
+	var sides: Array[float] = [-1.0, 1.0]
+	for side: float in sides:
 		var rail_col := CollisionShape3D.new()
 		var rshape := BoxShape3D.new()
 		rshape.size = Vector3(0.6, 1.1, length)
@@ -393,7 +389,6 @@ func _add_ramp_between(p1: Vector3, p2: Vector3, width: float, mat: StandardMate
 
 
 func _build_mountain_touge_pass() -> void:
-	# Smooth 4-stage Mountain Touge Pass in NW Quadrant (Y=0 -> Y=14 -> Y=26 -> Y=13 -> Y=0)
 	var p_entry := Vector3(-180.0, 0.02, -180.0)
 	var p_hp1_in := Vector3(-302.0, 14.0, -180.0)
 	var p_hp1_out := Vector3(-320.0, 14.0, -198.0)
@@ -403,34 +398,30 @@ func _build_mountain_touge_pass() -> void:
 	var p_hp2_out := Vector3(-165.0, 13.0, -352.0)
 	var p_exit := Vector3(-165.0, 0.02, -420.0)
 
-	# 4 Sloped Mountain Road Ramps
 	_add_ramp_between(p_entry, p_hp1_in, 13.0, _mat_touge)
 	_add_ramp_between(p_hp1_out, p_sum_in, 13.0, _mat_touge)
 	_add_ramp_between(p_sum_out, p_hp2_in, 13.0, _mat_touge)
 	_add_ramp_between(p_hp2_out, p_exit, 13.0, _mat_touge)
 
-	# 3 Flat Hairpin & Summit Decks (wide enough for drifting!)
 	_add_solid_box(Vector3(40.0, 14.0, 40.0), Vector3(-320.0, 7.0, -180.0), Vector3.ZERO, _mat_touge, false)
 	_add_solid_box(Vector3(48.0, 26.0, 44.0), Vector3(-320.0, 13.0, -335.0), Vector3.ZERO, _mat_touge, false)
 	_add_solid_box(Vector3(38.0, 13.0, 38.0), Vector3(-165.0, 6.5, -335.0), Vector3.ZERO, _mat_touge, false)
 
-	# Guard walls on outer cliff edges of the 3 decks
 	_add_solid_box(Vector3(1.2, 1.4, 40.0), Vector3(-340.0, 14.7, -180.0), Vector3.ZERO, _mat_guardrail)
 	_add_solid_box(Vector3(40.0, 1.4, 1.2), Vector3(-320.0, 14.7, -160.0), Vector3.ZERO, _mat_guardrail)
 	_add_solid_box(Vector3(1.2, 1.4, 44.0), Vector3(-344.0, 26.7, -335.0), Vector3.ZERO, _mat_guardrail)
 	_add_solid_box(Vector3(48.0, 1.4, 1.2), Vector3(-320.0, 26.7, -357.0), Vector3.ZERO, _mat_guardrail)
 	_add_solid_box(Vector3(1.2, 1.4, 38.0), Vector3(-146.0, 13.7, -335.0), Vector3.ZERO, _mat_guardrail)
 
-	# Stylized Low-Poly Mountain Backdrop Peaks (Visual only, NW corner)
 	var peak_mat := StandardMaterial3D.new()
 	peak_mat.albedo_color = Color(0.14, 0.16, 0.19)
 	peak_mat.roughness = 0.95
-	var peaks := [
+	var peaks: Array[Dictionary] = [
 		{"pos": Vector3(-390.0, 22.0, -385.0), "r": 55.0, "h": 62.0},
 		{"pos": Vector3(-245.0, 16.0, -258.0), "r": 46.0, "h": 42.0},
 		{"pos": Vector3(-390.0, 18.0, -265.0), "r": 48.0, "h": 50.0}
 	]
-	for pk in peaks:
+	for pk: Dictionary in peaks:
 		var mi := MeshInstance3D.new()
 		var cone := CylinderMesh.new()
 		cone.top_radius = 4.0
@@ -438,20 +429,20 @@ func _build_mountain_touge_pass() -> void:
 		cone.height = float(pk["h"])
 		cone.radial_segments = 7
 		mi.mesh = cone
-		mi.position = pk["pos"]
+		var pk_pos: Vector3 = pk["pos"]
+		mi.position = pk_pos
 		mi.material_override = peak_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
 
 func _build_industrial_dockyard() -> void:
-	var pad := WorldMapData.get_industrial_pad_rect()
-	var cx := pad.position.x + pad.size.x * 0.5
-	var cz := pad.position.y + pad.size.y * 0.5
+	var pad: Rect2 = WorldMapData.get_industrial_pad_rect()
+	var cx: float = pad.position.x + pad.size.x * 0.5
+	var cz: float = pad.position.y + pad.size.y * 0.5
 	_add_visual_slab(Vector3(pad.size.x, 0.06, pad.size.y), Vector3(cx, 0.02, cz), _mat_concrete)
 
-	# Shipping Containers via MultiMesh + Simple Block Colliders
-	var container_defs := [
+	var container_defs: Array[Dictionary] = [
 		{"pos": Vector3(210.0, 1.6, -225.0), "col": Color(0.76, 0.22, 0.16)},
 		{"pos": Vector3(210.0, 1.6, -242.0), "col": Color(0.16, 0.38, 0.68)},
 		{"pos": Vector3(210.0, 1.6, -259.0), "col": Color(0.84, 0.56, 0.14)},
@@ -468,11 +459,13 @@ func _build_industrial_dockyard() -> void:
 	c_mm.instance_count = container_defs.size()
 
 	for i in range(container_defs.size()):
-		var cd = container_defs[i]
-		c_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, cd["pos"]))
-		c_mm.set_instance_color(i, cd["col"])
+		var cd: Dictionary = container_defs[i]
+		var c_pos: Vector3 = cd["pos"]
+		var c_col: Color = cd["col"]
+		c_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, c_pos))
+		c_mm.set_instance_color(i, c_col)
 		var sb := StaticBody3D.new()
-		sb.position = cd["pos"]
+		sb.position = c_pos
 		var cs := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
 		bs.size = Vector3(12.0, 3.2, 3.4)
@@ -488,52 +481,43 @@ func _build_industrial_dockyard() -> void:
 	c_mmi.material_override = c_mat
 	add_child(c_mmi)
 
-	# Industrial Warehouse Shed
 	var wh_mat := StandardMaterial3D.new()
 	wh_mat.albedo_color = Color(0.24, 0.27, 0.32)
 	wh_mat.roughness = 0.85
 	_add_solid_box(Vector3(38.0, 11.0, 22.0), Vector3(325.0, 5.5, -365.0), Vector3.ZERO, wh_mat)
 
-	# Drift Arena Apex Island in center of Dockyard (285, -285)
 	_add_solid_box(Vector3(7.0, 0.7, 7.0), Vector3(285.0, 0.35, -285.0), Vector3.ZERO, _mat_stripe_yellow)
 
-	# 3 Stunt Launch Ramps matching WorldMapData.get_stunt_ramps()
-	var ramp_specs := [
+	var ramp_specs: Array[Dictionary] = [
 		{"pos": Vector3(235.0, 1.15, -355.0), "rot": Vector3(14.0, 0.0, 0.0)},
 		{"pos": Vector3(345.0, 1.15, -255.0), "rot": Vector3(14.0, 90.0, 0.0)},
 		{"pos": Vector3(0.0, 1.05, 310.0),    "rot": Vector3(13.0, 180.0, 0.0)}
 	]
-	for rs in ramp_specs:
-		_add_solid_box(Vector3(9.5, 0.8, 12.0), rs["pos"], rs["rot"], _mat_ramp)
+	for rs: Dictionary in ramp_specs:
+		var r_pos: Vector3 = rs["pos"]
+		var r_rot: Vector3 = rs["rot"]
+		_add_solid_box(Vector3(9.5, 0.8, 12.0), r_pos, r_rot, _mat_ramp)
 
 
 func _build_urban_buildings_multimesh() -> void:
-	# City blocks cleanly placed inside Urban Grid Quadrants (zero overlap with roads!)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
 
-	var block_centers := [
-		# NW inner urban block (-140..-20, -160..-20)
+	var block_centers: Array[Vector2] = [
 		Vector2(-80.0, -90.0),
-		# NE inner urban block (20..140, -160..-20)
 		Vector2(80.0, -90.0),
-		# SW inner urban block (-140..-20, 20..160) -> leave space for repair station at (-115, 95)
 		Vector2(-65.0, 68.0),
-		# SE inner urban block (20..140, 20..160)
 		Vector2(80.0, 90.0),
-		# West Midtown blocks
 		Vector2(-265.0, 88.0),
 		Vector2(-265.0, -88.0),
 		Vector2(-265.0, 285.0),
-		# South Midtown blocks
 		Vector2(-80.0, 285.0),
 		Vector2(80.0, 285.0),
-		# East Coastal Midtown block
 		Vector2(265.0, 88.0),
 		Vector2(265.0, -88.0)
 	]
 
-	var palette := [
+	var palette: Array[Color] = [
 		Color(0.22, 0.26, 0.34),
 		Color(0.28, 0.25, 0.30),
 		Color(0.19, 0.23, 0.30),
@@ -541,28 +525,27 @@ func _build_urban_buildings_multimesh() -> void:
 		Color(0.24, 0.30, 0.36)
 	]
 
+	var grid_offsets: Array[float] = [-26.0, 26.0]
 	var transforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
 
-	for bc in block_centers:
-		for gx in [-26.0, 26.0]:
-			for gz in [-26.0, 26.0]:
-				var px := bc.x + gx + rng.randf_range(-3.0, 3.0)
-				var pz := bc.y + gz + rng.randf_range(-3.0, 3.0)
-				# Skip if too close to roundabout or repair stations
+	for bc: Vector2 in block_centers:
+		for gx: float in grid_offsets:
+			for gz: float in grid_offsets:
+				var px: float = bc.x + gx + rng.randf_range(-3.0, 3.0)
+				var pz: float = bc.y + gz + rng.randf_range(-3.0, 3.0)
 				if Vector2(px, pz).length() < 56.0:
 					continue
 				if Vector2(px, pz).distance_to(Vector2(-115.0, 95.0)) < 32.0:
 					continue
 
-				var bw := rng.randf_range(16.0, 26.0)
-				var bd := rng.randf_range(16.0, 26.0)
-				var bh := rng.randf_range(12.0, 42.0)
+				var bw: float = rng.randf_range(16.0, 26.0)
+				var bd: float = rng.randf_range(16.0, 26.0)
+				var bh: float = rng.randf_range(12.0, 42.0)
 				var xf := Transform3D(Basis().scaled(Vector3(bw, bh, bd)), Vector3(px, bh * 0.5, pz))
 				transforms.append(xf)
 				colors.append(palette[rng.randi() % palette.size()])
 
-				# Simple lightweight box collider per building
 				var sb := StaticBody3D.new()
 				sb.position = Vector3(px, bh * 0.5, pz)
 				var cs := CollisionShape3D.new()
@@ -572,8 +555,7 @@ func _build_urban_buildings_multimesh() -> void:
 				sb.add_child(cs)
 				add_child(sb)
 
-	# Build ALL 40+ buildings in ONE single MultiMesh draw call!
-	var b_tex := _make_speckled_texture(Color(0.85, 0.88, 0.94), 0.04, 16, 0.55, 707)
+	var b_tex: ImageTexture = _make_speckled_texture(Color(0.85, 0.88, 0.94), 0.04, 16, 0.55, 707)
 	var b_mat := StandardMaterial3D.new()
 	b_mat.albedo_texture = b_tex
 	b_mat.vertex_color_use_as_albedo = true
@@ -599,17 +581,14 @@ func _build_urban_buildings_multimesh() -> void:
 
 
 func _build_trees_and_coastal_scenery_multimesh() -> void:
-	# Scatter stylized low-poly trees along coastal beaches & mountain foothills (2 draw calls total!)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 909
 	var tree_positions: Array[Vector3] = []
 
-	# Coastal palm line along South & East highway
 	for x in range(-390, 391, 34):
 		tree_positions.append(Vector3(float(x), 0.0, 444.0))
 	for z in range(-390, 391, 34):
 		tree_positions.append(Vector3(444.0, 0.0, float(z)))
-	# West & North green belt
 	for z in range(-380, 381, 42):
 		tree_positions.append(Vector3(-444.0, 0.0, float(z)))
 	for x in range(-380, 381, 42):
@@ -636,8 +615,8 @@ func _build_trees_and_coastal_scenery_multimesh() -> void:
 	crown_mm.instance_count = tree_positions.size()
 
 	for i in range(tree_positions.size()):
-		var p := tree_positions[i]
-		var sc := rng.randf_range(0.85, 1.35)
+		var p: Vector3 = tree_positions[i]
+		var sc: float = rng.randf_range(0.85, 1.35)
 		trunk_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc)), p + Vector3(0.0, 2.3 * sc, 0.0)))
 		crown_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc)), p + Vector3(0.0, 5.4 * sc, 0.0)))
 
@@ -668,9 +647,9 @@ func _build_repair_stations() -> void:
 
 	var canopy_mat := StandardMaterial3D.new()
 	canopy_mat.albedo_color = Color(0.14, 0.54, 0.38)
+	var post_offsets: Array[float] = [-6.0, 6.0]
 
-	for st in WorldMapData.get_repair_stations():
-		# Glowing drive-through repair ring + canopy
+	for st: Vector2 in WorldMapData.get_repair_stations():
 		var ring := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = 5.5
@@ -684,14 +663,13 @@ func _build_repair_stations() -> void:
 		add_child(ring)
 
 		_add_visual_slab(Vector3(14.0, 0.6, 8.0), Vector3(st.x, 4.8, st.y), canopy_mat)
-		for px in [-6.0, 6.0]:
-			_add_solid_box(Vector3(0.7, 4.8, 0.7), Vector3(st.x + px, 2.4, st.y - 3.2), Vector3.ZERO, _mat_guardrail)
+		for p_x: float in post_offsets:
+			_add_solid_box(Vector3(0.7, 4.8, 0.7), Vector3(st.x + p_x, 2.4, st.y - 3.2), Vector3.ZERO, _mat_guardrail)
 
 
 func _build_outer_guardrails() -> void:
-	# Perimeter safety barrier around island highway edge (±456m)
-	var edge := 456.0
-	var span := edge * 2.0
+	var edge: float = 456.0
+	var span: float = edge * 2.0
 	_add_solid_box(Vector3(span, 2.0, 1.6), Vector3(0.0, 1.0, -edge), Vector3.ZERO, _mat_guardrail)
 	_add_solid_box(Vector3(span, 2.0, 1.6), Vector3(0.0, 1.0, edge), Vector3.ZERO, _mat_guardrail)
 	_add_solid_box(Vector3(1.6, 2.0, span), Vector3(-edge, 1.0, 0.0), Vector3.ZERO, _mat_guardrail)
