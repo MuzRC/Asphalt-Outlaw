@@ -20,7 +20,7 @@ var settings: Dictionary = {
 	"steer_return": 1.0,
 	"graphics_quality": 1, # 0 = Rendah, 1 = Sederhana, 2 = Tinggi
 	"audio_enabled": true,
-	"audio_volume": 0.70,
+	"audio_volume": 0.85,
 	"steer_mode": 0,       # 0 = Butang, 1 = Stereng Virtual, 2 = Gyro
 	"transmission_mode": 0,# 0 = Auto, 1 = Manual
 	"selected_vehicle_idx": 0,

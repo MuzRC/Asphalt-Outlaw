@@ -17,8 +17,9 @@ var _target_active_count: int = 11
 var _traffic_enabled: bool = true
 
 var _horn_player: AudioStreamPlayer
+var _crash_player: AudioStreamPlayer
 var _audio_enabled: bool = true
-var _master_volume: float = 0.70
+var _master_volume: float = 0.85
 
 
 func setup(wp_graph: WaypointGraph, target_player: CarPhysics) -> void:
@@ -26,13 +27,12 @@ func setup(wp_graph: WaypointGraph, target_player: CarPhysics) -> void:
 	player_car = target_player
 	_rng.seed = 202644
 
-	_setup_horn_audio()
+	_setup_audio()
 	_build_pool()
 
 	_apply_settings(GameConfig.settings)
 	GameConfig.settings_changed.connect(_apply_settings)
 
-	# Initial immediate spawn wave so city feels alive on load
 	if _traffic_enabled:
 		_fill_traffic_bubble(true)
 
@@ -40,7 +40,7 @@ func setup(wp_graph: WaypointGraph, target_player: CarPhysics) -> void:
 func _apply_settings(cfg: Dictionary) -> void:
 	_traffic_enabled = bool(cfg.get("traffic_enabled", true))
 	_audio_enabled = bool(cfg.get("audio_enabled", true))
-	_master_volume = clampf(float(cfg.get("audio_volume", 0.70)), 0.0, 1.0)
+	_master_volume = clampf(float(cfg.get("audio_volume", 0.85)), 0.0, 1.2)
 
 	var quality: int = int(cfg.get("graphics_quality", 1))
 	if quality == 0:
@@ -78,21 +78,22 @@ func _create_shared_shadow_material() -> StandardMaterial3D:
 
 
 func _create_baked_horn_wav() -> AudioStreamWAV:
-	# Pre-baked dual-tone car horn (400 Hz + 500 Hz, 0.28s) -> 0% per-frame CPU!
+	# Loud dual-tone car horn (420 Hz + 525 Hz, 0.30s, ~92% PCM amplitude)
 	var mix_rate: int = 11025
-	var sample_count: int = 3087
+	var sample_count: int = 3307
 	var data := PackedByteArray()
 	data.resize(sample_count * 2)
 
 	for i in range(sample_count):
 		var t: float = float(i) / float(mix_rate)
 		var env: float = 1.0
-		if i < 220:
-			env = float(i) / 220.0
-		elif i > sample_count - 350:
-			env = float(sample_count - i) / 350.0
-		var s: float = (sin(t * TAU * 400.0) * 0.45 + sin(t * TAU * 500.0) * 0.40 + sin(t * TAU * 800.0) * 0.15) * env
-		var pcm: int = clampi(int(round(s * 22000.0)), -32768, 32767)
+		if i < 180:
+			env = float(i) / 180.0
+		elif i > sample_count - 320:
+			env = float(sample_count - i) / 320.0
+		var s: float = (sin(t * TAU * 420.0) * 0.45 + sin(t * TAU * 525.0) * 0.42 + sin(t * TAU * 840.0) * 0.20) * env
+		s = tanh(s * 1.25)
+		var pcm: int = clampi(int(round(s * 30500.0)), -32768, 32767)
 		data.encode_s16(i * 2, pcm)
 
 	var wav := AudioStreamWAV.new()
@@ -104,17 +105,48 @@ func _create_baked_horn_wav() -> AudioStreamWAV:
 	return wav
 
 
-func _setup_horn_audio() -> void:
+func _create_baked_crash_wav() -> AudioStreamWAV:
+	# Punchy metal-crunch impact thud (0.24s)
+	var mix_rate: int = 11025
+	var sample_count: int = 2646
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8080
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+
+	for i in range(sample_count):
+		var t: float = float(i) / float(sample_count)
+		var env: float = exp(-t * 11.0)
+		var boom: float = sin(t * TAU * 22.0) * 0.55
+		var crunch: float = rng.randf_range(-0.65, 0.65)
+		var s: float = clampf((boom + crunch) * env, -1.0, 1.0)
+		var pcm: int = clampi(int(round(s * 31000.0)), -32768, 32767)
+		data.encode_s16(i * 2, pcm)
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = mix_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	wav.data = data
+	return wav
+
+
+func _setup_audio() -> void:
 	_horn_player = AudioStreamPlayer.new()
 	_horn_player.stream = _create_baked_horn_wav()
-	_horn_player.volume_db = -12.0
+	_horn_player.volume_db = 1.5
 	add_child(_horn_player)
+
+	_crash_player = AudioStreamPlayer.new()
+	_crash_player.stream = _create_baked_crash_wav()
+	_crash_player.volume_db = 2.5
+	add_child(_crash_player)
 
 
 func _build_pool() -> void:
 	var shared_shadow: StandardMaterial3D = _create_shared_shadow_material()
 	var kenney_paths: Array[String] = GameConfig.get_kenney_vehicle_paths()
-	# Exclude police cars from civilian pool if multiple models exist
 	var civ_paths: Array[String] = []
 	for p: String in kenney_paths:
 		if not ("police" in p.get_file().to_lower()):
@@ -144,6 +176,10 @@ func _build_pool() -> void:
 
 
 func _on_traffic_hit(impact_speed_kmh: float, hit_pos: Vector3) -> void:
+	if _audio_enabled and _master_volume > 0.01 and _crash_player != null:
+		_crash_player.pitch_scale = _rng.randf_range(0.88, 1.12)
+		_crash_player.volume_db = 2.5 + linear_to_db(maxf(_master_volume, 0.02))
+		_crash_player.play()
 	emit_signal("player_hit_traffic", impact_speed_kmh, hit_pos)
 
 
@@ -151,11 +187,11 @@ func _on_horn_requested(world_pos: Vector3) -> void:
 	if not _audio_enabled or _master_volume <= 0.01 or _horn_player == null or player_car == null:
 		return
 	var d: float = player_car.global_position.distance_to(world_pos)
-	if d > 55.0:
+	if d > 60.0:
 		return
 	if not _horn_player.playing:
 		_horn_player.pitch_scale = _rng.randf_range(0.92, 1.12)
-		_horn_player.volume_db = -10.0 + linear_to_db(maxf(_master_volume, 0.02))
+		_horn_player.volume_db = 1.5 + linear_to_db(maxf(_master_volume, 0.02))
 		_horn_player.play()
 
 
@@ -180,7 +216,7 @@ func _is_spot_clear(pos2d: Vector2) -> bool:
 	for car: TrafficAI in _pool:
 		if car.is_active:
 			var cp := Vector2(car.global_position.x, car.global_position.z)
-			if cp.distance_squared_to(pos2d) < 324.0: # 18m spacing
+			if cp.distance_squared_to(pos2d) < 324.0:
 				return false
 	return true
 

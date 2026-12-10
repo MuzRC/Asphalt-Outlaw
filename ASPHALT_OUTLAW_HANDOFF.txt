@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-10
-Fasa Terkini     : FASA 5 SIAP (5 daripada 5 Fasa — KELUARAN PENUH v1.0)
+Fasa Terkini     : FASA 5 + PATCH 5.1 SIAP (5/5 Fasa + NPC Pejalan Kaki & Boost Audio)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -26,7 +26,8 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
    - Guna `maxi()/maxf()/mini()/minf()` (JANGAN guna `max()/min()`).
    - Untuk fungsi `-> Array[T]`, simpan dalam `var out: Array[T] = [...]` sebelum `return out`.
    - Elakkan menamakan pemboleh ubah tempatan sama dengan sifat Node3D (`basis`, `size`).
-   - Sebarang bunyi sintetik WAJIB di-bake sekali ke `AudioStreamWAV` masa `_ready()`.
+   - Sebarang bunyi sintetik WAJIB di-bake sekali ke `AudioStreamWAV` masa `_ready()`,
+     dengan paras PCM padat (~29000-31000) & julat frekuensi mesra speaker telefon.
    - Unit pool tidak aktif disimpan di `(9000, 0, 9000)` dengan `set_physics_process(false)`.
 6. Semua fail ZIP hendaklah berstruktur sedia ekstrak terus ke root repositori
    GitHub MuzRC/Asphalt-Outlaw.
@@ -39,76 +40,69 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - Aliran Babak Penuh:
   `Boot.tscn` (semak & muat `user://updates/patch.pck`)
   -> `MainMenu.tscn` (Garaj 3D Orbit 360°, beli kereta, cat, upgrade, semak update)
-  -> `World.tscn` (Dunia 4 Zon + Trafik + Polis 3 Bintang + Misi + Peti + Bengkel)
-  <-> Butang `GARAJ` pada HUD membolehkan ulang-alik semula ke `MainMenu.tscn`.
+  -> `World.tscn` (Dunia 4 Zon + Trafik + NPC Pejalan Kaki + Polis 3 Bintang + Misi + Peti + Bengkel)
+  <-> Butang `GARAJ` pada HUD untuk ulang-alik semula ke `MainMenu.tscn`.
 - CI/CD GitHub Actions (.github/workflows/build-apk.yml):
   * `full_apk`  : Export Android APK -> zipalign -> apksigner -> GitHub Release
                   -> kemaskini version.json.
   * `pck_patch` : Export fail kemas kini kecil .pck -> GitHub Release
                   -> kemaskini version.json.
   * Step 6b: Validator GDScript & Scene automatik dalam Godot 4.6 headless sebelum export.
-  * PENTING UNTUK FASA 5: WAJIB bina Fasa 5 ini guna `full_apk` SEKALI kerana
-    `project.godot` menambah Autoload ke-3 (`GameData`). Selepas APK Fasa 5
-    terpasang, kemas kini/penambahbaikan seterusnya (Fasa 6+, kereta/misi/hotfix)
-    boleh terus dihantar melalui `pck_patch`.
+  * Patch 5.1 100% SERASI DENGAN `pck_patch` (tiada perubahan `project.godot` atau
+    Autoload — asalkan APK Fasa 5 sudah terpasang di telefon!). Selepas muat turun
+    `.pck` dalam app, tutup habis (swipe close) game dan buka semula sekali supaya
+    skrip baharu dimuat bersih dari `patch.pck`.
 
 --------------------------------------------------------------------------------
-3. PECAHAN PENUH 5 FASA PEMBANGUNAN & STATUS SEMASA (5/5 SIAP!)
+3. PECAHAN PENUH 5 FASA + PATCH 5.1 & STATUS SEMASA
 --------------------------------------------------------------------------------
 [SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
 [SIAP] FASA 2 + HOTFIX 2.1: Teras Fizik Kereta 4-Roda, AT/MT, Multi-Touch HUD & Tetapan
 [SIAP] FASA 3 + HOTFIX 2.2 + HOTFIX 3.1: Dunia Open-World 4 Zon, Minimap 2D, Updater & CI Validator
 [SIAP] FASA 4 + HOTFIX 4.1: Trafik AI (Lorong Kiri Malaysia), Polis 3 Bintang, BFS & Roadblock
+[SIAP] FASA 5: Garaj 3D Orbit 360°, 6 Kereta, Cat/Upgrade, 4 Misi, 20 Peti, Pay&Spray, Peta Penuh & JSON Save
 
-[SIAP] FASA 5: Garaj 3D, Koleksi Kereta, Modifikasi, Misi Sampingan & Simpanan JSON
-  Status: SIAP DIJANA (Asphalt-Outlaw-Fasa5.zip — 13 fail: 6 baharu, 6 diubah, 1 handoff).
-  Ciri lengkap Fasa 5:
-    1. Pangkalan Data Kereta & Modifikasi (scripts/data/CarDatabase.gd):
-       - 6 profil kereta dengan fizik berbeza (Saga Street 1.3, Wira Klasik MT,
-         Outlaw 4x4 Pikap, Touge Drift RWD, Executive Turbo, Apex Outlaw GT).
-       - 8 warna cat (Biru Marin, Merah Outlaw, Hitam Stealth, Jingga Senja,
-         Hijau Drift, Putih Mutiara, Perak Titan, Emas Siber) + 3 kemasan
-         (`GLOSS`, `METALLIC`, `MATTE`).
-       - Sistem Naik Taraf Stage 0 hingga 3 (Enjin & Turbo, Tayar & Cengkaman,
-         Sistem Brek, Ringan Casis) yang terus mengubah statistik fizik sebenar.
-    2. Simpanan Automatik Tempatan (scripts/autoload/GameData.gd — Autoload #3):
-       - Simpan & muat `user://save_data.json`: wang tunai RM (mula RM 2,500),
-         XP & Tahap (Level), senarai kereta dimiliki, kereta aktif, cat/kemasan
-         & tahap upgrade setiap kereta, 20 peti tersembunyi, dan jumlah misi siap.
-       - Ganjaran tunai & XP automatik daripada Kombo Drift, Lompatan Tanjakan,
-         Terlepas Polis, Peti Tersembunyi (RM 400), dan Misi Sampingan.
-    3. Garaj 3D Orbit 360 Darjah (scenes/main/MainMenu.tscn & scripts/ui/GarageController.gd):
-       - Pentas showroom neon dengan kamera sentuh/seret 360° & putaran automatik.
-       - Pratonton langsung model 3D, warna cat, kemasan, bar statistik prestasi,
-         beli/pilih kereta, beli upgrade, semak kemas kini, dan butang `PANDU SEKARANG`.
-    4. Misi Sampingan, 20 Peti Tersembunyi & Bengkel Pay & Spray (scripts/world/MissionManager.gd):
-       - 4 Misi Sampingan dengan suar bercahaya + butang pantas `MISI` di HUD:
-         * Hantar Express Pelabuhan (Delivery) — RM 1,400
-         * Lumba Lebuhraya Pesisir (4-Checkpoint Sprint) — RM 2,100
-         * Cabaran Drift Pelabuhan (Target 480 mata drift) — RM 1,600
-         * Kontrak Lari Polis (2-Bintang Getaway) — RM 2,600
-       - 20 Peti Wang Tersembunyi berpusing di lokasi menarik (termasuk puncak
-         Bukit Touge, pantai, pelabuhan & bandar) — RM 400 setiap satu.
-       - 2 Bengkel Pay & Spray berfungsi: pandu masuk gelang hijau untuk padam
-         tahap polis serta-merta dengan bayaran RM 300 (atau servis percuma).
-    5. Peta Penuh Pulau 4 Zon & Kemaskini HUD (WorldMapOverlay.gd, HUDController.gd, DrivingHUD.tscn):
-       - Paparan baki RM pada bar atas, panel misi aktif + garis GPS emas pada
-         Minimap 2D, butang `PETA` (Peta Penuh 4 Zon tunjuk lokasi pemain, bengkel,
-         misi, peti baki, & polis), butang `MISI`, dan butang `GARAJ`.
-  Fail Dalam Arkib Fasa 5 (13 fail sahaja; fail tak berubah Fasa 1-4 kekal di repo):
-    - project.godot                       [DIUBAH - tambah Autoload GameData]
-    - scripts/main/Boot.gd                [DIUBAH - buka MainMenu.tscn (Garaj 3D)]
-    - scripts/data/CarDatabase.gd         [BAHARU]
-    - scripts/autoload/GameData.gd        [BAHARU - Autoload #3]
-    - scripts/ui/GarageController.gd      [BAHARU]
-    - scenes/main/MainMenu.tscn           [BAHARU]
-    - scripts/world/MissionManager.gd     [BAHARU]
-    - scripts/ui/WorldMapOverlay.gd       [BAHARU]
-    - scripts/vehicle/CarVisuals.gd       [DIUBAH - apply_garage_config()]
-    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - muat kereta Garaj + MissionManager]
-    - scripts/ui/HUDController.gd         [DIUBAH - RM, Peta Penuh, Misi & Garaj]
-    - scenes/ui/DrivingHUD.tscn           [DIUBAH - LblCash, MissionPanel, WorldMapOverlay]
-    - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP FASA/HOTFIX]
+[SIAP] PATCH 5.1: NPC Pejalan Kaki Reaktif & Boost Audio Keseluruhan
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.1.zip — 10 fail, 100% serasi `pck_patch`!).
+  A. Sistem NPC Pejalan Kaki (scripts/ai/PedestrianAI.gd & scripts/ai/PedestrianManager.gd):
+     - Watak low-poly bergaya blocky prosedural (kepala, baju pelbagai warna,
+       seluar, tangan & kaki berhayun ikut animasi jalan/lari) tanpa aset luar.
+     - Object Pooling + Pedestrian Bubble (~95m keliling pemain), skala automatik
+       ikut Kualiti Grafik (Rendah: 10, Sederhana: 16, Tinggi: 22) dan mengikut
+       suis "Trafik, Polis & NPC" dalam Menu TETAPAN.
+     - Laluan kaki lima Pusat Bandar, keliling Bulatan Tengah, Pantai Pesisir,
+       dan Pelabuhan Perindustrian.
+     - Tindak balas hidup:
+       1. Mengelak/Panik: apabila kereta pemain meluru laju atau drift dekat,
+          NPC mengangkat tangan dan berlari mengelak ke tepi jalan.
+       2. Dilanggar: NPC terpelanting dalam lengkungan arked ringan (tanpa grafik
+          ganas), tergolek jatuh sekejap, kemudian bangun dan lari menjauh.
+       3. Panggil Polis: perlanggaran memainkan SFX hentaman + terkejut dan terus
+          menghantar +40..+48 heat ("LANGGAR PEJALAN KAKI!") ke WantedSystem.
+  B. Boost Audio Menyeluruh (Jelas & Lantang di Speaker Telefon Android):
+     - CarAudio.gd: Enjin dinaikkan dari -17..-9.5 dB ke -2.0..+3.5 dB; fallback
+       enjin baked WAV diubah dari bass rendah 53.8 Hz ke julat tengah garang
+       ~113 Hz + harmonik 226/339/452/678 Hz (PCM ~30500); bunyi skid tayar
+       dinaikkan ke +0.5 dB beserta fallback baked screech WAV.
+     - TrafficManager.gd: Hon trafik dinaikkan ke +1.5 dB (PCM ~30500) + tambah
+       SFX hentaman langgar kereta trafik (+2.5 dB).
+     - WantedSystem.gd: Siren polis dinaikkan dari -26..-10 dB ke -9.0..+3.5 dB
+       (PCM ~29800) + tambah report_pedestrian_collision().
+     - MissionManager.gd: Tambah SFX baked WAV untuk kutip peti wang (chime),
+       mula/siap misi (fanfare), dan servis bengkel Pay & Spray.
+     - GameConfig.gd & DrivingHUD.tscn: Default audio_volume dinaikkan ke 0.85
+       dan had slider Volume diluaskan ke 1.2 (120%).
+  Fail Dalam Arkib Patch 5.1 (10 fail sahaja):
+    - scripts/ai/PedestrianAI.gd          [BAHARU]
+    - scripts/ai/PedestrianManager.gd     [BAHARU]
+    - scripts/vehicle/CarAudio.gd         [DIUBAH - boost enjin & skid WAV]
+    - scripts/ai/TrafficManager.gd        [DIUBAH - boost hon & crash SFX]
+    - scripts/ai/WantedSystem.gd          [DIUBAH - boost siren & ped heat]
+    - scripts/world/MissionManager.gd     [DIUBAH - tambah SFX peti & misi]
+    - scripts/autoload/GameConfig.gd      [DIUBAH - default audio_volume 0.85]
+    - scenes/ui/DrivingHUD.tscn           [DIUBAH - SldVol max 1.2 & label NPC]
+    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - sambung PedestrianManager]
+    - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP FASA/PATCH]
 
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN LENGKAP
@@ -120,28 +114,23 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - [2026-12-10] HOTFIX 3.1 (Asphalt-Outlaw-Fasa3-Hotfix3.1.zip) — 7 fail (type-inference 4.6 + Step 6b CI).
 - [2026-12-10] FASA 4 (Asphalt-Outlaw-Fasa4.zip) — 11 fail (trafik AI, polis 3 bintang, roadblock).
 - [2026-12-10] HOTFIX 4.1 (Asphalt-Outlaw-Fasa4-Hotfix4.1.zip) — 6 fail (polis dekat 32-58m, BFS, tiada free escape).
-- [2026-12-10] FASA 5 (Asphalt-Outlaw-Fasa5.zip) — 13 fail (Garaj 3D, 6 kereta, cat/upgrade, 4 misi, 20 peti, Pay&Spray, Peta Penuh, save_data.json).
-  * WAJIB build Fasa 5 guna `full_apk` sekali untuk daftarkan Autoload `GameData`.
+- [2026-12-10] FASA 5 (Asphalt-Outlaw-Fasa5.zip) — 13 fail (Garaj 3D, 6 kereta, cat/upgrade, misi, peti, Pay&Spray, save JSON).
+- [2026-12-10] PATCH 5.1 (Asphalt-Outlaw-Patch5.1.zip) — 10 fail (`pck_patch` ready):
+  * Tambah NPC Pejalan Kaki (PedestrianManager + PedestrianAI: 10-22 pool, mengelak,
+    terpelanting bila dilanggar, & panggil polis).
+  * Boost audio keseluruhan (enjin mid-range, skid, hon, crash, siren, peti & misi)
+    + slider volume hingga 120%.
 
 --------------------------------------------------------------------------------
-5. KONTRAK KOD & ANTARAMUKA (UNTUK PENGEMBANGAN / FASA 6+ MASA HADAPAN)
+5. KONTRAK KOD & ANTARAMUKA SEMASA
 --------------------------------------------------------------------------------
 Autoloads Aktif (project.godot):
-  1. GameConfig (res://scripts/autoload/GameConfig.gd) — Tetapan pengguna & manifest Kenney
-  2. UpdateManager (res://scripts/autoload/UpdateManager.gd) — Semakan version.json, .pck & APK
-  3. GameData (res://scripts/autoload/GameData.gd) — Simpanan user://save_data.json (cash, xp, owned_cars, car_customs, collected_crates, missions_completed)
-
-Static Data Helpers:
-  - WorldMapData (res://scripts/world/WorldMapData.gd)
-  - CarDatabase (res://scripts/data/CarDatabase.gd)
+  1. GameConfig (res://scripts/autoload/GameConfig.gd) — default audio_volume = 0.85
+  2. UpdateManager (res://scripts/autoload/UpdateManager.gd)
+  3. GameData (res://scripts/autoload/GameData.gd) — user://save_data.json
 
 World Systems (children of World):
-  - TrafficManager, WantedSystem, MissionManager, PlayerCar, DrivingHUD.
-
-Idea Pengembangan Selepas v1.0 (Boleh dihantar guna `pck_patch`!):
-  - Kitaran Siang/Malam dinamik + lampu jalan bercahaya pada waktu malam.
-  - Motosikal daripada `KenneyNL/Starter-Kit-Racing` sebagai kenderaan ke-7 di Garaj.
-  - Papan pendahulu masa litar (*Time Trial Leaderboard*) tempatan & kamera foto.
-  - Plugin native Android `AsphaltUpdaterPlugin` (Kotlin) jika mahu muat turun APK
-    terus ke `DownloadManager` tanpa buka browser sistem.
+  - TrafficManager, PedestrianManager, WantedSystem, MissionManager, PlayerCar, DrivingHUD.
+  - WantedSystem now connects both traffic_manager.player_hit_traffic and
+    pedestrian_manager.player_hit_pedestrian.
 ================================================================================

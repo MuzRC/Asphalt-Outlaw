@@ -31,6 +31,12 @@ var _repair_cooldown: float = 0.0
 var _start_cooldown: float = 0.0
 var _spin_t: float = 0.0
 
+var _sfx_player: AudioStreamPlayer
+var _wav_chime: AudioStreamWAV
+var _wav_fanfare: AudioStreamWAV
+var _audio_enabled: bool = true
+var _master_volume: float = 0.85
+
 
 func setup(target_player: CarPhysics, target_wanted: WantedSystem) -> void:
 	player_car = target_player
@@ -42,10 +48,58 @@ func setup(target_player: CarPhysics, target_wanted: WantedSystem) -> void:
 		wanted_sys.pursuit_escaped.connect(_on_pursuit_escaped)
 		wanted_sys.player_busted.connect(_on_player_busted)
 
+	_setup_mission_sfx()
+	_apply_audio_settings(GameConfig.settings)
+	GameConfig.settings_changed.connect(_apply_audio_settings)
+
 	_define_missions()
 	_spawn_mission_beacons()
 	_spawn_active_checkpoint_beacon()
 	_spawn_hidden_crates()
+
+
+func _apply_audio_settings(cfg: Dictionary) -> void:
+	_audio_enabled = bool(cfg.get("audio_enabled", true))
+	_master_volume = clampf(float(cfg.get("audio_volume", 0.85)), 0.0, 1.2)
+
+
+func _bake_two_note_wav(f1: float, f2: float, dur: float) -> AudioStreamWAV:
+	var mix_rate: int = 11025
+	var count: int = int(float(mix_rate) * dur)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var phase: float = 0.0
+	for i in range(count):
+		var t: float = float(i) / float(count)
+		var freq: float = f1 if t < 0.42 else f2
+		phase = fmod(phase + freq / float(mix_rate), 1.0)
+		var env: float = minf(t * 16.0, 1.0) * (1.0 - t * 0.82)
+		var s: float = (sin(phase * TAU) * 0.72 + sin(phase * TAU * 2.0) * 0.25) * env
+		var pcm: int = clampi(int(round(s * 29500.0)), -32768, 32767)
+		data.encode_s16(i * 2, pcm)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = mix_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	wav.data = data
+	return wav
+
+
+func _setup_mission_sfx() -> void:
+	_sfx_player = AudioStreamPlayer.new()
+	add_child(_sfx_player)
+	_wav_chime = _bake_two_note_wav(784.0, 1175.0, 0.24)
+	_wav_fanfare = _bake_two_note_wav(587.0, 880.0, 0.42)
+
+
+func _play_sfx(wav: AudioStreamWAV, pitch: float = 1.0) -> void:
+	if not _audio_enabled or _master_volume <= 0.01 or _sfx_player == null or wav == null:
+		return
+	_sfx_player.stream = wav
+	_sfx_player.pitch_scale = pitch
+	_sfx_player.volume_db = 2.0 + linear_to_db(maxf(_master_volume, 0.02))
+	_sfx_player.play()
 
 
 func _define_missions() -> void:
@@ -249,6 +303,7 @@ func _begin_mission(def: Dictionary) -> void:
 		mission_checkpoints.append(pt as Vector2)
 
 	_set_start_beacons_visible(false)
+	_play_sfx(_wav_fanfare, 0.92)
 
 	if active_mission_type == "getaway":
 		_active_beacon.visible = false
@@ -281,6 +336,7 @@ func _complete_active_mission() -> void:
 	_start_cooldown = 5.0
 
 	GameData.record_mission_complete(r_cash, r_xp)
+	_play_sfx(_wav_fanfare, 1.15)
 	emit_signal("mission_state_changed", false, "", "", Vector2.INF)
 	emit_signal("mission_announcement", "MISI BERJAYA: %s! +RM %d  +%d XP" % [title, r_cash, r_xp])
 
@@ -345,6 +401,7 @@ func _process(delta: float) -> void:
 		_crate_nodes.erase(cid)
 		_crate_positions.erase(cid)
 		if GameData.mark_crate_collected(cid, 400, 80):
+			_play_sfx(_wav_chime, 1.05)
 			emit_signal("mission_announcement", "PETI TERSEMBUNYI (%d/20)! +RM 400" % GameData.collected_crates.size())
 
 	# 2. Check Repair / Pay-and-Spray Stations
@@ -399,6 +456,7 @@ func _trigger_repair_station() -> void:
 	if wanted_sys != null and wanted_sys.wanted_level > 0:
 		if GameData.spend_cash(PAY_AND_SPRAY_COST):
 			wanted_sys.clear_wanted(false)
+			_play_sfx(_wav_chime, 0.85)
 			emit_signal("mission_announcement", "BENGKEL PAY & SPRAY: Tahap polis dipadam! (-RM %d)" % PAY_AND_SPRAY_COST)
 		else:
 			emit_signal("mission_announcement", "BENGKEL: Perlukan RM %d untuk padam polis!" % PAY_AND_SPRAY_COST)

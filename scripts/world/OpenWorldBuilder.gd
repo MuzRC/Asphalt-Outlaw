@@ -7,6 +7,7 @@ extends Node3D
 var world_env: WorldEnvironment
 var waypoint_graph: WaypointGraph
 var traffic_manager: TrafficManager
+var pedestrian_manager: PedestrianManager
 var wanted_system: WantedSystem
 var mission_manager: MissionManager
 var _current_zone: String = ""
@@ -65,7 +66,13 @@ func _setup_phase4_ai() -> void:
 	add_child(wanted_system)
 	wanted_system.setup(waypoint_graph, player_car)
 
+	pedestrian_manager = PedestrianManager.new()
+	pedestrian_manager.name = "PedestrianManager"
+	add_child(pedestrian_manager)
+	pedestrian_manager.setup(player_car)
+
 	traffic_manager.player_hit_traffic.connect(wanted_system.report_traffic_collision)
+	pedestrian_manager.player_hit_pedestrian.connect(wanted_system.report_pedestrian_collision)
 	hud.bind_wanted_system(wanted_system)
 
 

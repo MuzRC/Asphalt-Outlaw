@@ -35,7 +35,7 @@ var _roadblock_barriers: Array[StaticBody3D] = []
 
 var _siren_player: AudioStreamPlayer
 var _audio_enabled: bool = true
-var _master_volume: float = 0.70
+var _master_volume: float = 0.85
 var _system_enabled: bool = true
 
 
@@ -54,7 +54,7 @@ func setup(wp_graph: WaypointGraph, target_player: CarPhysics) -> void:
 func _apply_settings(cfg: Dictionary) -> void:
 	_system_enabled = bool(cfg.get("traffic_enabled", true))
 	_audio_enabled = bool(cfg.get("audio_enabled", true))
-	_master_volume = clampf(float(cfg.get("audio_volume", 0.70)), 0.0, 1.0)
+	_master_volume = clampf(float(cfg.get("audio_volume", 0.85)), 0.0, 1.2)
 	if not _system_enabled and wanted_level > 0:
 		clear_wanted(false)
 	if (not _audio_enabled or wanted_level == 0) and _siren_player != null and _siren_player.playing:
@@ -93,8 +93,8 @@ func _create_baked_siren_wav() -> AudioStreamWAV:
 		var t_norm: float = float(i) / float(sample_count)
 		var freq: float = 830.0 - 210.0 * cos(t_norm * TAU)
 		phase = fmod(phase + freq / float(mix_rate), 1.0)
-		var s: float = sin(phase * TAU) * 0.65 + sin(phase * TAU * 3.0) * 0.14
-		var pcm: int = clampi(int(round(s * 18000.0)), -32768, 32767)
+		var s: float = tanh((sin(phase * TAU) * 0.72 + sin(phase * TAU * 2.0) * 0.22 + sin(phase * TAU * 3.0) * 0.18) * 1.2)
+		var pcm: int = clampi(int(round(s * 29800.0)), -32768, 32767)
 		data.encode_s16(i * 2, pcm)
 
 	var wav := AudioStreamWAV.new()
@@ -111,7 +111,7 @@ func _create_baked_siren_wav() -> AudioStreamWAV:
 func _setup_siren_audio() -> void:
 	_siren_player = AudioStreamPlayer.new()
 	_siren_player.stream = _create_baked_siren_wav()
-	_siren_player.volume_db = -24.0
+	_siren_player.volume_db = -6.0
 	add_child(_siren_player)
 
 
@@ -164,6 +164,13 @@ func report_traffic_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> voi
 		return
 	var added: float = 36.0 if impact_speed_kmh > 35.0 else 30.0
 	add_heat(added, "LANGGAR TRAFIK!")
+
+
+func report_pedestrian_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> void:
+	if not _system_enabled or _immunity_timer > 0.0:
+		return
+	var added: float = 48.0 if impact_speed_kmh > 35.0 else 40.0
+	add_heat(added, "LANGGAR PEJALAN KAKI!")
 
 
 func _on_police_rammed(_impact_speed_kmh: float) -> void:
@@ -344,7 +351,7 @@ func _process(delta: float) -> void:
 		if not _siren_player.playing:
 			_siren_player.play()
 		var prox: float = clampf(1.0 - (nearest_police_dist / 150.0), 0.12, 1.0)
-		var base_db: float = lerpf(-26.0, -10.0, prox)
+		var base_db: float = lerpf(-9.0, 3.5, prox)
 		_siren_player.volume_db = base_db + linear_to_db(maxf(_master_volume, 0.02))
 	elif _siren_player != null and _siren_player.playing:
 		_siren_player.stop()
