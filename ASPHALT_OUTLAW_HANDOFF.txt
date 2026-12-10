@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : FASA 5 + HOTFIX 5.5 SIAP (5/5 Fasa + Handbrake-Only Drift & Anti-Roll Fix)
+Fasa Terkini     : FASA 5 + PATCH 5.6 SIAP (5/5 Fasa + Bayar Saman & RM 10/KM Memandu)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -42,16 +42,16 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
   -> `MainMenu.tscn` (Garaj 3D Orbit 360°, 7 kereta termasuk Mustang NASCAR #22,
      cat/livery asal, upgrade Stage 0-4, semak update)
   -> `World.tscn` (Dunia 4 Zon + Trafik + NPC Pejalan Kaki + Polis 3 Bintang +
-     Misi + 20 Peti + Pay & Spray)
+     Bayar Saman + Ganjaran RM 10/KM + Misi + 20 Peti + Pay & Spray)
   <-> Butang `GARAJ` pada HUD untuk ulang-alik semula ke `MainMenu.tscn`.
 - CI/CD GitHub Actions (.github/workflows/build-apk.yml):
   * `full_apk`  : Export Android APK -> zipalign -> apksigner -> GitHub Release.
   * `pck_patch` : Export fail kemas kini kecil .pck -> GitHub Release.
   * Step 6b: Validator GDScript & Scene automatik dalam Godot 4.6 headless.
-  * Hotfix 5.5 100% SERASI DENGAN `pck_patch` (hanya mengubah 1 skrip `.gd`).
+  * Patch 5.6 100% SERASI DENGAN `pck_patch` (hanya mengubah 2 skrip `.gd`).
 
 --------------------------------------------------------------------------------
-3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2 & HOTFIX 5.4, 5.5 & STATUS SEMASA
+3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2, 5.6 & HOTFIX 5.4, 5.5 & STATUS SEMASA
 --------------------------------------------------------------------------------
 [SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
 [SIAP] FASA 2 + HOTFIX 2.1: Teras Fizik Kereta 4-Roda, AT/MT, Multi-Touch HUD & Tetapan
@@ -61,25 +61,27 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 [SIAP] PATCH 5.2: Mustang NASCAR #22 (RM 1,000), 6-Gear + Upgrade Stage 4, NOS & Baiki Polis/Garaj
 [BATAL] PATCH 5.3: Dibatalkan oleh pengguna (kereta polis kekal guna aset Kenney ringan).
 [SIAP] HOTFIX 5.4: Baiki Paparan Kereta di Garaj 3D & Skala Penuh Mustang NASCAR #22
-
 [SIAP] HOTFIX 5.5: Kawalan Drift Handbrake Sahaja & Kestabilan Anti-Roll Selekoh
-  Status: SIAP DIJANA (Asphalt-Outlaw-Hotfix5.5.zip — 2 fail sahaja, 100% serasi `pck_patch`).
-  Punca masalah pemanduan yang dibaiki:
-    1. Drift automatik mengganggu pemanduan biasa:
-       - Membuang jatuhan cengkaman automatik (`drift_rear_grip`) semasa tekan minyak biasa.
-       - Drift, asap/bunyi drift, kombo DRIFT, dan counter-steer assist kini HANYA aktif
-         apabila pemain sengaja menekan butang Handbrake (`_handbrake_drift_window`).
-       - Cengkaman sisi belakang (`1.32`) kini lebih stabil daripada depan (`1.22`) semasa
-         pemanduan biasa, manakala cengkaman handbrake ditala (`2.25`, `0.58`) agar terkawal.
-    2. Badan kereta terlalu terumbang-ambing (body roll / wobble) semasa selekoh:
-       - Titik daya sisi & pecutan tayar (`horiz_offset`) diturunkan hampir sejajar dengan
-         aras `center_of_mass` (`center_of_mass.y - 0.05`) supaya tidak menghasilkan lengan
-         tork gulingan melampau.
-       - Menambah Anti-Roll Bar (`anti_roll_stiffness = 14000.0`) pada gandar depan & belakang.
-       - Mengetatkan suspensi (`spring_stiffness = 31000.0`, `spring_damping = 4800.0`),
-         `angular_damp = 0.85`, serta redaman aktif paksi roll/pitch tanpa menjejaskan yaw.
-  Fail Dalam Arkib Hotfix 5.5 (2 fail sahaja):
-    - scripts/vehicle/CarPhysics.gd       [DIUBAH - handbrake-only drift + anti-roll & stabilizer]
+
+[SIAP] PATCH 5.6: Sistem Bayar Saman Polis (HUD + Busted) & Ganjaran RM 10/KM Memandu
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.6.zip — 3 fail sahaja, 100% serasi `pck_patch`).
+  Ciri baharu yang ditambah:
+    1. Bayar Saman Segera pada HUD (`BtnPayFine` dicipta secara dinamik & null-safe dalam `WantedPanel`):
+       - Kadar saman: RM 250 / bintang (1★ = RM 250, 2★ = RM 500, 3★ = RM 750).
+       - Menekan butang `BAYAR SAMAN` terus menolak wang, memadam tahap polis,
+         menghentikan kejaran serta memberi 4.5s imuniti. Susun atur panel misi
+         dilaras automatik supaya tidak bertindih.
+    2. Tolak Saman Automatik Bila Ditangkap (`_trigger_busted`):
+       - Apabila pemain ditangkap polis, saman RM 250 / bintang ditolak secara
+         automatik (dihadkan pada baki wang semasa supaya tidak negatif) dan
+         dipaparkan pada notifikasi HUD.
+    3. Pendapatan Memandu RM 10 setiap 1 KM (`_update_drive_distance_earnings`):
+       - Mengira jarak pemanduan sebenar tayar di atas jalan (mengabaikan teleport/reset),
+         menambah +RM 10 ke `GameData` setiap 1.0 KM lengkap serta memaparkan
+         odometer sesi (`KM`) pada panel meter.
+  Fail Dalam Arkib Patch 5.6 (3 fail sahaja):
+    - scripts/ai/WantedSystem.gd          [DIUBAH - get_fine_amount, pay_fine_now, tolak saman busted]
+    - scripts/ui/HUDController.gd         [DIUBAH - butang BAYAR SAMAN dinamik + earning RM 10/KM]
     - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP PATCH/HOTFIX]
 
 --------------------------------------------------------------------------------
@@ -98,4 +100,5 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - [2026-12-10] PATCH 5.3 — Dibatalkan (polis kekal guna model Kenney ringan).
 - [2026-12-10] HOTFIX 5.4 (Asphalt-Outlaw-Hotfix5.4.zip) — 3 fail (baiki showroom Garaj 3D kosong + skala 150x Mustang NASCAR).
 - [2026-12-11] HOTFIX 5.5 (Asphalt-Outlaw-Hotfix5.5.zip) — 2 fail (drift handbrake sahaja + anti-roll bar & stabilizer selekoh).
+- [2026-12-11] PATCH 5.6 (Asphalt-Outlaw-Patch5.6.zip) — 3 fail (bayar saman HUD & busted + ganjaran memandu RM 10/KM).
 ================================================================================

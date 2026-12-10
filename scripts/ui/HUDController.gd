@@ -3,6 +3,9 @@ class_name HUDController
 
 enum SteerMode { BUTTONS, WHEEL, GYRO }
 
+const DRIVE_EARN_METERS := 1000.0
+const DRIVE_EARN_CASH := 10
+
 var car: CarPhysics
 var car_visuals: CarVisuals
 var follow_cam: FollowCamera
@@ -22,6 +25,13 @@ var _pending_update_mode: String = "" # "pck", "apk", or "reload"
 var _wanted_stars: int = 0
 var _wanted_evading: bool = false
 var _wanted_flash_t: float = 0.0
+
+var _has_prev_car_pos: bool = false
+var _prev_car_pos: Vector3 = Vector3.ZERO
+var _drive_dist_m: float = 0.0
+var _session_km: int = 0
+
+var btn_pay_fine: Button
 
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
@@ -108,6 +118,8 @@ var _wanted_flash_t: float = 0.0
 
 func bind_vehicle(target_car: CarPhysics) -> void:
 	car = target_car
+	_has_prev_car_pos = false
+	_drive_dist_m = 0.0
 	if car != null:
 		follow_cam = car.get_node_or_null("CameraPivot") as FollowCamera
 		car_visuals = car.get_node_or_null("VisualRoot") as CarVisuals
@@ -164,8 +176,45 @@ func set_zone_name(zone_text: String, announce: bool = false) -> void:
 		_show_toast(zone_text)
 
 
+func _ensure_pay_fine_button() -> void:
+	var vbox: VBoxContainer = get_node_or_null("WantedPanel/Margin/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var existing: Button = vbox.get_node_or_null("BtnPayFine") as Button
+	if existing != null:
+		btn_pay_fine = existing
+		return
+	var b := Button.new()
+	b.name = "BtnPayFine"
+	b.text = "BAYAR SAMAN (RM 250)"
+	b.custom_minimum_size = Vector2(0, 34)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 14)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.84, 0.44, 0.08, 0.94)
+	sb.border_width_left = 1
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.border_color = Color(1.0, 0.82, 0.42, 0.90)
+	sb.corner_radius_top_left = 8
+	sb.corner_radius_top_right = 8
+	sb.corner_radius_bottom_right = 8
+	sb.corner_radius_bottom_left = 8
+	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", sb)
+	b.add_theme_stylebox_override("pressed", sb)
+	vbox.add_child(b)
+	btn_pay_fine = b
+
+
 func _ready() -> void:
 	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 2)
+	_ensure_pay_fine_button()
+
+	if btn_pay_fine != null:
+		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
 
 	btn_trans.pressed.connect(_on_toggle_trans)
 	btn_ctrl.pressed.connect(_on_cycle_steer_mode)
@@ -215,11 +264,48 @@ func _ready() -> void:
 	_schedule_silent_update_check()
 
 
+func _refresh_pay_fine_button() -> void:
+	if btn_pay_fine == null:
+		return
+	if _wanted_stars <= 0:
+		btn_pay_fine.visible = false
+		return
+	var cost: int = wanted_sys.get_fine_amount(_wanted_stars) if wanted_sys != null else (_wanted_stars * 250)
+	btn_pay_fine.visible = true
+	btn_pay_fine.text = "BAYAR SAMAN (RM %d)" % cost
+	if GameData.cash >= cost:
+		btn_pay_fine.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	else:
+		btn_pay_fine.modulate = Color(0.85, 0.55, 0.55, 0.85)
+
+
+func _layout_top_center_panels() -> void:
+	if wanted_panel.visible:
+		mission_panel.offset_top = 122.0
+		mission_panel.offset_bottom = 180.0
+		lbl_toast.offset_top = 186.0 if mission_panel.visible else 132.0
+		lbl_toast.offset_bottom = lbl_toast.offset_top + 46.0
+	else:
+		mission_panel.offset_top = 80.0
+		mission_panel.offset_bottom = 138.0
+		lbl_toast.offset_top = 144.0
+		lbl_toast.offset_bottom = 190.0
+
+
+func _on_pay_fine_pressed() -> void:
+	if wanted_sys == null:
+		return
+	var res: Dictionary = wanted_sys.pay_fine_now()
+	_show_toast(str(res.get("message", "")))
+
+
 func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: float, busted_ratio: float) -> void:
 	_wanted_stars = stars
 	_wanted_evading = is_evading
 	if stars <= 0:
 		wanted_panel.visible = false
+		_refresh_pay_fine_button()
+		_layout_top_center_panels()
 		return
 
 	wanted_panel.visible = true
@@ -247,10 +333,14 @@ func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: floa
 			lbl_wanted_state.text = "DIKEJAR!"
 		wanted_bar.visible = false
 
+	_refresh_pay_fine_button()
+	_layout_top_center_panels()
+
 
 func _refresh_cash_label() -> void:
 	if lbl_cash != null:
 		lbl_cash.text = "RM %d" % GameData.cash
+	_refresh_pay_fine_button()
 
 
 func _on_open_world_map() -> void:
@@ -281,6 +371,7 @@ func _on_mission_state_changed(active: bool, title: String, detail: String, targ
 		minimap.set_mission_marker(target_xz)
 	if world_map_canvas != null:
 		world_map_canvas.active_target = target_xz
+	_layout_top_center_panels()
 
 
 func _on_pursuit_escaped(stars_cleared: int, bonus_points: int) -> void:
@@ -292,7 +383,11 @@ func _on_pursuit_escaped(stars_cleared: int, bonus_points: int) -> void:
 
 
 func _on_player_busted(_stars_cleared: int) -> void:
-	_show_toast("DITANGKAP POLIS! KERETA DIPULIHKAN.")
+	var fine_paid: int = wanted_sys.last_busted_fine_paid if wanted_sys != null else 0
+	if fine_paid > 0:
+		_show_toast("DITANGKAP POLIS! SAMAN -RM %d" % fine_paid)
+	else:
+		_show_toast("DITANGKAP POLIS! KERETA DIPULIHKAN.")
 
 
 func _schedule_silent_update_check() -> void:
@@ -522,6 +617,7 @@ func _on_cycle_camera() -> void:
 func _on_reset_car() -> void:
 	if car != null:
 		car.recover_vehicle()
+		_has_prev_car_pos = false
 		_show_toast("Kereta dipulihkan")
 
 
@@ -551,6 +647,8 @@ func _on_airtime_landed(air_sec: float, bonus: int) -> void:
 
 
 func _show_toast(msg: String) -> void:
+	if msg == "":
+		return
 	lbl_toast.text = msg
 	lbl_toast.visible = true
 	_toast_timer = 2.0
@@ -623,6 +721,8 @@ func _input(event: InputEvent) -> void:
 			car.shift_up()
 		elif ke.keycode == KEY_Q and car != null:
 			car.shift_down()
+		elif ke.keycode == KEY_P and _wanted_stars > 0:
+			_on_pay_fine_pressed()
 
 
 func _hit_test_pad(pos: Vector2) -> String:
@@ -661,6 +761,25 @@ func _has_action(act: String) -> bool:
 	return false
 
 
+func _update_drive_distance_earnings() -> void:
+	if car == null:
+		return
+	var cur_pos: Vector3 = car.global_position
+	if _has_prev_car_pos:
+		var step_m: float = cur_pos.distance_to(_prev_car_pos)
+		if car.grounded_wheels >= 1 and step_m > 0.01 and step_m < 25.0:
+			_drive_dist_m += step_m
+			if _drive_dist_m >= DRIVE_EARN_METERS:
+				var km_gained: int = int(_drive_dist_m / DRIVE_EARN_METERS)
+				_drive_dist_m = fmod(_drive_dist_m, DRIVE_EARN_METERS)
+				_session_km += km_gained
+				var earn_rm: int = km_gained * DRIVE_EARN_CASH
+				GameData.add_cash(earn_rm)
+				_show_toast("MEMANDU +%d KM! (+RM %d)" % [km_gained, earn_rm])
+	_prev_car_pos = cur_pos
+	_has_prev_car_pos = true
+
+
 func _process(delta: float) -> void:
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
@@ -685,8 +804,12 @@ func _process(delta: float) -> void:
 		car.input_steer = 0.0
 		car.input_handbrake = false
 		car.input_nos = false
+		_prev_car_pos = car.global_position
+		_has_prev_car_pos = true
 		lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
 		return
+
+	_update_drive_distance_earnings()
 
 	var gas: float = 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
 	var brake: float = 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
@@ -742,6 +865,7 @@ func _process(delta: float) -> void:
 		rpm_bar.modulate = Color(0.92, 0.96, 1.0)
 
 	var state_tag: String = "NOS!" if car.is_nos_active else ("DRIFT" if car.is_drifting else ("HB" if hb else ("LIMITER" if car.rev_limiter_active else "RPM %d" % int(car.current_rpm))))
-	lbl_status.text = "%s  |  GAYA: %d" % [state_tag, _total_style_points]
+	var total_km_f: float = float(_session_km) + (_drive_dist_m / DRIVE_EARN_METERS)
+	lbl_status.text = "%s  |  %.1f KM  |  GAYA: %d" % [state_tag, total_km_f, _total_style_points]
 
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]

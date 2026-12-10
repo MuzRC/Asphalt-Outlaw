@@ -10,6 +10,7 @@ const MAX_PURSUIT_UNITS := 4
 const ROADBLOCK_UNITS := 2
 const ESCAPE_COOLDOWN_SEC := 12.0
 const BUSTED_HOLD_SEC := 3.0
+const FINE_PER_STAR := 250
 
 var graph: WaypointGraph
 var player_car: CarPhysics
@@ -21,6 +22,7 @@ var is_evading: bool = false
 var escape_timer: float = 0.0
 var busted_timer: float = 0.0
 var nearest_police_dist: float = 999.0
+var last_busted_fine_paid: int = 0
 
 var _immunity_timer: float = 0.0
 var _speeding_timer: float = 0.0
@@ -59,6 +61,25 @@ func _apply_settings(cfg: Dictionary) -> void:
 		clear_wanted(false)
 	if (not _audio_enabled or wanted_level == 0) and _siren_player != null and _siren_player.playing:
 		_siren_player.stop()
+
+
+func get_fine_amount(stars: int = -1) -> int:
+	var s: int = wanted_level if stars < 0 else stars
+	return maxi(s, 0) * FINE_PER_STAR
+
+
+func pay_fine_now() -> Dictionary:
+	if wanted_level <= 0:
+		var empty_res: Dictionary = {"ok": false, "cost": 0, "message": "Tiada saman aktif."}
+		return empty_res
+	var cost: int = get_fine_amount(wanted_level)
+	if not GameData.spend_cash(cost):
+		var lack_res: Dictionary = {"ok": false, "cost": cost, "message": "Duit tidak cukup! Perlukan RM %d." % cost}
+		return lack_res
+	clear_wanted(false)
+	_immunity_timer = 4.5
+	var ok_res: Dictionary = {"ok": true, "cost": cost, "message": "SAMAN DIBAYAR (-RM %d)! Polis berhenti mengejar." % cost}
+	return ok_res
 
 
 func _create_shared_shadow_material() -> StandardMaterial3D:
@@ -202,7 +223,6 @@ func add_heat(amount: float, reason: String = "") -> void:
 		if reason != "":
 			msg = "%s  (%d BINTANG)" % [reason, wanted_level]
 		emit_signal("wanted_announcement", msg)
-		# Immediately deploy patrol units without waiting for timer tick!
 		_manage_pursuit_units()
 		_manage_roadblock()
 	elif wanted_level > 0:
@@ -325,7 +345,6 @@ func _process(delta: float) -> void:
 				if rb.can_see_player():
 					spotted = true
 
-	# NEVER award a free escape while parked/crawling (< 22 km/h) or while police are within 65m!
 	var player_staying_put: bool = (player_car.speed_kmh < 22.0 and nearest_police_dist < 140.0)
 	if spotted or nearest_police_dist < 65.0 or player_staying_put or active_units == 0:
 		is_evading = false
@@ -363,6 +382,12 @@ func _process(delta: float) -> void:
 
 func _trigger_busted() -> void:
 	var old_stars: int = wanted_level
+	var fine_due: int = get_fine_amount(old_stars)
+	var fine_paid: int = mini(fine_due, GameData.cash)
+	if fine_paid > 0:
+		GameData.spend_cash(fine_paid)
+	last_busted_fine_paid = fine_paid
+
 	clear_wanted(false)
 	_immunity_timer = 4.5
 	if player_car != null:
@@ -393,7 +418,6 @@ func _manage_pursuit_units() -> void:
 	if active_count >= desired:
 		return
 
-	# Spawn missing pursuit cruisers CLOSE (32m..58m) on nearby roads so they rush in visibly!
 	for unit: PoliceAI in _pursuit_pool:
 		if active_count >= desired:
 			break
@@ -403,7 +427,6 @@ func _manage_pursuit_units() -> void:
 		var spawn_3d := Vector3.ZERO
 		var found_spot: bool = false
 
-		# If on flat island roads, pick a nearby road point (32m..58m)
 		if p3.y < 4.0:
 			var spot: Dictionary = graph.find_police_spawn_near(player_xz, 32.0, 58.0, _rng, active_positions)
 			if not spot.is_empty():
@@ -411,7 +434,6 @@ func _manage_pursuit_units() -> void:
 				spawn_3d = Vector3(s2.x, 0.05, s2.y)
 				found_spot = true
 
-		# Guaranteed fallback (e.g. Mountain Touge Pass or Dockyard): spawn 34m behind player
 		if not found_spot:
 			var back_dir: Vector3 = player_car.global_transform.basis.z
 			back_dir.y = 0.0
