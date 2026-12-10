@@ -40,6 +40,7 @@ var _body_meshes: Array[MeshInstance3D] = []
 @onready var btn_tab_upg: Button = $GarageUI/RightPanel/Margin/VBox/TabRow/BtnTabUpg
 @onready var paint_section: VBoxContainer = $GarageUI/RightPanel/Margin/VBox/PaintSection
 @onready var paint_grid: GridContainer = $GarageUI/RightPanel/Margin/VBox/PaintSection/PaintGrid
+@onready var btn_orig_livery: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnOrigLivery
 @onready var btn_fin_gloss: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnGloss
 @onready var btn_fin_metal: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnMetallic
 @onready var btn_fin_matte: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnMatte
@@ -180,6 +181,7 @@ func _connect_ui() -> void:
 	btn_tab_paint.pressed.connect(func(): _select_tab(0))
 	btn_tab_upg.pressed.connect(func(): _select_tab(1))
 
+	btn_orig_livery.pressed.connect(_on_restore_livery)
 	btn_fin_gloss.pressed.connect(func(): _on_pick_finish(0))
 	btn_fin_metal.pressed.connect(func(): _on_pick_finish(1))
 	btn_fin_matte.pressed.connect(func(): _on_pick_finish(2))
@@ -237,13 +239,19 @@ func _refresh_garage_view() -> void:
 	if selected:
 		btn_buy_select.text = "KERETA DIPILIH"
 		btn_buy_select.disabled = true
+		btn_buy_select.modulate = Color(0.85, 0.90, 0.96)
 	elif owned:
 		btn_buy_select.text = "GUNA KERETA INI"
 		btn_buy_select.disabled = false
+		btn_buy_select.modulate = Color(0.35, 0.85, 1.0)
 	else:
 		var price: int = int(info["price"])
 		btn_buy_select.text = "BELI (RM %d)" % price
-		btn_buy_select.disabled = (GameData.cash < price)
+		btn_buy_select.disabled = false
+		if GameData.cash >= price:
+			btn_buy_select.modulate = Color(0.28, 0.96, 0.52)
+		else:
+			btn_buy_select.modulate = Color(1.0, 0.56, 0.45)
 
 	lbl_progress_info.text = "Misi Siap: %d  |  Peti: %d/20" % [
 		GameData.missions_completed,
@@ -253,12 +261,18 @@ func _refresh_garage_view() -> void:
 	# Paint & Finish Labels
 	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
 	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
-	var p_idx: int = posmod(int(custom.get("paint_idx", 0)), swatches.size())
+	var raw_p: int = int(custom.get("paint_idx", 0))
+	var use_orig: bool = (raw_p < 0)
+	var p_idx: int = 0 if use_orig else posmod(raw_p, swatches.size())
 	var f_idx: int = posmod(int(custom.get("finish_idx", 1)), finishes.size())
-	lbl_paint_name.text = "Cat: %s (%s)" % [str(swatches[p_idx]["name"]), str(finishes[f_idx]["name"])]
-	btn_fin_gloss.modulate = Color(0.98, 0.56, 0.16) if f_idx == 0 else Color(0.75, 0.80, 0.88)
-	btn_fin_metal.modulate = Color(0.98, 0.56, 0.16) if f_idx == 1 else Color(0.75, 0.80, 0.88)
-	btn_fin_matte.modulate = Color(0.98, 0.56, 0.16) if f_idx == 2 else Color(0.75, 0.80, 0.88)
+	if use_orig:
+		lbl_paint_name.text = "Cat: Livery Asal (Stiker)"
+	else:
+		lbl_paint_name.text = "Cat: %s (%s)" % [str(swatches[p_idx]["name"]), str(finishes[f_idx]["name"])]
+	btn_orig_livery.modulate = Color(0.98, 0.56, 0.16) if use_orig else Color(0.75, 0.80, 0.88)
+	btn_fin_gloss.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 0) else Color(0.75, 0.80, 0.88)
+	btn_fin_metal.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 1) else Color(0.75, 0.80, 0.88)
+	btn_fin_matte.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 2) else Color(0.75, 0.80, 0.88)
 
 	# Upgrade Buttons
 	_update_upgrade_btn(btn_upg_eng, "Enjin & Turbo", int(custom.get("engine_lvl", 0)), owned)
@@ -267,7 +281,7 @@ func _refresh_garage_view() -> void:
 	_update_upgrade_btn(btn_upg_weight, "Ringan Casis", int(custom.get("weight_lvl", 0)), owned)
 
 	# Rebuild 3D car preview on turntable
-	_spawn_showcase_car(car_id, swatches[p_idx]["color"], float(finishes[f_idx]["metallic"]), float(finishes[f_idx]["roughness"]))
+	_spawn_showcase_car(car_id, use_orig, swatches[p_idx]["color"], float(finishes[f_idx]["metallic"]), float(finishes[f_idx]["roughness"]))
 
 
 func _update_upgrade_btn(btn: Button, title: String, lvl: int, owned: bool) -> void:
@@ -286,10 +300,23 @@ func _on_buy_or_select() -> void:
 		GameData.select_car(car_id)
 		_show_toast("Kereta aktif ditukar!")
 	else:
+		var info: Dictionary = CarDatabase.get_car_by_id(car_id)
+		var price: int = int(info["price"])
 		if GameData.buy_car(car_id):
-			_show_toast("Tahniah! Kereta baharu berjaya dibeli!")
+			_show_toast("Tahniah! %s berjaya dibeli!" % str(info["name"]))
 		else:
-			_show_toast("Duit RM tidak mencukupi!")
+			var kur: int = maxi(price - GameData.cash, 1)
+			_show_toast("Duit kurang! Perlukan RM %d lagi." % kur)
+	_refresh_garage_view()
+
+
+func _on_restore_livery() -> void:
+	var car_id: String = _current_car_id()
+	if not GameData.is_car_owned(car_id):
+		_show_toast("Beli kereta ini dulu.")
+		return
+	var custom: Dictionary = GameData.get_car_custom(car_id)
+	GameData.set_car_paint(car_id, -1, int(custom.get("finish_idx", 1)))
 	_refresh_garage_view()
 
 
@@ -359,12 +386,14 @@ func _get_rel_xf(node: Node3D, ancestor: Node3D) -> Transform3D:
 	return xf
 
 
-func _spawn_showcase_car(car_id: String, paint_col: Color, metallic: float, roughness: float) -> void:
+func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color, metallic: float, roughness: float) -> void:
 	if _showcase_model != null and is_instance_valid(_showcase_model):
 		_showcase_model.queue_free()
 	_showcase_model = null
 	_body_meshes.clear()
 
+	var car_info: Dictionary = CarDatabase.get_car_by_id(car_id)
+	var custom_yaw: float = float(car_info.get("model_yaw_deg", 0.0))
 	var mpath: String = CarDatabase.resolve_kenney_model_path(car_id)
 	if mpath != "" and ResourceLoader.exists(mpath):
 		var packed: Resource = ResourceLoader.load(mpath)
@@ -375,7 +404,9 @@ func _spawn_showcase_car(car_id: String, paint_col: Color, metallic: float, roug
 				turntable.add_child(inst)
 				var fl: Node3D = _find_node_ci(inst, "wheel-front-left")
 				var rl: Node3D = _find_node_ci(inst, "wheel-back-left")
-				if fl != null and rl != null:
+				if absf(custom_yaw) > 0.1:
+					inst.rotation.y = deg_to_rad(custom_yaw)
+				elif fl != null and rl != null:
 					if _get_rel_xf(fl, inst).origin.z > _get_rel_xf(rl, inst).origin.z:
 						inst.rotation.y = PI
 
@@ -402,20 +433,24 @@ func _spawn_showcase_car(car_id: String, paint_col: Color, metallic: float, roug
 									merged = merged.expand(p)
 				var rsize: Vector3 = merged.size
 				var sc: float = 1.55
-				if rsize.z > 0.1 and rsize.x > 0.1:
-					sc = clampf(minf(4.05 / rsize.z, 2.0 / rsize.x), 0.85, 2.8)
+				if rsize.z > 0.001 and rsize.x > 0.001:
+					sc = clampf(minf(4.20 / rsize.z, 2.05 / rsize.x), 0.004, 40.0)
 				inst.scale = Vector3(sc, sc, sc)
 				var cx_off: float = (merged.position.x + rsize.x * 0.5) * sc
 				var cz_off: float = (merged.position.z + rsize.z * 0.5) * sc
 				var by_off: float = merged.position.y * sc
 				inst.position = Vector3(-cx_off, -by_off, -cz_off)
 
-				var body_n: Node3D = _find_node_ci(inst, "body")
-				if body_n != null:
-					_collect_meshes(body_n, _body_meshes)
-				else:
-					_collect_meshes(inst, _body_meshes)
-				_apply_preview_paint(paint_col, metallic, roughness)
+				if not use_orig_livery:
+					var body_n: Node3D = _find_node_ci(inst, "body")
+					if body_n != null:
+						_collect_meshes(body_n, _body_meshes)
+					else:
+						for mi in meshes:
+							var low: String = mi.name.to_lower()
+							if not ("glass" in low or "window" in low or "tyre" in low or "wheel" in low or "rotor" in low or "interior" in low):
+								_body_meshes.append(mi)
+					_apply_preview_paint(paint_col, metallic, roughness)
 				return
 
 	# Clean procedural fallback preview car

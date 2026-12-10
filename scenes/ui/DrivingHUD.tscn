@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/HUDController.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/Minimap2D.gd" id="2_map"]
@@ -75,6 +75,18 @@ corner_radius_top_left = 36
 corner_radius_top_right = 36
 corner_radius_bottom_right = 36
 corner_radius_bottom_left = 36
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_nos"]
+bg_color = Color(0.08, 0.36, 0.78, 0.90)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.85, 1.0, 0.90)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
 
 [node name="DrivingHUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -530,11 +542,30 @@ offset_bottom = -22.0
 grow_horizontal = 0
 grow_vertical = 0
 
-[node name="PadHandbrake" type="Panel" parent="RightPedals"]
-offset_left = 34.0
+[node name="PadNos" type="Panel" parent="RightPedals"]
+offset_left = 12.0
 offset_top = 0.0
-offset_right = 130.0
+offset_right = 152.0
 offset_bottom = 66.0
+theme_override_styles/panel = SubResource("StyleBox_nos")
+
+[node name="Lbl" type="Label" parent="RightPedals/PadNos"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 18
+text = "NOS 100%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PadHandbrake" type="Panel" parent="RightPedals"]
+offset_left = -82.0
+offset_top = 104.0
+offset_right = 2.0
+offset_bottom = 196.0
 theme_override_styles/panel = SubResource("StyleBox_hb")
 
 [node name="Lbl" type="Label" parent="RightPedals/PadHandbrake"]

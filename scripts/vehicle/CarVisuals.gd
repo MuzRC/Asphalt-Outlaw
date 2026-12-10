@@ -15,6 +15,8 @@ var wheel_base_basis: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY, Basis.IDEN
 var wheel_spin_rad: float = 0.0
 var model_flipped: bool = false
 var model_uniform_scale: float = 1.0
+var custom_model_yaw_deg: float = 0.0
+var preserve_original_livery: bool = false
 
 var available_vehicles: Array[String] = []
 var current_vehicle_idx: int = 0
@@ -110,10 +112,12 @@ func load_vehicle_by_index(idx: int) -> void:
 
 
 func apply_garage_config(cfg: Dictionary) -> void:
+	custom_model_yaw_deg = float(cfg.get("model_yaw_deg", 0.0))
+	preserve_original_livery = bool(cfg.get("use_original_livery", false))
 	var mpath: String = str(cfg.get("model_path", ""))
 	if mpath != "":
 		load_vehicle_by_path(mpath)
-	if cfg.has("color"):
+	if not preserve_original_livery and cfg.has("color"):
 		var col: Color = cfg["color"]
 		var met: float = float(cfg.get("metallic", 0.45))
 		var rgh: float = float(cfg.get("roughness", 0.28))
@@ -176,6 +180,37 @@ func _compute_merged_aabb(root: Node3D) -> AABB:
 	return merged
 
 
+func _is_wheel_pivot_centered(node: Node3D) -> bool:
+	if node == null:
+		return false
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(node, meshes)
+	for mi in meshes:
+		if mi.mesh != null:
+			var c: Vector3 = mi.get_aabb().get_center()
+			if c.length() > 0.30:
+				return false
+	return true
+
+
+func _collect_exterior_paint_meshes(root: Node3D, out_list: Array[MeshInstance3D]) -> void:
+	var all_m: Array[MeshInstance3D] = []
+	_collect_meshes(root, all_m)
+	var has_ext_tag: bool = false
+	for mi in all_m:
+		var low: String = mi.name.to_lower()
+		if "_mm_ext" in low or "_mm_hood" in low or "_mm_boot" in low or "_mm_frontbumper" in low or "_mm_rearbumper" in low:
+			has_ext_tag = true
+			break
+	if has_ext_tag:
+		for mi in all_m:
+			var low: String = mi.name.to_lower()
+			if "_mm_ext" in low and not ("glass" in low or "mirror" in low or "interior" in low or "exhaust" in low):
+				out_list.append(mi)
+	else:
+		out_list.append_array(all_m)
+
+
 func _fit_and_bind_kenney_model(root: Node3D) -> void:
 	root.position = Vector3.ZERO
 	root.rotation = Vector3.ZERO
@@ -186,7 +221,10 @@ func _fit_and_bind_kenney_model(root: Node3D) -> void:
 	var rl: Node3D = _find_node_ci(root, "wheel-back-left")
 	var rr: Node3D = _find_node_ci(root, "wheel-back-right")
 
-	if fl != null and rl != null:
+	if absf(custom_model_yaw_deg) > 0.1:
+		root.rotation.y = deg_to_rad(custom_model_yaw_deg)
+		model_flipped = absf(wrapf(custom_model_yaw_deg, -180.0, 180.0)) > 90.0
+	elif fl != null and rl != null:
 		var fl_pos: Vector3 = _get_relative_transform(fl, root).origin
 		var rl_pos: Vector3 = _get_relative_transform(rl, root).origin
 		if fl_pos.z > rl_pos.z:
@@ -195,10 +233,12 @@ func _fit_and_bind_kenney_model(root: Node3D) -> void:
 
 	var raw_aabb: AABB = _compute_merged_aabb(root)
 	var raw_size: Vector3 = raw_aabb.size
-	if raw_size.z > 0.1 and raw_size.x > 0.1:
-		var scale_len: float = 3.85 / raw_size.z
-		var scale_wid: float = 1.90 / raw_size.x
-		model_uniform_scale = clampf(minf(scale_len, scale_wid), 0.75, 2.8)
+	if raw_size.z > 0.001 and raw_size.x > 0.001:
+		var target_len: float = 4.12 if absf(custom_model_yaw_deg) > 0.1 else 3.85
+		var target_wid: float = 1.96 if absf(custom_model_yaw_deg) > 0.1 else 1.90
+		var scale_len: float = target_len / raw_size.z
+		var scale_wid: float = target_wid / raw_size.x
+		model_uniform_scale = clampf(minf(scale_len, scale_wid), 0.004, 40.0)
 	else:
 		model_uniform_scale = 1.45
 
@@ -209,10 +249,13 @@ func _fit_and_bind_kenney_model(root: Node3D) -> void:
 	var bottom_y: float = raw_aabb.position.y * model_uniform_scale
 	root.position = Vector3(-center_x, -bottom_y + TIRE_PLANT_OFFSET_Y, -center_z)
 
-	wheel_nodes = [fl, fr, rl, rr]
+	# Only bind wheel nodes that have centered local pivots (prevents world-baked FBX wheels from orbiting)
+	var raw_wheels: Array[Node3D] = [fl, fr, rl, rr]
+	wheel_nodes = [null, null, null, null]
 	for i in range(4):
-		var wn: Node3D = wheel_nodes[i]
-		if wn != null:
+		var wn: Node3D = raw_wheels[i]
+		if wn != null and _is_wheel_pivot_centered(wn):
+			wheel_nodes[i] = wn
 			wheel_base_pos[i] = wn.position
 			wheel_base_basis[i] = wn.transform.basis
 
@@ -220,7 +263,7 @@ func _fit_and_bind_kenney_model(root: Node3D) -> void:
 	if body_node != null:
 		_collect_meshes(body_node, body_mesh_nodes)
 	else:
-		_collect_meshes(root, body_mesh_nodes)
+		_collect_exterior_paint_meshes(root, body_mesh_nodes)
 
 	var final_w: float = raw_size.x * model_uniform_scale
 	var final_h: float = raw_size.y * model_uniform_scale

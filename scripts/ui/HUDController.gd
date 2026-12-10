@@ -71,6 +71,8 @@ var _wanted_flash_t: float = 0.0
 @onready var btn_shift_up: Button = $ManualShiftBox/BtnShiftUp
 @onready var btn_shift_down: Button = $ManualShiftBox/BtnShiftDown
 
+@onready var pad_nos: Panel = $RightPedals/PadNos
+@onready var lbl_nos: Label = $RightPedals/PadNos/Lbl
 @onready var pad_handbrake: Panel = $RightPedals/PadHandbrake
 @onready var pad_brake: Panel = $RightPedals/PadBrake
 @onready var pad_gas: Panel = $RightPedals/PadGas
@@ -628,6 +630,8 @@ func _hit_test_pad(pos: Vector2) -> String:
 		return "gas"
 	if pad_brake.get_global_rect().has_point(pos):
 		return "brake"
+	if pad_nos.get_global_rect().has_point(pos):
+		return "nos"
 	if pad_handbrake.get_global_rect().has_point(pos):
 		return "handbrake"
 	if steer_mode == SteerMode.BUTTONS:
@@ -680,12 +684,14 @@ func _process(delta: float) -> void:
 		car.input_brake = 0.4
 		car.input_steer = 0.0
 		car.input_handbrake = false
+		car.input_nos = false
 		lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
 		return
 
 	var gas: float = 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
 	var brake: float = 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
 	var hb: bool = _has_action("handbrake") or Input.is_key_pressed(KEY_SPACE)
+	var nos_pressed: bool = _has_action("nos") or Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_N)
 
 	var steer: float = 0.0
 	if steer_mode == SteerMode.BUTTONS:
@@ -712,11 +718,14 @@ func _process(delta: float) -> void:
 	car.input_throttle = gas
 	car.input_brake = brake
 	car.input_handbrake = hb
+	car.input_nos = nos_pressed
 	car.input_steer = steer
 
 	pad_gas.modulate.a = 1.0 if gas > 0.1 else 0.72
 	pad_brake.modulate.a = 1.0 if brake > 0.1 else 0.72
 	pad_handbrake.modulate.a = 1.0 if hb else 0.72
+	pad_nos.modulate.a = 1.0 if car.is_nos_active else 0.78
+	lbl_nos.text = "NOS %d%%" % int(round(car.nos_charge))
 	pad_left.modulate.a = 1.0 if steer > 0.1 else 0.72
 	pad_right.modulate.a = 1.0 if steer < -0.1 else 0.72
 
@@ -732,7 +741,7 @@ func _process(delta: float) -> void:
 	else:
 		rpm_bar.modulate = Color(0.92, 0.96, 1.0)
 
-	var state_tag: String = "DRIFT" if car.is_drifting else ("HB" if hb else ("LIMITER" if car.rev_limiter_active else "RPM %d" % int(car.current_rpm)))
+	var state_tag: String = "NOS!" if car.is_nos_active else ("DRIFT" if car.is_drifting else ("HB" if hb else ("LIMITER" if car.rev_limiter_active else "RPM %d" % int(car.current_rpm))))
 	lbl_status.text = "%s  |  GAYA: %d" % [state_tag, _total_style_points]
 
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]

@@ -294,7 +294,15 @@ columns = 4
 
 [node name="FinishRow" type="HBoxContainer" parent="GarageUI/RightPanel/Margin/VBox/PaintSection"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
+
+[node name="BtnOrigLivery" type="Button" parent="GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "ASAL"
 
 [node name="BtnGloss" type="Button" parent="GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow"]
 custom_minimum_size = Vector2(0, 40)

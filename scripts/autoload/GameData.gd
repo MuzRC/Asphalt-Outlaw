@@ -27,17 +27,19 @@ func get_xp_into_level() -> int:
 
 
 func _default_custom(car_id: String) -> Dictionary:
-	var default_paint: int = 0
-	if car_id == "sedan_classic":
-		default_paint = 1
-	elif car_id == "pickup_4x4":
-		default_paint = 4
-	elif car_id == "coupe_drift":
-		default_paint = 3
-	elif car_id == "sedan_exec":
-		default_paint = 2
-	elif car_id == "supercar":
-		default_paint = 7
+	var base_info: Dictionary = CarDatabase.get_car_by_id(car_id)
+	var default_paint: int = -1 if bool(base_info.get("preserve_livery", false)) else 0
+	if default_paint >= 0:
+		if car_id == "sedan_classic":
+			default_paint = 1
+		elif car_id == "pickup_4x4":
+			default_paint = 4
+		elif car_id == "coupe_drift":
+			default_paint = 3
+		elif car_id == "sedan_exec":
+			default_paint = 2
+		elif car_id == "supercar":
+			default_paint = 7
 	return {
 		"paint_idx": default_paint,
 		"finish_idx": 1, # Metallic default
@@ -117,7 +119,10 @@ func set_car_paint(car_id: String, paint_idx: int, finish_idx: int) -> void:
 	var c: Dictionary = get_car_custom(car_id)
 	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
 	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
-	c["paint_idx"] = posmod(paint_idx, swatches.size())
+	if paint_idx < 0:
+		c["paint_idx"] = -1
+	else:
+		c["paint_idx"] = posmod(paint_idx, swatches.size())
 	c["finish_idx"] = posmod(finish_idx, finishes.size())
 	car_customs[car_id] = c
 	save_game()
@@ -172,16 +177,21 @@ func get_active_physics_profile() -> Dictionary:
 
 
 func get_active_visual_config() -> Dictionary:
+	var base_info: Dictionary = CarDatabase.get_car_by_id(selected_car_id)
 	var custom: Dictionary = get_car_custom(selected_car_id)
 	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
 	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
-	var p_idx: int = posmod(int(custom.get("paint_idx", 0)), swatches.size())
+	var raw_p: int = int(custom.get("paint_idx", 0))
 	var f_idx: int = posmod(int(custom.get("finish_idx", 1)), finishes.size())
-	var swatch: Dictionary = swatches[p_idx]
 	var finish: Dictionary = finishes[f_idx]
+	var use_orig: bool = (raw_p < 0)
+	var p_idx: int = 0 if use_orig else posmod(raw_p, swatches.size())
+	var swatch: Dictionary = swatches[p_idx]
 	var out: Dictionary = {
 		"car_id": selected_car_id,
 		"model_path": CarDatabase.resolve_kenney_model_path(selected_car_id),
+		"model_yaw_deg": float(base_info.get("model_yaw_deg", 0.0)),
+		"use_original_livery": use_orig,
 		"color": swatch["color"],
 		"metallic": float(finish["metallic"]),
 		"roughness": float(finish["roughness"])

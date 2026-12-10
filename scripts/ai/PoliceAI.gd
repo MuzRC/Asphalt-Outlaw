@@ -320,12 +320,12 @@ func _on_hit_body_entered(body: Node) -> void:
 	if not is_active or _ram_cooldown > 0.0:
 		return
 	if body == player_car and player_car != null:
-		_ram_cooldown = 1.6
+		_ram_cooldown = 3.0
 		var push_dir: Vector3 = (player_car.global_position - global_position)
 		push_dir.y = 0.0
 		if push_dir.length_squared() > 0.01:
 			push_dir = push_dir.normalized()
-			var force_mag: float = 2400.0 if not is_roadblock_unit else 3600.0
+			var force_mag: float = 1550.0 if not is_roadblock_unit else 3200.0
 			player_car.apply_central_impulse(push_dir * force_mag)
 		emit_signal("rammed_player", maxf(player_car.speed_kmh, current_speed * 3.6))
 
@@ -413,22 +413,27 @@ func _physics_process(delta: float) -> void:
 		var steer_cmd: float = clampf(yaw_err * 2.1 + avoid_steer * 1.35, -1.0, 1.0)
 		_current_yaw += steer_cmd * turn_rate * delta
 
-		# Speed control: scales with Wanted Stars, smoothly brakes to box-in when player is parked!
-		var base_top: float = 23.0 if aggression_level == 1 else (28.0 if aggression_level == 2 else 33.0)
-		var catchup_bonus: float = clampf((dist - 36.0) * 0.14, 0.0, 9.0)
-		var corner_factor: float = clampf(1.0 - absf(yaw_err) * 0.42, 0.45, 1.0)
+		# Balanced pursuit speed so upgraded cars can genuinely outrun cruisers on highways
+		var base_top: float = 21.5 if aggression_level == 1 else (26.0 if aggression_level == 2 else 30.5)
+		var catchup_bonus: float = clampf((dist - 48.0) * 0.09, 0.0, 6.0)
+		var corner_factor: float = clampf(1.0 - absf(yaw_err) * 0.45, 0.45, 1.0)
 		var target_spd: float = (base_top + catchup_bonus) * corner_factor
+		var player_mps: float = maxf(player_car.forward_speed, 0.0)
 
 		if player_car.speed_kmh < 16.0 and dist < 16.0:
-			# Pull right up to parked player smoothly (stop at ~4.5m so Busted timer completes!)
-			if dist < 5.0:
+			# Pull up beside parked player smoothly (stop at ~5.6m so Busted timer completes cleanly)
+			if dist < 5.8:
 				target_spd = 0.0
 			else:
-				target_spd = clampf((dist - 4.2) * 1.4, 2.5, 12.0)
+				target_spd = clampf((dist - 5.2) * 1.4, 2.5, 11.0)
+		elif dist < 9.5:
+			# Match player pace when close instead of gluing/ramming into rear bumper
+			var pace_offset: float = 1.2 if (aggression_level >= 2 and _ram_cooldown <= 0.0) else -1.5
+			target_spd = clampf(player_mps + pace_offset, 4.0, base_top)
 		elif front_blocked:
 			target_spd = minf(target_spd, 8.0)
 
-		var accel: float = 18.0 if target_spd > current_speed else 28.0
+		var accel: float = 16.0 if target_spd > current_speed else 32.0
 		current_speed = move_toward(current_speed, target_spd, accel * delta)
 
 		# Anti-stuck check (only when far from player so boxing-in doesn't trigger reverse)
@@ -453,6 +458,15 @@ func _physics_process(delta: float) -> void:
 	else:
 		next_pos.y = lerpf(global_position.y, 0.03, clampf(delta * 8.0, 0.0, 1.0))
 	next_pos.y = maxf(next_pos.y, 0.03)
+
+	# Hard minimum 5.35m separation from PlayerCar center so police NEVER overlap or stick onto rear bumper
+	var sep_vec := Vector2(next_pos.x - player_xz.x, next_pos.z - player_xz.y)
+	var sep_d: float = sep_vec.length()
+	if sep_d < 5.35:
+		var push_out: Vector2 = (sep_vec / sep_d) if sep_d > 0.05 else Vector2(1.0, 0.0)
+		next_pos.x = player_xz.x + push_out.x * 5.35
+		next_pos.z = player_xz.y + push_out.y * 5.35
+		current_speed = minf(current_speed, maxf(player_car.forward_speed, 0.0))
 
 	global_position = next_pos
 	global_rotation = Vector3(0.0, _current_yaw, 0.0)

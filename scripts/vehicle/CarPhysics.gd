@@ -8,11 +8,11 @@ signal airtime_landed(air_seconds: float, bonus_points: int)
 enum TransmissionMode { AUTO, MANUAL }
 
 # --- Vehicle Profile Parameters (Ready for Phase 5 Garage Upgrades) ---
-@export var peak_engine_torque: float = 190.0
-@export var final_drive: float = 4.45
-@export var max_rpm: float = 6800.0
+@export var peak_engine_torque: float = 215.0
+@export var final_drive: float = 4.35
+@export var max_rpm: float = 7400.0
 @export var idle_rpm: float = 900.0
-@export var redline_rpm: float = 6400.0
+@export var redline_rpm: float = 6900.0
 @export var brake_force_max: float = 6800.0
 @export var handbrake_force: float = 4200.0
 
@@ -38,18 +38,21 @@ var steering_sensitivity: float = 0.65
 var steering_return_speed: float = 1.0
 
 # --- Aerodynamics ---
-@export var aero_drag_coeff: float = 0.66
-@export var downforce_coeff: float = 0.92
+@export var aero_drag_coeff: float = 0.44
+@export var downforce_coeff: float = 0.95
 
-# Gear ratios: index 0 = R, 1 = N, 2 = 1st, 3 = 2nd, 4 = 3rd, 5 = 4th, 6 = 5th
-var gear_ratios: Array[float] = [-3.20, 0.0, 3.45, 2.15, 1.48, 1.08, 0.84]
-var gear_labels: Array[String] = ["R", "N", "1", "2", "3", "4", "5"]
+# 6-Speed Gearbox: index 0 = R, 1 = N, 2..7 = Gears 1..6
+var gear_ratios: Array[float] = [-3.20, 0.0, 3.35, 2.18, 1.56, 1.18, 0.91, 0.70]
+var gear_labels: Array[String] = ["R", "N", "1", "2", "3", "4", "5", "6"]
 
 # --- Live Inputs (Fed by HUDController / Keyboard) ---
 var input_throttle: float = 0.0
 var input_brake: float = 0.0
 var input_steer: float = 0.0
 var input_handbrake: bool = false
+var input_nos: bool = false
+var nos_charge: float = 100.0
+var is_nos_active: bool = false
 
 # --- Runtime Telemetry (Read by HUD, Audio, Visuals, Minimap, AI) ---
 var transmission_mode: int = TransmissionMode.AUTO
@@ -90,7 +93,7 @@ func _ready() -> void:
 	mass = 1150.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, -0.32, 0.0)
-	linear_damp = 0.04
+	linear_damp = 0.015
 	angular_damp = 0.42
 	can_sleep = false
 	continuous_cd = true
@@ -191,6 +194,12 @@ func apply_car_profile(profile: Dictionary) -> void:
 		rear_lateral_grip = float(profile["rear_lateral_grip"])
 	if profile.has("brake_force_max"):
 		brake_force_max = float(profile["brake_force_max"])
+	if profile.has("max_rpm"):
+		max_rpm = float(profile["max_rpm"])
+	if profile.has("redline_rpm"):
+		redline_rpm = float(profile["redline_rpm"])
+	if profile.has("aero_drag_coeff"):
+		aero_drag_coeff = float(profile["aero_drag_coeff"])
 	if profile.has("suspension_rest_dist"):
 		suspension_rest_dist = float(profile["suspension_rest_dist"])
 		for ray in wheel_rays:
@@ -291,15 +300,18 @@ func _physics_process(delta: float) -> void:
 
 	current_rpm = move_toward(current_rpm, clampf(target_rpm, idle_rpm, max_rpm + 150.0), delta * 6800.0)
 
+	var upshift_rpm: float = redline_rpm * 0.94
+	var downshift_rpm: float = maxf(redline_rpm * 0.34, 2100.0)
+	var kickdown_ceiling: float = redline_rpm * 0.86
 	if transmission_mode == TransmissionMode.AUTO and current_gear_idx >= 2 and _shift_cooldown <= 0.0:
-		if current_rpm >= 6050.0 and current_gear_idx < gear_ratios.size() - 1 and eff_throttle > 0.15:
+		if current_rpm >= upshift_rpm and current_gear_idx < gear_ratios.size() - 1 and eff_throttle > 0.15:
 			_set_gear(current_gear_idx + 1)
-		elif current_rpm <= 2200.0 and current_gear_idx > 2:
+		elif current_rpm <= downshift_rpm and current_gear_idx > 2:
 			_set_gear(current_gear_idx - 1)
-		elif eff_throttle > 0.85 and current_rpm < 3850.0 and current_gear_idx > 2:
-			var lower_ratio := absf(gear_ratios[current_gear_idx - 1])
-			var predicted_rpm := wheel_rpm * lower_ratio * final_drive
-			if predicted_rpm < 5650.0:
+		elif eff_throttle > 0.85 and current_rpm < redline_rpm * 0.56 and current_gear_idx > 2:
+			var lower_ratio: float = absf(gear_ratios[current_gear_idx - 1])
+			var predicted_rpm: float = wheel_rpm * lower_ratio * final_drive
+			if predicted_rpm < kickdown_ceiling:
 				_set_gear(current_gear_idx - 1)
 	elif transmission_mode == TransmissionMode.MANUAL:
 		if current_rpm >= max_rpm - 80.0 and eff_throttle > 0.1:
@@ -308,11 +320,20 @@ func _physics_process(delta: float) -> void:
 	# --- 4. Torque Curve Calculation ---
 	var rpm_norm := clampf((current_rpm - idle_rpm) / (max_rpm - idle_rpm), 0.0, 1.0)
 	var torque_curve := 0.55 + 0.45 * sin(rpm_norm * PI * 0.85)
-	var engine_torque := 0.0
+	if input_nos and nos_charge > 2.0 and eff_throttle > 0.1 and current_gear_idx >= 2:
+		is_nos_active = true
+		nos_charge = maxf(0.0, nos_charge - delta * 26.0)
+	else:
+		is_nos_active = false
+		var regen_rate: float = 16.0 if is_drifting else (9.5 if speed_kmh > 65.0 else 5.5)
+		nos_charge = minf(100.0, nos_charge + delta * regen_rate)
+
+	var engine_torque: float = 0.0
 	if not rev_limiter_active and current_gear_idx != 1 and _shift_cooldown <= 0.08:
-		engine_torque = peak_engine_torque * torque_curve * eff_throttle
+		var nos_mult: float = 1.42 if is_nos_active else 1.0
+		engine_torque = peak_engine_torque * torque_curve * eff_throttle * nos_mult
 		if current_rpm > redline_rpm:
-			var taper := clampf(1.0 - (current_rpm - redline_rpm) / (max_rpm - redline_rpm), 0.0, 1.0)
+			var taper: float = clampf(1.0 - (current_rpm - redline_rpm) / (max_rpm - redline_rpm), 0.0, 1.0)
 			engine_torque *= taper
 
 	var total_drive_force := (engine_torque * absf(gear_ratio) * final_drive) / wheel_radius
