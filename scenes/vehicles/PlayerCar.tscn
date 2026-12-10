@@ -1,0 +1,54 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/CarPhysics.gd" id="1_phys"]
+[ext_resource type="Script" path="res://scripts/vehicle/CarVisuals.gd" id="2_vis"]
+[ext_resource type="Script" path="res://scripts/vehicle/CarAudio.gd" id="3_aud"]
+[ext_resource type="Script" path="res://scripts/vehicle/FollowCamera.gd" id="4_cam"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(1.85, 0.85, 4.1)
+
+[node name="PlayerCar" type="RigidBody3D"]
+mass = 1150.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, -0.35, 0)
+can_sleep = false
+continuous_cd = true
+script = ExtResource("1_phys")
+
+[node name="BodyCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+shape = SubResource("BoxShape3D_body")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+script = ExtResource("2_vis")
+
+[node name="Wheels" type="Node3D" parent="."]
+
+[node name="RayFL" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.58, -1.28)
+target_position = Vector3(0, -0.87, 0)
+
+[node name="RayFR" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.58, -1.28)
+target_position = Vector3(0, -0.87, 0)
+
+[node name="RayRL" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.58, 1.28)
+target_position = Vector3(0, -0.87, 0)
+
+[node name="RayRR" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.58, 1.28)
+target_position = Vector3(0, -0.87, 0)
+
+[node name="AudioController" type="Node3D" parent="."]
+script = ExtResource("3_aud")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+script = ExtResource("4_cam")
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot"]
+transform = Transform3D(1, 0, 0, 0, 0.961262, 0.275637, 0, -0.275637, 0.961262, 0, 3.6, 7.6)
+current = true
+fov = 65.0
+far = 450.0

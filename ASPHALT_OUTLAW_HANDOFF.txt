@@ -1,0 +1,222 @@
+================================================================================
+ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
+================================================================================
+Tarikh Kemaskini : 2026-12-10
+Fasa Terkini     : FASA 2 SIAP (2 daripada 5 Fasa)
+Pencipta         : Musa Bin Sarudin
+Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
+Package ID       : my.muzrc.asphaltoutlaw
+Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | Android APK + PCK Patch
+
+--------------------------------------------------------------------------------
+1. PERATURAN WAJIB UNTUK AI YANG MENYAMBUNG PROJEK INI
+--------------------------------------------------------------------------------
+1. JANGAN jana sebarang fail kod tanpa arahan jelas daripada pengguna (Musa).
+2. JANGAN jana ulang fail dari fasa-fasa sebelumnya KECUALI jika fail tersebut
+   benar-benar perlu diubah suai untuk fasa baharu.
+3. WAJIB kemaskini fail teks ini (ASPHALT_OUTLAW_HANDOFF.txt) pada setiap fasa
+   baharu dan masukkan ke dalam arkib ZIP fasa tersebut.
+4. Aset 3D/Audio dari https://github.com/KenneyNL/Starter-Kit-Racing dimuat turun
+   SECARA AUTOMATIK oleh GitHub Actions semasa proses build (ke dalam folder
+   assets/kenney/ yang diabaikan oleh .gitignore). Jangan commit fail .glb/.ogg
+   Kenney ke repositori.
+5. Gunakan renderer GL Compatibility (ringan untuk telefon Android bajet/pertengahan),
+   format orientasi melintang (landscape), dan elakkan beban fizik berat serentak.
+6. Semua fail ZIP fasa hendaklah berstruktur sedia ekstrak terus ke root repositori
+   GitHub MuzRC/Asphalt-Outlaw.
+
+--------------------------------------------------------------------------------
+2. KONSEP GAME & KEPUTUSAN SENI BINA YANG SUDAH DIKUNCI
+--------------------------------------------------------------------------------
+- Tema: Game memandu bebas 3D (open-world driving seperti GTA versi ringan) dengan
+  suasana senja/malam jalanan (moody dusk/night Outlaw vibe).
+- Aset: Model kereta & jalan modular low-poly daripada KenneyNL/Starter-Kit-Racing
+  (MIT/CC0). Semasa build, CI menjana fail res://assets/kenney_manifest.json yang
+  menyenaraikan semua laluan .glb kenderaan & model. Kod sentiasa mempunyai model
+  fallback prosedural supaya tetap berjalan walaupun dibuka tanpa aset Kenney.
+- CI/CD GitHub Actions (.github/workflows/build-apk.yml):
+  * Trigger manual: workflow_dispatch dengan dropdown `build_mode`:
+    - `full_apk`  : Export Android APK -> zipalign -> apksigner -> GitHub Release
+                    -> kemaskini version.json (apkVersionCode, apkUrl, patchVersion).
+    - `pck_patch` : Export fail kemas kini kecil .pck -> GitHub Release
+                    -> kemaskini version.json (patchVersion, pckUrl, pckSize) tanpa
+                    mengubah apkVersionCode / apkUrl sedia ada.
+  * Auto-versioning ikut jumlah commit: v1.0.<TOTAL_COMMITS> (atau MAJOR.MINOR.PATCH
+    jika >= 100 commit).
+  * Auto release notes mesra pemain (Bahasa Melayu) dijana guna Gemini API
+    (gemini-2.5-flash-lite) melalui secret GEMINI_API_KEY.
+  * Repository Secrets sudah sedia di GitHub:
+    - GEMINI_API_KEY
+    - KEYSTORE_BASE64
+    - KEY_ALIAS
+    - KEY_PASSWORD
+    - STORE_PASSWORD
+  * Kebenaran Android dalam export_presets.cfg:
+    - INTERNET
+    - ACCESS_NETWORK_STATE
+    - android.permission.REQUEST_INSTALL_PACKAGES
+
+--------------------------------------------------------------------------------
+3. PECAHAN PENUH 5 FASA PEMBANGUNAN & STATUS SEMASA
+--------------------------------------------------------------------------------
+Jumlah Keseluruhan Fasa: 5 FASA
+
+[SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
+  Tujuan: Sediakan konfigurasi Godot 4.6, export Android my.muzrc.asphaltoutlaw,
+          workflow GitHub Actions auto-fetch Kenney + auto-sign APK + .pck patch,
+          skrin Boot pemuat patch, dan medan ujian awal (smoke test).
+  Fail Fasa 1 (11 fail):
+    - .github/workflows/build-apk.yml
+    - .gitignore
+    - export_presets.cfg
+    - icon.svg
+    - project.godot
+    - version.json
+    - scripts/autoload/GameConfig.gd
+    - scenes/main/Boot.tscn
+    - scripts/main/Boot.gd
+    - scenes/main/World.tscn              [DIUBAH PADA FASA 2]
+    - scripts/main/Phase1TestWorld.gd     [LEGASI FASA 1 - tidak lagi dirujuk World.tscn]
+
+[SIAP] FASA 2: Teras Fizik Kereta, Transmisi & Kawalan Sentuh (FASA SEMASA)
+  Tujuan: Gantikan pergerakan asas Fasa 1 dengan fizik 4-roda Raycast Vehicle,
+          suspensi spring-damper, lengkungan tork, transmisi Automatik (kickdown
+          & auto-reverse) + Manual (+ / - dengan rev limiter), bantuan stereng
+          sensitif kelajuan & counter-steer drift, 3 mod kamera, audio enjin/skid
+          dinamik, dan HUD multi-touch Android (Butang / Stereng Virtual / Gyro).
+  Fail Baharu Fasa 2 (8 fail kod/babak + 1 panduan teks):
+    - scripts/vehicle/CarPhysics.gd
+    - scripts/vehicle/CarVisuals.gd
+    - scripts/vehicle/CarAudio.gd
+    - scripts/vehicle/FollowCamera.gd
+    - scenes/vehicles/PlayerCar.tscn
+    - scripts/ui/HUDController.gd
+    - scenes/ui/DrivingHUD.tscn
+    - scripts/world/Phase2TestTrack.gd
+    - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP FASA]
+  Fail Diubah Dari Fasa 1 (1 fail):
+    - scenes/main/World.tscn              (Kini memuatkan PlayerCar + DrivingHUD + Phase2TestTrack)
+
+[BELUM] FASA 3: Dunia Open-World (4 Zon), Minimap 2D & Sistem Kemas Kini Dalam App
+  Tujuan:
+    1. Gantikan Phase2TestTrack dengan peta gelung 2km x 2km (4 zon):
+       - Zon Pusat Bandar (jalan 2 lorong, simpang 4, bulatan, kedai, stesen minyak/bengkel)
+       - Zon Lebuhraya Pesisir (4 lorong laju tepi laut)
+       - Zon Bukit / Touge (jalan berselekoh tajam & mendaki curam)
+       - Zon Perindustrian / Pelabuhan (kontena, kawasan lapang drift, tanjakan stunt)
+    2. Optimasi Android: blok jalan modular, bangunan LOD/kotak collision ringkas,
+       kabus jarak jauh, dan tetapan grafik (Low / Medium / High).
+    3. Minimap 2D ringan (tanpa kamera 3D kedua) yang berputar ikut arah pemain.
+    4. Sistem Kemas Kini Dalam App (UpdateManager.gd):
+       - Semakan automatik & manual ke version.json di GitHub.
+       - Muat turun .pck terus ke user://updates/patch.pck dan muat semula tanpa install APK.
+       - Muat turun APK penuh melalui Android DownloadManager (kekal jalan walaupun
+         skrin padam / background) + cetus intent pemasangan Android (ACTION_VIEW)
+         apabila muat turun selesai.
+  Anggaran Fail Fasa 3:
+    - scripts/autoload/UpdateManager.gd   (perlu didaftar dalam project.godot [autoload])
+    - scripts/world/OpenWorldBuilder.gd   (atau scenes/environment/ModularRoads.tscn, BuildingsLOD.tscn)
+    - scripts/ui/Minimap2D.gd
+    - scripts/ui/UpdateDialog.gd
+    - Kemaskini scenes/main/World.tscn, scenes/ui/DrivingHUD.tscn, project.godot
+    - (Opsional jika guna plugin native Android untuk DownloadManager background:
+       kemaskini export_presets.cfg / plugin folder)
+
+[BELUM] FASA 4: Sistem AI Trafik & Kejar-Mengejar Polis (3 Bintang)
+  Tujuan:
+    1. Rangkaian titik laluan (WaypointNode.gd) pada setiap lorong & persimpangan.
+    2. TrafficManager.gd (Traffic Bubble radius 150-250m, Object Pooling maksimum
+       10-15 kereta awam aktif serentak, pergerakan kinematik ringan + sensor
+       raycast hadapan untuk berhenti di lampu merah/halangan & bunyi hon).
+    3. PoliceAI.gd & sistem 3-Bintang Wanted:
+       - 1 Bintang: 1 peronda mengejar dengan siren merah/biru.
+       - 2 Bintang: 2-3 peronda agresif (PIT maneuver & target prediction).
+       - 3 Bintang: 3-4 peronda + sekatan jalan raya (roadblock) di hadapan.
+       - Anti-stuck logic (undur jika tersangkut > 2 saat) & mekanik melarikan diri
+         (vision cone + cooldown 10-15 saat berkelip).
+    4. Paparan bintang Wanted & titik polis pada Minimap 2D.
+
+[BELUM] FASA 5: Garaj 3D, Koleksi Kereta, Modifikasi, Misi Sampingan & Simpanan JSON
+  Tujuan:
+    1. GameData.gd (Autoload simpan/muat user://save_data.json: duit, XP/level,
+       kereta dimiliki, cat/rim, tahap upgrade, token tersembunyi).
+    2. CarDatabase.gd (6-8 profil kereta: Sedan Kompak, Sedan Klasik Manual,
+       Pikap 4x4, Coupe Drift RWD, Sedan Eksekutif Turbo, Supercar).
+    3. MainMenu.tscn (Garaj 3D dengan kamera orbit 360 darjah) & GarageUI.tscn:
+       - Pilih/beli kereta, tukar warna cat (Gloss/Metallic/Matte), rim, ketinggian
+         suspensi, cermin gelap.
+       - Upgrade prestasi Stage 1-4 (Enjin/Turbo, Tayar Sport/Drift, Brek, Transmisi/Berat).
+    4. MissionManager.gd & MissionZone.tscn:
+       - Misi Penghantaran (Express & Fragile), Street Sprint / Time Trial, Zon Drift,
+         Speed Trap, Stunt Jumps, Getaway Contracts, & 20-30 peti tersembunyi.
+    5. Menu Pause, Peta Penuh (World Map), & Tetapan (Grafik Low/Med/High, Audio, Kawalan).
+
+--------------------------------------------------------------------------------
+4. REKOD BUILD & LOG PERUBAHAN
+--------------------------------------------------------------------------------
+- [2026-12-10] FASA 1 (Asphalt-Outlaw-Fasa1.zip)
+  * 11 fail tapak asas dijana & siap untuk build pertama di GitHub Actions.
+  * Nota: Fail scripts/main/Phase1TestWorld.gd tidak lagi digunakan bermula Fasa 2
+    dan boleh dibiarkan atau dipadam dari repo pada bila-bila masa.
+
+- [2026-12-10] FASA 2 (Asphalt-Outlaw-Fasa2.zip)
+  * 8 fail baharu (fizik kereta, visual/lampu/asap, audio enjin/skid, kamera 3 mod,
+    HUD multi-touch, medan ujian fizik) + 1 fail diubah (scenes/main/World.tscn)
+    + 1 fail panduan teks ini (ASPHALT_OUTLAW_HANDOFF.txt).
+  * Tiada fail Fasa 1 lain dijana ulang (build-apk.yml, project.godot,
+    export_presets.cfg, GameConfig.gd, Boot.tscn/gd kekal serasi 100%).
+
+--------------------------------------------------------------------------------
+5. KONTRAK KOD & ANTARAMUKA (UNTUK RUJUKAN PANTAS AI FASA 3-5)
+--------------------------------------------------------------------------------
+Autoload Sedia Ada (project.godot):
+  - GameConfig (res://scripts/autoload/GameConfig.gd):
+      * Constants: APP_NAME, CREATOR_NAME, GITHUB_REPO, VERSION_JSON_URL,
+                   PATCH_DIR, PATCH_FILE_PATH, KENNEY_MANIFEST_PATH
+      * Vars: app_version: String, loaded_patch: bool
+      * Methods: try_load_local_patch() -> bool, get_kenney_vehicle_paths() -> Array[String]
+
+CarPhysics (res://scripts/vehicle/CarPhysics.gd — Root RigidBody3D PlayerCar.tscn):
+  - Signals:
+      * gear_changed(new_gear_label: String, gear_index: int)
+      * drift_updated(is_drifting: bool, drift_angle_deg: float, current_points: int)
+      * airtime_landed(air_seconds: float, bonus_points: int)
+  - Public Properties (read by HUD, Minimap, PoliceAI, MissionManager):
+      * speed_kmh: float, forward_speed: float, current_rpm: float
+      * current_gear_idx: int, transmission_mode: int (0=AUTO, 1=MANUAL)
+      * is_drifting: bool, drift_angle_deg: float, grounded_wheels: int
+      * input_throttle, input_brake, input_steer, input_handbrake
+  - Public Methods:
+      * get_gear_label() -> String
+      * set_transmission_mode(mode: int), toggle_transmission_mode() -> int
+      * shift_up(), shift_down(), recover_vehicle()
+      * apply_car_profile(profile: Dictionary)  [Sedia untuk Fasa 5 Garaj]
+
+CarVisuals (res://scripts/vehicle/CarVisuals.gd — Child VisualRoot):
+  - Auto-muat model .glb pertama daripada GameConfig.get_kenney_vehicle_paths(),
+    auto-pusing 180 darjah jika roda depan menghala +Z, dan mempunyai FallbackSedan.
+  - Public Method:
+      * apply_paint(color: Color, metallic: float, roughness: float) [Sedia untuk Fasa 5]
+
+FollowCamera (res://scripts/vehicle/FollowCamera.gd — Child CameraPivot):
+  - Public Methods: cycle_view_mode() -> String, get_mode_label() -> String
+
+HUDController (res://scripts/ui/HUDController.gd — Root DrivingHUD.tscn):
+  - Public Method: bind_vehicle(target_car: CarPhysics)
+  - Multi-touch berasaskan InputEventScreenTouch/Drag (bukan Button biasa) untuk
+    PadGas, PadBrake, PadHandbrake, PadLeft, PadRight, VirtualWheelPad.
+  - Sokongan papan kekunci PC untuk ujian: W/A/S/D atau Anak Panah, SPACE (Handbrake),
+    E/Q (Gear +/-), M (AT/MT), C (Kamera), R (Reset).
+
+--------------------------------------------------------------------------------
+6. LANGKAH SETERUSNYA (APABILA PENGGUNA ARAHKAN FASA 3)
+--------------------------------------------------------------------------------
+1. Terima pengesahan ujian APK/PCK Fasa 2 (fizik, suspensi, gear AT/MT, drift, sentuh).
+2. Jika pengguna arahkan "jana fasa 3", bina:
+   - Peta Open-World 4 zon modular + LOD + kabus + tetapan grafik.
+   - Minimap 2D statik/vektor berputar ikut koordinat X/Z PlayerCar.
+   - UpdateManager.gd (semak version.json, muat turun .pck patch ke user://updates/patch.pck,
+     serta jambatan Android DownloadManager untuk muat turun APK latar belakang & intent pasang).
+3. Kemaskini ASPHALT_OUTLAW_HANDOFF.txt kepada status "FASA 3 SIAP (3 daripada 5 Fasa)"
+   dan zipkan bersama fail baharu/diubah Fasa 3 sahaja.
+================================================================================
