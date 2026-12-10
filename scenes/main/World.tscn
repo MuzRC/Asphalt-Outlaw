@@ -1,0 +1,105 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/Phase1TestWorld.gd" id="1_world"]
+
+[node name="World" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 20, 0)
+light_color = Color(1, 0.901961, 0.784314, 1)
+light_energy = 1.35
+shadow_enabled = true
+
+[node name="VehiclePivot" type="Node3D" parent="."]
+
+[node name="CameraRig" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.920505, 0.390731, 0, -0.390731, 0.920505, 0, 4.2, 8.2)
+current = true
+fov = 65.0
+far = 350.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopLeftPanel" type="PanelContainer" parent="HUD"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 500.0
+offset_bottom = 118.0
+
+[node name="MarginContainer" type="MarginContainer" parent="HUD/TopLeftPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HUD/TopLeftPanel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="InfoLabel" type="Label" parent="HUD/TopLeftPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "ASPHALT OUTLAW | Fasa 1"
+
+[node name="AssetLabel" type="Label" parent="HUD/TopLeftPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.980392, 0.74902, 0.141176, 1)
+theme_override_font_sizes/font_size = 15
+text = "Memuatkan aset..."
+
+[node name="LeftControls" type="HBoxContainer" parent="HUD"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -132.0
+offset_right = 310.0
+offset_bottom = -28.0
+grow_vertical = 0
+theme_override_constants/separation = 18
+
+[node name="BtnLeft" type="Button" parent="HUD/LeftControls"]
+custom_minimum_size = Vector2(128, 96)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 30
+text = "<"
+
+[node name="BtnRight" type="Button" parent="HUD/LeftControls"]
+custom_minimum_size = Vector2(128, 96)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 30
+text = ">"
+
+[node name="RightControls" type="HBoxContainer" parent="HUD"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -310.0
+offset_top = -132.0
+offset_right = -28.0
+offset_bottom = -28.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 18
+
+[node name="BtnBrake" type="Button" parent="HUD/RightControls"]
+custom_minimum_size = Vector2(128, 96)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "BREK"
+
+[node name="BtnGas" type="Button" parent="HUD/RightControls"]
+custom_minimum_size = Vector2(128, 96)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "GAS"
