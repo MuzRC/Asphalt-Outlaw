@@ -112,28 +112,33 @@ func _draw() -> void:
 	# 5. Repair Stations (Green Dots)
 	for st: Vector2 in _repair_stations:
 		var sp: Vector2 = _world_to_map(st, player_xz, cos_a, sin_a, center)
-		draw_circle(sp, 4.5, Color(0.14, 0.92, 0.48, 1.0))
+		draw_circle(sp, 4.2, Color(0.14, 0.92, 0.48, 1.0))
 
 	# 6. Stunt Ramps (Orange Dots)
 	for rm: Vector2 in _stunt_ramps:
 		var rp: Vector2 = _world_to_map(rm, player_xz, cos_a, sin_a, center)
-		draw_circle(rp, 3.5, Color(0.98, 0.48, 0.14, 1.0))
+		draw_circle(rp, 3.2, Color(0.98, 0.48, 0.14, 1.0))
 
 	# 7. Civilian Traffic Dots (Subtle Light Gray)
 	for tr: Vector2 in traffic_positions:
+		if tr.length() > 1200.0:
+			continue
 		var tp: Vector2 = _world_to_map(tr, player_xz, cos_a, sin_a, center)
 		draw_circle(tp, 2.6, Color(0.80, 0.85, 0.92, 0.72))
 
 	# 8. Roadblock Warning Bar (Bright Orange-Red)
 	for rb: Vector2 in roadblock_positions:
 		var rbp: Vector2 = _world_to_map(rb, player_xz, cos_a, sin_a, center)
-		draw_rect(Rect2(rbp - Vector2(6.0, 2.5), Vector2(12.0, 5.0)), Color(1.0, 0.42, 0.08, 1.0), true)
+		draw_rect(Rect2(rbp - Vector2(6.5, 3.0), Vector2(13.0, 6.0)), Color(1.0, 0.42, 0.08, 1.0), true)
 
-	# 9. Police Cruisers (Flashing Red/Blue Dots)
-	var flash_red: bool = (Time.get_ticks_msec() / 180) % 2 == 0
-	var pol_col: Color = Color(1.0, 0.16, 0.20, 1.0) if flash_red else Color(0.16, 0.56, 1.0, 1.0)
+	# 9. Police Cruisers (High-Contrast Flashing Red/Blue with White Rim)
+	var flash_red: bool = (Time.get_ticks_msec() / 160) % 2 == 0
+	var pol_col: Color = Color(1.0, 0.14, 0.18, 1.0) if flash_red else Color(0.16, 0.58, 1.0, 1.0)
 	for pol: Vector2 in police_positions:
+		if pol.length() > 1200.0:
+			continue
 		var pp: Vector2 = _world_to_map(pol, player_xz, cos_a, sin_a, center)
+		draw_circle(pp, 6.2, Color(1.0, 1.0, 1.0, 0.92))
 		draw_circle(pp, 4.8, pol_col)
 
 	# 10. Mission GPS Line & Beacon (Phase 5 Hook)
@@ -151,7 +156,13 @@ func _draw() -> void:
 	])
 	draw_colored_polygon(arrow, Color(1.0, 1.0, 1.0, 1.0))
 
-	# Compass North (-Z) indicator around border
+	# Compass North (-Z) Gold Diamond (distinct from Red/Blue Police blips!)
 	var n_dir: Vector2 = Vector2(sin_a, -cos_a).normalized()
 	var n_pos: Vector2 = center + n_dir * (minf(size.x, size.y) * 0.44)
-	draw_circle(n_pos, 3.5, Color(0.96, 0.30, 0.24, 0.95))
+	var n_diamond := PackedVector2Array([
+		n_pos + Vector2(0.0, -4.5),
+		n_pos + Vector2(3.5, 0.0),
+		n_pos + Vector2(0.0, 4.5),
+		n_pos + Vector2(-3.5, 0.0)
+	])
+	draw_colored_polygon(n_diamond, Color(0.99, 0.82, 0.22, 0.92))

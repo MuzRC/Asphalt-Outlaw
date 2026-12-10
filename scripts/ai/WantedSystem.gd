@@ -9,7 +9,7 @@ signal wanted_announcement(message: String)
 const MAX_PURSUIT_UNITS := 4
 const ROADBLOCK_UNITS := 2
 const ESCAPE_COOLDOWN_SEC := 12.0
-const BUSTED_HOLD_SEC := 3.2
+const BUSTED_HOLD_SEC := 3.0
 
 var graph: WaypointGraph
 var player_car: CarPhysics
@@ -20,13 +20,14 @@ var heat_points: float = 0.0
 var is_evading: bool = false
 var escape_timer: float = 0.0
 var busted_timer: float = 0.0
+var nearest_police_dist: float = 999.0
+
 var _immunity_timer: float = 0.0
 var _speeding_timer: float = 0.0
 var _check_timer: float = 0.0
 var _roadblock_active: bool = false
 var _roadblock_pos: Vector2 = Vector2.ZERO
 var _roadblock_cooldown: float = 0.0
-var _last_emitted_stars: int = 0
 
 var _pursuit_pool: Array[PoliceAI] = []
 var _roadblock_pool: Array[PoliceAI] = []
@@ -82,7 +83,6 @@ func _create_shared_shadow_material() -> StandardMaterial3D:
 
 
 func _create_baked_siren_wav() -> AudioStreamWAV:
-	# Pre-baked 1.6s European/Malaysian Hi-Lo / Wail Police Siren loop -> 0% per-frame CPU!
 	var mix_rate: int = 11025
 	var sample_count: int = 17640
 	var data := PackedByteArray()
@@ -91,7 +91,6 @@ func _create_baked_siren_wav() -> AudioStreamWAV:
 	var phase: float = 0.0
 	for i in range(sample_count):
 		var t_norm: float = float(i) / float(sample_count)
-		# Smooth sinusoidal frequency sweep between 620 Hz and 1040 Hz
 		var freq: float = 830.0 - 210.0 * cos(t_norm * TAU)
 		phase = fmod(phase + freq / float(mix_rate), 1.0)
 		var s: float = sin(phase * TAU) * 0.65 + sin(phase * TAU * 3.0) * 0.14
@@ -124,7 +123,7 @@ func _build_police_pools() -> void:
 		var unit := PoliceAI.new()
 		unit.name = "PolicePursuit_%d" % i
 		add_child(unit)
-		unit.setup(player_car, police_model, shared_shadow, i)
+		unit.setup(graph, player_car, police_model, shared_shadow, i)
 		unit.rammed_player.connect(_on_police_rammed)
 		_pursuit_pool.append(unit)
 
@@ -132,11 +131,10 @@ func _build_police_pools() -> void:
 		var rb := PoliceAI.new()
 		rb.name = "PoliceRoadblock_%d" % i
 		add_child(rb)
-		rb.setup(player_car, police_model, shared_shadow, 10 + i)
+		rb.setup(graph, player_car, police_model, shared_shadow, 10 + i)
 		rb.rammed_player.connect(_on_police_rammed)
 		_roadblock_pool.append(rb)
 
-	# 2 Orange/White Roadblock Barriers
 	var bar_mat := StandardMaterial3D.new()
 	bar_mat.albedo_color = Color(0.95, 0.36, 0.10)
 	bar_mat.roughness = 0.65
@@ -154,7 +152,7 @@ func _build_police_pools() -> void:
 		mi.material_override = bar_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sb.add_child(mi)
-		sb.position = Vector3(0.0, -50.0, 0.0)
+		sb.position = Vector3(9000.0, 0.0, 9000.0)
 		sb.visible = false
 		sb.collision_layer = 0
 		add_child(sb)
@@ -164,14 +162,14 @@ func _build_police_pools() -> void:
 func report_traffic_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> void:
 	if not _system_enabled or _immunity_timer > 0.0:
 		return
-	var added: float = 36.0 if impact_speed_kmh > 40.0 else 22.0
+	var added: float = 36.0 if impact_speed_kmh > 35.0 else 30.0
 	add_heat(added, "LANGGAR TRAFIK!")
 
 
 func _on_police_rammed(_impact_speed_kmh: float) -> void:
 	if not _system_enabled or _immunity_timer > 0.0:
 		return
-	add_heat(42.0, "LANGGAR PERONDA POLIS!")
+	add_heat(45.0, "LANGGAR PERONDA POLIS!")
 
 
 func add_heat(amount: float, reason: String = "") -> void:
@@ -197,8 +195,10 @@ func add_heat(amount: float, reason: String = "") -> void:
 		if reason != "":
 			msg = "%s  (%d BINTANG)" % [reason, wanted_level]
 		emit_signal("wanted_announcement", msg)
+		# Immediately deploy patrol units without waiting for timer tick!
+		_manage_pursuit_units()
+		_manage_roadblock()
 	elif wanted_level > 0:
-		# Reset escape countdown if committing fresh crime
 		is_evading = false
 		escape_timer = ESCAPE_COOLDOWN_SEC
 
@@ -210,6 +210,7 @@ func clear_wanted(award_escape: bool) -> void:
 	is_evading = false
 	escape_timer = 0.0
 	busted_timer = 0.0
+	nearest_police_dist = 999.0
 	_speeding_timer = 0.0
 
 	for unit: PoliceAI in _pursuit_pool:
@@ -232,7 +233,7 @@ func _clear_roadblock() -> void:
 	for bar: StaticBody3D in _roadblock_barriers:
 		bar.visible = false
 		bar.collision_layer = 0
-		bar.position = Vector3(0.0, -50.0, 0.0)
+		bar.position = Vector3(9000.0, 0.0, 9000.0)
 
 
 func get_active_police_positions() -> Array[Vector2]:
@@ -261,7 +262,7 @@ func _desired_pursuit_count() -> int:
 		return 1
 	if wanted_level == 2:
 		return 2
-	return 3 # 3 active pursuit + 2 roadblock cruisers = 5 total max on Star 3
+	return 3
 
 
 func _process(delta: float) -> void:
@@ -296,22 +297,30 @@ func _process(delta: float) -> void:
 
 	# 3. Vision Cone / Spotted Check & Escape Cooldown + Busted Timer
 	var spotted: bool = false
-	var nearest_dist: float = 999.0
+	var active_units: int = 0
+	nearest_police_dist = 999.0
+
 	for unit: PoliceAI in _pursuit_pool:
 		if not unit.is_active:
 			continue
+		active_units += 1
 		var d: float = unit.global_position.distance_to(player_car.global_position)
-		nearest_dist = minf(nearest_dist, d)
+		nearest_police_dist = minf(nearest_police_dist, d)
 		if unit.can_see_player():
 			spotted = true
 
 	if _roadblock_active:
 		for rb: PoliceAI in _roadblock_pool:
-			if rb.is_active and rb.can_see_player():
-				spotted = true
-				nearest_dist = minf(nearest_dist, rb.global_position.distance_to(player_car.global_position))
+			if rb.is_active:
+				active_units += 1
+				var rd: float = rb.global_position.distance_to(player_car.global_position)
+				nearest_police_dist = minf(nearest_police_dist, rd)
+				if rb.can_see_player():
+					spotted = true
 
-	if spotted:
+	# NEVER award a free escape while parked/crawling (< 22 km/h) or while police are within 65m!
+	var player_staying_put: bool = (player_car.speed_kmh < 22.0 and nearest_police_dist < 140.0)
+	if spotted or nearest_police_dist < 65.0 or player_staying_put or active_units == 0:
 		is_evading = false
 		escape_timer = ESCAPE_COOLDOWN_SEC
 	else:
@@ -321,8 +330,8 @@ func _process(delta: float) -> void:
 			clear_wanted(true)
 			return
 
-	# Busted check: pinned by police while nearly stopped (< 11 km/h)
-	if nearest_dist < 7.2 and player_car.speed_kmh < 11.0:
+	# Busted check: pinned by police (< 8.5m) while nearly stopped (< 12 km/h)
+	if nearest_police_dist < 8.5 and player_car.speed_kmh < 12.0:
 		busted_timer += delta
 		if busted_timer >= BUSTED_HOLD_SEC:
 			_trigger_busted()
@@ -330,12 +339,12 @@ func _process(delta: float) -> void:
 	else:
 		busted_timer = maxf(0.0, busted_timer - delta * 2.0)
 
-	# 4. Dynamic Siren Audio (volume scales by distance to nearest patrol car)
-	if _audio_enabled and _master_volume > 0.01 and _siren_player != null:
+	# 4. Dynamic Siren Audio (ONLY plays when real active police units are within 160m!)
+	if _audio_enabled and _master_volume > 0.01 and _siren_player != null and active_units > 0 and nearest_police_dist < 160.0:
 		if not _siren_player.playing:
 			_siren_player.play()
-		var prox: float = clampf(1.0 - (nearest_dist / 140.0), 0.08, 1.0)
-		var base_db: float = lerpf(-28.0, -11.0, prox)
+		var prox: float = clampf(1.0 - (nearest_police_dist / 150.0), 0.12, 1.0)
+		var base_db: float = lerpf(-26.0, -10.0, prox)
 		_siren_player.volume_db = base_db + linear_to_db(maxf(_master_volume, 0.02))
 	elif _siren_player != null and _siren_player.playing:
 		_siren_player.stop()
@@ -343,7 +352,6 @@ func _process(delta: float) -> void:
 	var cd_ratio: float = clampf(escape_timer / ESCAPE_COOLDOWN_SEC, 0.0, 1.0)
 	var bust_ratio: float = clampf(busted_timer / BUSTED_HOLD_SEC, 0.0, 1.0)
 	emit_signal("wanted_state_changed", wanted_level, is_evading, cd_ratio, bust_ratio)
-	_last_emitted_stars = wanted_level
 
 
 func _trigger_busted() -> void:
@@ -363,33 +371,57 @@ func _manage_pursuit_units() -> void:
 	var player_xz := Vector2(p3.x, p3.z)
 	var desired: int = _desired_pursuit_count()
 	var active_count: int = 0
+	var active_positions: Array[Vector2] = []
 
-	# Recycle units that fell too far behind (> 195m) so pursuit stays intense
 	for unit: PoliceAI in _pursuit_pool:
 		if unit.is_active:
 			var dist: float = unit.global_position.distance_to(p3)
-			if dist > 195.0 or active_count >= desired:
+			if dist > 185.0 or active_count >= desired:
 				unit.deactivate()
 			else:
 				unit.aggression_level = wanted_level
 				active_count += 1
+				active_positions.append(Vector2(unit.global_position.x, unit.global_position.z))
 
 	if active_count >= desired:
 		return
 
-	# Spawn missing pursuit cruisers on nearby road edges (65m..125m away)
+	# Spawn missing pursuit cruisers CLOSE (32m..58m) on nearby roads so they rush in visibly!
 	for unit: PoliceAI in _pursuit_pool:
 		if active_count >= desired:
 			break
 		if unit.is_active:
 			continue
-		var spot: Dictionary = graph.find_spawn_on_road(player_xz, 62.0, 125.0, _rng)
-		if spot.is_empty():
-			continue
-		var s2: Vector2 = spot["pos"]
-		var to_p: Vector2 = (player_xz - s2).normalized()
+
+		var spawn_3d := Vector3.ZERO
+		var found_spot: bool = false
+
+		# If on flat island roads, pick a nearby road point (32m..58m)
+		if p3.y < 4.0:
+			var spot: Dictionary = graph.find_police_spawn_near(player_xz, 32.0, 58.0, _rng, active_positions)
+			if not spot.is_empty():
+				var s2: Vector2 = spot["pos"]
+				spawn_3d = Vector3(s2.x, 0.05, s2.y)
+				found_spot = true
+
+		# Guaranteed fallback (e.g. Mountain Touge Pass or Dockyard): spawn 34m behind player
+		if not found_spot:
+			var back_dir: Vector3 = player_car.global_transform.basis.z
+			back_dir.y = 0.0
+			if back_dir.length_squared() < 0.05:
+				back_dir = Vector3(0.0, 0.0, 1.0)
+			back_dir = back_dir.normalized()
+			var side_jit: Vector3 = player_car.global_transform.basis.x * float((active_count - 1) * 5)
+			spawn_3d = p3 + back_dir * 34.0 + side_jit
+			spawn_3d.x = clampf(spawn_3d.x, -440.0, 440.0)
+			spawn_3d.z = clampf(spawn_3d.z, -440.0, 440.0)
+			spawn_3d.y = maxf(p3.y + 0.15, 0.05)
+
+		var s2_final := Vector2(spawn_3d.x, spawn_3d.z)
+		var to_p: Vector2 = (player_xz - s2_final).normalized()
 		var yaw: float = atan2(-to_p.x, -to_p.y)
-		unit.activate_pursuit(Vector3(s2.x, 0.05, s2.y), yaw, wanted_level)
+		unit.activate_pursuit(spawn_3d, yaw, wanted_level)
+		active_positions.append(s2_final)
 		active_count += 1
 
 
@@ -402,7 +434,6 @@ func _manage_roadblock() -> void:
 	var p3: Vector3 = player_car.global_position
 	var player_xz := Vector2(p3.x, p3.z)
 
-	# Clear old roadblock once player drove past or moved far away
 	if _roadblock_active:
 		if _roadblock_pos.distance_to(player_xz) > 190.0:
 			_clear_roadblock()
@@ -414,7 +445,7 @@ func _manage_roadblock() -> void:
 
 	var fwd3: Vector3 = -player_car.global_transform.basis.z
 	var fwd_xz := Vector2(fwd3.x, fwd3.z)
-	var spot: Dictionary = graph.find_roadblock_spot_ahead(player_xz, fwd_xz, 115.0)
+	var spot: Dictionary = graph.find_roadblock_spot_ahead(player_xz, fwd_xz, 105.0)
 	if spot.is_empty():
 		return
 
@@ -423,11 +454,9 @@ func _manage_roadblock() -> void:
 	var perp := Vector2(-road_dir.y, road_dir.x)
 	var block_yaw: float = atan2(-perp.x, -perp.y)
 
-	# Place 2 police cruisers angled across road leaving a narrow escape gap on the far shoulder
-	_roadblock_pool[0].activate_roadblock(Vector3(pos2.x - perp.x * 3.0, 0.03, pos2.y - perp.y * 3.0), block_yaw + 0.18)
-	_roadblock_pool[1].activate_roadblock(Vector3(pos2.x + perp.x * 3.0, 0.03, pos2.y + perp.y * 3.0), block_yaw - 0.18)
+	_roadblock_pool[0].activate_roadblock(Vector3(pos2.x - perp.x * 3.0, 0.04, pos2.y - perp.y * 3.0), block_yaw + 0.18)
+	_roadblock_pool[1].activate_roadblock(Vector3(pos2.x + perp.x * 3.0, 0.04, pos2.y + perp.y * 3.0), block_yaw - 0.18)
 
-	# Place 2 barriers flanking the center seam
 	var bar_yaw: float = atan2(-road_dir.x, -road_dir.y)
 	_roadblock_barriers[0].position = Vector3(pos2.x - road_dir.x * 2.2, 0.50, pos2.y - road_dir.y * 2.2)
 	_roadblock_barriers[0].rotation = Vector3(0.0, bar_yaw, 0.0)

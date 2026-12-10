@@ -199,7 +199,11 @@ func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: floa
 		wanted_bar.value = (1.0 - cooldown_ratio) * 100.0
 		wanted_bar.modulate = Color(0.24, 0.88, 0.52)
 	else:
-		lbl_wanted_state.text = "DIKEJAR!"
+		var p_dist: int = int(round(wanted_sys.nearest_police_dist)) if wanted_sys != null else 0
+		if p_dist > 0 and p_dist < 500:
+			lbl_wanted_state.text = "DIKEJAR! (%dm)" % p_dist
+		else:
+			lbl_wanted_state.text = "DIKEJAR!"
 		wanted_bar.visible = false
 
 

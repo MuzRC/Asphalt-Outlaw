@@ -3,6 +3,9 @@ class_name PoliceAI
 
 signal rammed_player(impact_speed_kmh: float)
 
+const INACTIVE_PARK_POS := Vector3(9000.0, 0.0, 9000.0)
+
+var graph: WaypointGraph
 var player_car: CarPhysics
 var is_active: bool = false
 var is_roadblock_unit: bool = false
@@ -17,6 +20,8 @@ var _reverse_timer: float = 0.0
 var _reverse_steer: float = 1.0
 var _last_check_pos: Vector3 = Vector3.ZERO
 var _ram_cooldown: float = 0.0
+var _route_timer: float = 0.0
+var _cached_waypoint: Vector2 = Vector2.ZERO
 var _rng := RandomNumberGenerator.new()
 
 var _ray_ground: RayCast3D
@@ -29,7 +34,8 @@ var _light_red_mat: StandardMaterial3D
 var _light_blue_mat: StandardMaterial3D
 
 
-func setup(target_player: CarPhysics, model_path: String, shared_shadow_mat: StandardMaterial3D, idx: int) -> void:
+func setup(wp_graph: WaypointGraph, target_player: CarPhysics, model_path: String, shared_shadow_mat: StandardMaterial3D, idx: int) -> void:
+	graph = wp_graph
 	player_car = target_player
 	unit_index = idx
 	_rng.seed = 7700 + idx
@@ -46,8 +52,8 @@ func setup(target_player: CarPhysics, model_path: String, shared_shadow_mat: Sta
 
 	# Ground-follow raycast so police can smoothly climb Mountain Touge ramps too
 	_ray_ground = RayCast3D.new()
-	_ray_ground.position = Vector3(0.0, 2.2, 0.0)
-	_ray_ground.target_position = Vector3(0.0, -5.5, 0.0)
+	_ray_ground.position = Vector3(0.0, 2.4, 0.0)
+	_ray_ground.target_position = Vector3(0.0, -5.0, 0.0)
 	_ray_ground.enabled = false
 	_ray_ground.exclude_parent = true
 	add_child(_ray_ground)
@@ -55,21 +61,21 @@ func setup(target_player: CarPhysics, model_path: String, shared_shadow_mat: Sta
 	# Obstacle avoidance whiskers (Front, Front-Left, Front-Right)
 	_ray_front = RayCast3D.new()
 	_ray_front.position = Vector3(0.0, 0.72, -2.15)
-	_ray_front.target_position = Vector3(0.0, 0.0, -8.5)
+	_ray_front.target_position = Vector3(0.0, 0.0, -9.0)
 	_ray_front.enabled = false
 	_ray_front.exclude_parent = true
 	add_child(_ray_front)
 
 	_ray_left = RayCast3D.new()
 	_ray_left.position = Vector3(-0.85, 0.72, -1.95)
-	_ray_left.target_position = Vector3(-2.8, 0.0, -7.2)
+	_ray_left.target_position = Vector3(-3.0, 0.0, -7.5)
 	_ray_left.enabled = false
 	_ray_left.exclude_parent = true
 	add_child(_ray_left)
 
 	_ray_right = RayCast3D.new()
 	_ray_right.position = Vector3(0.85, 0.72, -1.95)
-	_ray_right.target_position = Vector3(2.8, 0.0, -7.2)
+	_ray_right.target_position = Vector3(3.0, 0.0, -7.5)
 	_ray_right.enabled = false
 	_ray_right.exclude_parent = true
 	add_child(_ray_right)
@@ -80,7 +86,7 @@ func setup(target_player: CarPhysics, model_path: String, shared_shadow_mat: Sta
 	_hit_area.monitoring = false
 	var acol := CollisionShape3D.new()
 	var abox := BoxShape3D.new()
-	abox.size = Vector3(2.30, 1.25, 4.45)
+	abox.size = Vector3(2.35, 1.25, 4.50)
 	acol.shape = abox
 	acol.position = Vector3(0.0, 0.68, 0.0)
 	_hit_area.add_child(acol)
@@ -168,15 +174,15 @@ func _load_police_visual(model_path: String) -> float:
 									merged = merged.expand(p)
 
 				var rsize: Vector3 = merged.size
-				var sc: float = 1.45
 				if rsize.z > 0.1 and rsize.x > 0.1:
-					sc = clampf(minf(3.95 / rsize.z, 1.92 / rsize.x), 0.75, 2.6)
-				inst.scale = Vector3(sc, sc, sc)
-				var cx_off: float = (merged.position.x + rsize.x * 0.5) * sc
-				var cz_off: float = (merged.position.z + rsize.z * 0.5) * sc
-				var by_off: float = merged.position.y * sc
-				inst.position = Vector3(-cx_off, -by_off - 0.02, -cz_off)
-				return clampf(rsize.y * sc, 1.25, 1.85)
+					var sc: float = clampf(minf(3.95 / rsize.z, 1.92 / rsize.x), 0.75, 2.6)
+					inst.scale = Vector3(sc, sc, sc)
+					var cx_off: float = (merged.position.x + rsize.x * 0.5) * sc
+					var cz_off: float = (merged.position.z + rsize.z * 0.5) * sc
+					var by_off: float = merged.position.y * sc
+					inst.position = Vector3(-cx_off, -by_off - 0.02, -cz_off)
+					return clampf(rsize.y * sc, 1.25, 1.85)
+				inst.queue_free()
 
 	# Clean dark-navy & white Patrol Cruiser fallback
 	var navy := StandardMaterial3D.new()
@@ -207,33 +213,41 @@ func _load_police_visual(model_path: String) -> float:
 
 
 func _setup_siren_lightbar(roof_y: float) -> void:
+	# Unshaded high-visibility lightbar so cruisers stand out clearly in GL Compatibility!
 	_light_red_mat = StandardMaterial3D.new()
+	_light_red_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_light_red_mat.albedo_color = Color(1.0, 0.12, 0.12)
-	_light_red_mat.emission_enabled = true
-	_light_red_mat.emission = Color(1.0, 0.10, 0.10)
-	_light_red_mat.emission_energy_multiplier = 4.0
 
 	_light_blue_mat = StandardMaterial3D.new()
-	_light_blue_mat.albedo_color = Color(0.12, 0.45, 1.0)
-	_light_blue_mat.emission_enabled = true
-	_light_blue_mat.emission = Color(0.10, 0.52, 1.0)
-	_light_blue_mat.emission_energy_multiplier = 0.2
+	_light_blue_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_light_blue_mat.albedo_color = Color(0.14, 0.54, 1.0)
 
-	var bar_y: float = roof_y + 0.08
+	var bar_y: float = roof_y + 0.12
+	var base_bar := MeshInstance3D.new()
+	var base_mesh := BoxMesh.new()
+	base_mesh.size = Vector3(1.24, 0.08, 0.32)
+	base_bar.mesh = base_mesh
+	base_bar.position = Vector3(0.0, bar_y - 0.06, 0.0)
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(0.08, 0.09, 0.12)
+	base_bar.material_override = bmat
+	base_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_visual_pivot.add_child(base_bar)
+
 	var red_box := MeshInstance3D.new()
 	var rmesh := BoxMesh.new()
-	rmesh.size = Vector3(0.54, 0.15, 0.28)
+	rmesh.size = Vector3(0.58, 0.22, 0.34)
 	red_box.mesh = rmesh
-	red_box.position = Vector3(-0.30, bar_y, 0.0)
+	red_box.position = Vector3(-0.32, bar_y + 0.05, 0.0)
 	red_box.material_override = _light_red_mat
 	red_box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_visual_pivot.add_child(red_box)
 
 	var blue_box := MeshInstance3D.new()
 	var bmesh := BoxMesh.new()
-	bmesh.size = Vector3(0.54, 0.15, 0.28)
+	bmesh.size = Vector3(0.58, 0.22, 0.34)
 	blue_box.mesh = bmesh
-	blue_box.position = Vector3(0.30, bar_y, 0.0)
+	blue_box.position = Vector3(0.32, bar_y + 0.05, 0.0)
 	blue_box.material_override = _light_blue_mat
 	blue_box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_visual_pivot.add_child(blue_box)
@@ -243,23 +257,27 @@ func activate_pursuit(spawn_pos: Vector3, start_yaw: float, stars: int) -> void:
 	is_active = true
 	is_roadblock_unit = false
 	aggression_level = clampi(stars, 1, 3)
-	current_speed = 14.0
+	current_speed = 16.0
 	_current_yaw = start_yaw
 	_stuck_timer = 0.0
 	_reverse_timer = 0.0
 	_ram_cooldown = 0.0
-	_last_check_pos = spawn_pos
+	_route_timer = 0.0
+	_cached_waypoint = Vector2(spawn_pos.x, spawn_pos.z)
 
-	global_position = spawn_pos
+	var safe_pos := Vector3(spawn_pos.x, maxf(spawn_pos.y, 0.05), spawn_pos.z)
+	_last_check_pos = safe_pos
+	global_position = safe_pos
 	global_rotation = Vector3(0.0, start_yaw, 0.0)
+
 	visible = true
-	process_mode = Node.PROCESS_MODE_INHERIT
 	_ray_ground.enabled = true
 	_ray_front.enabled = true
 	_ray_left.enabled = true
 	_ray_right.enabled = true
 	_hit_area.monitoring = true
 	collision_layer = 1
+	set_physics_process(true)
 
 
 func activate_roadblock(spawn_pos: Vector3, block_yaw: float) -> void:
@@ -270,16 +288,18 @@ func activate_roadblock(spawn_pos: Vector3, block_yaw: float) -> void:
 	_current_yaw = block_yaw
 	_ram_cooldown = 0.0
 
-	global_position = spawn_pos
+	var safe_pos := Vector3(spawn_pos.x, maxf(spawn_pos.y, 0.04), spawn_pos.z)
+	global_position = safe_pos
 	global_rotation = Vector3(0.0, block_yaw, 0.0)
+
 	visible = true
-	process_mode = Node.PROCESS_MODE_INHERIT
 	_ray_ground.enabled = false
 	_ray_front.enabled = false
 	_ray_left.enabled = false
 	_ray_right.enabled = false
 	_hit_area.monitoring = true
 	collision_layer = 1
+	set_physics_process(true)
 
 
 func deactivate() -> void:
@@ -292,8 +312,8 @@ func deactivate() -> void:
 	_ray_right.enabled = false
 	_hit_area.monitoring = false
 	collision_layer = 0
-	global_position = Vector3(0.0, -50.0, 0.0)
-	process_mode = Node.PROCESS_MODE_DISABLED
+	global_position = INACTIVE_PARK_POS
+	set_physics_process(false)
 
 
 func _on_hit_body_entered(body: Node) -> void:
@@ -305,7 +325,7 @@ func _on_hit_body_entered(body: Node) -> void:
 		push_dir.y = 0.0
 		if push_dir.length_squared() > 0.01:
 			push_dir = push_dir.normalized()
-			var force_mag: float = 2800.0 if not is_roadblock_unit else 3800.0
+			var force_mag: float = 2400.0 if not is_roadblock_unit else 3600.0
 			player_car.apply_central_impulse(push_dir * force_mag)
 		emit_signal("rammed_player", maxf(player_car.speed_kmh, current_speed * 3.6))
 
@@ -315,13 +335,13 @@ func can_see_player() -> bool:
 		return false
 	var diff: Vector3 = player_car.global_position - global_position
 	var dist: float = diff.length()
-	if dist < 44.0:
+	if dist < 58.0:
 		return true
-	if dist > 95.0:
+	if dist > 118.0:
 		return false
 	var fwd: Vector3 = -global_transform.basis.z
-	var dir_to_p: Vector3 = diff / dist
-	return fwd.dot(dir_to_p) > 0.30
+	var dir_to_p: Vector3 = diff / maxf(dist, 0.01)
+	return fwd.dot(dir_to_p) > 0.12
 
 
 func _physics_process(delta: float) -> void:
@@ -330,87 +350,109 @@ func _physics_process(delta: float) -> void:
 
 	_ram_cooldown = maxf(0.0, _ram_cooldown - delta)
 
-	# Alternating Red / Blue Siren Lightbar Flash (7 Hz)
+	# Alternating Bright Red / Blue Siren Lightbar Flash (7 Hz)
 	_siren_timer += delta * 7.0
 	var red_on: bool = fmod(_siren_timer + float(unit_index) * 0.35, 1.0) < 0.5
-	_light_red_mat.emission_energy_multiplier = 4.2 if red_on else 0.15
-	_light_blue_mat.emission_energy_multiplier = 0.15 if red_on else 4.2
+	_light_red_mat.albedo_color = Color(1.0, 0.14, 0.14) if red_on else Color(0.28, 0.04, 0.04)
+	_light_blue_mat.albedo_color = Color(0.04, 0.10, 0.28) if red_on else Color(0.18, 0.62, 1.0)
 
 	if is_roadblock_unit or player_car == null:
 		return
 
+	var my_xz := Vector2(global_position.x, global_position.z)
+	var player_xz := Vector2(player_car.global_position.x, player_car.global_position.z)
+	var dist: float = my_xz.distance_to(player_xz)
+
 	# --- Anti-Stuck Reverse Logic ---
 	if _reverse_timer > 0.0:
 		_reverse_timer -= delta
-		current_speed = move_toward(current_speed, -8.5, 18.0 * delta)
-		_current_yaw += _reverse_steer * 1.6 * delta
+		current_speed = move_toward(current_speed, -8.5, 20.0 * delta)
+		_current_yaw += _reverse_steer * 1.8 * delta
 	else:
-		# Pursuit target prediction & PIT maneuver flank offset
-		var to_player: Vector3 = player_car.global_position - global_position
-		var dist: float = Vector2(to_player.x, to_player.z).length()
+		# Decide aim target: follow road graph via BFS when far (> 42m), direct intercept when close!
+		var aim_xz: Vector2 = player_xz
+		if dist > 42.0 and graph != null and player_car.global_position.y < 4.0:
+			_route_timer -= delta
+			if _route_timer <= 0.0:
+				_route_timer = 0.55
+				_cached_waypoint = graph.get_pursuit_waypoint(my_xz, player_xz)
+			aim_xz = _cached_waypoint
+		else:
+			var lead_time: float = 0.20 if aggression_level == 1 else (0.45 if aggression_level == 2 else 0.70)
+			var pred3: Vector3 = player_car.global_position + player_car.linear_velocity * clampf(lead_time * clampf(dist / 35.0, 0.1, 1.0), 0.0, 0.9)
+			# Flank offset at Star 2-3 when moving fast for PIT maneuver
+			if aggression_level >= 2 and dist < 24.0 and dist > 7.0 and player_car.speed_kmh > 25.0:
+				var side_sign: float = -1.0 if (unit_index % 2 == 0) else 1.0
+				pred3 += player_car.global_transform.basis.x * (side_sign * 2.1)
+			aim_xz = Vector2(pred3.x, pred3.z)
 
-		var lead_time: float = 0.25 if aggression_level == 1 else (0.55 if aggression_level == 2 else 0.80)
-		var predicted: Vector3 = player_car.global_position + player_car.linear_velocity * clampf(lead_time * clampf(dist / 35.0, 0.15, 1.0), 0.0, 1.0)
+		# Keep clear of the central roundabout curb island (radius 15m at 0,0)
+		if my_xz.length() < 22.0 and aim_xz.length() > 16.0:
+			var radial: Vector2 = my_xz.normalized() if my_xz.length_squared() > 0.1 else Vector2(1.0, 0.0)
+			var tangent := Vector2(-radial.y, radial.x) # Clockwise around roundabout
+			aim_xz = radial * 24.0 + tangent * 18.0
 
-		# Flank slightly left/right when close at Star 2-3 to perform PIT maneuver
-		if aggression_level >= 2 and dist < 24.0 and dist > 6.5:
-			var side_sign: float = -1.0 if (unit_index % 2 == 0) else 1.0
-			predicted += player_car.global_transform.basis.x * (side_sign * 2.2)
-
-		var aim_vec := Vector2(predicted.x - global_position.x, predicted.z - global_position.z)
-		var desired_yaw: float = atan2(-aim_vec.x, -aim_vec.y)
+		var aim_vec: Vector2 = aim_xz - my_xz
+		var desired_yaw: float = _current_yaw
+		if aim_vec.length_squared() > 0.25:
+			desired_yaw = atan2(-aim_vec.x, -aim_vec.y)
 		var yaw_err: float = wrapf(desired_yaw - _current_yaw, -PI, PI)
 
-		# Obstacle avoidance steering (ignore PlayerCar so police WILL ram/box player!)
+		# Obstacle avoidance steering (ignore PlayerCar so police WILL intercept/box player)
 		var avoid_steer: float = 0.0
 		var front_blocked: bool = false
 		if _ray_front.is_colliding() and _ray_front.get_collider() != player_car:
 			front_blocked = true
-			avoid_steer += 1.0 if (unit_index % 2 == 0) else -1.0
+			avoid_steer += 1.15 if (unit_index % 2 == 0) else -1.15
 		if _ray_left.is_colliding() and _ray_left.get_collider() != player_car:
-			avoid_steer -= 0.9
+			avoid_steer -= 1.0
 		if _ray_right.is_colliding() and _ray_right.get_collider() != player_car:
-			avoid_steer += 0.9
+			avoid_steer += 1.0
 
-		var turn_rate: float = 2.2 + float(aggression_level) * 0.25
-		var steer_cmd: float = clampf(yaw_err * 1.9 + avoid_steer * 1.3, -1.0, 1.0)
+		var turn_rate: float = 2.4 + float(aggression_level) * 0.25
+		var steer_cmd: float = clampf(yaw_err * 2.1 + avoid_steer * 1.35, -1.0, 1.0)
 		_current_yaw += steer_cmd * turn_rate * delta
 
-		# Speed control (scales smoothly with Wanted Stars + rubber-band catchup)
-		var base_top: float = 22.0 if aggression_level == 1 else (27.5 if aggression_level == 2 else 32.0)
-		var catchup_bonus: float = clampf((dist - 40.0) * 0.12, 0.0, 8.0)
-		var corner_factor: float = clampf(1.0 - absf(yaw_err) * 0.45, 0.48, 1.0)
+		# Speed control: scales with Wanted Stars, smoothly brakes to box-in when player is parked!
+		var base_top: float = 23.0 if aggression_level == 1 else (28.0 if aggression_level == 2 else 33.0)
+		var catchup_bonus: float = clampf((dist - 36.0) * 0.14, 0.0, 9.0)
+		var corner_factor: float = clampf(1.0 - absf(yaw_err) * 0.42, 0.45, 1.0)
 		var target_spd: float = (base_top + catchup_bonus) * corner_factor
-		if front_blocked:
-			target_spd = minf(target_spd, 7.5)
-		elif dist < 5.5 and player_car.speed_kmh < 12.0:
-			# Box player in tightly when arresting
-			target_spd = 4.0
 
-		var accel: float = 16.0 if target_spd > current_speed else 24.0
+		if player_car.speed_kmh < 16.0 and dist < 16.0:
+			# Pull right up to parked player smoothly (stop at ~4.5m so Busted timer completes!)
+			if dist < 5.0:
+				target_spd = 0.0
+			else:
+				target_spd = clampf((dist - 4.2) * 1.4, 2.5, 12.0)
+		elif front_blocked:
+			target_spd = minf(target_spd, 8.0)
+
+		var accel: float = 18.0 if target_spd > current_speed else 28.0
 		current_speed = move_toward(current_speed, target_spd, accel * delta)
 
-		# Check if stuck against building/container
+		# Anti-stuck check (only when far from player so boxing-in doesn't trigger reverse)
 		_stuck_timer += delta
-		if _stuck_timer >= 1.7:
+		if _stuck_timer >= 1.6:
 			var moved: float = global_position.distance_to(_last_check_pos)
 			_last_check_pos = global_position
 			_stuck_timer = 0.0
-			if moved < 1.2 and dist > 7.5:
-				_reverse_timer = 1.05
+			if moved < 1.3 and dist > 9.0:
+				_reverse_timer = 0.95
 				_reverse_steer = 1.0 if _rng.randf() > 0.5 else -1.0
 
-	# Move along heading & snap cleanly to ground / Mountain Touge slope
+	# Move along heading & keep safely ABOVE road surface (never sink underground!)
 	var fwd_vec := Vector3(-sin(_current_yaw), 0.0, -cos(_current_yaw))
 	var next_pos: Vector3 = global_position + fwd_vec * current_speed * delta
 	next_pos.x = clampf(next_pos.x, -450.0, 450.0)
 	next_pos.z = clampf(next_pos.z, -450.0, 450.0)
 
 	if _ray_ground.is_colliding():
-		var g_y: float = _ray_ground.get_collision_point().y
+		var g_y: float = maxf(_ray_ground.get_collision_point().y, 0.0)
 		next_pos.y = lerpf(global_position.y, g_y + 0.03, clampf(delta * 14.0, 0.0, 1.0))
 	else:
-		next_pos.y = lerpf(global_position.y, 0.03, clampf(delta * 6.0, 0.0, 1.0))
+		next_pos.y = lerpf(global_position.y, 0.03, clampf(delta * 8.0, 0.0, 1.0))
+	next_pos.y = maxf(next_pos.y, 0.03)
 
 	global_position = next_pos
 	global_rotation = Vector3(0.0, _current_yaw, 0.0)
