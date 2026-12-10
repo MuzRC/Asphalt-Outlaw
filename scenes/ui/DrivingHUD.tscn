@@ -140,6 +140,52 @@ text = "PUSAT BANDAR"
 horizontal_alignment = 1
 clip_text = true
 
+[node name="WantedPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -165.0
+offset_top = 14.0
+offset_right = 165.0
+offset_bottom = 74.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="Margin" type="MarginContainer" parent="WantedPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="WantedPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TopRow" type="HBoxContainer" parent="WantedPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LblWantedStars" type="Label" parent="WantedPanel/Margin/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "POLIS [*][ ][ ]"
+
+[node name="LblWantedState" type="Label" parent="WantedPanel/Margin/VBox/TopRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.82, 0.28, 1)
+theme_override_font_sizes/font_size = 14
+text = "DIKEJAR!"
+horizontal_alignment = 2
+
+[node name="WantedBar" type="ProgressBar" parent="WantedPanel/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+show_percentage = false
+
 [node name="TopRightBar" type="PanelContainer" parent="."]
 anchors_preset = 1
 anchor_left = 1.0
@@ -617,6 +663,24 @@ size_flags_vertical = 4
 max_value = 1.0
 step = 0.05
 value = 0.7
+
+[node name="TrafficRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/TrafficRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Trafik & Polis AI"
+
+[node name="BtnTrafficToggle" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/TrafficRow"]
+custom_minimum_size = Vector2(210, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "TRAFIK & POLIS: ON"
 
 [node name="CarRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
 layout_mode = 2

@@ -9,8 +9,10 @@ var _repair_stations: Array[Vector2] = []
 var _stunt_ramps: Array[Vector2] = []
 var _industrial_rect: Rect2
 
-# Phase 4 & 5 dynamic marker hooks
+# Phase 4 & 5 dynamic markers
+var traffic_positions: Array[Vector2] = []
 var police_positions: Array[Vector2] = []
+var roadblock_positions: Array[Vector2] = []
 var mission_target: Vector2 = Vector2.INF
 
 
@@ -26,8 +28,16 @@ func bind_vehicle(car_node: Node3D) -> void:
 	target_car = car_node
 
 
+func set_traffic_markers(positions: Array[Vector2]) -> void:
+	traffic_positions = positions
+
+
 func set_police_markers(positions: Array[Vector2]) -> void:
 	police_positions = positions
+
+
+func set_roadblock_markers(positions: Array[Vector2]) -> void:
+	roadblock_positions = positions
 
 
 func set_mission_marker(world_xz: Vector2) -> void:
@@ -109,18 +119,30 @@ func _draw() -> void:
 		var rp: Vector2 = _world_to_map(rm, player_xz, cos_a, sin_a, center)
 		draw_circle(rp, 3.5, Color(0.98, 0.48, 0.14, 1.0))
 
-	# 7. Police Markers (Phase 4 Hook)
+	# 7. Civilian Traffic Dots (Subtle Light Gray)
+	for tr: Vector2 in traffic_positions:
+		var tp: Vector2 = _world_to_map(tr, player_xz, cos_a, sin_a, center)
+		draw_circle(tp, 2.6, Color(0.80, 0.85, 0.92, 0.72))
+
+	# 8. Roadblock Warning Bar (Bright Orange-Red)
+	for rb: Vector2 in roadblock_positions:
+		var rbp: Vector2 = _world_to_map(rb, player_xz, cos_a, sin_a, center)
+		draw_rect(Rect2(rbp - Vector2(6.0, 2.5), Vector2(12.0, 5.0)), Color(1.0, 0.42, 0.08, 1.0), true)
+
+	# 9. Police Cruisers (Flashing Red/Blue Dots)
+	var flash_red: bool = (Time.get_ticks_msec() / 180) % 2 == 0
+	var pol_col: Color = Color(1.0, 0.16, 0.20, 1.0) if flash_red else Color(0.16, 0.56, 1.0, 1.0)
 	for pol: Vector2 in police_positions:
 		var pp: Vector2 = _world_to_map(pol, player_xz, cos_a, sin_a, center)
-		draw_circle(pp, 4.5, Color(1.0, 0.18, 0.22, 1.0))
+		draw_circle(pp, 4.8, pol_col)
 
-	# 8. Mission GPS Line & Beacon (Phase 5 Hook)
+	# 10. Mission GPS Line & Beacon (Phase 5 Hook)
 	if mission_target != Vector2.INF:
 		var mp: Vector2 = _world_to_map(mission_target, player_xz, cos_a, sin_a, center)
 		draw_line(center, mp, Color(0.99, 0.82, 0.18, 0.85), 2.0, true)
 		draw_circle(mp, 5.5, Color(0.99, 0.82, 0.18, 1.0))
 
-	# 9. Player Arrow (Always centered pointing UP)
+	# 11. Player Arrow (Always centered pointing UP)
 	var arrow := PackedVector2Array([
 		center + Vector2(0.0, -8.5),
 		center + Vector2(6.0, 6.5),

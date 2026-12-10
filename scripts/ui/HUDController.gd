@@ -6,6 +6,7 @@ enum SteerMode { BUTTONS, WHEEL, GYRO }
 var car: CarPhysics
 var car_visuals: CarVisuals
 var follow_cam: FollowCamera
+var wanted_sys: WantedSystem
 var steer_mode: int = SteerMode.BUTTONS
 
 var _active_touches: Dictionary = {}
@@ -17,6 +18,9 @@ var _total_style_points: int = 0
 var _syncing_ui: bool = false
 var _silent_update_check: bool = false
 var _pending_update_mode: String = "" # "pck", "apk", or "reload"
+var _wanted_stars: int = 0
+var _wanted_evading: bool = false
+var _wanted_flash_t: float = 0.0
 
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
@@ -24,6 +28,11 @@ var _pending_update_mode: String = "" # "pck", "apk", or "reload"
 
 @onready var minimap: Minimap2D = $MinimapFrame/VBox/Minimap2D
 @onready var lbl_zone: Label = $MinimapFrame/VBox/LblZone
+
+@onready var wanted_panel: PanelContainer = $WantedPanel
+@onready var lbl_wanted_stars: Label = $WantedPanel/Margin/VBox/TopRow/LblWantedStars
+@onready var lbl_wanted_state: Label = $WantedPanel/Margin/VBox/TopRow/LblWantedState
+@onready var wanted_bar: ProgressBar = $WantedPanel/Margin/VBox/WantedBar
 
 @onready var btn_cam: Button = $TopRightBar/Margin/HBox/BtnCam
 @onready var btn_reset: Button = $TopRightBar/Margin/HBox/BtnReset
@@ -63,6 +72,7 @@ var _pending_update_mode: String = "" # "pck", "apk", or "reload"
 @onready var btn_gfx_high: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow/BtnGfxHigh
 @onready var btn_audio_toggle: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow/BtnAudioToggle
 @onready var sld_vol: HSlider = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow/SldVol
+@onready var btn_traffic_toggle: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/TrafficRow/BtnTrafficToggle
 @onready var btn_car_prev: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/BtnCarPrev
 @onready var lbl_car_model: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/LblCarModel
 @onready var btn_car_next: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/BtnCarNext
@@ -96,6 +106,26 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 			lbl_car_model.text = car_visuals.get_vehicle_display_label()
 
 
+func bind_wanted_system(target_wanted: WantedSystem) -> void:
+	wanted_sys = target_wanted
+	if wanted_sys != null:
+		wanted_sys.wanted_state_changed.connect(_on_wanted_state_changed)
+		wanted_sys.pursuit_escaped.connect(_on_pursuit_escaped)
+		wanted_sys.player_busted.connect(_on_player_busted)
+		wanted_sys.wanted_announcement.connect(_show_toast)
+
+
+func update_traffic_minimap(positions: Array[Vector2]) -> void:
+	if minimap != null:
+		minimap.set_traffic_markers(positions)
+
+
+func update_police_minimap(police_pos: Array[Vector2], roadblock_pos: Array[Vector2]) -> void:
+	if minimap != null:
+		minimap.set_police_markers(police_pos)
+		minimap.set_roadblock_markers(roadblock_pos)
+
+
 func set_zone_name(zone_text: String, announce: bool = false) -> void:
 	lbl_zone.text = zone_text
 	if announce:
@@ -121,6 +151,7 @@ func _ready() -> void:
 	btn_gfx_high.pressed.connect(func(): _set_graphics_quality(2))
 	btn_audio_toggle.pressed.connect(_on_toggle_audio)
 	sld_vol.value_changed.connect(_on_vol_changed)
+	btn_traffic_toggle.pressed.connect(_on_toggle_traffic)
 	btn_car_prev.pressed.connect(func(): _cycle_car_model(-1))
 	btn_car_next.pressed.connect(func(): _cycle_car_model(1))
 	btn_check_update.pressed.connect(_on_manual_check_update)
@@ -133,14 +164,52 @@ func _ready() -> void:
 	UpdateManager.download_finished.connect(_on_update_download_finished)
 
 	lbl_toast.visible = false
+	wanted_panel.visible = false
 	settings_overlay.visible = false
 	update_overlay.visible = false
 	_apply_steer_mode_ui()
 	_refresh_transmission_ui()
 	_sync_settings_ui()
 
-	# Silent background update check 2.5 seconds after entering world
 	_schedule_silent_update_check()
+
+
+func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: float, busted_ratio: float) -> void:
+	_wanted_stars = stars
+	_wanted_evading = is_evading
+	if stars <= 0:
+		wanted_panel.visible = false
+		return
+
+	wanted_panel.visible = true
+	var star_str: String = ""
+	for i in range(3):
+		star_str += "[*]" if i < stars else "[ ]"
+	lbl_wanted_stars.text = "POLIS " + star_str
+
+	if busted_ratio > 0.05:
+		lbl_wanted_state.text = "DITANGKAP %d%%!" % int(busted_ratio * 100.0)
+		wanted_bar.visible = true
+		wanted_bar.value = busted_ratio * 100.0
+		wanted_bar.modulate = Color(1.0, 0.22, 0.20)
+	elif is_evading:
+		var rem_sec: float = cooldown_ratio * WantedSystem.ESCAPE_COOLDOWN_SEC
+		lbl_wanted_state.text = "LARI: %.1fs" % rem_sec
+		wanted_bar.visible = true
+		wanted_bar.value = (1.0 - cooldown_ratio) * 100.0
+		wanted_bar.modulate = Color(0.24, 0.88, 0.52)
+	else:
+		lbl_wanted_state.text = "DIKEJAR!"
+		wanted_bar.visible = false
+
+
+func _on_pursuit_escaped(stars_cleared: int, bonus_points: int) -> void:
+	_total_style_points += bonus_points
+	_show_toast("TERLEPAS DARI POLIS (%d BINTANG) +%d!" % [stars_cleared, bonus_points])
+
+
+func _on_player_busted(_stars_cleared: int) -> void:
+	_show_toast("DITANGKAP POLIS! KERETA DIPULIHKAN.")
 
 
 func _schedule_silent_update_check() -> void:
@@ -171,17 +240,16 @@ func _on_update_check_completed(status: String, info: Dictionary) -> void:
 			_show_toast(str(info.get("error", "Gagal semak kemas kini.")))
 		return
 
-	# Update available -> Open Update Dialog
 	settings_overlay.visible = false
 	_clear_inputs()
 	upd_progress.visible = false
 	upd_progress.value = 0.0
 	btn_upd_action.disabled = false
-	var notes := str(info.get("releaseNotes", "- Penambahbaikan kestabilan permainan."))
+	var notes: String = str(info.get("releaseNotes", "- Penambahbaikan kestabilan permainan."))
 
 	if status == "pck_available":
-		var psize_mb := float(info.get("pckSize", 0)) / 1048576.0
-		var ver_txt := str(info.get("latestVersion", ""))
+		var psize_mb: float = float(info.get("pckSize", 0)) / 1048576.0
+		var ver_txt: String = str(info.get("latestVersion", ""))
 		lbl_upd_title.text = "PATCH KECIL TERSEDIA (v%s)" % ver_txt
 		lbl_upd_notes.text = notes
 		lbl_upd_status.text = "Saiz patch .pck: %.2f MB (Pantas, tanpa pasang semula APK)" % maxf(psize_mb, 0.01)
@@ -189,8 +257,8 @@ func _on_update_check_completed(status: String, info: Dictionary) -> void:
 		_pending_update_mode = "pck"
 		update_overlay.visible = true
 	elif status == "apk_available":
-		var asize_mb := float(info.get("size", 0)) / 1048576.0
-		var aver_txt := str(info.get("apkVersionName", info.get("versionName", "")))
+		var asize_mb: float = float(info.get("size", 0)) / 1048576.0
+		var aver_txt: String = str(info.get("apkVersionName", info.get("versionName", "")))
 		lbl_upd_title.text = "KEMAS KINI APK TERSEDIA (v%s)" % aver_txt
 		lbl_upd_notes.text = notes
 		lbl_upd_status.text = "Saiz APK: %.1f MB (Muat turun latar belakang melalui Android)" % maxf(asize_mb, 0.1)
@@ -215,9 +283,9 @@ func _on_update_action_pressed() -> void:
 func _on_update_download_progress(percent: float, downloaded_bytes: int, total_bytes: int) -> void:
 	upd_progress.visible = true
 	upd_progress.value = percent
-	var got_mb := float(downloaded_bytes) / 1048576.0
+	var got_mb: float = float(downloaded_bytes) / 1048576.0
 	if total_bytes > 0:
-		var tot_mb := float(total_bytes) / 1048576.0
+		var tot_mb: float = float(total_bytes) / 1048576.0
 		lbl_upd_status.text = "Memuat turun: %.2f / %.2f MB (%d%%)" % [got_mb, tot_mb, int(percent)]
 	else:
 		lbl_upd_status.text = "Memuat turun: %.2f MB..." % got_mb
@@ -243,11 +311,12 @@ func _clear_inputs() -> void:
 
 func _sync_settings_ui() -> void:
 	_syncing_ui = true
-	var sens := float(GameConfig.get_setting("steer_sensitivity", 0.65))
-	var ret := float(GameConfig.get_setting("steer_return", 1.0))
-	var gfx := int(GameConfig.get_setting("graphics_quality", 1))
-	var aud := bool(GameConfig.get_setting("audio_enabled", true))
-	var vol := float(GameConfig.get_setting("audio_volume", 0.70))
+	var sens: float = float(GameConfig.get_setting("steer_sensitivity", 0.65))
+	var ret: float = float(GameConfig.get_setting("steer_return", 1.0))
+	var gfx: int = int(GameConfig.get_setting("graphics_quality", 1))
+	var aud: bool = bool(GameConfig.get_setting("audio_enabled", true))
+	var vol: float = float(GameConfig.get_setting("audio_volume", 0.70))
+	var traf: bool = bool(GameConfig.get_setting("traffic_enabled", true))
 
 	sld_sens.value = sens
 	lbl_sens_val.text = "%d%%" % int(round(sens * 100.0))
@@ -255,6 +324,7 @@ func _sync_settings_ui() -> void:
 	lbl_return_val.text = "%d%%" % int(round(ret * 100.0))
 	sld_vol.value = vol
 	btn_audio_toggle.text = "BUNYI: ON" if aud else "BUNYI: OFF"
+	btn_traffic_toggle.text = "TRAFIK & POLIS: ON" if traf else "TRAFIK & POLIS: OFF"
 
 	btn_gfx_low.modulate = Color(0.98, 0.58, 0.16) if gfx == 0 else Color(0.75, 0.80, 0.88)
 	btn_gfx_med.modulate = Color(0.98, 0.58, 0.16) if gfx == 1 else Color(0.75, 0.80, 0.88)
@@ -298,8 +368,14 @@ func _set_graphics_quality(q: int) -> void:
 
 
 func _on_toggle_audio() -> void:
-	var cur := bool(GameConfig.get_setting("audio_enabled", true))
+	var cur: bool = bool(GameConfig.get_setting("audio_enabled", true))
 	GameConfig.set_setting("audio_enabled", not cur, true)
+	_sync_settings_ui()
+
+
+func _on_toggle_traffic() -> void:
+	var cur: bool = bool(GameConfig.get_setting("traffic_enabled", true))
+	GameConfig.set_setting("traffic_enabled", not cur, true)
 	_sync_settings_ui()
 
 
@@ -321,7 +397,7 @@ func _on_toggle_trans() -> void:
 		return
 	car.toggle_transmission_mode()
 	_refresh_transmission_ui()
-	var mode_txt := "AUTOMATIK (AT)" if car.transmission_mode == CarPhysics.TransmissionMode.AUTO else "MANUAL (MT)"
+	var mode_txt: String = "AUTOMATIK (AT)" if car.transmission_mode == CarPhysics.TransmissionMode.AUTO else "MANUAL (MT)"
 	_show_toast("Transmisi: %s" % mode_txt)
 
 
@@ -329,7 +405,7 @@ func _refresh_transmission_ui() -> void:
 	if car == null:
 		manual_box.visible = false
 		return
-	var is_manual := car.transmission_mode == CarPhysics.TransmissionMode.MANUAL
+	var is_manual: bool = car.transmission_mode == CarPhysics.TransmissionMode.MANUAL
 	btn_trans.text = "MT" if is_manual else "AT"
 	manual_box.visible = is_manual
 	lbl_gear.text = car.get_gear_label()
@@ -388,7 +464,7 @@ func _on_airtime_landed(air_sec: float, bonus: int) -> void:
 func _show_toast(msg: String) -> void:
 	lbl_toast.text = msg
 	lbl_toast.visible = true
-	_toast_timer = 1.8
+	_toast_timer = 2.0
 
 
 func _modal_open() -> bool:
@@ -405,9 +481,9 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventScreenTouch:
-		var ev := event as InputEventScreenTouch
+		var ev: InputEventScreenTouch = event as InputEventScreenTouch
 		if ev.pressed:
-			var act := _hit_test_pad(ev.position)
+			var act: String = _hit_test_pad(ev.position)
 			if act == "wheel":
 				_wheel_touch_id = ev.index
 				_update_wheel_from_pos(ev.position)
@@ -419,18 +495,18 @@ func _input(event: InputEvent) -> void:
 				_wheel_steer_val = 0.0
 			_active_touches.erase(ev.index)
 	elif event is InputEventScreenDrag:
-		var ev := event as InputEventScreenDrag
+		var ev: InputEventScreenDrag = event as InputEventScreenDrag
 		if ev.index == _wheel_touch_id:
 			_update_wheel_from_pos(ev.position)
 		elif _active_touches.has(ev.index):
-			var new_act := _hit_test_pad(ev.position)
+			var new_act: String = _hit_test_pad(ev.position)
 			if new_act != "" and new_act != "wheel":
 				_active_touches[ev.index] = new_act
 	elif event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
+		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				var act := _hit_test_pad(mb.position)
+				var act: String = _hit_test_pad(mb.position)
 				if act == "wheel":
 					_mouse_action = "wheel"
 					_update_wheel_from_pos(mb.position)
@@ -443,7 +519,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mouse_action == "wheel":
 		_update_wheel_from_pos((event as InputEventMouseMotion).position)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		var ke := event as InputEventKey
+		var ke: InputEventKey = event as InputEventKey
 		if ke.keycode == KEY_C:
 			_on_cycle_camera()
 		elif ke.keycode == KEY_R:
@@ -477,9 +553,9 @@ func _hit_test_pad(pos: Vector2) -> String:
 
 
 func _update_wheel_from_pos(pos: Vector2) -> void:
-	var rect := wheel_pad.get_global_rect()
-	var center := rect.position + rect.size * 0.5
-	var dx := (pos.x - center.x) / maxf(rect.size.x * 0.42, 1.0)
+	var rect: Rect2 = wheel_pad.get_global_rect()
+	var center: Vector2 = rect.position + rect.size * 0.5
+	var dx: float = (pos.x - center.x) / maxf(rect.size.x * 0.42, 1.0)
 	_wheel_steer_val = clampf(-dx, -1.0, 1.0)
 
 
@@ -498,6 +574,15 @@ func _process(delta: float) -> void:
 		if _toast_timer <= 0.0:
 			lbl_toast.visible = false
 
+	# Animate Wanted Panel flashing (Red/Blue during chase, pulse alpha during escape cooldown)
+	if wanted_panel.visible and _wanted_stars > 0:
+		_wanted_flash_t += delta * (4.0 if _wanted_evading else 7.0)
+		if _wanted_evading:
+			lbl_wanted_stars.modulate = Color(0.95, 0.98, 1.0, 0.45 + 0.55 * absf(sin(_wanted_flash_t)))
+		else:
+			var is_red: bool = fmod(_wanted_flash_t, 2.0) < 1.0
+			lbl_wanted_stars.modulate = Color(1.0, 0.24, 0.24, 1.0) if is_red else Color(0.28, 0.62, 1.0, 1.0)
+
 	if car == null:
 		return
 
@@ -509,11 +594,11 @@ func _process(delta: float) -> void:
 		lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
 		return
 
-	var gas := 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
-	var brake := 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
-	var hb := _has_action("handbrake") or Input.is_key_pressed(KEY_SPACE)
+	var gas: float = 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
+	var brake: float = 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
+	var hb: bool = _has_action("handbrake") or Input.is_key_pressed(KEY_SPACE)
 
-	var steer := 0.0
+	var steer: float = 0.0
 	if steer_mode == SteerMode.BUTTONS:
 		if _has_action("left"):
 			steer += 1.0
@@ -523,8 +608,8 @@ func _process(delta: float) -> void:
 		steer = _wheel_steer_val
 		wheel_visual.rotation = -_wheel_steer_val * 1.45
 	elif steer_mode == SteerMode.GYRO:
-		var accel := Input.get_accelerometer()
-		var tilt := clampf(-accel.y / 5.2, -1.0, 1.0)
+		var accel: Vector3 = Input.get_accelerometer()
+		var tilt: float = clampf(-accel.y / 5.2, -1.0, 1.0)
 		if absf(tilt) < 0.07:
 			tilt = 0.0
 		steer = tilt
@@ -549,7 +634,7 @@ func _process(delta: float) -> void:
 	lbl_speed.text = "%03d" % int(round(car.speed_kmh))
 	lbl_gear.text = car.get_gear_label()
 
-	var rpm_pct := clampf((car.current_rpm / car.max_rpm) * 100.0, 0.0, 100.0)
+	var rpm_pct: float = clampf((car.current_rpm / car.max_rpm) * 100.0, 0.0, 100.0)
 	rpm_bar.value = rpm_pct
 	if car.current_rpm >= car.redline_rpm:
 		rpm_bar.modulate = Color(1.0, 0.22, 0.18)
@@ -558,7 +643,7 @@ func _process(delta: float) -> void:
 	else:
 		rpm_bar.modulate = Color(0.92, 0.96, 1.0)
 
-	var state_tag := "DRIFT" if car.is_drifting else ("HB" if hb else ("LIMITER" if car.rev_limiter_active else "RPM %d" % int(car.current_rpm)))
+	var state_tag: String = "DRIFT" if car.is_drifting else ("HB" if hb else ("LIMITER" if car.rev_limiter_active else "RPM %d" % int(car.current_rpm)))
 	lbl_status.text = "%s  |  GAYA: %d" % [state_tag, _total_style_points]
 
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]

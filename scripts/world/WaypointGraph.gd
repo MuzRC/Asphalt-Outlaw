@@ -1,0 +1,260 @@
+extends RefCounted
+class_name WaypointGraph
+
+# Directed road lane graph synchronized 1:1 with WorldMapData flat road segments.
+# Uses Malaysian Left-Hand Traffic (LHT) lane offsets and clockwise Central Roundabout flow.
+
+var nodes: Array[Vector2] = []
+var outgoing: Dictionary = {} # int(node_idx) -> Array[int] (neighbor node indices)
+var edges: Array[Dictionary] = [] # {"from": int, "to": int, "p0": Vector2, "p1": Vector2, "dir": Vector2, "len": float, "speed": float, "is_roundabout": bool}
+var _node_lookup: Dictionary = {} # "x,z" -> int
+
+
+func _init() -> void:
+	_build_graph()
+
+
+func _add_node(pos: Vector2) -> int:
+	var key: String = "%d,%d" % [int(round(pos.x)), int(round(pos.y))]
+	if _node_lookup.has(key):
+		return int(_node_lookup[key])
+	var idx: int = nodes.size()
+	nodes.append(pos)
+	_node_lookup[key] = idx
+	outgoing[idx] = []
+	return idx
+
+
+func _add_directed_edge(from_idx: int, to_idx: int, speed_mps: float, lane_offset: float, is_roundabout: bool = false) -> void:
+	if from_idx == to_idx:
+		return
+	var a: Vector2 = nodes[from_idx]
+	var b: Vector2 = nodes[to_idx]
+	var diff: Vector2 = b - a
+	var seg_len: float = diff.length()
+	if seg_len < 1.0:
+		return
+	var dir: Vector2 = diff / seg_len
+	# Malaysian Left-Hand Traffic normal in Godot XZ plane (+X East, -Z North):
+	# Moving North (0, -1) -> Left is West (-1, 0) = (dir.y, -dir.x)
+	var left_norm := Vector2(dir.y, -dir.x)
+	var p0: Vector2 = a + left_norm * lane_offset
+	var p1: Vector2 = b + left_norm * lane_offset
+
+	var edge_idx: int = edges.size()
+	edges.append({
+		"id": edge_idx,
+		"from": from_idx,
+		"to": to_idx,
+		"p0": p0,
+		"p1": p1,
+		"dir": dir,
+		"len": seg_len,
+		"speed": speed_mps,
+		"is_roundabout": is_roundabout
+	})
+	var list_ref: Array = outgoing[from_idx]
+	list_ref.append(edge_idx)
+
+
+func _add_two_way(p_a: Vector2, p_b: Vector2, speed_mps: float, lane_offset: float = 3.5) -> void:
+	var ia: int = _add_node(p_a)
+	var ib: int = _add_node(p_b)
+	_add_directed_edge(ia, ib, speed_mps, lane_offset, false)
+	_add_directed_edge(ib, ia, speed_mps, lane_offset, false)
+
+
+func _build_graph() -> void:
+	# 1. Outer Main Loop Highway (4 lanes, 20m wide, higher cruise speed ~21 m/s = 75 km/h)
+	# North highway (z = -420)
+	_add_two_way(Vector2(-420.0, -420.0), Vector2(0.0, -420.0), 21.0, 4.4)
+	_add_two_way(Vector2(0.0, -420.0), Vector2(160.0, -420.0), 21.0, 4.4)
+	_add_two_way(Vector2(160.0, -420.0), Vector2(420.0, -420.0), 21.0, 4.4)
+
+	# East coastal highway (x = 420)
+	_add_two_way(Vector2(420.0, -420.0), Vector2(420.0, -180.0), 22.0, 4.4)
+	_add_two_way(Vector2(420.0, -180.0), Vector2(420.0, 0.0), 22.0, 4.4)
+	_add_two_way(Vector2(420.0, 0.0), Vector2(420.0, 180.0), 22.0, 4.4)
+	_add_two_way(Vector2(420.0, 180.0), Vector2(420.0, 420.0), 22.0, 4.4)
+
+	# South coastal highway (z = 420)
+	_add_two_way(Vector2(420.0, 420.0), Vector2(160.0, 420.0), 22.0, 4.4)
+	_add_two_way(Vector2(160.0, 420.0), Vector2(0.0, 420.0), 22.0, 4.4)
+	_add_two_way(Vector2(0.0, 420.0), Vector2(-160.0, 420.0), 22.0, 4.4)
+	_add_two_way(Vector2(-160.0, 420.0), Vector2(-420.0, 420.0), 22.0, 4.4)
+
+	# West loop highway (x = -420)
+	_add_two_way(Vector2(-420.0, 420.0), Vector2(-420.0, 180.0), 21.0, 4.4)
+	_add_two_way(Vector2(-420.0, 180.0), Vector2(-420.0, 0.0), 21.0, 4.4)
+	_add_two_way(Vector2(-420.0, 0.0), Vector2(-420.0, -420.0), 21.0, 4.4)
+
+	# 2. Central Arterial Spines (16m wide, ~15 m/s = 54 km/h)
+	# North spine (x = 0)
+	_add_two_way(Vector2(0.0, -420.0), Vector2(0.0, -180.0), 15.5, 3.6)
+	_add_two_way(Vector2(0.0, -180.0), Vector2(0.0, -34.0), 14.5, 3.6)
+	# South spine (x = 0)
+	_add_two_way(Vector2(0.0, 34.0), Vector2(0.0, 180.0), 14.5, 3.6)
+	_add_two_way(Vector2(0.0, 180.0), Vector2(0.0, 420.0), 15.5, 3.6)
+	# West spine (z = 0)
+	_add_two_way(Vector2(-420.0, 0.0), Vector2(-160.0, 0.0), 15.5, 3.6)
+	_add_two_way(Vector2(-160.0, 0.0), Vector2(-34.0, 0.0), 14.5, 3.6)
+	# East spine (z = 0)
+	_add_two_way(Vector2(34.0, 0.0), Vector2(160.0, 0.0), 14.5, 3.6)
+	_add_two_way(Vector2(160.0, 0.0), Vector2(420.0, 0.0), 15.5, 3.6)
+
+	# 3. Urban Core Grid Avenues (14m wide, ~13.5 m/s = 48 km/h)
+	# West avenue (x = -160)
+	_add_two_way(Vector2(-160.0, -180.0), Vector2(-160.0, 0.0), 13.5, 3.2)
+	_add_two_way(Vector2(-160.0, 0.0), Vector2(-160.0, 180.0), 13.5, 3.2)
+	_add_two_way(Vector2(-160.0, 180.0), Vector2(-160.0, 420.0), 14.0, 3.2)
+
+	# East avenue (x = 160)
+	_add_two_way(Vector2(160.0, -420.0), Vector2(160.0, -180.0), 14.5, 3.2)
+	_add_two_way(Vector2(160.0, -180.0), Vector2(160.0, 0.0), 13.5, 3.2)
+	_add_two_way(Vector2(160.0, 0.0), Vector2(160.0, 180.0), 13.5, 3.2)
+	_add_two_way(Vector2(160.0, 180.0), Vector2(160.0, 420.0), 14.0, 3.2)
+
+	# South avenue (z = 180)
+	_add_two_way(Vector2(-420.0, 180.0), Vector2(-160.0, 180.0), 14.0, 3.2)
+	_add_two_way(Vector2(-160.0, 180.0), Vector2(0.0, 180.0), 13.5, 3.2)
+	_add_two_way(Vector2(0.0, 180.0), Vector2(160.0, 180.0), 13.5, 3.2)
+	_add_two_way(Vector2(160.0, 180.0), Vector2(420.0, 180.0), 14.0, 3.2)
+
+	# North avenue (z = -180)
+	_add_two_way(Vector2(-160.0, -180.0), Vector2(0.0, -180.0), 13.5, 3.2)
+	_add_two_way(Vector2(0.0, -180.0), Vector2(160.0, -180.0), 13.5, 3.2)
+	_add_two_way(Vector2(160.0, -180.0), Vector2(420.0, -180.0), 14.0, 3.2)
+
+	# 4. Central Roundabout Clockwise Ring (8 octant points at radius 25m -> smooth curves!)
+	var rb_pts: Array[Vector2] = [
+		Vector2(0.0, -25.0),
+		Vector2(18.0, -18.0),
+		Vector2(25.0, 0.0),
+		Vector2(18.0, 18.0),
+		Vector2(0.0, 25.0),
+		Vector2(-18.0, 18.0),
+		Vector2(-25.0, 0.0),
+		Vector2(-18.0, -18.0)
+	]
+	var rb_ids: Array[int] = []
+	for pt: Vector2 in rb_pts:
+		rb_ids.append(_add_node(pt))
+	for i in range(rb_ids.size()):
+		var nxt: int = (i + 1) % rb_ids.size()
+		_add_directed_edge(rb_ids[i], rb_ids[nxt], 11.0, 0.0, true)
+
+	# Connect 4 cardinal spine endpoints into & out of the roundabout
+	var n_sp: int = _add_node(Vector2(0.0, -34.0))
+	var e_sp: int = _add_node(Vector2(34.0, 0.0))
+	var s_sp: int = _add_node(Vector2(0.0, 34.0))
+	var w_sp: int = _add_node(Vector2(-34.0, 0.0))
+
+	_add_directed_edge(n_sp, rb_ids[0], 11.0, 2.2, true)
+	_add_directed_edge(rb_ids[0], n_sp, 12.0, 2.2, true)
+	_add_directed_edge(e_sp, rb_ids[2], 11.0, 2.2, true)
+	_add_directed_edge(rb_ids[2], e_sp, 12.0, 2.2, true)
+	_add_directed_edge(s_sp, rb_ids[4], 11.0, 2.2, true)
+	_add_directed_edge(rb_ids[4], s_sp, 12.0, 2.2, true)
+	_add_directed_edge(w_sp, rb_ids[6], 11.0, 2.2, true)
+	_add_directed_edge(rb_ids[6], w_sp, 12.0, 2.2, true)
+
+
+func pick_next_edge(current_edge_idx: int, rng: RandomNumberGenerator) -> int:
+	if current_edge_idx < 0 or current_edge_idx >= edges.size():
+		return 0
+	var cur: Dictionary = edges[current_edge_idx]
+	var to_node: int = int(cur["to"])
+	var from_node: int = int(cur["from"])
+	var candidates: Array = outgoing.get(to_node, [])
+	if candidates.is_empty():
+		return current_edge_idx
+
+	var valid: Array[int] = []
+	for e_var in candidates:
+		var e_idx: int = int(e_var)
+		var ed: Dictionary = edges[e_idx]
+		# Avoid instant U-turn back to the node we just came from
+		if int(ed["to"]) != from_node:
+			valid.append(e_idx)
+
+	if valid.is_empty():
+		return int(candidates[0])
+	return valid[rng.randi() % valid.size()]
+
+
+# Finds a spawn point on a road edge within [min_dist, max_dist] of target_xz
+func find_spawn_on_road(target_xz: Vector2, min_dist: float, max_dist: float, rng: RandomNumberGenerator, prefer_ahead_dir: Vector2 = Vector2.ZERO) -> Dictionary:
+	var best_candidates: Array[Dictionary] = []
+	var fallback_candidates: Array[Dictionary] = []
+
+	for e_idx in range(edges.size()):
+		var ed: Dictionary = edges[e_idx]
+		if bool(ed["is_roundabout"]):
+			continue
+		var p0: Vector2 = ed["p0"]
+		var p1: Vector2 = ed["p1"]
+		var seg_len: float = float(ed["len"])
+		if seg_len < 30.0:
+			continue
+
+		var samples: Array[float] = [0.22, 0.50, 0.78]
+		for t: float in samples:
+			var pt: Vector2 = p0.lerp(p1, t)
+			var dist: float = pt.distance_to(target_xz)
+			if dist >= min_dist and dist <= max_dist:
+				var entry: Dictionary = {
+					"edge_idx": e_idx,
+					"progress": t * seg_len,
+					"pos": pt,
+					"dir": ed["dir"]
+				}
+				if prefer_ahead_dir.length_squared() > 0.1:
+					var to_pt: Vector2 = (pt - target_xz).normalized()
+					if to_pt.dot(prefer_ahead_dir) > 0.15:
+						best_candidates.append(entry)
+					else:
+						fallback_candidates.append(entry)
+				else:
+					best_candidates.append(entry)
+
+	if not best_candidates.is_empty():
+		return best_candidates[rng.randi() % best_candidates.size()]
+	if not fallback_candidates.is_empty():
+		return fallback_candidates[rng.randi() % fallback_candidates.size()]
+	return {}
+
+
+# Finds nearest road point ahead of player for deploying 3-Star Police Roadblocks
+func find_roadblock_spot_ahead(player_xz: Vector2, player_fwd_xz: Vector2, target_dist: float = 115.0) -> Dictionary:
+	var aim_pt: Vector2 = player_xz + player_fwd_xz.normalized() * target_dist
+	var best_score: float = 999999.0
+	var best_result: Dictionary = {}
+
+	for e_idx in range(edges.size()):
+		var ed: Dictionary = edges[e_idx]
+		if bool(ed["is_roundabout"]):
+			continue
+		var a: Vector2 = nodes[int(ed["from"])]
+		var b: Vector2 = nodes[int(ed["to"])]
+		var ab: Vector2 = b - a
+		var ab_len_sq: float = ab.length_squared()
+		if ab_len_sq < 400.0:
+			continue
+		var t: float = clampf((aim_pt - a).dot(ab) / ab_len_sq, 0.18, 0.82)
+		var proj: Vector2 = a + ab * t
+		var dist_from_player: float = proj.distance_to(player_xz)
+		if dist_from_player < 70.0 or dist_from_player > 180.0:
+			continue
+		var to_proj: Vector2 = (proj - player_xz).normalized()
+		if to_proj.dot(player_fwd_xz.normalized()) < 0.35:
+			continue
+
+		var dist_to_aim: float = proj.distance_to(aim_pt)
+		if dist_to_aim < best_score:
+			best_score = dist_to_aim
+			best_result = {
+				"pos": proj,
+				"dir": ab.normalized()
+			}
+
+	return best_result

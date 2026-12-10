@@ -5,8 +5,12 @@ extends Node3D
 @onready var hud: HUDController = $DrivingHUD
 
 var world_env: WorldEnvironment
+var waypoint_graph: WaypointGraph
+var traffic_manager: TrafficManager
+var wanted_system: WantedSystem
 var _current_zone: String = ""
 var _zone_check_timer: float = 0.0
+var _map_marker_timer: float = 0.0
 
 var _mat_asphalt: StandardMaterial3D
 var _mat_touge: StandardMaterial3D
@@ -36,11 +40,30 @@ func _ready() -> void:
 	player_car.set_spawn_transform(player_car.global_transform)
 	hud.bind_vehicle(player_car)
 
+	_setup_phase4_ai()
+
 	_apply_graphics_settings(GameConfig.settings)
 	GameConfig.settings_changed.connect(_apply_graphics_settings)
 
 	_current_zone = WorldMapData.get_zone_name(player_car.global_position)
 	hud.set_zone_name(_current_zone, false)
+
+
+func _setup_phase4_ai() -> void:
+	waypoint_graph = WaypointGraph.new()
+
+	traffic_manager = TrafficManager.new()
+	traffic_manager.name = "TrafficManager"
+	add_child(traffic_manager)
+	traffic_manager.setup(waypoint_graph, player_car)
+
+	wanted_system = WantedSystem.new()
+	wanted_system.name = "WantedSystem"
+	add_child(wanted_system)
+	wanted_system.setup(waypoint_graph, player_car)
+
+	traffic_manager.player_hit_traffic.connect(wanted_system.report_traffic_collision)
+	hud.bind_wanted_system(wanted_system)
 
 
 func _process(delta: float) -> void:
@@ -51,6 +74,14 @@ func _process(delta: float) -> void:
 		if zname != _current_zone:
 			_current_zone = zname
 			hud.set_zone_name(_current_zone, true)
+
+	_map_marker_timer += delta
+	if _map_marker_timer >= 0.12 and hud != null:
+		_map_marker_timer = 0.0
+		if traffic_manager != null:
+			hud.update_traffic_minimap(traffic_manager.get_active_positions())
+		if wanted_system != null:
+			hud.update_police_minimap(wanted_system.get_active_police_positions(), wanted_system.get_roadblock_positions())
 
 
 func _apply_graphics_settings(cfg: Dictionary) -> void:

@@ -23,7 +23,8 @@ var settings: Dictionary = {
 	"audio_volume": 0.70,
 	"steer_mode": 0,       # 0 = Butang, 1 = Stereng Virtual, 2 = Gyro
 	"transmission_mode": 0,# 0 = Auto, 1 = Manual
-	"selected_vehicle_idx": 0
+	"selected_vehicle_idx": 0,
+	"traffic_enabled": true
 }
 
 
@@ -35,7 +36,7 @@ func _ready() -> void:
 
 func try_load_local_patch() -> bool:
 	if FileAccess.file_exists(PATCH_FILE_PATH):
-		var ok := ProjectSettings.load_resource_pack(PATCH_FILE_PATH, true)
+		var ok: bool = ProjectSettings.load_resource_pack(PATCH_FILE_PATH, true)
 		loaded_patch = ok
 		return ok
 	loaded_patch = false
@@ -45,7 +46,7 @@ func try_load_local_patch() -> bool:
 func load_settings() -> void:
 	if not FileAccess.file_exists(SETTINGS_FILE_PATH):
 		return
-	var f := FileAccess.open(SETTINGS_FILE_PATH, FileAccess.READ)
+	var f: FileAccess = FileAccess.open(SETTINGS_FILE_PATH, FileAccess.READ)
 	if f == null:
 		return
 	var parsed = JSON.parse_string(f.get_as_text())
@@ -57,7 +58,7 @@ func load_settings() -> void:
 
 
 func save_settings() -> void:
-	var f := FileAccess.open(SETTINGS_FILE_PATH, FileAccess.WRITE)
+	var f: FileAccess = FileAccess.open(SETTINGS_FILE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
 	f.store_string(JSON.stringify(settings, "\t"))
@@ -76,7 +77,7 @@ func get_setting(key: String, default_val: Variant = null) -> Variant:
 
 
 func _vehicle_priority(path: String) -> int:
-	var low := path.get_file().to_lower()
+	var low: String = path.get_file().to_lower()
 	if "sedan-sports" in low or "racer" in low or "sport" in low:
 		return 0
 	if "sedan" in low or "hatchback" in low or "coupe" in low:
@@ -94,24 +95,38 @@ func get_kenney_vehicle_paths() -> Array[String]:
 	var result: Array[String] = []
 	if not FileAccess.file_exists(KENNEY_MANIFEST_PATH):
 		return result
-	var f := FileAccess.open(KENNEY_MANIFEST_PATH, FileAccess.READ)
+	var f: FileAccess = FileAccess.open(KENNEY_MANIFEST_PATH, FileAccess.READ)
 	if f == null:
 		return result
 	var parsed = JSON.parse_string(f.get_as_text())
 	f.close()
 	if typeof(parsed) == TYPE_DICTIONARY and parsed.has("vehicles"):
 		for item in parsed["vehicles"]:
-			var p := str(item)
-			var low := p.get_file().to_lower()
-			# Filter out trailers or broken accessory meshes if any slipped into manifest
+			var p: String = str(item)
+			var low: String = p.get_file().to_lower()
 			if "trailer" in low or "debris" in low:
 				continue
 			result.append(p)
 	result.sort_custom(func(a: String, b: String) -> bool:
-		var pa := _vehicle_priority(a)
-		var pb := _vehicle_priority(b)
+		var pa: int = _vehicle_priority(a)
+		var pb: int = _vehicle_priority(b)
 		if pa != pb:
 			return pa < pb
 		return a < b
 	)
 	return result
+
+
+func get_kenney_police_vehicle_path() -> String:
+	var paths: Array[String] = get_kenney_vehicle_paths()
+	for p: String in paths:
+		var low: String = p.get_file().to_lower()
+		if "police" in low:
+			return p
+	for p: String in paths:
+		var low: String = p.get_file().to_lower()
+		if "sedan" in low or "suv" in low:
+			return p
+	if paths.size() > 0:
+		return paths[0]
+	return ""
