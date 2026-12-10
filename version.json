@@ -1,15 +1,15 @@
 {
   "versionCode": 25,
   "versionName": "1.0.25",
-  "latestVersion": "1.0.29",
+  "latestVersion": "1.0.31",
   "apkVersionCode": 25,
   "apkVersionName": "1.0.25",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.25/AsphaltOutlaw-v1.0.25-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.25/AsphaltOutlaw-v1.0.25-signed.apk",
   "size": 56424260,
-  "patchVersion": 29,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.29/AsphaltOutlaw-patch-v1.0.29.pck",
-  "pckSize": 5169088,
-  "releaseNotes": "- fix: hotfix 5.4 baiki paparan kereta garaj 3D & skala penuh mustang nascar\n- Delete assets/custom_vehicles/police_car.glb\n- Add files via upload",
+  "patchVersion": 31,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.31/AsphaltOutlaw-patch-v1.0.31.pck",
+  "pckSize": 5170640,
+  "releaseNotes": "- Hotfix 5.5: Handbrake-only drift & anti-roll cornering stability",
   "updatedAt": "2026-12-10"
 }
