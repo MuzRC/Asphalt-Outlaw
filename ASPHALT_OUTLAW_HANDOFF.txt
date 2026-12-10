@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-10
-Fasa Terkini     : FASA 5 + PATCH 5.2 SIAP (5/5 Fasa + NASCAR Mustang, 6-Gear, NOS & Polis Seimbang)
+Fasa Terkini     : FASA 5 + HOTFIX 5.4 SIAP (5/5 Fasa + NASCAR Mustang Showroom & Road Fix)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -48,61 +48,38 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
   * `full_apk`  : Export Android APK -> zipalign -> apksigner -> GitHub Release.
   * `pck_patch` : Export fail kemas kini kecil .pck -> GitHub Release.
   * Step 6b: Validator GDScript & Scene automatik dalam Godot 4.6 headless.
-  * Patch 5.2 100% SERASI DENGAN `pck_patch` (kerana `build-apk.yml` menjalankan
-    `godot --headless --path . --import` sebelum `--export-pack`, fail baharu
-    `assets/custom_vehicles/2019_nascar_ford_mustang.glb` akan terus diimport
-    dan dibungkus masuk ke `.pck`!).
+  * Hotfix 5.4 100% SERASI DENGAN `pck_patch` (hanya mengubah 2 skrip `.gd`).
 
 --------------------------------------------------------------------------------
-3. PECAHAN PENUH 5 FASA + PATCH 5.1 & 5.2 & STATUS SEMASA
+3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2 & HOTFIX 5.4 & STATUS SEMASA
 --------------------------------------------------------------------------------
 [SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
 [SIAP] FASA 2 + HOTFIX 2.1: Teras Fizik Kereta 4-Roda, AT/MT, Multi-Touch HUD & Tetapan
 [SIAP] FASA 3 + HOTFIX 2.2 + HOTFIX 3.1: Dunia Open-World 4 Zon, Minimap 2D, Updater & CI Validator
 [SIAP] FASA 4 + HOTFIX 4.1: Trafik AI (Lorong Kiri Malaysia), Polis 3 Bintang, BFS & Roadblock
 [SIAP] FASA 5 + PATCH 5.1: Garaj 3D, Simpanan JSON, Misi, Peti, NPC Pejalan Kaki & Boost Audio
-
 [SIAP] PATCH 5.2: Mustang NASCAR #22 (RM 1,000), 6-Gear + Upgrade Stage 4, NOS & Baiki Polis/Garaj
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.2.zip — 10 fail termasuk `.glb` Mustang).
-  Butiran lengkap Patch 5.2:
-    1. Kereta Ke-7 di Garaj: `Mustang NASCAR #22` (Harga: RM 1,000):
-       - Model 3D `assets/custom_vehicles/2019_nascar_ford_mustang.glb` (3.9 MB, 1k texture).
-       - Paksi asal GLB menghadap `+Z` dilaraskan automatik (`model_yaw_deg: 180.0`),
-         skala automatik ke ukuran litar (`~4.12m x 1.96m`), dan `preserve_livery: true`
-         mengekalkan stiker NASCAR asal (dengan butang `ASAL` di Garaj untuk kembali
-         ke livery asal selepas cuba warna cat lain).
-    2. Kereta Jauh Lebih Laju + Kotak Gear 6-Kelajuan + Upgrade Stage 0 -> 4:
-       - `CarPhysics.gd`: Tambah Gear 6 (`0.70`), kurangkan `linear_damp` (`0.04 -> 0.015`),
-         rendahkan `aero_drag_coeff` (`0.44`), dan titik tukar gear dinamik ikut `redline_rpm`.
-       - `CarDatabase.gd`: Naikkan tahap naik taraf maksimum ke **Stage 4** (`MAX_UPGRADE_STAGE = 4`).
-         Setiap tahap Enjin & Turbo kini menambah tork `+20%`, menaikkan had RPM
-         (`+350 RPM/stage` hingga `8,800+ RPM`), memanjangkan final drive, dan
-         mengurangkan rintangan angin (*aero*). Kelajuan puncak kini mencecah ~183-265 km/j
-         (Stage 0) hingga ~285-395+ km/j (Stage 4)!
-       - Tambah butang **NOS** (`PadNos` di HUD & kekunci `Shift`/`N`): +42% tork segera,
-         caj semula automatik semasa drift & pemanduan laju.
-    3. Polis Tidak Lagi Melekat di Belakang Kereta (`PoliceAI.gd`):
-       - Jarak pemisah minimum keras `5.35m` supaya badan polis mustahil bertindih
-         atau menempel pada bumper belakang pemain.
-       - Bila jarak `< 9.5m` semasa pemain bergerak, polis menyelaraskan kelajuan
-         mengikut rentak pemain dan mengambil posisi sisi (*flank*) berbanding menyondol
-         berulang kali (`_ram_cooldown` dinaikkan ke `3.0s`).
-    4. Butang Beli Kereta di Garaj Sentiasa Responsif (`GarageController.gd`):
-       - Butang `BELI (RM ...)` tidak lagi dikunci mati (`disabled = false`), berwarna
-         hijau apabila duit mencukupi dan memaparkan mesej tepat (`"Duit kurang! Perlukan RM X lagi."`)
-         apabila baki tidak cukup.
-  Fail Dalam Arkib Patch 5.2 (10 fail):
-    - assets/custom_vehicles/2019_nascar_ford_mustang.glb [BAHARU - aset 3D]
-    - scripts/data/CarDatabase.gd                         [DIUBAH - Mustang RM1000 + Stage 4]
-    - scripts/autoload/GameData.gd                        [DIUBAH - sokong livery asal paint_idx=-1]
-    - scripts/vehicle/CarPhysics.gd                       [DIUBAH - 6-gear, low drag, RPM scale, NOS]
-    - scripts/vehicle/CarVisuals.gd                       [DIUBAH - custom yaw, wide scale, livery]
-    - scripts/ai/PoliceAI.gd                              [DIUBAH - jarak pemisah 5.35m, tiada melekat]
-    - scripts/ui/GarageController.gd                      [DIUBAH - butang beli aktif + livery asal]
-    - scenes/main/MainMenu.tscn                           [DIUBAH - tambah butang ASAL di PaintSection]
-    - scripts/ui/HUDController.gd                         [DIUBAH - kawalan & paparan NOS]
-    - scenes/ui/DrivingHUD.tscn                           [DIUBAH - butang sentuh PadNos]
-    - ASPHALT_OUTLAW_HANDOFF.txt                          [WAJIB KEMASKINI SETIAP PATCH]
+[BATAL] PATCH 5.3: Dibatalkan oleh pengguna (kereta polis kekal guna aset Kenney ringan).
+
+[SIAP] HOTFIX 5.4: Baiki Paparan Kereta di Garaj 3D & Skala Penuh Mustang NASCAR #22
+  Status: SIAP DIJANA (Asphalt-Outlaw-Hotfix5.4.zip — 3 fail sahaja, 100% serasi `pck_patch`).
+  Punca masalah ujian Patch 5.2 yang dibaiki:
+    1. Pentas Garaj 3D kosong (tiada kereta langsung muncul):
+       - Dalam Patch 5.2, `GarageController.gd` menggunakan `@onready var btn_orig_livery`
+         yang terus merujuk nod `BtnOrigLivery`. Apabila `MainMenu.tscn` lama masih
+         tercache pada peranti, rujukan itu menjadi `null` dan menghentikan skrip
+         sebelum `_spawn_showcase_car()` sempat dijalankan.
+       - Kini `GarageController.gd` selamat daripada `null` dan akan mencipta butang
+         `"ASAL"` secara dinamik di dalam `FinishRow` jika belum wujud.
+    2. Skala penuh model FBX-to-GLB `2019_nascar_ford_mustang.glb`:
+       - Matriks asal model Mustang mempunyai faktor sentimeter `0.01` (~0.0484m),
+         memerlukan faktor skala `~86.8x`. Had atas skala dalam `GarageController.gd`
+         dan `CarVisuals.gd` kini dinaikkan daripada `40.0` kepada `150.0` supaya
+         Mustang NASCAR tampil bersaiz penuh di Garaj mahupun di atas jalan raya.
+  Fail Dalam Arkib Hotfix 5.4 (3 fail sahaja):
+    - scripts/ui/GarageController.gd      [DIUBAH - null-safe BtnOrigLivery + skala 150.0]
+    - scripts/vehicle/CarVisuals.gd       [DIUBAH - skala 150.0 untuk model GLB tersuai]
+    - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP PATCH/HOTFIX]
 
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN LENGKAP
@@ -117,4 +94,6 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - [2026-12-10] FASA 5 (Asphalt-Outlaw-Fasa5.zip) — 13 fail (Garaj 3D, 6 kereta, cat/upgrade, misi, peti, Pay&Spray, save JSON).
 - [2026-12-10] PATCH 5.1 (Asphalt-Outlaw-Patch5.1.zip) — 10 fail (NPC pejalan kaki reaktif & boost audio keseluruhan).
 - [2026-12-10] PATCH 5.2 (Asphalt-Outlaw-Patch5.2.zip) — 11 fail (Mustang NASCAR #22 RM1000, 6-gear + Stage 4, NOS, polis jarak selamat, butang beli Garaj).
+- [2026-12-10] PATCH 5.3 — Dibatalkan (polis kekal guna model Kenney ringan).
+- [2026-12-10] HOTFIX 5.4 (Asphalt-Outlaw-Hotfix5.4.zip) — 3 fail (baiki showroom Garaj 3D kosong + skala 150x Mustang NASCAR).
 ================================================================================

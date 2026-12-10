@@ -40,7 +40,7 @@ var _body_meshes: Array[MeshInstance3D] = []
 @onready var btn_tab_upg: Button = $GarageUI/RightPanel/Margin/VBox/TabRow/BtnTabUpg
 @onready var paint_section: VBoxContainer = $GarageUI/RightPanel/Margin/VBox/PaintSection
 @onready var paint_grid: GridContainer = $GarageUI/RightPanel/Margin/VBox/PaintSection/PaintGrid
-@onready var btn_orig_livery: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnOrigLivery
+var btn_orig_livery: Button
 @onready var btn_fin_gloss: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnGloss
 @onready var btn_fin_metal: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnMetallic
 @onready var btn_fin_matte: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnMatte
@@ -76,6 +76,7 @@ func _ready() -> void:
 
 	_setup_showroom_environment()
 	_build_paint_buttons()
+	_ensure_orig_livery_button()
 	_connect_ui()
 
 	lbl_toast.visible = false
@@ -174,6 +175,26 @@ func _build_paint_buttons() -> void:
 		paint_grid.add_child(btn)
 
 
+func _ensure_orig_livery_button() -> void:
+	var finish_row: HBoxContainer = get_node_or_null("GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow") as HBoxContainer
+	if finish_row == null:
+		return
+	var existing: Button = finish_row.get_node_or_null("BtnOrigLivery") as Button
+	if existing != null:
+		btn_orig_livery = existing
+		return
+	var b := Button.new()
+	b.name = "BtnOrigLivery"
+	b.text = "ASAL"
+	b.custom_minimum_size = Vector2(0, 40)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 13)
+	finish_row.add_child(b)
+	finish_row.move_child(b, 0)
+	btn_orig_livery = b
+
+
 func _connect_ui() -> void:
 	btn_prev_car.pressed.connect(func(): _cycle_preview(-1))
 	btn_next_car.pressed.connect(func(): _cycle_preview(1))
@@ -181,7 +202,8 @@ func _connect_ui() -> void:
 	btn_tab_paint.pressed.connect(func(): _select_tab(0))
 	btn_tab_upg.pressed.connect(func(): _select_tab(1))
 
-	btn_orig_livery.pressed.connect(_on_restore_livery)
+	if btn_orig_livery != null:
+		btn_orig_livery.pressed.connect(_on_restore_livery)
 	btn_fin_gloss.pressed.connect(func(): _on_pick_finish(0))
 	btn_fin_metal.pressed.connect(func(): _on_pick_finish(1))
 	btn_fin_matte.pressed.connect(func(): _on_pick_finish(2))
@@ -269,7 +291,8 @@ func _refresh_garage_view() -> void:
 		lbl_paint_name.text = "Cat: Livery Asal (Stiker)"
 	else:
 		lbl_paint_name.text = "Cat: %s (%s)" % [str(swatches[p_idx]["name"]), str(finishes[f_idx]["name"])]
-	btn_orig_livery.modulate = Color(0.98, 0.56, 0.16) if use_orig else Color(0.75, 0.80, 0.88)
+	if btn_orig_livery != null:
+		btn_orig_livery.modulate = Color(0.98, 0.56, 0.16) if use_orig else Color(0.75, 0.80, 0.88)
 	btn_fin_gloss.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 0) else Color(0.75, 0.80, 0.88)
 	btn_fin_metal.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 1) else Color(0.75, 0.80, 0.88)
 	btn_fin_matte.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 2) else Color(0.75, 0.80, 0.88)
@@ -434,7 +457,7 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 				var rsize: Vector3 = merged.size
 				var sc: float = 1.55
 				if rsize.z > 0.001 and rsize.x > 0.001:
-					sc = clampf(minf(4.20 / rsize.z, 2.05 / rsize.x), 0.004, 40.0)
+					sc = clampf(minf(4.20 / rsize.z, 2.05 / rsize.x), 0.004, 150.0)
 				inst.scale = Vector3(sc, sc, sc)
 				var cx_off: float = (merged.position.x + rsize.x * 0.5) * sc
 				var cz_off: float = (merged.position.z + rsize.z * 0.5) * sc

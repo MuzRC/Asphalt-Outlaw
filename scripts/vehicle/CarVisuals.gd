@@ -238,7 +238,7 @@ func _fit_and_bind_kenney_model(root: Node3D) -> void:
 		var target_wid: float = 1.96 if absf(custom_model_yaw_deg) > 0.1 else 1.90
 		var scale_len: float = target_len / raw_size.z
 		var scale_wid: float = target_wid / raw_size.x
-		model_uniform_scale = clampf(minf(scale_len, scale_wid), 0.004, 40.0)
+		model_uniform_scale = clampf(minf(scale_len, scale_wid), 0.004, 150.0)
 	else:
 		model_uniform_scale = 1.45
 
