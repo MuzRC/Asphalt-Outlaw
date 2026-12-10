@@ -337,6 +337,85 @@ jobs:
           echo "Mengimport aset projek dalam mod headless..."
           godot --headless --path . --import || true
 
+      - name: 6b. Semak Sintaks & Kompilasi GDScript (Amaran Awal)
+        run: |
+          set -euo pipefail
+          cat > /tmp/ci_validate_gdscript.gd << 'GDEOF'
+          extends SceneTree
+
+          var _checked: bool = false
+
+          func _process(_delta: float) -> bool:
+          	if _checked:
+          		return true
+          	_checked = true
+
+          	var script_files: Array[String] = []
+          	var scene_files: Array[String] = []
+          	_scan_dir("res://scripts", ".gd", script_files)
+          	_scan_dir("res://scenes", ".tscn", scene_files)
+
+          	var failed: Array[String] = []
+          	print("=== SEMAKAN SKRIP GDSCRIPT (%d fail) ===" % script_files.size())
+          	for path: String in script_files:
+          		var res: Resource = ResourceLoader.load(path)
+          		if res == null or not (res is GDScript) or not (res as GDScript).can_instantiate():
+          			push_error("GAGAL KOMPILASI SKRIP: " + path)
+          			failed.append(path)
+          		else:
+          			print("  [OK] " + path)
+
+          	print("=== SEMAKAN BABAK .TSCN (%d fail) ===" % scene_files.size())
+          	for path: String in scene_files:
+          		var res: Resource = ResourceLoader.load(path)
+          		if res == null or not (res is PackedScene):
+          			push_error("GAGAL MUAT BABAK: " + path)
+          			failed.append(path)
+          		else:
+          			print("  [OK] " + path)
+
+          	if failed.size() > 0:
+          		printerr("SEMAKAN GAGAL! %d fail bermasalah: %s" % [failed.size(), ", ".join(failed)])
+          		quit(1)
+          		return true
+
+          	print("SEMUA SKRIP & BABAK LULUS SEMAKAN SINTAKS GODOT 4.6!")
+          	quit(0)
+          	return true
+
+          func _scan_dir(dir_path: String, ext: String, out_list: Array[String]) -> void:
+          	var d: DirAccess = DirAccess.open(dir_path)
+          	if d == null:
+          		return
+          	d.list_dir_begin()
+          	var name_entry: String = d.get_next()
+          	while name_entry != "":
+          		if not name_entry.begins_with("."):
+          			var full_path: String = dir_path + "/" + name_entry
+          			if d.current_is_dir():
+          				_scan_dir(full_path, ext, out_list)
+          			elif name_entry.ends_with(ext):
+          				out_list.append(full_path)
+          		name_entry = d.get_next()
+          	d.list_dir_end()
+          GDEOF
+
+          # Strip leading YAML block indentation from generated GDScript validator
+          sed -i 's/^          //' /tmp/ci_validate_gdscript.gd
+
+          set +e
+          godot --headless --path . --script /tmp/ci_validate_gdscript.gd > /tmp/gdscript_check.log 2>&1
+          CHECK_EXIT=$?
+          set -e
+
+          cat /tmp/gdscript_check.log
+          rm -f /tmp/ci_validate_gdscript.gd
+
+          if [ "$CHECK_EXIT" -ne 0 ] || grep -qE "Parse Error:|Compile Error:|SCRIPT ERROR:|GAGAL KOMPILASI SKRIP:|GAGAL MUAT BABAK:" /tmp/gdscript_check.log; then
+            echo "::error::Build dihentikan awal kerana terdapat ralat sintaks atau jenis (type inference) dalam GDScript! Sila semak log di atas."
+            exit 1
+          fi
+
       - name: 7. Semak Secret Keystore (Untuk Full APK)
         if: env.BUILD_MODE == 'full_apk'
         env:
