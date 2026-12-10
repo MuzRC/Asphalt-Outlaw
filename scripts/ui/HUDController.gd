@@ -8,7 +8,6 @@ var car_visuals: CarVisuals
 var follow_cam: FollowCamera
 var steer_mode: int = SteerMode.BUTTONS
 
-# Multi-touch tracking map: touch_index -> action_name
 var _active_touches: Dictionary = {}
 var _mouse_action: String = ""
 var _wheel_touch_id: int = -1
@@ -16,10 +15,15 @@ var _wheel_steer_val: float = 0.0
 var _toast_timer: float = 0.0
 var _total_style_points: int = 0
 var _syncing_ui: bool = false
+var _silent_update_check: bool = false
+var _pending_update_mode: String = "" # "pck", "apk", or "reload"
 
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
 @onready var btn_ctrl: Button = $TopLeftBar/Margin/HBox/BtnCtrl
+
+@onready var minimap: Minimap2D = $MinimapFrame/VBox/Minimap2D
+@onready var lbl_zone: Label = $MinimapFrame/VBox/LblZone
 
 @onready var btn_cam: Button = $TopRightBar/Margin/HBox/BtnCam
 @onready var btn_reset: Button = $TopRightBar/Margin/HBox/BtnReset
@@ -62,7 +66,18 @@ var _syncing_ui: bool = false
 @onready var btn_car_prev: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/BtnCarPrev
 @onready var lbl_car_model: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/LblCarModel
 @onready var btn_car_next: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/BtnCarNext
+@onready var lbl_ver_info: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/UpdateRow/LblVerInfo
+@onready var btn_check_update: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/UpdateRow/BtnCheckUpdate
 @onready var btn_close_settings: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/BtnCloseSettings
+
+# Update Dialog Controls
+@onready var update_overlay: Control = $UpdateOverlay
+@onready var lbl_upd_title: Label = $UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/LblUpdTitle
+@onready var lbl_upd_notes: Label = $UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/LblUpdNotes
+@onready var upd_progress: ProgressBar = $UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/UpdProgress
+@onready var lbl_upd_status: Label = $UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/LblUpdStatus
+@onready var btn_upd_action: Button = $UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow/BtnUpdAction
+@onready var btn_upd_close: Button = $UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow/BtnUpdClose
 
 
 func bind_vehicle(target_car: CarPhysics) -> void:
@@ -70,6 +85,7 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 	if car != null:
 		follow_cam = car.get_node_or_null("CameraPivot") as FollowCamera
 		car_visuals = car.get_node_or_null("VisualRoot") as CarVisuals
+		minimap.bind_vehicle(car)
 		car.gear_changed.connect(_on_gear_changed)
 		car.drift_updated.connect(_on_drift_updated)
 		car.airtime_landed.connect(_on_airtime_landed)
@@ -78,6 +94,12 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 			btn_cam.text = follow_cam.get_mode_label()
 		if car_visuals != null:
 			lbl_car_model.text = car_visuals.get_vehicle_display_label()
+
+
+func set_zone_name(zone_text: String, announce: bool = false) -> void:
+	lbl_zone.text = zone_text
+	if announce:
+		_show_toast(zone_text)
 
 
 func _ready() -> void:
@@ -101,12 +123,122 @@ func _ready() -> void:
 	sld_vol.value_changed.connect(_on_vol_changed)
 	btn_car_prev.pressed.connect(func(): _cycle_car_model(-1))
 	btn_car_next.pressed.connect(func(): _cycle_car_model(1))
+	btn_check_update.pressed.connect(_on_manual_check_update)
+
+	btn_upd_action.pressed.connect(_on_update_action_pressed)
+	btn_upd_close.pressed.connect(func(): update_overlay.visible = false)
+
+	UpdateManager.check_completed.connect(_on_update_check_completed)
+	UpdateManager.download_progress.connect(_on_update_download_progress)
+	UpdateManager.download_finished.connect(_on_update_download_finished)
 
 	lbl_toast.visible = false
 	settings_overlay.visible = false
+	update_overlay.visible = false
 	_apply_steer_mode_ui()
 	_refresh_transmission_ui()
 	_sync_settings_ui()
+
+	# Silent background update check 2.5 seconds after entering world
+	_schedule_silent_update_check()
+
+
+func _schedule_silent_update_check() -> void:
+	await get_tree().create_timer(2.5).timeout
+	if is_inside_tree() and not UpdateManager.is_checking and not UpdateManager.is_downloading:
+		_silent_update_check = true
+		UpdateManager.check_for_updates()
+
+
+func _on_manual_check_update() -> void:
+	_silent_update_check = false
+	btn_check_update.disabled = true
+	btn_check_update.text = "MENYEMAK..."
+	UpdateManager.check_for_updates()
+
+
+func _on_update_check_completed(status: String, info: Dictionary) -> void:
+	btn_check_update.disabled = false
+	btn_check_update.text = "SEMAK KEMAS KINI"
+	lbl_ver_info.text = UpdateManager.get_version_summary()
+
+	if status == "up_to_date":
+		if not _silent_update_check:
+			_show_toast("Game sudah versi terkini!")
+		return
+	if status == "error":
+		if not _silent_update_check:
+			_show_toast(str(info.get("error", "Gagal semak kemas kini.")))
+		return
+
+	# Update available -> Open Update Dialog
+	settings_overlay.visible = false
+	_clear_inputs()
+	upd_progress.visible = false
+	upd_progress.value = 0.0
+	btn_upd_action.disabled = false
+	var notes := str(info.get("releaseNotes", "- Penambahbaikan kestabilan permainan."))
+
+	if status == "pck_available":
+		var psize_mb := float(info.get("pckSize", 0)) / 1048576.0
+		var ver_txt := str(info.get("latestVersion", ""))
+		lbl_upd_title.text = "PATCH KECIL TERSEDIA (v%s)" % ver_txt
+		lbl_upd_notes.text = notes
+		lbl_upd_status.text = "Saiz patch .pck: %.2f MB (Pantas, tanpa pasang semula APK)" % maxf(psize_mb, 0.01)
+		btn_upd_action.text = "MUAT TURUN PATCH (.PCK)"
+		_pending_update_mode = "pck"
+		update_overlay.visible = true
+	elif status == "apk_available":
+		var asize_mb := float(info.get("size", 0)) / 1048576.0
+		var aver_txt := str(info.get("apkVersionName", info.get("versionName", "")))
+		lbl_upd_title.text = "KEMAS KINI APK TERSEDIA (v%s)" % aver_txt
+		lbl_upd_notes.text = notes
+		lbl_upd_status.text = "Saiz APK: %.1f MB (Muat turun latar belakang melalui Android)" % maxf(asize_mb, 0.1)
+		btn_upd_action.text = "MUAT TURUN APK"
+		_pending_update_mode = "apk"
+		update_overlay.visible = true
+
+
+func _on_update_action_pressed() -> void:
+	if _pending_update_mode == "pck":
+		btn_upd_action.disabled = true
+		upd_progress.visible = true
+		upd_progress.value = 0.0
+		lbl_upd_status.text = "Memuat turun patch kecil..."
+		UpdateManager.start_pck_download()
+	elif _pending_update_mode == "apk":
+		UpdateManager.start_apk_download()
+	elif _pending_update_mode == "reload":
+		UpdateManager.apply_downloaded_patch_and_reload()
+
+
+func _on_update_download_progress(percent: float, downloaded_bytes: int, total_bytes: int) -> void:
+	upd_progress.visible = true
+	upd_progress.value = percent
+	var got_mb := float(downloaded_bytes) / 1048576.0
+	if total_bytes > 0:
+		var tot_mb := float(total_bytes) / 1048576.0
+		lbl_upd_status.text = "Memuat turun: %.2f / %.2f MB (%d%%)" % [got_mb, tot_mb, int(percent)]
+	else:
+		lbl_upd_status.text = "Memuat turun: %.2f MB..." % got_mb
+
+
+func _on_update_download_finished(success: bool, mode: String, message: String) -> void:
+	lbl_upd_status.text = message
+	btn_upd_action.disabled = false
+	if success and mode == "pck":
+		_pending_update_mode = "reload"
+		btn_upd_action.text = "MUAT SEMULA SEKARANG"
+		lbl_ver_info.text = UpdateManager.get_version_summary()
+	elif success and mode == "apk":
+		btn_upd_action.text = "BUKA LAGI PAUTAN APK"
+
+
+func _clear_inputs() -> void:
+	_active_touches.clear()
+	_mouse_action = ""
+	_wheel_touch_id = -1
+	_wheel_steer_val = 0.0
 
 
 func _sync_settings_ui() -> void:
@@ -130,14 +262,12 @@ func _sync_settings_ui() -> void:
 
 	if car_visuals != null:
 		lbl_car_model.text = car_visuals.get_vehicle_display_label()
+	lbl_ver_info.text = UpdateManager.get_version_summary()
 	_syncing_ui = false
 
 
 func _on_open_settings() -> void:
-	_active_touches.clear()
-	_mouse_action = ""
-	_wheel_touch_id = -1
-	_wheel_steer_val = 0.0
+	_clear_inputs()
 	_sync_settings_ui()
 	settings_overlay.visible = true
 
@@ -207,9 +337,7 @@ func _refresh_transmission_ui() -> void:
 
 func _on_cycle_steer_mode() -> void:
 	steer_mode = (steer_mode + 1) % 3
-	_active_touches.clear()
-	_wheel_touch_id = -1
-	_wheel_steer_val = 0.0
+	_clear_inputs()
 	GameConfig.set_setting("steer_mode", steer_mode, true)
 	_apply_steer_mode_ui()
 
@@ -260,14 +388,20 @@ func _on_airtime_landed(air_sec: float, bonus: int) -> void:
 func _show_toast(msg: String) -> void:
 	lbl_toast.text = msg
 	lbl_toast.visible = true
-	_toast_timer = 1.6
+	_toast_timer = 1.8
 
 
-# --- Multi-Touch Input Router (Blocked cleanly when Settings Overlay is open) ---
+func _modal_open() -> bool:
+	return settings_overlay.visible or update_overlay.visible
+
+
 func _input(event: InputEvent) -> void:
-	if settings_overlay.visible:
+	if _modal_open():
 		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
-			_on_close_settings()
+			if update_overlay.visible:
+				update_overlay.visible = false
+			elif settings_overlay.visible:
+				_on_close_settings()
 		return
 
 	if event is InputEventScreenTouch:
@@ -367,7 +501,7 @@ func _process(delta: float) -> void:
 	if car == null:
 		return
 
-	if settings_overlay.visible:
+	if _modal_open():
 		car.input_throttle = 0.0
 		car.input_brake = 0.4
 		car.input_steer = 0.0

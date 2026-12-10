@@ -8,7 +8,7 @@ signal airtime_landed(air_seconds: float, bonus_points: int)
 enum TransmissionMode { AUTO, MANUAL }
 
 # --- Vehicle Profile Parameters (Ready for Phase 5 Garage Upgrades) ---
-@export var peak_engine_torque: float = 185.0
+@export var peak_engine_torque: float = 190.0
 @export var final_drive: float = 4.45
 @export var max_rpm: float = 6800.0
 @export var idle_rpm: float = 900.0
@@ -16,13 +16,13 @@ enum TransmissionMode { AUTO, MANUAL }
 @export var brake_force_max: float = 6800.0
 @export var handbrake_force: float = 4200.0
 
-# --- Suspension Tuning (Calibrated for Ray Y = 0.65m -> Zero Floating at Rest) ---
-# Weight/wheel = 1150 * 9.8 / 4 = 2817.5 N -> eq compression = 2817.5 / 24000 = 0.1174m
-# Contact at rest = 0.65 - (0.45 + 0.32 - 0.1174) = -0.0026m (flush on road y=0)
-@export var suspension_rest_dist: float = 0.45
+# --- Suspension Tuning (Calibrated for Ray Y = 0.65m -> Planted on Asphalt) ---
+# Weight/wheel = 1150 * 9.8 / 4 = 2817.5 N -> eq compression = 2817.5 / 24500 = 0.115m
+# Contact at rest = 0.65 - (0.42 + 0.32 - 0.115) = +0.025m (tires firmly kiss road)
+@export var suspension_rest_dist: float = 0.42
 @export var wheel_radius: float = 0.32
-@export var spring_stiffness: float = 24000.0
-@export var spring_damping: float = 3200.0
+@export var spring_stiffness: float = 24500.0
+@export var spring_damping: float = 3300.0
 
 # --- Tire Grip & Progressive Steering ---
 @export var front_lateral_grip: float = 5.8
@@ -38,8 +38,8 @@ var steering_sensitivity: float = 0.65
 var steering_return_speed: float = 1.0
 
 # --- Aerodynamics ---
-@export var aero_drag_coeff: float = 0.68
-@export var downforce_coeff: float = 0.90
+@export var aero_drag_coeff: float = 0.66
+@export var downforce_coeff: float = 0.92
 
 # Gear ratios: index 0 = R, 1 = N, 2 = 1st, 3 = 2nd, 4 = 3rd, 5 = 4th, 6 = 5th
 var gear_ratios: Array[float] = [-3.20, 0.0, 3.45, 2.15, 1.48, 1.08, 0.84]
@@ -51,7 +51,7 @@ var input_brake: float = 0.0
 var input_steer: float = 0.0
 var input_handbrake: bool = false
 
-# --- Runtime Telemetry (Read by HUD, Audio, Visuals, Minimap) ---
+# --- Runtime Telemetry (Read by HUD, Audio, Visuals, Minimap, AI) ---
 var transmission_mode: int = TransmissionMode.AUTO
 var current_gear_idx: int = 2
 var current_rpm: float = 900.0
@@ -65,9 +65,10 @@ var grounded_wheels: int = 0
 var is_braking_visual: bool = false
 var is_reversing_visual: bool = false
 var rev_limiter_active: bool = false
-var wheel_compression: Array[float] = [0.26, 0.26, 0.26, 0.26]
+var wheel_compression: Array[float] = [0.27, 0.27, 0.27, 0.27]
 var wheel_grounded: Array[bool] = [false, false, false, false]
 var wheel_contact_points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+var wheel_contact_normals: Array[Vector3] = [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
 
 var _steer_axis: float = 0.0
 var _shift_cooldown: float = 0.0
@@ -88,7 +89,7 @@ var _spawn_transform: Transform3D
 func _ready() -> void:
 	mass = 1150.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0.0, -0.30, 0.0)
+	center_of_mass = Vector3(0.0, -0.32, 0.0)
 	linear_damp = 0.04
 	angular_damp = 0.42
 	can_sleep = false
@@ -103,6 +104,10 @@ func _ready() -> void:
 	_apply_settings(GameConfig.settings)
 	GameConfig.settings_changed.connect(_apply_settings)
 	emit_signal("gear_changed", get_gear_label(), current_gear_idx)
+
+
+func set_spawn_transform(xf: Transform3D) -> void:
+	_spawn_transform = xf
 
 
 func _apply_settings(cfg: Dictionary) -> void:
@@ -161,11 +166,12 @@ func recover_vehicle() -> void:
 	_steer_axis = 0.0
 	current_steer_rad = 0.0
 	var pos := global_position
-	if pos.y < -5.0 or absf(pos.x) > 150.0 or absf(pos.z) > 150.0:
+	# Open-world island bounds check (±510m) or fell into ocean (y < -1.0)
+	if pos.y < -1.0 or absf(pos.x) > 510.0 or absf(pos.z) > 510.0:
 		global_transform = _spawn_transform
 	else:
 		var yaw := global_rotation.y
-		global_position = Vector3(pos.x, maxf(pos.y + 0.9, 0.55), pos.z)
+		global_position = Vector3(pos.x, maxf(pos.y + 0.9, 0.50), pos.z)
 		global_rotation = Vector3(0.0, yaw, 0.0)
 	if transmission_mode == TransmissionMode.AUTO:
 		_set_gear(2)
@@ -196,6 +202,11 @@ func _physics_process(delta: float) -> void:
 	_rev_cut_timer = maxf(0.0, _rev_cut_timer - delta)
 	rev_limiter_active = _rev_cut_timer > 0.0
 
+	# Auto-recover if car plunges deep into ocean
+	if global_position.y < -6.0:
+		recover_vehicle()
+		return
+
 	var fwd_dir := -global_transform.basis.z
 	var right_dir := global_transform.basis.x
 	var up_dir := global_transform.basis.y
@@ -211,18 +222,15 @@ func _physics_process(delta: float) -> void:
 	var return_rate := 3.20 * steering_return_speed
 
 	if absf(raw_steer) > 0.03:
-		# Snap faster when reversing steer direction so counter-steering feels natural
 		var rate := ramp_rate * (1.6 if signf(raw_steer) != signf(_steer_axis) and absf(_steer_axis) > 0.1 else 1.0)
 		_steer_axis = move_toward(_steer_axis, raw_steer, rate * delta)
 	else:
 		_steer_axis = move_toward(_steer_axis, 0.0, return_rate * delta)
 
-	# Non-linear curve: small taps make gentle adjustments, holding builds smoothly to full lock
 	var curved_axis := signf(_steer_axis) * pow(absf(_steer_axis), 1.35)
 
 	var speed_ratio := clampf(speed_kmh / 145.0, 0.0, 1.0)
 	var max_steer_deg := lerpf(low_speed_steer_deg, high_speed_steer_deg, speed_ratio)
-	# Also scale max high-speed deflection subtly with sensitivity
 	var max_steer_rad := deg_to_rad(max_steer_deg * lerpf(0.82, 1.12, sens_t))
 	var target_steer := curved_axis * max_steer_rad
 
@@ -327,6 +335,7 @@ func _physics_process(delta: float) -> void:
 		wheel_grounded[i] = true
 		var contact := ray.get_collision_point()
 		wheel_contact_points[i] = contact
+		wheel_contact_normals[i] = ray.get_collision_normal()
 
 		var hit_dist := ray.global_position.distance_to(contact)
 		var spring_len := clampf(hit_dist - wheel_radius, 0.0, suspension_rest_dist)

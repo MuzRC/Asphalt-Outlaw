@@ -1,6 +1,7 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/HUDController.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/Minimap2D.gd" id="2_map"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_dark"]
 bg_color = Color(0.06, 0.09, 0.15, 0.78)
@@ -15,7 +16,7 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_modal"]
-bg_color = Color(0.05, 0.08, 0.14, 0.95)
+bg_color = Color(0.05, 0.08, 0.14, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -79,9 +80,9 @@ script = ExtResource("1_hud")
 
 [node name="TopLeftBar" type="PanelContainer" parent="."]
 offset_left = 18.0
-offset_top = 16.0
-offset_right = 468.0
-offset_bottom = 72.0
+offset_top = 14.0
+offset_right = 456.0
+offset_bottom = 66.0
 theme_override_styles/panel = SubResource("StyleBox_dark")
 
 [node name="Margin" type="MarginContainer" parent="TopLeftBar"]
@@ -97,31 +98,56 @@ theme_override_constants/separation = 10
 
 [node name="LblMeta" type="Label" parent="TopLeftBar/Margin/HBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "v1.0.0 | 60 FPS"
 
 [node name="BtnTrans" type="Button" parent="TopLeftBar/Margin/HBox"]
-custom_minimum_size = Vector2(64, 40)
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 16
-text = "AT"
-
-[node name="BtnCtrl" type="Button" parent="TopLeftBar/Margin/HBox"]
-custom_minimum_size = Vector2(146, 40)
+custom_minimum_size = Vector2(58, 36)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
+text = "AT"
+
+[node name="BtnCtrl" type="Button" parent="TopLeftBar/Margin/HBox"]
+custom_minimum_size = Vector2(142, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
 text = "KAWAL: BTN"
+
+[node name="MinimapFrame" type="PanelContainer" parent="."]
+offset_left = 18.0
+offset_top = 74.0
+offset_right = 212.0
+offset_bottom = 286.0
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="VBox" type="VBoxContainer" parent="MinimapFrame"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Minimap2D" type="Control" parent="MinimapFrame/VBox"]
+custom_minimum_size = Vector2(180, 174)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_map")
+
+[node name="LblZone" type="Label" parent="MinimapFrame/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.72, 0.24, 1)
+theme_override_font_sizes/font_size = 12
+text = "PUSAT BANDAR"
+horizontal_alignment = 1
+clip_text = true
 
 [node name="TopRightBar" type="PanelContainer" parent="."]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -408.0
-offset_top = 16.0
+offset_left = -402.0
+offset_top = 14.0
 offset_right = -18.0
-offset_bottom = 72.0
+offset_bottom = 66.0
 grow_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBox_dark")
 
@@ -134,43 +160,43 @@ theme_override_constants/margin_bottom = 6
 
 [node name="HBox" type="HBoxContainer" parent="TopRightBar/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="BtnCam" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(132, 40)
+custom_minimum_size = Vector2(126, 36)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "CAM: JAUH"
 
 [node name="BtnReset" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(90, 40)
+custom_minimum_size = Vector2(84, 36)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "RESET"
 
 [node name="BtnSettings" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(114, 40)
+custom_minimum_size = Vector2(110, 36)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "TETAPAN"
 
 [node name="CenterToast" type="Label" parent="."]
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -220.0
-offset_top = 86.0
-offset_right = 220.0
-offset_bottom = 132.0
+offset_left = -240.0
+offset_top = 80.0
+offset_right = 240.0
+offset_bottom = 126.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.99, 0.78, 0.16, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.07, 0.12, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 28
-text = "DRIFT +150"
+theme_override_font_sizes/font_size = 26
+text = "PUSAT BANDAR"
 horizontal_alignment = 1
 
 [node name="LeftSteerButtons" type="Control" parent="."]
@@ -459,26 +485,26 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="SettingsPanel" type="PanelContainer" parent="SettingsOverlay/CenterBox"]
-custom_minimum_size = Vector2(680, 0)
+custom_minimum_size = Vector2(720, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBox_modal")
 
 [node name="Margin" type="MarginContainer" parent="SettingsOverlay/CenterBox/SettingsPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_bottom = 18
 
 [node name="VBox" type="VBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
-theme_override_font_sizes/font_size = 26
-text = "TETAPAN PEMANDUAN & GRAFIK"
+theme_override_font_sizes/font_size = 24
+text = "TETAPAN PEMANDUAN, GRAFIK & KEMAS KINI"
 horizontal_alignment = 1
 
 [node name="SensRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
@@ -486,9 +512,9 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
-custom_minimum_size = Vector2(210, 0)
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "Sensitiviti Stereng"
 
 [node name="SldSens" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
@@ -501,9 +527,9 @@ step = 0.05
 value = 0.65
 
 [node name="LblSensVal" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
-custom_minimum_size = Vector2(64, 0)
+custom_minimum_size = Vector2(60, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "65%"
 horizontal_alignment = 2
 
@@ -512,9 +538,9 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
-custom_minimum_size = Vector2(210, 0)
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "Auto-Lurus Stereng"
 
 [node name="SldReturn" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
@@ -527,9 +553,9 @@ step = 0.1
 value = 1.0
 
 [node name="LblReturnVal" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
-custom_minimum_size = Vector2(64, 0)
+custom_minimum_size = Vector2(60, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "100%"
 horizontal_alignment = 2
 
@@ -538,33 +564,33 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
-custom_minimum_size = Vector2(210, 0)
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "Kualiti Grafik"
 
 [node name="BtnGfxLow" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
-custom_minimum_size = Vector2(115, 42)
+custom_minimum_size = Vector2(110, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "RENDAH"
 
 [node name="BtnGfxMed" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
-custom_minimum_size = Vector2(115, 42)
+custom_minimum_size = Vector2(110, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "SEDERHANA"
 
 [node name="BtnGfxHigh" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
-custom_minimum_size = Vector2(115, 42)
+custom_minimum_size = Vector2(110, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "TINGGI"
 
 [node name="AudioRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
@@ -572,16 +598,16 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
-custom_minimum_size = Vector2(210, 0)
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "Audio Enjin"
 
 [node name="BtnAudioToggle" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
-custom_minimum_size = Vector2(130, 42)
+custom_minimum_size = Vector2(126, 38)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "BUNYI: ON"
 
 [node name="SldVol" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
@@ -597,36 +623,134 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
-custom_minimum_size = Vector2(210, 0)
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "Model Kereta"
 
 [node name="BtnCarPrev" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
-custom_minimum_size = Vector2(54, 42)
+custom_minimum_size = Vector2(52, 38)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "<"
 
 [node name="LblCarModel" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "1/1: sedan"
 horizontal_alignment = 1
 clip_text = true
 
 [node name="BtnCarNext" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
-custom_minimum_size = Vector2(54, 42)
+custom_minimum_size = Vector2(52, 38)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = ">"
 
-[node name="BtnCloseSettings" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 50)
+[node name="UpdateRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LblVerInfo" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/UpdateRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.78, 0.90, 1)
+theme_override_font_sizes/font_size = 15
+text = "APK v1.0.0 | Tiada Patch"
+
+[node name="BtnCheckUpdate" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/UpdateRow"]
+custom_minimum_size = Vector2(210, 40)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 15
+text = "SEMAK KEMAS KINI"
+
+[node name="BtnCloseSettings" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
 text = "SIMPAN & TUTUP"
+
+[node name="UpdateOverlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.78)
+
+[node name="CenterBox" type="CenterContainer" parent="UpdateOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="UpdatePanel" type="PanelContainer" parent="UpdateOverlay/CenterBox"]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_modal")
+
+[node name="Margin" type="MarginContainer" parent="UpdateOverlay/CenterBox/UpdatePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LblUpdTitle" type="Label" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
+theme_override_font_sizes/font_size = 22
+text = "KEMAS KINI TERSEDIA"
+horizontal_alignment = 1
+
+[node name="LblUpdNotes" type="Label" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+custom_minimum_size = Vector2(580, 90)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "- Penambahbaikan permainan."
+autowrap_mode = 3
+
+[node name="UpdProgress" type="ProgressBar" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="LblUpdStatus" type="Label" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.85, 0.72, 1)
+theme_override_font_sizes/font_size = 15
+text = "Sedia untuk dimuat turun."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnRow" type="HBoxContainer" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="BtnUpdClose" type="Button" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(150, 46)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "NANTI DULU"
+
+[node name="BtnUpdAction" type="Button" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 17
+text = "MUAT TURUN"
