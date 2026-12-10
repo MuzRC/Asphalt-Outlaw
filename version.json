@@ -1,15 +1,15 @@
 {
   "versionCode": 14,
   "versionName": "1.0.14",
-  "latestVersion": "1.0.14",
+  "latestVersion": "1.0.16",
   "apkVersionCode": 14,
   "apkVersionName": "1.0.14",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.14/AsphaltOutlaw-v1.0.14-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.14/AsphaltOutlaw-v1.0.14-signed.apk",
   "size": 52722674,
-  "patchVersion": 14,
-  "pckUrl": "",
-  "pckSize": 0,
-  "releaseNotes": "- fix: hotfix 3.1 betulkan ralat sintaks GDScript 4.6 & tambah semakan awal CI\n- Add files via upload",
+  "patchVersion": 16,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.16/AsphaltOutlaw-patch-v1.0.16.pck",
+  "pckSize": 1536472,
+  "releaseNotes": "- Add files via upload",
   "updatedAt": "2026-12-10"
 }
