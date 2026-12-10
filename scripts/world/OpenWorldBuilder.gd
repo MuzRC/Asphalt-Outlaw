@@ -8,6 +8,7 @@ var world_env: WorldEnvironment
 var waypoint_graph: WaypointGraph
 var traffic_manager: TrafficManager
 var wanted_system: WantedSystem
+var mission_manager: MissionManager
 var _current_zone: String = ""
 var _zone_check_timer: float = 0.0
 var _map_marker_timer: float = 0.0
@@ -38,9 +39,11 @@ func _ready() -> void:
 	_build_outer_guardrails()
 
 	player_car.set_spawn_transform(player_car.global_transform)
+	_apply_garage_vehicle_build()
 	hud.bind_vehicle(player_car)
 
 	_setup_phase4_ai()
+	_setup_phase5_missions()
 
 	_apply_graphics_settings(GameConfig.settings)
 	GameConfig.settings_changed.connect(_apply_graphics_settings)
@@ -66,6 +69,22 @@ func _setup_phase4_ai() -> void:
 	hud.bind_wanted_system(wanted_system)
 
 
+func _apply_garage_vehicle_build() -> void:
+	var phys_profile: Dictionary = GameData.get_active_physics_profile()
+	player_car.apply_car_profile(phys_profile)
+	var visuals: CarVisuals = player_car.get_node_or_null("VisualRoot") as CarVisuals
+	if visuals != null:
+		visuals.apply_garage_config(GameData.get_active_visual_config())
+
+
+func _setup_phase5_missions() -> void:
+	mission_manager = MissionManager.new()
+	mission_manager.name = "MissionManager"
+	add_child(mission_manager)
+	mission_manager.setup(player_car, wanted_system)
+	hud.bind_mission_manager(mission_manager)
+
+
 func _process(delta: float) -> void:
 	_zone_check_timer += delta
 	if _zone_check_timer >= 0.45 and player_car != null:
@@ -82,6 +101,8 @@ func _process(delta: float) -> void:
 			hud.update_traffic_minimap(traffic_manager.get_active_positions())
 		if wanted_system != null:
 			hud.update_police_minimap(wanted_system.get_active_police_positions(), wanted_system.get_roadblock_positions())
+		if mission_manager != null:
+			hud.update_world_map_extras(mission_manager.get_mission_start_markers(), mission_manager.get_remaining_crate_xz())
 
 
 func _apply_graphics_settings(cfg: Dictionary) -> void:

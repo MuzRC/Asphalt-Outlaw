@@ -1,5 +1,5 @@
 ; Engine configuration file.
-; Asphalt Outlaw - Phase 3 Open World + Hotfix 2.2
+; Asphalt Outlaw - Phase 5 Complete (3D Garage, Missions & Save System)
 ; Creator: Musa Bin Sarudin
 
 config_version=5
@@ -17,6 +17,7 @@ config/icon="res://icon.svg"
 
 GameConfig="*res://scripts/autoload/GameConfig.gd"
 UpdateManager="*res://scripts/autoload/UpdateManager.gd"
+GameData="*res://scripts/autoload/GameData.gd"
 
 [display]
 

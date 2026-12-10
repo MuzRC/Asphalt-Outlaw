@@ -1,0 +1,406 @@
+extends Node3D
+class_name MissionManager
+
+signal mission_state_changed(active: bool, title: String, detail: String, target_xz: Vector2)
+signal mission_announcement(message: String)
+
+const PAY_AND_SPRAY_COST := 300
+
+var player_car: CarPhysics
+var wanted_sys: WantedSystem
+
+# Active mission runtime state
+var active_mission_id: String = ""
+var active_mission_type: String = "" # "delivery", "sprint", "drift", "getaway"
+var active_mission_title: String = ""
+var active_reward_cash: int = 0
+var active_reward_xp: int = 0
+var mission_timer: float = 0.0
+var mission_checkpoints: Array[Vector2] = []
+var checkpoint_idx: int = 0
+var drift_target_points: int = 0
+var drift_accum_points: int = 0
+var _last_drift_chunk: int = 0
+
+var _mission_defs: Array[Dictionary] = []
+var _start_beacons: Array[MeshInstance3D] = []
+var _active_beacon: MeshInstance3D
+var _crate_nodes: Dictionary = {} # crate_id -> MeshInstance3D
+var _crate_positions: Dictionary = {} # crate_id -> Vector3
+var _repair_cooldown: float = 0.0
+var _start_cooldown: float = 0.0
+var _spin_t: float = 0.0
+
+
+func setup(target_player: CarPhysics, target_wanted: WantedSystem) -> void:
+	player_car = target_player
+	wanted_sys = target_wanted
+
+	if player_car != null:
+		player_car.drift_updated.connect(_on_player_drift_updated)
+	if wanted_sys != null:
+		wanted_sys.pursuit_escaped.connect(_on_pursuit_escaped)
+		wanted_sys.player_busted.connect(_on_player_busted)
+
+	_define_missions()
+	_spawn_mission_beacons()
+	_spawn_active_checkpoint_beacon()
+	_spawn_hidden_crates()
+
+
+func _define_missions() -> void:
+	_mission_defs = [
+		{
+			"id": "express_dock",
+			"type": "delivery",
+			"title": "HANTAR EXPRESS PELABUHAN",
+			"start": Vector2(0.0, 128.0),
+			"points": [Vector2(160.0, 0.0), Vector2(285.0, -240.0)],
+			"time": 58.0,
+			"cash": 1400,
+			"xp": 180,
+			"color": Color(0.98, 0.78, 0.16)
+		},
+		{
+			"id": "coastal_sprint",
+			"type": "sprint",
+			"title": "LUMBA LEBUHRAYA PESISIR",
+			"start": Vector2(160.0, 412.0),
+			"points": [Vector2(416.0, 416.0), Vector2(416.0, 0.0), Vector2(416.0, -416.0), Vector2(160.0, -416.0)],
+			"time": 75.0,
+			"cash": 2100,
+			"xp": 260,
+			"color": Color(0.20, 0.78, 0.98)
+		},
+		{
+			"id": "dock_drift",
+			"type": "drift",
+			"title": "CABARAN DRIFT PELABUHAN",
+			"start": Vector2(285.0, -250.0),
+			"points": [Vector2(285.0, -285.0)],
+			"target_drift": 480,
+			"time": 40.0,
+			"cash": 1600,
+			"xp": 220,
+			"color": Color(0.95, 0.36, 0.16)
+		},
+		{
+			"id": "getaway_contract",
+			"type": "getaway",
+			"title": "KONTRAK LARI POLIS",
+			"start": Vector2(-160.0, 0.0),
+			"points": [Vector2(-160.0, 0.0)],
+			"time": 90.0,
+			"cash": 2600,
+			"xp": 320,
+			"color": Color(0.86, 0.24, 0.94)
+		}
+	]
+
+
+func _make_beacon_cylinder(radius: float, height: float, col: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius
+	cyl.bottom_radius = radius
+	cyl.height = height
+	cyl.radial_segments = 16
+	mi.mesh = cyl
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(col.r, col.g, col.b, 0.42)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+func _spawn_mission_beacons() -> void:
+	for m: Dictionary in _mission_defs:
+		var st: Vector2 = m["start"]
+		var col: Color = m["color"]
+		var mi: MeshInstance3D = _make_beacon_cylinder(4.8, 7.0, col)
+		mi.position = Vector3(st.x, 3.5, st.y)
+		add_child(mi)
+		_start_beacons.append(mi)
+
+
+func _spawn_active_checkpoint_beacon() -> void:
+	_active_beacon = _make_beacon_cylinder(6.2, 18.0, Color(0.99, 0.84, 0.16))
+	_active_beacon.visible = false
+	add_child(_active_beacon)
+
+
+func _get_all_crate_coords() -> Array[Vector3]:
+	var out: Array[Vector3] = [
+		Vector3(0.0, 1.1, -180.0),
+		Vector3(-160.0, 1.1, 180.0),
+		Vector3(160.0, 1.1, 180.0),
+		Vector3(160.0, 1.1, -180.0),
+		Vector3(-420.0, 1.1, 0.0),
+		Vector3(420.0, 1.1, 0.0),
+		Vector3(0.0, 1.1, 420.0),
+		Vector3(0.0, 1.1, -420.0),
+		Vector3(-420.0, 1.1, 420.0),
+		Vector3(420.0, 1.1, 420.0),
+		Vector3(420.0, 1.1, -420.0),
+		Vector3(-420.0, 1.1, -420.0),
+		Vector3(240.0, 1.1, -310.0),
+		Vector3(345.0, 1.1, -355.0),
+		Vector3(-320.0, 15.1, -180.0), # Touge Hairpin 1
+		Vector3(-320.0, 27.1, -335.0), # Touge Summit
+		Vector3(-165.0, 14.1, -335.0), # Touge Hairpin 2
+		Vector3(465.0, 1.1, 220.0),    # East Beach
+		Vector3(180.0, 1.1, 465.0),    # South Beach
+		Vector3(-265.0, 1.1, 180.0)    # West Midtown
+	]
+	return out
+
+
+func _spawn_hidden_crates() -> void:
+	var coords: Array[Vector3] = _get_all_crate_coords()
+	var crate_mat := StandardMaterial3D.new()
+	crate_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	crate_mat.albedo_color = Color(0.99, 0.80, 0.14)
+
+	var box := BoxMesh.new()
+	box.size = Vector3(1.5, 1.5, 1.5)
+
+	for i in range(coords.size()):
+		var cid: String = "crate_%02d" % i
+		if GameData.is_crate_collected(cid):
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = box
+		mi.material_override = crate_mat
+		mi.position = coords[i]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_crate_nodes[cid] = mi
+		_crate_positions[cid] = coords[i]
+
+
+func get_mission_start_markers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for m: Dictionary in _mission_defs:
+		out.append({
+			"pos": m["start"],
+			"color": m["color"],
+			"title": str(m["title"])
+		})
+	return out
+
+
+func get_remaining_crate_xz() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for cid in _crate_positions.keys():
+		var p3: Vector3 = _crate_positions[cid]
+		out.append(Vector2(p3.x, p3.z))
+	return out
+
+
+func start_nearest_mission() -> void:
+	if active_mission_id != "" or player_car == null:
+		return
+	var p2 := Vector2(player_car.global_position.x, player_car.global_position.z)
+	var best_idx: int = 0
+	var best_d: float = 999999.0
+	for i in range(_mission_defs.size()):
+		var st: Vector2 = _mission_defs[i]["start"]
+		var d: float = p2.distance_to(st)
+		if d < best_d:
+			best_d = d
+			best_idx = i
+	_begin_mission(_mission_defs[best_idx])
+
+
+func cancel_active_mission() -> void:
+	if active_mission_id == "":
+		return
+	active_mission_id = ""
+	active_mission_type = ""
+	_active_beacon.visible = false
+	_set_start_beacons_visible(true)
+	_start_cooldown = 4.0
+	emit_signal("mission_state_changed", false, "", "", Vector2.INF)
+	emit_signal("mission_announcement", "Misi dibatalkan.")
+
+
+func _set_start_beacons_visible(vis: bool) -> void:
+	for b: MeshInstance3D in _start_beacons:
+		b.visible = vis
+
+
+func _begin_mission(def: Dictionary) -> void:
+	active_mission_id = str(def["id"])
+	active_mission_type = str(def["type"])
+	active_mission_title = str(def["title"])
+	active_reward_cash = int(def["cash"])
+	active_reward_xp = int(def["xp"])
+	mission_timer = float(def["time"])
+	checkpoint_idx = 0
+	drift_accum_points = 0
+	_last_drift_chunk = 0
+	drift_target_points = int(def.get("target_drift", 0))
+
+	mission_checkpoints.clear()
+	var pts: Array = def["points"]
+	for pt in pts:
+		mission_checkpoints.append(pt as Vector2)
+
+	_set_start_beacons_visible(false)
+
+	if active_mission_type == "getaway":
+		_active_beacon.visible = false
+		if wanted_sys != null:
+			wanted_sys.add_heat(85.0, "KONTRAK LARI POLIS!")
+		emit_signal("mission_announcement", "MISI MULA: LARI DARI POLIS 2 BINTANG!")
+		emit_signal("mission_state_changed", true, active_mission_title, "Loloskan diri dari polis!", Vector2.INF)
+	elif active_mission_type == "drift":
+		var spot: Vector2 = mission_checkpoints[0]
+		_active_beacon.position = Vector3(spot.x, 9.0, spot.y)
+		_active_beacon.visible = true
+		emit_signal("mission_announcement", "MISI DRIFT: Kumpul %d mata drift!" % drift_target_points)
+		emit_signal("mission_state_changed", true, active_mission_title, "Drift: 0/%d  |  %.0fs" % [drift_target_points, mission_timer], spot)
+	else:
+		var cp: Vector2 = mission_checkpoints[0]
+		_active_beacon.position = Vector3(cp.x, 9.0, cp.y)
+		_active_beacon.visible = true
+		emit_signal("mission_announcement", "MISI MULA: %s!" % active_mission_title)
+		emit_signal("mission_state_changed", true, active_mission_title, "Checkpoint 1/%d  |  %.0fs" % [mission_checkpoints.size(), mission_timer], cp)
+
+
+func _complete_active_mission() -> void:
+	var title: String = active_mission_title
+	var r_cash: int = active_reward_cash
+	var r_xp: int = active_reward_xp
+	active_mission_id = ""
+	active_mission_type = ""
+	_active_beacon.visible = false
+	_set_start_beacons_visible(true)
+	_start_cooldown = 5.0
+
+	GameData.record_mission_complete(r_cash, r_xp)
+	emit_signal("mission_state_changed", false, "", "", Vector2.INF)
+	emit_signal("mission_announcement", "MISI BERJAYA: %s! +RM %d  +%d XP" % [title, r_cash, r_xp])
+
+
+func _fail_active_mission(reason: String) -> void:
+	active_mission_id = ""
+	active_mission_type = ""
+	_active_beacon.visible = false
+	_set_start_beacons_visible(true)
+	_start_cooldown = 4.0
+	emit_signal("mission_state_changed", false, "", "", Vector2.INF)
+	emit_signal("mission_announcement", "MISI GAGAL: %s" % reason)
+
+
+func _on_player_drift_updated(active: bool, _angle: float, points: int) -> void:
+	if active_mission_type != "drift" or active_mission_id == "":
+		return
+	if active:
+		var delta_pts: int = maxi(points - _last_drift_chunk, 0)
+		_last_drift_chunk = points
+		drift_accum_points += delta_pts
+		if drift_accum_points >= drift_target_points:
+			_complete_active_mission()
+	else:
+		_last_drift_chunk = 0
+
+
+func _on_pursuit_escaped(_stars: int, _bonus: int) -> void:
+	if active_mission_type == "getaway" and active_mission_id != "":
+		_complete_active_mission()
+
+
+func _on_player_busted(_stars: int) -> void:
+	if active_mission_id != "":
+		_fail_active_mission("Ditangkap polis!")
+
+
+func _process(delta: float) -> void:
+	if player_car == null:
+		return
+
+	_spin_t += delta
+	_repair_cooldown = maxf(0.0, _repair_cooldown - delta)
+	_start_cooldown = maxf(0.0, _start_cooldown - delta)
+
+	var p3: Vector3 = player_car.global_position
+	var p2 := Vector2(p3.x, p3.z)
+
+	# 1. Spin & check Hidden Cash Crates
+	var collected_now: Array[String] = []
+	for cid_var in _crate_nodes.keys():
+		var cid: String = str(cid_var)
+		var mi: MeshInstance3D = _crate_nodes[cid]
+		mi.rotation.y = _spin_t * 2.2
+		var cpos: Vector3 = _crate_positions[cid]
+		if p3.distance_squared_to(cpos) < 18.0: # ~4.2m pickup radius
+			collected_now.append(cid)
+
+	for cid: String in collected_now:
+		var mi: MeshInstance3D = _crate_nodes[cid]
+		mi.queue_free()
+		_crate_nodes.erase(cid)
+		_crate_positions.erase(cid)
+		if GameData.mark_crate_collected(cid, 400, 80):
+			emit_signal("mission_announcement", "PETI TERSEMBUNYI (%d/20)! +RM 400" % GameData.collected_crates.size())
+
+	# 2. Check Repair / Pay-and-Spray Stations
+	if _repair_cooldown <= 0.0:
+		for st: Vector2 in WorldMapData.get_repair_stations():
+			if p2.distance_to(st) < 7.5 and player_car.speed_kmh < 45.0:
+				_trigger_repair_station()
+				break
+
+	# 3. Check Mission Start Beacons (when no mission active)
+	if active_mission_id == "":
+		if _start_cooldown <= 0.0:
+			for m: Dictionary in _mission_defs:
+				var st: Vector2 = m["start"]
+				if p2.distance_to(st) < 6.5:
+					_begin_mission(m)
+					break
+		return
+
+	# 4. Update Active Mission
+	mission_timer -= delta
+	if mission_timer <= 0.0:
+		_fail_active_mission("Masa tamat!")
+		return
+
+	if active_mission_type == "delivery" or active_mission_type == "sprint":
+		var cp: Vector2 = mission_checkpoints[checkpoint_idx]
+		var d_cp: float = p2.distance_to(cp)
+		if d_cp < 9.5:
+			checkpoint_idx += 1
+			if checkpoint_idx >= mission_checkpoints.size():
+				_complete_active_mission()
+				return
+			var next_cp: Vector2 = mission_checkpoints[checkpoint_idx]
+			_active_beacon.position = Vector3(next_cp.x, 9.0, next_cp.y)
+			emit_signal("mission_announcement", "Checkpoint %d/%d!" % [checkpoint_idx, mission_checkpoints.size()])
+		var cur_cp: Vector2 = mission_checkpoints[checkpoint_idx]
+		emit_signal("mission_state_changed", true, active_mission_title, "CP %d/%d (%dm) | %.0fs" % [
+			checkpoint_idx + 1, mission_checkpoints.size(), int(p2.distance_to(cur_cp)), mission_timer
+		], cur_cp)
+	elif active_mission_type == "drift":
+		var spot: Vector2 = mission_checkpoints[0]
+		emit_signal("mission_state_changed", true, active_mission_title, "Drift: %d/%d | %.0fs" % [
+			drift_accum_points, drift_target_points, mission_timer
+		], spot)
+	elif active_mission_type == "getaway":
+		emit_signal("mission_state_changed", true, active_mission_title, "Lari dari polis! | %.0fs" % mission_timer, Vector2.INF)
+
+
+func _trigger_repair_station() -> void:
+	_repair_cooldown = 8.0
+	if wanted_sys != null and wanted_sys.wanted_level > 0:
+		if GameData.spend_cash(PAY_AND_SPRAY_COST):
+			wanted_sys.clear_wanted(false)
+			emit_signal("mission_announcement", "BENGKEL PAY & SPRAY: Tahap polis dipadam! (-RM %d)" % PAY_AND_SPRAY_COST)
+		else:
+			emit_signal("mission_announcement", "BENGKEL: Perlukan RM %d untuk padam polis!" % PAY_AND_SPRAY_COST)
+	else:
+		emit_signal("mission_announcement", "BENGKEL: Kereta diservis & siap pecut!")

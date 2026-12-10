@@ -7,6 +7,7 @@ var car: CarPhysics
 var car_visuals: CarVisuals
 var follow_cam: FollowCamera
 var wanted_sys: WantedSystem
+var mission_mgr: MissionManager
 var steer_mode: int = SteerMode.BUTTONS
 
 var _active_touches: Dictionary = {}
@@ -23,6 +24,7 @@ var _wanted_evading: bool = false
 var _wanted_flash_t: float = 0.0
 
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
+@onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
 @onready var btn_ctrl: Button = $TopLeftBar/Margin/HBox/BtnCtrl
 
@@ -34,9 +36,21 @@ var _wanted_flash_t: float = 0.0
 @onready var lbl_wanted_state: Label = $WantedPanel/Margin/VBox/TopRow/LblWantedState
 @onready var wanted_bar: ProgressBar = $WantedPanel/Margin/VBox/WantedBar
 
+@onready var mission_panel: PanelContainer = $MissionPanel
+@onready var lbl_mission_title: Label = $MissionPanel/Margin/HBox/VBox/LblMissionTitle
+@onready var lbl_mission_detail: Label = $MissionPanel/Margin/HBox/VBox/LblMissionDetail
+@onready var btn_mission_cancel: Button = $MissionPanel/Margin/HBox/BtnCancelMission
+
+@onready var btn_map: Button = $TopRightBar/Margin/HBox/BtnMap
+@onready var btn_mission_quick: Button = $TopRightBar/Margin/HBox/BtnMission
+@onready var btn_garage: Button = $TopRightBar/Margin/HBox/BtnGarage
 @onready var btn_cam: Button = $TopRightBar/Margin/HBox/BtnCam
 @onready var btn_reset: Button = $TopRightBar/Margin/HBox/BtnReset
 @onready var btn_settings: Button = $TopRightBar/Margin/HBox/BtnSettings
+
+@onready var world_map_overlay: Control = $WorldMapOverlay
+@onready var world_map_canvas: WorldMapOverlay = $WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/MapCanvas
+@onready var btn_close_map: Button = $WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/TopRow/BtnCloseMap
 
 @onready var lbl_toast: Label = $CenterToast
 
@@ -96,6 +110,7 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 		follow_cam = car.get_node_or_null("CameraPivot") as FollowCamera
 		car_visuals = car.get_node_or_null("VisualRoot") as CarVisuals
 		minimap.bind_vehicle(car)
+		world_map_canvas.target_car = car
 		car.gear_changed.connect(_on_gear_changed)
 		car.drift_updated.connect(_on_drift_updated)
 		car.airtime_landed.connect(_on_airtime_landed)
@@ -120,10 +135,25 @@ func update_traffic_minimap(positions: Array[Vector2]) -> void:
 		minimap.set_traffic_markers(positions)
 
 
+func bind_mission_manager(target_mgr: MissionManager) -> void:
+	mission_mgr = target_mgr
+	if mission_mgr != null:
+		mission_mgr.mission_state_changed.connect(_on_mission_state_changed)
+		mission_mgr.mission_announcement.connect(_show_toast)
+
+
 func update_police_minimap(police_pos: Array[Vector2], roadblock_pos: Array[Vector2]) -> void:
 	if minimap != null:
 		minimap.set_police_markers(police_pos)
 		minimap.set_roadblock_markers(roadblock_pos)
+	if world_map_canvas != null:
+		world_map_canvas.police_positions = police_pos
+
+
+func update_world_map_extras(missions: Array[Dictionary], crates: Array[Vector2]) -> void:
+	if world_map_canvas != null:
+		world_map_canvas.mission_markers = missions
+		world_map_canvas.crate_positions = crates
 
 
 func set_zone_name(zone_text: String, announce: bool = false) -> void:
@@ -137,9 +167,15 @@ func _ready() -> void:
 
 	btn_trans.pressed.connect(_on_toggle_trans)
 	btn_ctrl.pressed.connect(_on_cycle_steer_mode)
+	btn_map.pressed.connect(_on_open_world_map)
+	btn_close_map.pressed.connect(func(): world_map_overlay.visible = false)
+	btn_mission_quick.pressed.connect(_on_quick_mission)
+	btn_mission_cancel.pressed.connect(func(): if mission_mgr != null: mission_mgr.cancel_active_mission())
+	btn_garage.pressed.connect(_on_go_garage)
 	btn_cam.pressed.connect(_on_cycle_camera)
 	btn_reset.pressed.connect(_on_reset_car)
 	btn_settings.pressed.connect(_on_open_settings)
+	GameData.data_changed.connect(_refresh_cash_label)
 	btn_close_settings.pressed.connect(_on_close_settings)
 	btn_shift_up.pressed.connect(func(): if car != null: car.shift_up())
 	btn_shift_down.pressed.connect(func(): if car != null: car.shift_down())
@@ -165,8 +201,11 @@ func _ready() -> void:
 
 	lbl_toast.visible = false
 	wanted_panel.visible = false
+	mission_panel.visible = false
+	world_map_overlay.visible = false
 	settings_overlay.visible = false
 	update_overlay.visible = false
+	_refresh_cash_label()
 	_apply_steer_mode_ui()
 	_refresh_transmission_ui()
 	_sync_settings_ui()
@@ -207,9 +246,47 @@ func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: floa
 		wanted_bar.visible = false
 
 
+func _refresh_cash_label() -> void:
+	if lbl_cash != null:
+		lbl_cash.text = "RM %d" % GameData.cash
+
+
+func _on_open_world_map() -> void:
+	_clear_inputs()
+	world_map_overlay.visible = true
+
+
+func _on_quick_mission() -> void:
+	if mission_mgr == null:
+		return
+	if mission_mgr.active_mission_id != "":
+		_show_toast("Selesaikan atau batalkan misi semasa dulu.")
+	else:
+		mission_mgr.start_nearest_mission()
+
+
+func _on_go_garage() -> void:
+	GameData.save_game()
+	get_tree().change_scene_to_file("res://scenes/main/MainMenu.tscn")
+
+
+func _on_mission_state_changed(active: bool, title: String, detail: String, target_xz: Vector2) -> void:
+	mission_panel.visible = active
+	if active:
+		lbl_mission_title.text = title
+		lbl_mission_detail.text = detail
+	if minimap != null:
+		minimap.set_mission_marker(target_xz)
+	if world_map_canvas != null:
+		world_map_canvas.active_target = target_xz
+
+
 func _on_pursuit_escaped(stars_cleared: int, bonus_points: int) -> void:
 	_total_style_points += bonus_points
-	_show_toast("TERLEPAS DARI POLIS (%d BINTANG) +%d!" % [stars_cleared, bonus_points])
+	var cash_bonus: int = stars_cleared * 250
+	GameData.add_cash(cash_bonus)
+	GameData.add_xp(stars_cleared * 60)
+	_show_toast("TERLEPAS POLIS (%d BINTANG)! +RM %d" % [stars_cleared, cash_bonus])
 
 
 func _on_player_busted(_stars_cleared: int) -> void:
@@ -455,14 +532,20 @@ func _on_drift_updated(active: bool, angle_deg: float, points: int) -> void:
 		lbl_toast.visible = true
 		lbl_toast.text = "DRIFT  +%d  (%d deg)" % [points, int(angle_deg)]
 		_toast_timer = 0.8
-	elif points > 20:
+	elif points > 25:
 		_total_style_points += points
-		_show_toast("KOMBO DRIFT +%d!" % points)
+		var drift_rm: int = maxi(int(points / 4), 15)
+		GameData.add_cash(drift_rm)
+		GameData.add_xp(maxi(int(points / 10), 5))
+		_show_toast("KOMBO DRIFT +%d! (+RM %d)" % [points, drift_rm])
 
 
 func _on_airtime_landed(air_sec: float, bonus: int) -> void:
 	_total_style_points += bonus
-	_show_toast("LOMPATAN %.1fs  +%d!" % [air_sec, bonus])
+	var jump_rm: int = maxi(int(bonus / 2), 40)
+	GameData.add_cash(jump_rm)
+	GameData.add_xp(30)
+	_show_toast("LOMPATAN %.1fs! (+RM %d)" % [air_sec, jump_rm])
 
 
 func _show_toast(msg: String) -> void:
@@ -472,7 +555,7 @@ func _show_toast(msg: String) -> void:
 
 
 func _modal_open() -> bool:
-	return settings_overlay.visible or update_overlay.visible
+	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible
 
 
 func _input(event: InputEvent) -> void:
@@ -480,6 +563,8 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
 			if update_overlay.visible:
 				update_overlay.visible = false
+			elif world_map_overlay.visible:
+				world_map_overlay.visible = false
 			elif settings_overlay.visible:
 				_on_close_settings()
 		return

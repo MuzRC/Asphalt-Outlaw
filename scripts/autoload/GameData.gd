@@ -1,0 +1,246 @@
+extends Node
+
+signal data_changed
+signal cash_changed(new_cash: int, delta_amount: int)
+
+const SAVE_FILE_PATH := "user://save_data.json"
+
+var cash: int = 2500
+var xp: int = 0
+var owned_cars: Array[String] = ["sedan_compact"]
+var selected_car_id: String = "sedan_compact"
+var car_customs: Dictionary = {} # car_id -> {paint_idx, finish_idx, engine_lvl, tire_lvl, brake_lvl, weight_lvl}
+var collected_crates: Array[String] = []
+var missions_completed: int = 0
+
+
+func _ready() -> void:
+	load_save()
+
+
+func get_level() -> int:
+	return 1 + int(xp / 500)
+
+
+func get_xp_into_level() -> int:
+	return xp % 500
+
+
+func _default_custom(car_id: String) -> Dictionary:
+	var default_paint: int = 0
+	if car_id == "sedan_classic":
+		default_paint = 1
+	elif car_id == "pickup_4x4":
+		default_paint = 4
+	elif car_id == "coupe_drift":
+		default_paint = 3
+	elif car_id == "sedan_exec":
+		default_paint = 2
+	elif car_id == "supercar":
+		default_paint = 7
+	return {
+		"paint_idx": default_paint,
+		"finish_idx": 1, # Metallic default
+		"engine_lvl": 0,
+		"tire_lvl": 0,
+		"brake_lvl": 0,
+		"weight_lvl": 0
+	}
+
+
+func get_car_custom(car_id: String) -> Dictionary:
+	if not car_customs.has(car_id):
+		car_customs[car_id] = _default_custom(car_id)
+	return car_customs[car_id]
+
+
+func is_car_owned(car_id: String) -> bool:
+	return owned_cars.has(car_id)
+
+
+func add_cash(amount: int) -> void:
+	if amount <= 0:
+		return
+	cash += amount
+	save_game()
+	emit_signal("cash_changed", cash, amount)
+	emit_signal("data_changed")
+
+
+func spend_cash(amount: int) -> bool:
+	if amount <= 0:
+		return true
+	if cash < amount:
+		return false
+	cash -= amount
+	save_game()
+	emit_signal("cash_changed", cash, -amount)
+	emit_signal("data_changed")
+	return true
+
+
+func add_xp(amount: int) -> void:
+	if amount <= 0:
+		return
+	xp += amount
+	save_game()
+	emit_signal("data_changed")
+
+
+func buy_car(car_id: String) -> bool:
+	if is_car_owned(car_id):
+		select_car(car_id)
+		return true
+	var info: Dictionary = CarDatabase.get_car_by_id(car_id)
+	var price: int = int(info["price"])
+	if not spend_cash(price):
+		return false
+	owned_cars.append(car_id)
+	selected_car_id = car_id
+	get_car_custom(car_id)
+	save_game()
+	emit_signal("data_changed")
+	return true
+
+
+func select_car(car_id: String) -> bool:
+	if not is_car_owned(car_id):
+		return false
+	selected_car_id = car_id
+	get_car_custom(car_id)
+	save_game()
+	emit_signal("data_changed")
+	return true
+
+
+func set_car_paint(car_id: String, paint_idx: int, finish_idx: int) -> void:
+	var c: Dictionary = get_car_custom(car_id)
+	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
+	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
+	c["paint_idx"] = posmod(paint_idx, swatches.size())
+	c["finish_idx"] = posmod(finish_idx, finishes.size())
+	car_customs[car_id] = c
+	save_game()
+	emit_signal("data_changed")
+
+
+func buy_upgrade(car_id: String, stat_key: String) -> bool:
+	if not is_car_owned(car_id):
+		return false
+	var c: Dictionary = get_car_custom(car_id)
+	var cur_lvl: int = int(c.get(stat_key, 0))
+	if cur_lvl >= CarDatabase.MAX_UPGRADE_STAGE:
+		return false
+	var cost: int = CarDatabase.get_upgrade_cost(cur_lvl)
+	if not spend_cash(cost):
+		return false
+	c[stat_key] = cur_lvl + 1
+	car_customs[car_id] = c
+	save_game()
+	emit_signal("data_changed")
+	return true
+
+
+func is_crate_collected(crate_id: String) -> bool:
+	return collected_crates.has(crate_id)
+
+
+func mark_crate_collected(crate_id: String, reward_cash: int = 400, reward_xp: int = 80) -> bool:
+	if collected_crates.has(crate_id):
+		return false
+	collected_crates.append(crate_id)
+	cash += reward_cash
+	xp += reward_xp
+	save_game()
+	emit_signal("cash_changed", cash, reward_cash)
+	emit_signal("data_changed")
+	return true
+
+
+func record_mission_complete(reward_cash: int, reward_xp: int) -> void:
+	missions_completed += 1
+	cash += reward_cash
+	xp += reward_xp
+	save_game()
+	emit_signal("cash_changed", cash, reward_cash)
+	emit_signal("data_changed")
+
+
+func get_active_physics_profile() -> Dictionary:
+	var custom: Dictionary = get_car_custom(selected_car_id)
+	return CarDatabase.compute_upgraded_profile(selected_car_id, custom)
+
+
+func get_active_visual_config() -> Dictionary:
+	var custom: Dictionary = get_car_custom(selected_car_id)
+	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
+	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
+	var p_idx: int = posmod(int(custom.get("paint_idx", 0)), swatches.size())
+	var f_idx: int = posmod(int(custom.get("finish_idx", 1)), finishes.size())
+	var swatch: Dictionary = swatches[p_idx]
+	var finish: Dictionary = finishes[f_idx]
+	var out: Dictionary = {
+		"car_id": selected_car_id,
+		"model_path": CarDatabase.resolve_kenney_model_path(selected_car_id),
+		"color": swatch["color"],
+		"metallic": float(finish["metallic"]),
+		"roughness": float(finish["roughness"])
+	}
+	return out
+
+
+func save_game() -> void:
+	var payload: Dictionary = {
+		"cash": cash,
+		"xp": xp,
+		"owned_cars": owned_cars,
+		"selected_car_id": selected_car_id,
+		"car_customs": car_customs,
+		"collected_crates": collected_crates,
+		"missions_completed": missions_completed
+	}
+	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(payload, "\t"))
+	f.close()
+
+
+func load_save() -> void:
+	if not FileAccess.file_exists(SAVE_FILE_PATH):
+		get_car_custom("sedan_compact")
+		return
+	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+
+	cash = maxi(int(parsed.get("cash", 2500)), 0)
+	xp = maxi(int(parsed.get("xp", 0)), 0)
+	missions_completed = maxi(int(parsed.get("missions_completed", 0)), 0)
+
+	var raw_owned = parsed.get("owned_cars", ["sedan_compact"])
+	owned_cars.clear()
+	if typeof(raw_owned) == TYPE_ARRAY:
+		for item in raw_owned:
+			owned_cars.append(str(item))
+	if owned_cars.is_empty():
+		owned_cars.append("sedan_compact")
+
+	selected_car_id = str(parsed.get("selected_car_id", owned_cars[0]))
+	if not owned_cars.has(selected_car_id):
+		selected_car_id = owned_cars[0]
+
+	var raw_customs = parsed.get("car_customs", {})
+	if typeof(raw_customs) == TYPE_DICTIONARY:
+		car_customs = raw_customs
+	get_car_custom(selected_car_id)
+
+	var raw_crates = parsed.get("collected_crates", [])
+	collected_crates.clear()
+	if typeof(raw_crates) == TYPE_ARRAY:
+		for item in raw_crates:
+			collected_crates.append(str(item))

@@ -78,27 +78,46 @@ func get_vehicle_display_label() -> String:
 	return "%d/%d: %s" % [current_vehicle_idx + 1, available_vehicles.size(), current_model_name]
 
 
-func load_vehicle_by_index(idx: int) -> void:
+func load_vehicle_by_path(path: String) -> void:
 	_clear_current_model()
 
-	if available_vehicles.size() > 0:
-		current_vehicle_idx = posmod(idx, available_vehicles.size())
-		var path: String = available_vehicles[current_vehicle_idx]
-		if ResourceLoader.exists(path):
-			var packed: Resource = ResourceLoader.load(path)
-			if packed is PackedScene:
-				var inst: Node3D = (packed as PackedScene).instantiate() as Node3D
-				if inst != null:
-					model_root = inst
-					add_child(model_root)
-					current_model_name = path.get_file().get_basename()
-					_fit_and_bind_kenney_model(model_root)
-					emit_signal("vehicle_model_loaded", current_model_name, current_vehicle_idx, available_vehicles.size())
-					return
+	if path != "" and ResourceLoader.exists(path):
+		var packed: Resource = ResourceLoader.load(path)
+		if packed is PackedScene:
+			var inst: Node3D = (packed as PackedScene).instantiate() as Node3D
+			if inst != null:
+				model_root = inst
+				add_child(model_root)
+				current_model_name = path.get_file().get_basename()
+				var idx_found: int = available_vehicles.find(path)
+				if idx_found >= 0:
+					current_vehicle_idx = idx_found
+				_fit_and_bind_kenney_model(model_root)
+				emit_signal("vehicle_model_loaded", current_model_name, current_vehicle_idx, maxi(available_vehicles.size(), 1))
+				return
 
 	current_model_name = "Fallback Sedan"
 	_build_fallback_sedan()
 	emit_signal("vehicle_model_loaded", current_model_name, 0, 1)
+
+
+func load_vehicle_by_index(idx: int) -> void:
+	if available_vehicles.size() > 0:
+		current_vehicle_idx = posmod(idx, available_vehicles.size())
+		load_vehicle_by_path(available_vehicles[current_vehicle_idx])
+	else:
+		load_vehicle_by_path("")
+
+
+func apply_garage_config(cfg: Dictionary) -> void:
+	var mpath: String = str(cfg.get("model_path", ""))
+	if mpath != "":
+		load_vehicle_by_path(mpath)
+	if cfg.has("color"):
+		var col: Color = cfg["color"]
+		var met: float = float(cfg.get("metallic", 0.45))
+		var rgh: float = float(cfg.get("roughness", 0.28))
+		apply_paint(col, met, rgh)
 
 
 func _clear_current_model() -> void:

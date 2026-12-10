@@ -1,7 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/HUDController.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/Minimap2D.gd" id="2_map"]
+[ext_resource type="Script" path="res://scripts/ui/WorldMapOverlay.gd" id="3_wmap"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_dark"]
 bg_color = Color(0.06, 0.09, 0.15, 0.78)
@@ -81,7 +82,7 @@ script = ExtResource("1_hud")
 [node name="TopLeftBar" type="PanelContainer" parent="."]
 offset_left = 18.0
 offset_top = 14.0
-offset_right = 456.0
+offset_right = 548.0
 offset_bottom = 66.0
 theme_override_styles/panel = SubResource("StyleBox_dark")
 
@@ -100,6 +101,12 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "v1.0.0 | 60 FPS"
+
+[node name="LblCash" type="Label" parent="TopLeftBar/Margin/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.94, 0.52, 1)
+theme_override_font_sizes/font_size = 16
+text = "RM 2500"
 
 [node name="BtnTrans" type="Button" parent="TopLeftBar/Margin/HBox"]
 custom_minimum_size = Vector2(58, 36)
@@ -186,11 +193,57 @@ custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 show_percentage = false
 
+[node name="MissionPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -215.0
+offset_top = 80.0
+offset_right = 215.0
+offset_bottom = 138.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="Margin" type="MarginContainer" parent="MissionPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="HBox" type="HBoxContainer" parent="MissionPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="VBox" type="VBoxContainer" parent="MissionPanel/Margin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="LblMissionTitle" type="Label" parent="MissionPanel/Margin/HBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.80, 0.20, 1)
+theme_override_font_sizes/font_size = 14
+text = "MISI AKTIF"
+
+[node name="LblMissionDetail" type="Label" parent="MissionPanel/Margin/HBox/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "CP 1/2 | 45s"
+
+[node name="BtnCancelMission" type="Button" parent="MissionPanel/Margin/HBox"]
+custom_minimum_size = Vector2(40, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "X"
+
 [node name="TopRightBar" type="PanelContainer" parent="."]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -402.0
+offset_left = -636.0
 offset_top = 14.0
 offset_right = -18.0
 offset_bottom = 66.0
@@ -199,34 +252,55 @@ theme_override_styles/panel = SubResource("StyleBox_dark")
 
 [node name="Margin" type="MarginContainer" parent="TopRightBar"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
+theme_override_constants/margin_left = 8
 theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 10
+theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 6
 
 [node name="HBox" type="HBoxContainer" parent="TopRightBar/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
-[node name="BtnCam" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(126, 36)
+[node name="BtnMap" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(68, 36)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
+text = "PETA"
+
+[node name="BtnMission" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(68, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "MISI"
+
+[node name="BtnGarage" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(82, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "GARAJ"
+
+[node name="BtnCam" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(114, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
 text = "CAM: JAUH"
 
 [node name="BtnReset" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(84, 36)
+custom_minimum_size = Vector2(76, 36)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "RESET"
 
 [node name="BtnSettings" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(110, 36)
+custom_minimum_size = Vector2(96, 36)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "TETAPAN"
 
 [node name="CenterToast" type="Label" parent="."]
@@ -234,9 +308,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -240.0
-offset_top = 80.0
+offset_top = 144.0
 offset_right = 240.0
-offset_bottom = 126.0
+offset_bottom = 190.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.99, 0.78, 0.16, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.07, 0.12, 1)
@@ -818,3 +892,66 @@ size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 17
 text = "MUAT TURUN"
+
+[node name="WorldMapOverlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.82)
+
+[node name="CenterBox" type="CenterContainer" parent="WorldMapOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MapPanel" type="PanelContainer" parent="WorldMapOverlay/CenterBox"]
+custom_minimum_size = Vector2(620, 560)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_modal")
+
+[node name="Margin" type="MarginContainer" parent="WorldMapOverlay/CenterBox/MapPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="WorldMapOverlay/CenterBox/MapPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TopRow" type="HBoxContainer" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.56, 0.16, 1)
+theme_override_font_sizes/font_size = 20
+text = "PETA PULAU ASPHALT OUTLAW (4 ZON)"
+
+[node name="BtnCloseMap" type="Button" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/TopRow"]
+custom_minimum_size = Vector2(96, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "TUTUP"
+
+[node name="MapCanvas" type="Control" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox"]
+custom_minimum_size = Vector2(560, 446)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_wmap")
+
+[node name="Legend" type="Label" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.84, 0.92, 1)
+theme_override_font_sizes/font_size = 13
+text = "Hijau: Bengkel Pay&Spray  |  Petak Emas: Peti Wang  |  Bulatan Berwarna: Misi  |  Merah: Polis"
+horizontal_alignment = 1
