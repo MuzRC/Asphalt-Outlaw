@@ -1,15 +1,15 @@
 {
   "versionCode": 61,
   "versionName": "1.0.61",
-  "latestVersion": "1.0.85",
+  "latestVersion": "1.0.86",
   "apkVersionCode": 61,
   "apkVersionName": "1.0.61",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "size": 71292442,
-  "patchVersion": 85,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.85/AsphaltOutlaw-patch-v1.0.85.pck",
+  "patchVersion": 86,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.86/AsphaltOutlaw-patch-v1.0.86.pck",
   "pckSize": 485556,
-  "releaseNotes": "- Patch 6.22: Fasa 4 misi jarak jauh 8km, 40 peti wang & pejalan kaki 16 zon",
+  "releaseNotes": "- Penambahbaikan enjin pemanduan, kestabilan grafik, dan kawalan permainan Asphalt Outlaw.",
   "updatedAt": "2026-12-11"
 }
