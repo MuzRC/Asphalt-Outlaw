@@ -27,6 +27,27 @@ static func get_all_cars() -> Array[Dictionary]:
 			"rear_lateral_grip": 7.2,
 			"brake_force_max": 9000.0,
 			"suspension_rest_dist": 0.39
+		},
+		{
+			"id": "ford_raptor_svt",
+			"name": "Ford F-150 Raptor SVT",
+			"tagline": "Trak prestasi V8 SVT 2010 dengan kelajuan & cengkaman setara jentera litar.",
+			"price": 70000,
+			"custom_model_path": "res://assets/custom_vehicles/2010_ford_f-150_raptor_svt.glb",
+			"model_yaw_deg": 180.0,
+			"preserve_livery": true,
+			"model_hints": [],
+			"fallback_idx": 0,
+			"mass": 1120.0,
+			"peak_engine_torque": 355.0,
+			"final_drive": 3.95,
+			"max_rpm": 7800.0,
+			"redline_rpm": 7300.0,
+			"aero_drag_coeff": 0.37,
+			"front_lateral_grip": 7.3,
+			"rear_lateral_grip": 7.2,
+			"brake_force_max": 9000.0,
+			"suspension_rest_dist": 0.39
 		}
 	]
 	return out

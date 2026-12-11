@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : FASA 5 + PATCH 5.7 SIAP (5/5 Fasa + Buang Kereta Kenney dari Garaj Pemain)
+Fasa Terkini     : FASA 5 + PATCH 5.8 SIAP (5/5 Fasa + Tambah Ford F-150 Raptor SVT RM 70,000)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -40,7 +40,8 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - Aliran Babak Penuh:
   `Boot.tscn` (semak & muat `user://updates/patch.pck`)
   -> `MainMenu.tscn` (Garaj 3D Orbit 360°, kereta tersuai sahaja — Mustang NASCAR #22
-     sebagai kereta permulaan, cat/livery asal, upgrade Stage 0-4, semak update)
+     sebagai kereta permulaan & Ford F-150 Raptor SVT RM 70,000, cat/livery asal,
+     upgrade Stage 0-4, semak update)
   -> `World.tscn` (Dunia 4 Zon + Trafik Kenney + NPC Pejalan Kaki + Polis Kenney 3 Bintang +
      Bayar Saman + Ganjaran RM 10/KM + Misi + 20 Peti + Pay & Spray)
   <-> Butang `GARAJ` pada HUD untuk ulang-alik semula ke `MainMenu.tscn`.
@@ -48,10 +49,11 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
   * `full_apk`  : Export Android APK -> zipalign -> apksigner -> GitHub Release.
   * `pck_patch` : Export fail kemas kini kecil .pck -> GitHub Release.
   * Step 6b: Validator GDScript & Scene automatik dalam Godot 4.6 headless.
-  * Patch 5.7 100% SERASI DENGAN `pck_patch` (hanya mengubah 2 skrip `.gd`).
+  * Patch 5.8 100% SERASI DENGAN `pck_patch` (pastikan fail `.glb` berada di
+    `assets/custom_vehicles/2010_ford_f-150_raptor_svt.glb` sebelum build CI).
 
 --------------------------------------------------------------------------------
-3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2, 5.6, 5.7 & HOTFIX 5.4, 5.5 & STATUS SEMASA
+3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2, 5.6, 5.7, 5.8 & HOTFIX 5.4, 5.5 & STATUS SEMASA
 --------------------------------------------------------------------------------
 [SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
 [SIAP] FASA 2 + HOTFIX 2.1: Teras Fizik Kereta 4-Roda, AT/MT, Multi-Touch HUD & Tetapan
@@ -63,24 +65,18 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 [SIAP] HOTFIX 5.4: Baiki Paparan Kereta di Garaj 3D & Skala Penuh Mustang NASCAR #22
 [SIAP] HOTFIX 5.5: Kawalan Drift Handbrake Sahaja & Kestabilan Anti-Roll Selekoh
 [SIAP] PATCH 5.6: Sistem Bayar Saman Polis (HUD + Busted) & Ganjaran RM 10/KM Memandu
-
 [SIAP] PATCH 5.7: Buang Semua Kereta Kenney daripada Garaj Pilihan Pemain
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.7.zip — 3 fail sahaja, 100% serasi `pck_patch`).
+
+[SIAP] PATCH 5.8: Tambah Kereta Tersuai Ford F-150 Raptor SVT (RM 70,000)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.8.zip — 2 fail sahaja, serasi `pck_patch`).
   Perubahan yang dilakukan:
-    1. Garaj pilihan pemain kini hanya memaparkan kereta tersuai (`assets/custom_vehicles/`):
-       - Semua 6 kereta Kenney (`sedan_compact`, `sedan_classic`, `pickup_4x4`,
-         `coupe_drift`, `sedan_exec`, `supercar`) dibuang daripada `CarDatabase.get_all_cars()`.
-       - `nascar_mustang` (`Mustang NASCAR #22`) dijadikan kereta permulaan (`price = 0`,
-         `DEFAULT_CAR_ID = "nascar_mustang"`).
-       - `resolve_kenney_model_path()` tidak lagi membuat fallback ke aset Kenney untuk
-         kereta pemain (trafik AI & kereta polis kekal menggunakan aset Kenney).
-    2. Migrasi automatik fail simpanan (`user://save_data.json`) dalam `GameData.gd`:
-       - ID kereta Kenney lama daripada fail simpanan sedia ada ditapis keluar secara
-         automatik dan ditukar kepada `nascar_mustang` supaya permainan tidak rosak.
-    3. Pendapatan memandu kekal RM 10 setiap 1.0 KM seperti yang ditetapkan dalam Patch 5.6.
-  Fail Dalam Arkib Patch 5.7 (3 fail sahaja):
-    - scripts/data/CarDatabase.gd         [DIUBAH - buang 6 kereta Kenney, Mustang jadi default]
-    - scripts/autoload/GameData.gd        [DIUBAH - default nascar_mustang + migrasi save lama]
+    1. Menambah kereta kedua dalam `CarDatabase.get_all_cars()`:
+       - ID: `ford_raptor_svt` | Nama: `Ford F-150 Raptor SVT` | Harga: `RM 70,000`.
+       - Model: `res://assets/custom_vehicles/2010_ford_f-150_raptor_svt.glb`.
+       - Tetapan orientasi (`model_yaw_deg = 180.0`), `preserve_livery = true`,
+         dan semua parameter fizik/prestasi disamakan dengan `nascar_mustang`.
+  Fail Dalam Arkib Patch 5.8 (2 fail sahaja):
+    - scripts/data/CarDatabase.gd         [DIUBAH - tambah Ford F-150 Raptor SVT RM 70,000]
     - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP PATCH/HOTFIX]
 
 --------------------------------------------------------------------------------
@@ -101,4 +97,5 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - [2026-12-11] HOTFIX 5.5 (Asphalt-Outlaw-Hotfix5.5.zip) — 2 fail (drift handbrake sahaja + anti-roll bar & stabilizer selekoh).
 - [2026-12-11] PATCH 5.6 (Asphalt-Outlaw-Patch5.6.zip) — 3 fail (bayar saman HUD & busted + ganjaran memandu RM 10/KM).
 - [2026-12-11] PATCH 5.7 (Asphalt-Outlaw-Patch5.7.zip) — 3 fail (buang semua kereta Kenney dari garaj pemain + migrasi save).
+- [2026-12-11] PATCH 5.8 (Asphalt-Outlaw-Patch5.8.zip) — 2 fail (tambah Ford F-150 Raptor SVT RM 70,000).
 ================================================================================
