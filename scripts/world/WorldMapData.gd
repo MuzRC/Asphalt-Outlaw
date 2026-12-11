@@ -138,7 +138,9 @@ static func get_stunt_ramps() -> Array[Vector2]:
 		Vector2(345.0, -255.0),
 		Vector2(120.0, 448.0),
 		Vector2(930.0, -85.0),
-		Vector2(1110.0, -85.0)
+		Vector2(1110.0, -85.0),
+		Vector2(-2720.0, 310.0),
+		Vector2(-2220.0, -640.0)
 	]
 	return out
 
@@ -148,16 +150,20 @@ static func get_zone_name(pos: Vector3) -> String:
 	var x: float = pos.x
 	var z: float = pos.z
 
-	# North Row (Z < -500): 8 Zones ready for Phase 2 content
+	# North Row (Z < -500): 8 Zones
 	if z < -500.0:
 		if x < -2500.0:
-			return "ZON UTARA 1 (BARAT JAUH)"
+			if pos.y > 10.0:
+				return "PUNCAK EMPANGAN BARAT LAUT"
+			return "ZON EMPANGAN & TASIK"
 		if x < -1500.0:
-			return "ZON UTARA 2 (BARAT)"
+			if pos.y > 10.0:
+				return "TERES ATAS KUARI"
+			return "ZON KUARI & PEMBINAAN"
 		if x < -500.0:
-			return "ZON UTARA 3 (INDUSTRI)"
+			return "ZON TAMAN PERINDUSTRIAN"
 		if x < 500.0:
-			return "ZON UTARA 4 (PINGGIR BANDAR)"
+			return "ZON PINGGIR BANDAR"
 		if x < 1500.0:
 			return "ZON UTARA 5 (HUTAN & LADANG)"
 		if x < 2500.0:
@@ -168,9 +174,11 @@ static func get_zone_name(pos: Vector3) -> String:
 
 	# South Row (Z >= -500): 8 Zones
 	if x < -2500.0:
-		return "ZON SELATAN 1 (BARAT JAUH)"
+		if pos.y > 8.0:
+			return "TEBING RUMAH API BARAT"
+		return "ZON TANJUNG BARAT & RUMAH API"
 	if x < -1500.0:
-		return "ZON SELATAN 2 (BARAT)"
+		return "ZON DEPOH & LOJI MINYAK"
 	if x < -500.0:
 		return "ZON PELABUHAN BARAT"
 	if x < 500.0:

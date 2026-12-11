@@ -27,6 +27,11 @@ var _zone_city_root: Node3D
 var _zone_airfield_root: Node3D
 var _zone_village_root: Node3D
 var _zone_suburb_root: Node3D
+var _zone_s1_cape_root: Node3D
+var _zone_s2_refinery_root: Node3D
+var _zone_n1_dam_root: Node3D
+var _zone_n2_quarry_root: Node3D
+var _zone_n3_ind_root: Node3D
 var _zone_cull_entries: Array[Dictionary] = []
 
 var _weather_mode: int = GameConfig.WeatherMode.PETANG
@@ -102,6 +107,11 @@ func _ready() -> void:
 	_build_zone_s5_airfield_details()
 	_build_zone_s6_village_details()
 	_build_zone_n4_suburb_details()
+	_build_zone_s1_west_cape_details()
+	_build_zone_s2_refinery_details()
+	_build_zone_n3_industrial_north_details()
+	_build_zone_n2_quarry_details()
+	_build_zone_n1_dam_details()
 	_build_urban_buildings_multimesh()
 	_build_downtown_streetlamps_multimesh()
 	_build_trees_and_coastal_scenery_multimesh()
@@ -272,6 +282,16 @@ func _setup_zone_containers() -> void:
 				_zone_village_root = zroot
 			elif r_i == 0 and c_i == 3:
 				_zone_suburb_root = zroot
+			elif r_i == 1 and c_i == 0:
+				_zone_s1_cape_root = zroot
+			elif r_i == 1 and c_i == 1:
+				_zone_s2_refinery_root = zroot
+			elif r_i == 0 and c_i == 0:
+				_zone_n1_dam_root = zroot
+			elif r_i == 0 and c_i == 1:
+				_zone_n2_quarry_root = zroot
+			elif r_i == 0 and c_i == 2:
+				_zone_n3_ind_root = zroot
 
 
 func _get_zone_root_for_xz(x: float, z: float) -> Node3D:
@@ -1395,7 +1415,7 @@ func _build_traffic_lights_multimesh() -> void:
 
 
 # --- Mathematically Smooth 3D Ramp Helper (Zero seams / steps between endpoints) ---
-func _add_ramp_between(p1: Vector3, p2: Vector3, width: float, mat: StandardMaterial3D) -> void:
+func _add_ramp_between(p1: Vector3, p2: Vector3, width: float, mat: StandardMaterial3D, parent_node: Node3D = null) -> void:
 	var diff: Vector3 = p2 - p1
 	var length: float = diff.length() + 1.8
 	var horiz: float = Vector2(diff.x, diff.z).length()
@@ -1441,7 +1461,8 @@ func _add_ramp_between(p1: Vector3, p2: Vector3, width: float, mat: StandardMate
 		rail_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.add_child(rail_mi)
 
-	add_child(body)
+	var target_parent: Node = parent_node if parent_node != null else self
+	target_parent.add_child(body)
 
 
 func _build_mountain_touge_pass() -> void:
@@ -2086,6 +2107,529 @@ func _build_zone_n4_suburb_details() -> void:
 	_build_multimesh_unit_boxes(awning_xforms, awning_cols, _mat_shop_awning, root)
 	_build_multimesh_unit_boxes_plain(pole_xforms, _mat_guardrail, root)
 	_build_multimesh_unit_boxes_plain(bulb_xforms, _mat_lamp_bulb, root)
+
+# ==============================================================================
+# PATCH 6.20 — FASA 2 PENGISIAN 3D KELOMPOK BARAT (S1, S2, N1, N2 & N3) + MUKA BUMI
+# ==============================================================================
+func _add_solid_cylinder_collider(radius: float, height: float, pos: Vector3, parent_node: Node3D) -> void:
+	var sb := StaticBody3D.new()
+	sb.position = pos
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = radius
+	sh.height = height
+	cs.shape = sh
+	sb.add_child(cs)
+	parent_node.add_child(sb)
+
+
+func _build_multimesh_cylinders(xforms: Array[Transform3D], cols: Array[Color], mat: StandardMaterial3D, parent_node: Node3D, radial_segs: int = 12) -> void:
+	if xforms.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.5
+	cyl.bottom_radius = 0.5
+	cyl.height = 1.0
+	cyl.radial_segments = radial_segs
+	mm.mesh = cyl
+	mm.instance_count = xforms.size()
+	for i in range(xforms.size()):
+		mm.set_instance_transform(i, xforms[i])
+		mm.set_instance_color(i, cols[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent_node.add_child(mmi)
+
+
+func _spawn_terraced_hill(xz: Vector2, base_r: float, total_h: float, rock_mat: StandardMaterial3D, cap_mat: StandardMaterial3D, parent_node: Node3D) -> void:
+	var h1: float = total_h * 0.44
+	var h2: float = total_h * 0.34
+	var h3: float = total_h * 0.22
+
+	var hill_body := StaticBody3D.new()
+	hill_body.position = Vector3(xz.x, 0.0, xz.y)
+
+	var col1 := CollisionShape3D.new()
+	var sh1 := CylinderShape3D.new()
+	sh1.radius = base_r * 0.88
+	sh1.height = h1
+	col1.shape = sh1
+	col1.position = Vector3(0.0, h1 * 0.5, 0.0)
+	hill_body.add_child(col1)
+
+	var mi1 := MeshInstance3D.new()
+	var m1 := CylinderMesh.new()
+	m1.bottom_radius = base_r
+	m1.top_radius = base_r * 0.72
+	m1.height = h1
+	m1.radial_segments = 10
+	mi1.mesh = m1
+	mi1.position = Vector3(0.0, h1 * 0.5, 0.0)
+	mi1.material_override = rock_mat
+	mi1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hill_body.add_child(mi1)
+
+	var col2 := CollisionShape3D.new()
+	var sh2 := CylinderShape3D.new()
+	sh2.radius = base_r * 0.62
+	sh2.height = h2
+	col2.shape = sh2
+	col2.position = Vector3(0.0, h1 + h2 * 0.5, 0.0)
+	hill_body.add_child(col2)
+
+	var mi2 := MeshInstance3D.new()
+	var m2 := CylinderMesh.new()
+	m2.bottom_radius = base_r * 0.74
+	m2.top_radius = base_r * 0.42
+	m2.height = h2
+	m2.radial_segments = 10
+	mi2.mesh = m2
+	mi2.position = Vector3(0.0, h1 + h2 * 0.5, 0.0)
+	mi2.material_override = rock_mat
+	mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hill_body.add_child(mi2)
+
+	var mi3 := MeshInstance3D.new()
+	var m3 := CylinderMesh.new()
+	m3.bottom_radius = base_r * 0.44
+	m3.top_radius = maxf(base_r * 0.14, 3.0)
+	m3.height = h3
+	m3.radial_segments = 10
+	mi3.mesh = m3
+	mi3.position = Vector3(0.0, h1 + h2 + h3 * 0.5, 0.0)
+	mi3.material_override = cap_mat
+	mi3.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hill_body.add_child(mi3)
+
+	parent_node.add_child(hill_body)
+
+
+func _build_zone_s1_west_cape_details() -> void:
+	# Zone S1: Tanjung Barat & Rumah Api (X: -3520..-2500, Z: -500..+520)
+	# Elevated rocky headland plateau (Y=12m) with drivable ramps, striped Lighthouse, jetty & coastal stunt ramp
+	var root: Node3D = _zone_s1_cape_root
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 62001
+
+	var rock_tex: ImageTexture = _make_speckled_texture(Color(0.30, 0.28, 0.26), 0.07, 0, 1.0, 621)
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_texture = rock_tex
+	rock_mat.uv1_triplanar = true
+	rock_mat.uv1_scale = Vector3(0.09, 0.09, 0.09)
+	rock_mat.roughness = 0.94
+
+	var grass_cap := StandardMaterial3D.new()
+	grass_cap.albedo_texture = _mat_grass.albedo_texture
+	grass_cap.albedo_color = Color(0.76, 0.86, 0.72)
+	grass_cap.uv1_triplanar = true
+	grass_cap.uv1_scale = Vector3(0.08, 0.08, 0.08)
+	grass_cap.roughness = 0.96
+
+	# 1. Elevated Headland Cliff Plateau (Y = 12.0) at (-3090, -220)
+	_add_solid_box(Vector3(120.0, 12.0, 96.0), Vector3(-3090.0, 6.0, -220.0), Vector3.ZERO, rock_mat, false, root)
+	_add_visual_slab(Vector3(116.0, 0.12, 92.0), Vector3(-3090.0, 12.06, -220.0), _mat_concrete, root)
+
+	# Safety guardrails on North & West cliff edges
+	_add_solid_box(Vector3(120.0, 1.3, 1.2), Vector3(-3090.0, 12.65, -267.5), Vector3.ZERO, _mat_guardrail, false, root)
+	_add_solid_box(Vector3(1.2, 1.3, 96.0), Vector3(-3149.5, 12.65, -220.0), Vector3.ZERO, _mat_guardrail, false, root)
+
+	# 2 Smooth Drivable Cliff Ramps (East approach & South approach, clear of Z=0 road)
+	_add_ramp_between(Vector3(-2860.0, 0.02, -220.0), Vector3(-3030.0, 12.0, -220.0), 13.0, _mat_touge, root)
+	_add_ramp_between(Vector3(-3090.0, 0.02, -32.0), Vector3(-3090.0, 12.0, -172.0), 13.0, _mat_touge, root)
+
+	# Flanking rocky coastal hills around the headland
+	_spawn_terraced_hill(Vector2(-3250.0, -295.0), 46.0, 32.0, rock_mat, grass_cap, root)
+	_spawn_terraced_hill(Vector2(-3245.0, -145.0), 38.0, 26.0, rock_mat, grass_cap, root)
+	_spawn_terraced_hill(Vector2(-2670.0, -295.0), 42.0, 28.0, rock_mat, grass_cap, root)
+
+	# 2. Iconic Red-and-White Striped Lighthouse on top of the cliff at (-3120, 12.0, -225)
+	var lh_x: float = -3120.0
+	var lh_z: float = -225.0
+	var cyl_xforms: Array[Transform3D] = []
+	var cyl_cols: Array[Color] = []
+	var band_h: float = 5.5
+	for b_i in range(5):
+		var col_b: Color = Color(0.92, 0.94, 0.96) if (b_i % 2 == 0) else Color(0.84, 0.16, 0.14)
+		var rad_b: float = lerpf(8.4, 5.2, float(b_i) / 4.0)
+		var y_b: float = 12.0 + float(b_i) * band_h + band_h * 0.5
+		cyl_xforms.append(Transform3D(Basis().scaled(Vector3(rad_b, band_h, rad_b)), Vector3(lh_x, y_b, lh_z)))
+		cyl_cols.append(col_b)
+	_add_solid_cylinder_collider(4.2, 28.0, Vector3(lh_x, 26.0, lh_z), root)
+
+	var lamp_xforms: Array[Transform3D] = [
+		Transform3D(Basis().scaled(Vector3(4.2, 3.4, 4.2)), Vector3(lh_x, 41.2, lh_z))
+	]
+	var dome_xforms: Array[Transform3D] = [
+		Transform3D(Basis().scaled(Vector3(6.2, 1.0, 6.2)), Vector3(lh_x, 39.6, lh_z)),
+		Transform3D(Basis().scaled(Vector3(5.6, 2.2, 5.6)), Vector3(lh_x, 43.8, lh_z))
+	]
+	var dome_cols: Array[Color] = [Color(0.20, 0.24, 0.30), Color(0.82, 0.16, 0.14)]
+
+	# Keeper's coastal cottage next to lighthouse
+	var box_xforms: Array[Transform3D] = [
+		Transform3D(Basis().scaled(Vector3(14.0, 5.2, 10.0)), Vector3(-3080.0, 14.6, -245.0))
+	]
+	var box_cols: Array[Color] = [Color(0.90, 0.88, 0.82)]
+	_add_collider_only(Vector3(14.0, 5.2, 10.0), Vector3(-3080.0, 14.6, -245.0), root)
+
+	# 3. West Coastal Pier / Jetty in SW open bay
+	_add_solid_box(Vector3(96.0, 1.2, 22.0), Vector3(-3260.0, 0.6, 300.0), Vector3.ZERO, _mat_concrete, false, root)
+	var jetty_posts: Array[Transform3D] = []
+	for jx in range(-3300, -3219, 20):
+		jetty_posts.append(Transform3D(Basis().scaled(Vector3(0.45, 5.5, 0.45)), Vector3(float(jx), 3.3, 290.0)))
+		lamp_xforms.append(Transform3D(Basis().scaled(Vector3(0.8, 0.35, 0.8)), Vector3(float(jx), 6.2, 290.0)))
+
+	# 4. Coastal Stunt Launch Ramp at (-2720, 310)
+	_add_solid_box(Vector3(9.5, 0.8, 12.0), Vector3(-2720.0, 0.96, 310.0), Vector3(14.0, -90.0, 0.0), _mat_ramp, false, root)
+
+	# Scattered coastal trees in SE meadow (away from repair station at -2920, 90)
+	var cape_trees: Array[Vector3] = []
+	for t_i in range(28):
+		var tx: float = rng.randf_range(-3280.0, -2540.0)
+		var tz: float = rng.randf_range(160.0, 375.0)
+		if absf(tx + 2720.0) < 42.0 and absf(tz - 310.0) < 30.0:
+			continue
+		if absf(tx + 3260.0) < 62.0 and absf(tz - 300.0) < 28.0:
+			continue
+		cape_trees.append(Vector3(tx, 0.0, tz))
+
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.32, 0.22, 0.14)
+	var crown_mat := StandardMaterial3D.new()
+	crown_mat.albedo_color = Color(0.11, 0.34, 0.16)
+	_spawn_tree_batch(cape_trees, root, rng, trunk_mat, crown_mat)
+
+	_build_multimesh_cylinders(cyl_xforms, cyl_cols, _mat_building_roof, root, 14)
+	_build_multimesh_cylinders(dome_xforms, dome_cols, _mat_building_roof, root, 12)
+	_build_multimesh_unit_boxes(box_xforms, box_cols, _mat_building_facade, root)
+	_build_multimesh_unit_boxes_plain(jetty_posts, _mat_guardrail, root)
+	_build_multimesh_unit_boxes_plain(lamp_xforms, _mat_lamp_bulb, root)
+
+
+func _build_zone_s2_refinery_details() -> void:
+	# Zone S2: Depoh Kontena & Loji Minyak (X: -2500..-1500, Z: -500..+520)
+	var root: Node3D = _zone_s2_refinery_root
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 62002
+
+	_add_visual_slab(Vector3(760.0, 0.06, 300.0), Vector3(-1920.0, 0.02, -210.0), _mat_concrete, root)
+	_add_visual_slab(Vector3(740.0, 0.06, 280.0), Vector3(-1920.0, 0.02, 210.0), _mat_concrete, root)
+
+	var tank_xforms: Array[Transform3D] = []
+	var tank_cols: Array[Color] = []
+	var pipe_xforms: Array[Transform3D] = []
+	var pipe_cols: Array[Color] = []
+	var beacon_xforms: Array[Transform3D] = []
+	var beacon_cols: Array[Color] = []
+	var cont_xforms: Array[Transform3D] = []
+	var cont_cols: Array[Color] = []
+	var wh_xforms: Array[Transform3D] = []
+	var wh_cols: Array[Color] = []
+	var light_poles: Array[Transform3D] = []
+	var light_bulbs: Array[Transform3D] = []
+
+	# 1. 12 Large Cylindrical Oil Storage Tanks
+	var tank_xs: Array[float] = [-2250.0, -2120.0, -1990.0, -1860.0, -1730.0, -1600.0]
+	var tank_zs: Array[float] = [-295.0, -145.0]
+	for tx: float in tank_xs:
+		for tz: float in tank_zs:
+			var t_diam: float = 28.0
+			var t_h: float = 15.5
+			var t_col := Color(0.84, 0.86, 0.89) if (int(absf(tx)) % 260 == 0) else Color(0.76, 0.80, 0.85)
+			tank_xforms.append(Transform3D(Basis().scaled(Vector3(t_diam, t_h, t_diam)), Vector3(tx, t_h * 0.5, tz)))
+			tank_cols.append(t_col)
+			tank_xforms.append(Transform3D(Basis().scaled(Vector3(t_diam + 0.3, 1.4, t_diam + 0.3)), Vector3(tx, t_h * 0.65, tz)))
+			tank_cols.append(Color(0.88, 0.44, 0.12))
+			_add_solid_cylinder_collider(t_diam * 0.5, t_h, Vector3(tx, t_h * 0.5, tz), root)
+
+	# 2. Refinery Distillation Towers & Overhead Pipe Bridges
+	pipe_xforms.append(Transform3D(Basis().scaled(Vector3(680.0, 1.4, 2.2)), Vector3(-1925.0, 8.8, -220.0)))
+	pipe_cols.append(Color(0.62, 0.66, 0.72))
+	var tower_xs: Array[float] = [-2185.0, -1925.0, -1665.0]
+	for rtx: float in tower_xs:
+		tank_xforms.append(Transform3D(Basis().scaled(Vector3(7.5, 34.0, 7.5)), Vector3(rtx, 17.0, -220.0)))
+		tank_cols.append(Color(0.58, 0.62, 0.68))
+		_add_solid_cylinder_collider(3.8, 34.0, Vector3(rtx, 17.0, -220.0), root)
+		beacon_xforms.append(Transform3D(Basis().scaled(Vector3(1.1, 1.1, 1.1)), Vector3(rtx, 34.8, -220.0)))
+		beacon_cols.append(Color(1.0, 0.18, 0.14))
+
+	# 3. Southern Container Depot & 2 Logistics Sheds
+	var cont_palette: Array[Color] = [
+		Color(0.78, 0.22, 0.16),
+		Color(0.14, 0.42, 0.74),
+		Color(0.86, 0.58, 0.14),
+		Color(0.18, 0.54, 0.36)
+	]
+	var dep_xs: Array[float] = [-2230.0, -2140.0, -2050.0, -1960.0]
+	var dep_zs: Array[float] = [145.0, 210.0, 275.0]
+	for dx: float in dep_xs:
+		for dz: float in dep_zs:
+			var c_dim := Vector3(15.0, 3.2, 3.6)
+			cont_xforms.append(Transform3D(Basis().scaled(c_dim), Vector3(dx, 1.62, dz)))
+			cont_cols.append(cont_palette[rng.randi() % cont_palette.size()])
+			var stack_h: float = 3.2
+			if rng.randf() > 0.45:
+				cont_xforms.append(Transform3D(Basis().scaled(c_dim), Vector3(dx, 4.82, dz)))
+				cont_cols.append(cont_palette[rng.randi() % cont_palette.size()])
+				stack_h = 6.4
+			_add_collider_only(Vector3(c_dim.x, stack_h, c_dim.z), Vector3(dx, stack_h * 0.5, dz), root)
+
+	var shed_zs: Array[float] = [145.0, 270.0]
+	for sz: float in shed_zs:
+		var s_dim := Vector3(64.0, 11.0, 32.0)
+		wh_xforms.append(Transform3D(Basis().scaled(s_dim), Vector3(-1710.0, 5.5, sz)))
+		wh_cols.append(Color(0.36, 0.40, 0.46))
+		_add_collider_only(s_dim, Vector3(-1710.0, 5.5, sz), root)
+
+	var flood_pts: Array[Vector2] = [
+		Vector2(-2270.0, -70.0), Vector2(-1920.0, -70.0), Vector2(-1570.0, -70.0),
+		Vector2(-2270.0, 95.0),  Vector2(-1920.0, 95.0),  Vector2(-1570.0, 95.0)
+	]
+	for fp: Vector2 in flood_pts:
+		light_poles.append(Transform3D(Basis().scaled(Vector3(0.45, 13.5, 0.45)), Vector3(fp.x, 6.75, fp.y)))
+		light_bulbs.append(Transform3D(Basis().scaled(Vector3(2.2, 0.55, 1.0)), Vector3(fp.x, 13.6, fp.y)))
+
+	_build_multimesh_cylinders(tank_xforms, tank_cols, _mat_building_roof, root, 14)
+	_build_multimesh_unit_boxes(pipe_xforms, pipe_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes(beacon_xforms, beacon_cols, _mat_beacon_red, root)
+	_build_multimesh_unit_boxes(cont_xforms, cont_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes(wh_xforms, wh_cols, _mat_building_podium, root)
+	_build_multimesh_unit_boxes_plain(light_poles, _mat_guardrail, root)
+	_build_multimesh_unit_boxes_plain(light_bulbs, _mat_lamp_bulb, root)
+
+
+func _build_zone_n3_industrial_north_details() -> void:
+	# Zone N3: Taman Perindustrian Utara (X: -1500..-500, Z: -1520..-500)
+	var root: Node3D = _zone_n3_ind_root
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 62003
+
+	_add_visual_slab(Vector3(780.0, 0.06, 330.0), Vector3(-920.0, 0.02, -1190.0), _mat_concrete, root)
+	_add_visual_slab(Vector3(780.0, 0.06, 360.0), Vector3(-920.0, 0.02, -700.0), _mat_concrete, root)
+
+	var body_xforms: Array[Transform3D] = []
+	var body_cols: Array[Color] = []
+	var roof_xforms: Array[Transform3D] = []
+	var roof_cols: Array[Color] = []
+	var stack_xforms: Array[Transform3D] = []
+	var stack_cols: Array[Color] = []
+	var beacon_xforms: Array[Transform3D] = []
+	var beacon_cols: Array[Color] = []
+	var pole_xforms: Array[Transform3D] = []
+	var bulb_xforms: Array[Transform3D] = []
+
+	var fac_cols: Array[Color] = [
+		Color(0.38, 0.42, 0.48),
+		Color(0.44, 0.42, 0.40),
+		Color(0.34, 0.40, 0.46),
+		Color(0.46, 0.48, 0.52)
+	]
+
+	var fac_centers: Array[Vector2] = [
+		Vector2(-1230.0, -1260.0), Vector2(-1020.0, -1135.0), Vector2(-810.0, -1260.0), Vector2(-600.0, -1135.0),
+		Vector2(-1230.0, -780.0),  Vector2(-1020.0, -610.0),  Vector2(-810.0, -780.0),  Vector2(-600.0, -610.0)
+	]
+
+	for i in range(fac_centers.size()):
+		var fc: Vector2 = fac_centers[i]
+		var fw: float = rng.randf_range(76.0, 96.0)
+		var fd: float = rng.randf_range(42.0, 56.0)
+		var fh: float = rng.randf_range(11.0, 15.0)
+		var col: Color = fac_cols[i % fac_cols.size()]
+
+		body_xforms.append(Transform3D(Basis().scaled(Vector3(fw, fh, fd)), Vector3(fc.x, fh * 0.5, fc.y)))
+		body_cols.append(col)
+		roof_xforms.append(Transform3D(Basis().scaled(Vector3(fw + 2.0, 1.2, fd + 2.0)), Vector3(fc.x, fh + 0.6, fc.y)))
+		roof_cols.append(col.darkened(0.24))
+		roof_xforms.append(Transform3D(Basis().scaled(Vector3(fw * 0.68, 2.0, fd * 0.28)), Vector3(fc.x, fh + 2.0, fc.y)))
+		roof_cols.append(Color(0.26, 0.34, 0.42))
+		_add_collider_only(Vector3(fw, fh, fd), Vector3(fc.x, fh * 0.5, fc.y), root)
+
+		if i % 2 == 0:
+			var sx: float = fc.x + fw * 0.35
+			var sz: float = fc.y - fd * 0.30
+			stack_xforms.append(Transform3D(Basis().scaled(Vector3(3.4, 28.0, 3.4)), Vector3(sx, 14.0, sz)))
+			stack_cols.append(Color(0.56, 0.58, 0.62))
+			beacon_xforms.append(Transform3D(Basis().scaled(Vector3(0.9, 0.9, 0.9)), Vector3(sx, 28.6, sz)))
+			beacon_cols.append(Color(1.0, 0.16, 0.14))
+
+	for lx_i in range(-1360, -480, 88):
+		var lxf: float = float(lx_i)
+		pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.26, 7.6, 0.26)), Vector3(lxf, 3.8, -948.5)))
+		bulb_xforms.append(Transform3D(Basis().scaled(Vector3(0.50, 0.24, 1.35)), Vector3(lxf, 7.55, -949.2)))
+		pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.26, 7.6, 0.26)), Vector3(lxf, 3.8, -971.5)))
+		bulb_xforms.append(Transform3D(Basis().scaled(Vector3(0.50, 0.24, 1.35)), Vector3(lxf, 7.55, -970.8)))
+
+	_build_multimesh_unit_boxes(body_xforms, body_cols, _mat_building_podium, root)
+	_build_multimesh_unit_boxes(roof_xforms, roof_cols, _mat_building_roof, root)
+	_build_multimesh_cylinders(stack_xforms, stack_cols, _mat_building_roof, root, 10)
+	_build_multimesh_unit_boxes(beacon_xforms, beacon_cols, _mat_beacon_red, root)
+	_build_multimesh_unit_boxes_plain(pole_xforms, _mat_guardrail, root)
+	_build_multimesh_unit_boxes_plain(bulb_xforms, _mat_lamp_bulb, root)
+
+
+func _build_zone_n2_quarry_details() -> void:
+	# Zone N2: Kuari & Tapak Pembinaan (X: -2500..-1500, Z: -1520..-500)
+	# 3-tier drivable rocky quarry terraces in North half + construction site & jump in South half
+	var root: Node3D = _zone_n2_quarry_root
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 62004
+
+	var dirt_tex: ImageTexture = _make_speckled_texture(Color(0.46, 0.36, 0.25), 0.08, 0, 1.0, 622)
+	var dirt_mat := StandardMaterial3D.new()
+	dirt_mat.albedo_texture = dirt_tex
+	dirt_mat.uv1_triplanar = true
+	dirt_mat.uv1_scale = Vector3(0.08, 0.08, 0.08)
+	dirt_mat.roughness = 0.96
+
+	var quarry_rock_tex: ImageTexture = _make_speckled_texture(Color(0.36, 0.33, 0.30), 0.07, 0, 1.0, 623)
+	var quarry_rock_mat := StandardMaterial3D.new()
+	quarry_rock_mat.albedo_texture = quarry_rock_tex
+	quarry_rock_mat.uv1_triplanar = true
+	quarry_rock_mat.uv1_scale = Vector3(0.09, 0.09, 0.09)
+	quarry_rock_mat.roughness = 0.95
+
+	_add_visual_slab(Vector3(820.0, 0.06, 360.0), Vector3(-1920.0, 0.02, -1190.0), dirt_mat, root)
+
+	# Tier 1 Drivable Quarry Plateau (Y = 7.0)
+	_add_solid_box(Vector3(240.0, 7.0, 210.0), Vector3(-2020.0, 3.5, -1185.0), Vector3.ZERO, dirt_mat, false, root)
+	_add_ramp_between(Vector3(-1770.0, 0.02, -1185.0), Vector3(-1900.0, 7.0, -1185.0), 16.0, dirt_mat, root)
+
+	# Tier 2 Drivable Upper Quarry Terrace (Y = 14.0)
+	_add_solid_box(Vector3(190.0, 14.0, 190.0), Vector3(-2235.0, 7.0, -1185.0), Vector3.ZERO, quarry_rock_mat, false, root)
+	_add_ramp_between(Vector3(-2015.0, 7.0, -1185.0), Vector3(-2140.0, 14.0, -1185.0), 14.0, dirt_mat, root)
+
+	_add_solid_box(Vector3(1.2, 1.3, 190.0), Vector3(-2329.5, 14.65, -1185.0), Vector3.ZERO, _mat_guardrail, false, root)
+	_add_solid_box(Vector3(190.0, 1.3, 1.2), Vector3(-2235.0, 14.65, -1279.5), Vector3.ZERO, _mat_guardrail, false, root)
+
+	# Tier 3 Solid Quarry Cliff Backdrop Hills
+	_spawn_terraced_hill(Vector2(-2250.0, -1335.0), 46.0, 36.0, quarry_rock_mat, dirt_mat, root)
+	_spawn_terraced_hill(Vector2(-2040.0, -1340.0), 42.0, 32.0, quarry_rock_mat, dirt_mat, root)
+	_spawn_terraced_hill(Vector2(-1820.0, -1335.0), 38.0, 26.0, quarry_rock_mat, dirt_mat, root)
+	_spawn_terraced_hill(Vector2(-1620.0, -1330.0), 44.0, 30.0, quarry_rock_mat, dirt_mat, root)
+
+	# South Half: Construction Site Materials & Dirt Jump (clear of repair station at -1920, -870)
+	_add_visual_slab(Vector3(760.0, 0.06, 260.0), Vector3(-1920.0, 0.02, -650.0), dirt_mat, root)
+	_add_solid_box(Vector3(9.5, 0.8, 12.0), Vector3(-2220.0, 0.96, -640.0), Vector3(14.0, -90.0, 0.0), _mat_ramp, false, root)
+
+	var prop_xforms: Array[Transform3D] = []
+	var prop_cols: Array[Color] = []
+	var block_spots: Array[Vector2] = [
+		Vector2(-2140.0, -720.0), Vector2(-2060.0, -580.0), Vector2(-1760.0, -720.0),
+		Vector2(-1660.0, -640.0), Vector2(-1590.0, -570.0), Vector2(-1960.0, -590.0)
+	]
+	for idx in range(block_spots.size()):
+		var bp: Vector2 = block_spots[idx]
+		var bw: float = rng.randf_range(12.0, 22.0)
+		var bd: float = rng.randf_range(8.0, 14.0)
+		var bh: float = rng.randf_range(4.0, 9.0)
+		var pcol := Color(0.62, 0.64, 0.66) if (idx % 2 == 0) else Color(0.86, 0.54, 0.14)
+		prop_xforms.append(Transform3D(Basis().scaled(Vector3(bw, bh, bd)), Vector3(bp.x, bh * 0.5, bp.y)))
+		prop_cols.append(pcol)
+		_add_collider_only(Vector3(bw, bh, bd), Vector3(bp.x, bh * 0.5, bp.y), root)
+
+	prop_xforms.append(Transform3D(Basis().scaled(Vector3(24.0, 6.2, 12.0)), Vector3(-1640.0, 3.1, -740.0)))
+	prop_cols.append(Color(0.24, 0.46, 0.68))
+	_add_collider_only(Vector3(24.0, 6.2, 12.0), Vector3(-1640.0, 3.1, -740.0), root)
+
+	_build_multimesh_unit_boxes(prop_xforms, prop_cols, _mat_building_roof, root)
+
+
+func _build_zone_n1_dam_details() -> void:
+	# Zone N1: Empangan & Tasik Barat Laut (X: -3520..-2500, Z: -1520..-500)
+	var root: Node3D = _zone_n1_dam_root
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 62005
+
+	var rock_tex: ImageTexture = _make_speckled_texture(Color(0.25, 0.27, 0.30), 0.06, 0, 1.0, 625)
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_texture = rock_tex
+	rock_mat.uv1_triplanar = true
+	rock_mat.uv1_scale = Vector3(0.09, 0.09, 0.09)
+	rock_mat.roughness = 0.94
+
+	var ridge_mat := StandardMaterial3D.new()
+	ridge_mat.albedo_texture = _mat_grass.albedo_texture
+	ridge_mat.albedo_color = Color(0.70, 0.84, 0.68)
+	ridge_mat.uv1_triplanar = true
+	ridge_mat.uv1_scale = Vector3(0.08, 0.08, 0.08)
+	ridge_mat.roughness = 0.96
+
+	# 1. Massive Concrete Dam Wall (Y = 14.0m) with Drivable Crest Road
+	_add_solid_box(Vector3(520.0, 14.0, 18.0), Vector3(-2940.0, 7.0, -1115.0), Vector3.ZERO, _mat_concrete, false, root)
+	_add_visual_slab(Vector3(520.0, 0.08, 13.0), Vector3(-2940.0, 14.04, -1115.0), _mat_asphalt, root)
+	_add_solid_box(Vector3(520.0, 1.3, 1.2), Vector3(-2940.0, 14.65, -1123.5), Vector3.ZERO, _mat_guardrail, false, root)
+	_add_solid_box(Vector3(520.0, 1.3, 1.2), Vector3(-2940.0, 14.65, -1106.5), Vector3.ZERO, _mat_guardrail, false, root)
+
+	# 2 Smooth Drivable Approach Ramps onto Dam Crest
+	_add_ramp_between(Vector3(-3360.0, 0.02, -1115.0), Vector3(-3200.0, 14.0, -1115.0), 14.0, _mat_asphalt, root)
+	_add_ramp_between(Vector3(-2680.0, 14.0, -1115.0), Vector3(-2520.0, 0.02, -1115.0), 14.0, _mat_asphalt, root)
+
+	# 2. Elevated Reservoir Lake behind Dam (Y = 12.1m) + Downstream Basin
+	_add_solid_box(Vector3(520.0, 11.6, 226.0), Vector3(-2940.0, 5.8, -1238.0), Vector3.ZERO, rock_mat, false, root)
+	var lake_mi := MeshInstance3D.new()
+	var lake_plane := PlaneMesh.new()
+	lake_plane.size = Vector2(512.0, 218.0)
+	lake_mi.mesh = lake_plane
+	lake_mi.position = Vector3(-2940.0, 12.1, -1238.0)
+	lake_mi.material_override = _mat_water
+	lake_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(lake_mi)
+
+	var basin_mi := MeshInstance3D.new()
+	var basin_plane := PlaneMesh.new()
+	basin_plane.size = Vector2(360.0, 68.0)
+	basin_mi.mesh = basin_plane
+	basin_mi.position = Vector3(-2940.0, 0.08, -1055.0)
+	basin_mi.material_override = _mat_water
+	basin_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(basin_mi)
+
+	# 3. Solid Mountain Hills flanking the Dam & Lake
+	_spawn_terraced_hill(Vector2(-3250.0, -1275.0), 54.0, 44.0, rock_mat, ridge_mat, root)
+	_spawn_terraced_hill(Vector2(-2630.0, -1275.0), 54.0, 44.0, rock_mat, ridge_mat, root)
+	_spawn_terraced_hill(Vector2(-3060.0, -1355.0), 42.0, 36.0, rock_mat, ridge_mat, root)
+	_spawn_terraced_hill(Vector2(-2820.0, -1355.0), 42.0, 36.0, rock_mat, ridge_mat, root)
+
+	# 4. Hydroelectric Powerhouse & Dam Crest Lights
+	var ph_xforms: Array[Transform3D] = [
+		Transform3D(Basis().scaled(Vector3(74.0, 11.0, 26.0)), Vector3(-2940.0, 5.5, -1090.0)),
+		Transform3D(Basis().scaled(Vector3(46.0, 9.0, 22.0)), Vector3(-3120.0, 4.5, -760.0))
+	]
+	var ph_cols: Array[Color] = [Color(0.56, 0.60, 0.64), Color(0.46, 0.50, 0.56)]
+	_add_collider_only(Vector3(74.0, 11.0, 26.0), Vector3(-2940.0, 5.5, -1090.0), root)
+	_add_collider_only(Vector3(46.0, 9.0, 22.0), Vector3(-3120.0, 4.5, -760.0), root)
+
+	var dam_poles: Array[Transform3D] = []
+	var dam_bulbs: Array[Transform3D] = []
+	for lx_i in range(-3180, -2699, 60):
+		var lxf: float = float(lx_i)
+		dam_poles.append(Transform3D(Basis().scaled(Vector3(0.24, 5.2, 0.24)), Vector3(lxf, 16.6, -1107.5)))
+		dam_bulbs.append(Transform3D(Basis().scaled(Vector3(0.45, 0.24, 1.15)), Vector3(lxf, 19.2, -1108.1)))
+
+	# Scenic Lakeside Forest in South half of N1
+	var dam_trees: Array[Vector3] = []
+	for t_i in range(42):
+		var tx: float = rng.randf_range(-3340.0, -2510.0)
+		var tz: float = rng.randf_range(-880.0, -510.0)
+		if absf(tx + 3120.0) < 38.0 and absf(tz + 760.0) < 26.0:
+			continue
+		dam_trees.append(Vector3(tx, 0.0, tz))
+
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.30, 0.21, 0.13)
+	var crown_mat := StandardMaterial3D.new()
+	crown_mat.albedo_color = Color(0.10, 0.32, 0.16)
+	_spawn_tree_batch(dam_trees, root, rng, trunk_mat, crown_mat)
+
+	_build_multimesh_unit_boxes(ph_xforms, ph_cols, _mat_building_podium, root)
+	_build_multimesh_unit_boxes_plain(dam_poles, _mat_guardrail, root)
+	_build_multimesh_unit_boxes_plain(dam_bulbs, _mat_lamp_bulb, root)
 
 
 
