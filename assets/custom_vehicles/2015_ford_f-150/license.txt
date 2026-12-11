@@ -1,0 +1,8 @@
+Model Information:
+* title:	2015 Ford F-150
+* source:	https://sketchfab.com/3d-models/2015-ford-f-150-0d90c08aeb4544b1a73cd35084ffa4a0
+* author:	ActsOfDoge (https://sketchfab.com/ActsOfDoge)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works
