@@ -48,6 +48,27 @@ static func get_all_cars() -> Array[Dictionary]:
 			"rear_lateral_grip": 7.2,
 			"brake_force_max": 9000.0,
 			"suspension_rest_dist": 0.39
+		},
+		{
+			"id": "isuzu_elf_2006",
+			"name": "Isuzu Elf 2006 (Lori)",
+			"tagline": "Lori diesel komersial berat dengan tork mendaki padu & casis lasak.",
+			"price": 0,
+			"custom_model_path": "res://assets/custom_vehicles/2006_isuzu_elf/scene.gltf",
+			"model_yaw_deg": 180.0,
+			"preserve_livery": true,
+			"model_hints": [],
+			"fallback_idx": 0,
+			"mass": 2650.0,
+			"peak_engine_torque": 420.0,
+			"final_drive": 4.85,
+			"max_rpm": 4800.0,
+			"redline_rpm": 4300.0,
+			"aero_drag_coeff": 0.78,
+			"front_lateral_grip": 5.0,
+			"rear_lateral_grip": 5.6,
+			"brake_force_max": 11800.0,
+			"suspension_rest_dist": 0.50
 		}
 	]
 	return out
