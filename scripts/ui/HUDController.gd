@@ -5,6 +5,10 @@ enum SteerMode { BUTTONS, WHEEL, GYRO }
 
 const DRIVE_EARN_METERS := 1000.0
 const DRIVE_EARN_CASH := 10
+const MILESTONE_5KM_BONUS := 250
+const NEAR_MISS_BASE_CASH := 45
+const CLEAN_STREAK_BASE_CASH := 120
+const CLEAN_STREAK_INTERVAL := 15.0
 
 var car: CarPhysics
 var car_visuals: CarVisuals
@@ -30,6 +34,15 @@ var _has_prev_car_pos: bool = false
 var _prev_car_pos: Vector3 = Vector3.ZERO
 var _drive_dist_m: float = 0.0
 var _session_km: int = 0
+
+# Earnings trackers: Near Miss & Clean Speed Streak
+var _latest_traffic_positions: Array[Vector2] = []
+var _near_miss_cooldown: float = 0.0
+var _near_miss_combo: int = 0
+var _near_miss_combo_timer: float = 0.0
+var _recent_crash_timer: float = 0.0
+var _clean_drive_timer: float = 0.0
+var _clean_streak_tier: int = 0
 
 var btn_pay_fine: Button
 
@@ -120,6 +133,9 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 	car = target_car
 	_has_prev_car_pos = false
 	_drive_dist_m = 0.0
+	_clean_drive_timer = 0.0
+	_clean_streak_tier = 0
+	_near_miss_combo = 0
 	if car != null:
 		follow_cam = car.get_node_or_null("CameraPivot") as FollowCamera
 		car_visuals = car.get_node_or_null("VisualRoot") as CarVisuals
@@ -144,6 +160,7 @@ func bind_wanted_system(target_wanted: WantedSystem) -> void:
 
 
 func update_traffic_minimap(positions: Array[Vector2]) -> void:
+	_latest_traffic_positions = positions
 	if minimap != null:
 		minimap.set_traffic_markers(positions)
 
@@ -173,6 +190,23 @@ func set_zone_name(zone_text: String, announce: bool = false) -> void:
 	lbl_zone.text = zone_text
 	if announce:
 		_show_toast(zone_text)
+
+
+func _get_weather_bonus_mult() -> float:
+	var w_mode: int = GameConfig.get_weather_mode()
+	if w_mode == GameConfig.WeatherMode.HUJAN_RENYAI or w_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
+		return 1.35
+	if w_mode == GameConfig.WeatherMode.MALAM or w_mode == GameConfig.WeatherMode.TENGAH_MALAM or w_mode == GameConfig.WeatherMode.KABUS_TEBAL:
+		return 1.20
+	return 1.0
+
+
+func _get_weather_bonus_suffix(mult: float) -> String:
+	if mult > 1.30:
+		return " [Hujan +35%]"
+	if mult > 1.15:
+		return " [Malam/Kabus +20%]"
+	return ""
 
 
 func _ensure_pay_fine_button() -> void:
@@ -314,10 +348,16 @@ func _on_pay_fine_pressed() -> void:
 
 
 func _on_vehicle_impacted(impact_kmh: float, _impact_dir: Vector3, _world_pos: Vector3) -> void:
+	_recent_crash_timer = 2.2
+	_clean_drive_timer = 0.0
+	_clean_streak_tier = 0
+	_near_miss_combo = 0
+	_near_miss_combo_timer = 0.0
 	if car == null:
 		return
 	if car.vehicle_health <= 25.0:
-		_show_toast("ROSAK TERUK (%d%%)! Ke Bengkel / tekan RESET" % int(round(car.vehicle_health)))
+		var shop_cost: int = car.get_repair_cost(false)
+		_show_toast("ROSAK TERUK (%d%%)! Ke Bengkel (RM %d)" % [int(round(car.vehicle_health)), shop_cost])
 	elif impact_kmh >= 42.0:
 		_show_toast("PERLANGGARAN KUAT! (HP %d%%)" % int(round(car.vehicle_health)))
 
@@ -399,13 +439,17 @@ func _on_mission_state_changed(active: bool, title: String, detail: String, targ
 
 func _on_pursuit_escaped(stars_cleared: int, bonus_points: int) -> void:
 	_total_style_points += bonus_points
-	var cash_bonus: int = stars_cleared * 250
+	var w_mult: float = _get_weather_bonus_mult()
+	var cash_bonus: int = int(round(float(stars_cleared * 250) * w_mult))
 	GameData.add_cash(cash_bonus)
 	GameData.add_xp(stars_cleared * 60)
-	_show_toast("TERLEPAS POLIS (%d BINTANG)! +RM %d" % [stars_cleared, cash_bonus])
+	_show_toast("TERLEPAS POLIS (%d BINTANG)! +RM %d%s" % [stars_cleared, cash_bonus, _get_weather_bonus_suffix(w_mult)])
 
 
 func _on_player_busted(_stars_cleared: int) -> void:
+	_clean_drive_timer = 0.0
+	_clean_streak_tier = 0
+	_near_miss_combo = 0
 	var fine_paid: int = wanted_sys.last_busted_fine_paid if wanted_sys != null else 0
 	if fine_paid > 0:
 		_show_toast("DITANGKAP POLIS! SAMAN -RM %d" % fine_paid)
@@ -516,10 +560,10 @@ func _refresh_weather_label(mode: int) -> void:
 	var clean_mode: int = posmod(mode, GameConfig.WEATHER_COUNT)
 	var label_txt: String = GameConfig.get_weather_label(clean_mode)
 	if clean_mode == GameConfig.WeatherMode.HUJAN_RENYAI or clean_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
-		lbl_weather.text = "%s (Jalan Licin)" % label_txt
+		lbl_weather.text = "%s (Licin | +35%% RM)" % label_txt
 		lbl_weather.add_theme_color_override("font_color", Color(0.48, 0.84, 1.0))
-	elif clean_mode == GameConfig.WeatherMode.MALAM or clean_mode == GameConfig.WeatherMode.TENGAH_MALAM:
-		lbl_weather.text = label_txt
+	elif clean_mode == GameConfig.WeatherMode.MALAM or clean_mode == GameConfig.WeatherMode.TENGAH_MALAM or clean_mode == GameConfig.WeatherMode.KABUS_TEBAL:
+		lbl_weather.text = "%s (+20%% RM)" % label_txt
 		lbl_weather.add_theme_color_override("font_color", Color(0.76, 0.82, 1.0))
 	else:
 		lbl_weather.text = label_txt
@@ -609,7 +653,9 @@ func _cycle_weather_mode(step: int) -> void:
 	_refresh_weather_label(next_mode)
 	var w_label: String = GameConfig.get_weather_label(next_mode)
 	if next_mode == GameConfig.WeatherMode.HUJAN_RENYAI or next_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
-		_show_toast("Cuaca: %s (Jalan Licin!)" % w_label)
+		_show_toast("Cuaca: %s (Licin | Bonus +35%% RM)" % w_label)
+	elif next_mode == GameConfig.WeatherMode.MALAM or next_mode == GameConfig.WeatherMode.TENGAH_MALAM or next_mode == GameConfig.WeatherMode.KABUS_TEBAL:
+		_show_toast("Suasana: %s (Bonus +20%% RM)" % w_label)
 	else:
 		_show_toast("Suasana: %s" % w_label)
 
@@ -659,10 +705,22 @@ func _on_cycle_camera() -> void:
 
 
 func _on_reset_car() -> void:
-	if car != null:
-		car.recover_vehicle()
-		_has_prev_car_pos = false
-		_show_toast("Kereta dipulihkan & dibaiki 100%")
+	if car == null:
+		return
+	_has_prev_car_pos = false
+	var emerg_cost: int = car.get_repair_cost(true)
+	if emerg_cost <= 0:
+		car.recover_vehicle(false)
+		_show_toast("Kereta ditegakkan semula (Percuma)")
+		return
+
+	if GameData.spend_cash(emerg_cost):
+		car.recover_vehicle(true)
+		_show_toast("TUNDA & BAIKI 100%! (-RM %d)" % emerg_cost)
+	else:
+		var shop_cost: int = car.get_repair_cost(false)
+		car.recover_vehicle(false)
+		_show_toast("Ditegakkan! Duit kurang RM %d — pandu ke Bengkel (RM %d)" % [emerg_cost, shop_cost])
 
 
 func _on_gear_changed(label: String, _idx: int) -> void:
@@ -676,18 +734,22 @@ func _on_drift_updated(active: bool, angle_deg: float, points: int) -> void:
 		_toast_timer = 0.8
 	elif points > 25:
 		_total_style_points += points
-		var drift_rm: int = maxi(int(points / 4), 15)
+		var w_mult: float = _get_weather_bonus_mult()
+		var base_rm: int = maxi(int(points / 4), 15)
+		var drift_rm: int = int(round(float(base_rm) * w_mult))
 		GameData.add_cash(drift_rm)
 		GameData.add_xp(maxi(int(points / 10), 5))
-		_show_toast("KOMBO DRIFT +%d! (+RM %d)" % [points, drift_rm])
+		_show_toast("KOMBO DRIFT +%d! (+RM %d)%s" % [points, drift_rm, _get_weather_bonus_suffix(w_mult)])
 
 
 func _on_airtime_landed(air_sec: float, bonus: int) -> void:
 	_total_style_points += bonus
-	var jump_rm: int = maxi(int(bonus / 2), 40)
+	var w_mult: float = _get_weather_bonus_mult()
+	var base_rm: int = maxi(int(bonus / 2), 40)
+	var jump_rm: int = int(round(float(base_rm) * w_mult))
 	GameData.add_cash(jump_rm)
 	GameData.add_xp(30)
-	_show_toast("LOMPATAN %.1fs! (+RM %d)" % [air_sec, jump_rm])
+	_show_toast("LOMPATAN %.1fs! (+RM %d)%s" % [air_sec, jump_rm, _get_weather_bonus_suffix(w_mult)])
 
 
 func _show_toast(msg: String) -> void:
@@ -695,7 +757,7 @@ func _show_toast(msg: String) -> void:
 		return
 	lbl_toast.text = msg
 	lbl_toast.visible = true
-	_toast_timer = 2.0
+	_toast_timer = 2.2
 
 
 func _modal_open() -> bool:
@@ -816,12 +878,69 @@ func _update_drive_distance_earnings() -> void:
 			if _drive_dist_m >= DRIVE_EARN_METERS:
 				var km_gained: int = int(_drive_dist_m / DRIVE_EARN_METERS)
 				_drive_dist_m = fmod(_drive_dist_m, DRIVE_EARN_METERS)
+				var old_milestones: int = int(_session_km / 5)
 				_session_km += km_gained
-				var earn_rm: int = km_gained * DRIVE_EARN_CASH
-				GameData.add_cash(earn_rm)
-				_show_toast("MEMANDU +%d KM! (+RM %d)" % [km_gained, earn_rm])
+				var new_milestones: int = int(_session_km / 5)
+				var w_mult: float = _get_weather_bonus_mult()
+
+				var earn_rm: int = int(round(float(km_gained * DRIVE_EARN_CASH) * w_mult))
+				var milestone_count: int = maxi(new_milestones - old_milestones, 0)
+				if milestone_count > 0:
+					var bonus_rm: int = int(round(float(milestone_count * MILESTONE_5KM_BONUS) * w_mult))
+					var total_rm: int = earn_rm + bonus_rm
+					GameData.add_cash(total_rm)
+					GameData.add_xp(50 * milestone_count)
+					_show_toast("PENCAPAIAN %d KM! +RM %d%s" % [_session_km, total_rm, _get_weather_bonus_suffix(w_mult)])
+				else:
+					GameData.add_cash(earn_rm)
+					_show_toast("MEMANDU +%d KM! (+RM %d)%s" % [km_gained, earn_rm, _get_weather_bonus_suffix(w_mult)])
 	_prev_car_pos = cur_pos
 	_has_prev_car_pos = true
+
+
+func _update_bonus_income_trackers(delta: float) -> void:
+	if car == null:
+		return
+
+	_recent_crash_timer = maxf(0.0, _recent_crash_timer - delta)
+	_near_miss_cooldown = maxf(0.0, _near_miss_cooldown - delta)
+
+	if _near_miss_combo_timer > 0.0:
+		_near_miss_combo_timer = maxf(0.0, _near_miss_combo_timer - delta)
+		if _near_miss_combo_timer <= 0.0:
+			_near_miss_combo = 0
+
+	# 1. Near Miss Bonus (Memotong Rapat trafik pada >= 70 km/j tanpa pelanggaran)
+	if car.speed_kmh >= 70.0 and car.grounded_wheels >= 2 and _recent_crash_timer <= 0.0 and _near_miss_cooldown <= 0.0 and car.get_contact_count() == 0:
+		var car_xz := Vector2(car.global_position.x, car.global_position.z)
+		for tp: Vector2 in _latest_traffic_positions:
+			var d_sq: float = car_xz.distance_squared_to(tp)
+			if d_sq >= 4.41 and d_sq <= 33.64:
+				_near_miss_cooldown = 1.25
+				_near_miss_combo = mini(_near_miss_combo + 1, 4)
+				_near_miss_combo_timer = 4.5
+				var w_mult: float = _get_weather_bonus_mult()
+				var nm_cash: int = int(round(float(NEAR_MISS_BASE_CASH * _near_miss_combo) * w_mult))
+				_total_style_points += 35 * _near_miss_combo
+				GameData.add_cash(nm_cash)
+				GameData.add_xp(15 * _near_miss_combo)
+				_show_toast("POTONG RAPAT x%d! (+RM %d)%s" % [_near_miss_combo, nm_cash, _get_weather_bonus_suffix(w_mult)])
+				break
+
+	# 2. Clean Speed Streak (Pemanduan Bersih >= 90 km/j selama 15s tanpa langgar)
+	if car.speed_kmh >= 90.0 and car.grounded_wheels >= 2 and _recent_crash_timer <= 0.0:
+		_clean_drive_timer += delta
+		if _clean_drive_timer >= CLEAN_STREAK_INTERVAL:
+			_clean_drive_timer = 0.0
+			_clean_streak_tier = mini(_clean_streak_tier + 1, 3)
+			var w_mult: float = _get_weather_bonus_mult()
+			var clean_cash: int = int(round(float(CLEAN_STREAK_BASE_CASH * _clean_streak_tier) * w_mult))
+			_total_style_points += 80 * _clean_streak_tier
+			GameData.add_cash(clean_cash)
+			GameData.add_xp(35 * _clean_streak_tier)
+			_show_toast("PEMANDUAN BERSIH x%d! (+RM %d)%s" % [_clean_streak_tier, clean_cash, _get_weather_bonus_suffix(w_mult)])
+	elif car.speed_kmh < 45.0:
+		_clean_drive_timer = maxf(0.0, _clean_drive_timer - delta * 2.0)
 
 
 func _process(delta: float) -> void:
@@ -854,6 +973,7 @@ func _process(delta: float) -> void:
 		return
 
 	_update_drive_distance_earnings()
+	_update_bonus_income_trackers(delta)
 
 	var gas: float = 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
 	var brake: float = 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0

@@ -123,8 +123,14 @@ func _ready() -> void:
 		ray.exclude_parent = true
 
 	_apply_settings(GameConfig.settings)
-	GameConfig.settings_changed.connect(_apply_settings)
+	if not GameConfig.settings_changed.is_connected(_apply_settings):
+		GameConfig.settings_changed.connect(_apply_settings)
 	emit_signal("gear_changed", get_gear_label(), current_gear_idx)
+
+
+func _exit_tree() -> void:
+	if GameConfig.settings_changed.is_connected(_apply_settings):
+		GameConfig.settings_changed.disconnect(_apply_settings)
 
 
 func set_spawn_transform(xf: Transform3D) -> void:
@@ -184,6 +190,16 @@ func _set_gear(idx: int) -> void:
 	emit_signal("gear_changed", get_gear_label(), current_gear_idx)
 
 
+func get_repair_cost(is_emergency_reset: bool = false) -> int:
+	var missing_hp: float = clampf(100.0 - vehicle_health, 0.0, 100.0)
+	if missing_hp < 1.0:
+		return 0
+	var workshop_cost: int = clampi(int(round(missing_hp * 3.0)), 30, 300)
+	if is_emergency_reset:
+		return clampi(int(round(float(workshop_cost) * 1.5)), 50, 450)
+	return workshop_cost
+
+
 func repair_vehicle() -> void:
 	vehicle_health = 100.0
 	_ignore_impact_timer = 0.5
@@ -211,7 +227,7 @@ func _process_crash_event(impact_kmh: float, impact_dir: Vector3, world_pos: Vec
 	emit_signal("vehicle_impacted", impact_kmh, impact_dir, world_pos)
 
 
-func recover_vehicle() -> void:
+func recover_vehicle(with_repair: bool = true) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_steer_axis = 0.0
@@ -228,7 +244,8 @@ func recover_vehicle() -> void:
 		global_rotation = Vector3(0.0, yaw, 0.0)
 	if transmission_mode == TransmissionMode.AUTO:
 		_set_gear(2)
-	repair_vehicle()
+	if with_repair:
+		repair_vehicle()
 
 
 func apply_car_profile(profile: Dictionary) -> void:
@@ -307,8 +324,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		_handbrake_drift_window = maxf(0.0, _handbrake_drift_window - delta)
 
+	# Out-of-bounds / ocean recovery returns car to road WITHOUT free repair
 	if global_position.y < -6.0:
-		recover_vehicle()
+		recover_vehicle(false)
 		return
 
 	var car_basis: Basis = global_transform.basis

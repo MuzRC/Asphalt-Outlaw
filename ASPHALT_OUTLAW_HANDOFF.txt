@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : HOTFIX 6.11 SIAP (Betulkan Arah Yaw Mitsubishi Galant 1993 -> 0.0 darjah)
+Fasa Terkini     : PATCH 6.12 SIAP (Baiki Kereta Berbayar Pilihan B + Sistem Jana Pendapatan Baharu)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -30,9 +30,9 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
    - Elakkan menamakan pemboleh ubah tempatan sama dengan sifat Node3D (`basis`, `size`).
    - Unit pool tidak aktif disimpan di `(9000, 0, 9000)` dengan `set_physics_process(false)`.
 7. Semua fail ZIP hendaklah berstruktur sedia ekstrak terus ke root repositori
-   GitHub MuzRC/Asphalt-Outlaw (`C:\Projek\Asphalt-Outlaw` di laptop).
+   GitHub MuzRC/Asphalt-Outlaw (`C:\Projek\Asphalt-Outlaw` di laptop / `~/Asphalt-Outlaw` di Termux).
 8. Fasa 6 (6.1 hingga 6.10) telah dibina sebagai `full_apk` (v1.0.61). Kemas kini
-   skrip GDScript selepas ini boleh dihantar pantas sebagai `pck_patch`.
+   skrip GDScript selepas ini dihantar pantas sebagai `pck_patch`.
 
 --------------------------------------------------------------------------------
 2. KONSEP GAME & BARISAN 10 KENDERAAN TERSUAI (FASA 6)
@@ -43,39 +43,62 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 - 10 Kenderaan Tersuai dalam `assets/custom_vehicles/` (Bebas Kenney & Ford/Mustang lama):
   * Garaj Pemain (4 kenderaan):
     1. `1993_mitsubishi_galant` (`mitsubishi_galant_1993`) — RM 0 (Default, yaw 0.0 deg)
-    2. `2005_toyota_hiace`      (`toyota_hiace_2005`)      — RM 30,000 (Juga NPC Trafik, yaw 90.0 deg)
-    3. `2015_ford_f-150`        (`ford_f150_2015`)         — RM 70,000 (Garaj sahaja, yaw 90.0 deg)
-    4. `kenworth_w900`          (`kenworth_w900`)          — RM 150,000 (Juga NPC Trafik, yaw 90.0 deg)
+    2. `2005_toyota_hiace`      (`toyota_hiace_2005`)      — RM 30,000 (+20% upah misi, NPC Trafik)
+    3. `2015_ford_f-150`        (`ford_f150_2015`)         — RM 70,000 (+35% upah misi, Garaj sahaja)
+    4. `kenworth_w900`          (`kenworth_w900`)          — RM 150,000 (+60% upah misi, NPC Trafik)
   * NPC Trafik Tambahan (5 kenderaan):
-    5. `2006_isuzu_elf`         — NPC Trafik sahaja (dibuang dari Garaj)
+    5. `2006_isuzu_elf`         — NPC Trafik sahaja
     6. `ud_quon`                — NPC Trafik
     7. `toyota_aeroace`         — NPC Trafik
     8. `hino_selega`            — NPC Trafik
     9. `hino_dutro`             — NPC Trafik
   * NPC Polis (1 kenderaan):
     10. `2003_ford_crown_victoria_interceptor` — Peronda Polis & Roadblock (yaw 180.0 deg)
-- Sistem Kerosakan: Kedua-dua kenderaan pemain DAN kenderaan NPC (Trafik & Polis)
-  boleh rosak dengan bahagian 3D luaran tercabut melayang, percikan api & asap.
-- Prestasi FPS: Had trafik NPC dikawal ikut kualiti grafik (Rendah: 4, Sederhana: 6,
-  Tinggi: 8) dengan *shared PackedScene cache*.
+- Sistem Kerosakan & Baiki Berbayar (Pilihan B):
+  * Bengkel Pay&Spray: RM 3 per 1% HP hilang (min RM 30, maks RM 300) + RM 300 padam polis.
+  * Butang RESET (Tunda Kecemasan): Percuma jika sihat (HP >= 99%); 1.5x ganda kos bengkel
+    (min RM 50, maks RM 450) jika rosak. Jika duit tidak cukup, kereta tetap ditegakkan
+    tanpa baiki kerosakan.
+- Sistem Jana Pendapatan:
+  * Potong Rapat (Near Miss >= 70 km/j): +RM 45 sehingga kombo x4 (+RM 180).
+  * Pemanduan Bersih (Clean Streak >= 90 km/j selama 15s): +RM 120 -> +RM 240 -> +RM 360.
+  * Bonus Risiko Cuaca: +20% (Malam, Tengah Malam, Kabus Tebal) & +35% (Hujan Renyai/Lebat).
+  * Bonus Pencapaian 5 KM: +RM 250 setiap genap 5 KM di samping RM 10/KM.
+  * 6 Misi (termasuk Hantar Kargo Puncak Touge & Kurir Pantai & Bandar) dengan Bonus
+    Kargo Selamat (+30% jika hilang HP < 10%) & Bonus Kenderaan Komersial (+20%/+35%/+60%).
 
 --------------------------------------------------------------------------------
-3. STATUS FASA 6 & HOTFIX TERKINI
+3. STATUS FASA 6 & PATCH TERKINI
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
+[SIAP] HOTFIX 6.11 — Betulkan arah yaw Mitsubishi Galant 1993 -> 0.0 darjah (`pck_patch`).
 
-[SIAP] HOTFIX 6.11: `scripts/data/CarDatabase.gd` (Betulkan Arah Yaw Mitsubishi Galant 1993)
-  Status: SIAP DIJANA (Asphalt-Outlaw-Hotfix6.11.zip — 2 fail; sesuai build `pck_patch`).
+[SIAP] PATCH 6.12: Baiki Berbayar (Pilihan B) & Peluang Jana Pendapatan Baharu
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.12.zip — 4 fail; sesuai build `pck_patch`).
   Perubahan yang dilakukan:
-    1. `scripts/data/CarDatabase.gd`:
-       - Mengubah `"model_yaw_deg"` bagi `mitsubishi_galant_1993` daripada `180.0` kepada
-         `0.0` supaya badan kereta menghadap ke hadapan (`-Z`) dengan betul dan lampu
-         brek belakang sejajar di bahagian belakang kereta.
-       - Mengekalkan orientasi semua kenderaan lain (Hiace, F-150, Kenworth, 7 NPC trafik
-         & Polis Crown Victoria) yang telah disahkan bergerak normal.
-  Fail Dalam Arkib Hotfix 6.11 (2 fail):
-    - scripts/data/CarDatabase.gd         [DIUBAH - model_yaw_deg Galant 180.0 -> 0.0]
+    1. `scripts/vehicle/CarPhysics.gd`:
+       - Menambah `get_repair_cost(is_emergency_reset: bool)` (Bengkel: RM 3/1% HP, RM 30..300;
+         Tunda Kecemasan RESET: 1.5x ganda, RM 50..450).
+       - Mengemaskini `recover_vehicle(with_repair: bool = true)` agar terjun laut (`y < -6.0`)
+         mengembalikan kereta ke jalan tanpa baiki percuma.
+    2. `scripts/world/MissionManager.gd`:
+       - Mengubah Bengkel Pay&Spray kepada baiki berbayar mengikut kerosakan serta bayaran
+         tambahan RM 300 jika ingin memadam bintang polis.
+       - Menambah 2 kontrak penghantaran baharu: `HANTAR KARGO PUNCAK TOUGE` (RM 1,800) dan
+         `KURIR PANTAI & BANDAR` (RM 1,500) dengan tiang beacon 44m yang jelas di puncak Touge.
+       - Menambah Bonus Kargo Selamat (+30%), Bonus Kenderaan Komersial (Hiace +20%,
+         Ford F-150 +35%, Kenworth W900 +60%) & Bonus Risiko Cuaca (+20%/+35%).
+    3. `scripts/ui/HUDController.gd`:
+       - Mengemaskini butang `RESET` kepada Servis Tunda Kecemasan (Pilihan B): percuma jika
+         tidak rosak, caj 1.5x jika rosak, atau tegakkan tanpa baiki jika baki tidak cukup.
+       - Menambah sistem pendapatan Potong Rapat (Near Miss kombo x1..x4), Siri Pemanduan
+         Bersih (Clean Speed Streak 15s), Bonus Pencapaian 5 KM (+RM 250) & pengganda Bonus
+         Risiko Cuaca (+20%/+35%) pada semua ganjaran memandu.
+  Fail Dalam Arkib Patch 6.12 (4 fail):
+    - scripts/vehicle/CarPhysics.gd       [DIUBAH - formula kos baiki & pulih tanpa baiki percuma]
+    - scripts/world/MissionManager.gd     [DIUBAH - bengkel berbayar + 2 misi kargo + bonus komersial]
+    - scripts/ui/HUDController.gd         [DIUBAH - RESET berbayar Pilihan B + Near Miss + Clean Streak + 5KM]
     - ASPHALT_OUTLAW_HANDOFF.txt          [DIKEMASKINI]
 
 --------------------------------------------------------------------------------
@@ -85,5 +108,6 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 - [2026-12-11] HOTFIX 5.5 — Drift handbrake sahaja & anti-roll bar.
 - [2026-12-11] PATCH 5.6..5.13 — Bayar saman, RM 10/KM, preset AndroidPatch, pre-autoload .pck, sistem kerosakan & bahagian tercabut universal.
 - [2026-12-11] FASA 6.1..6.10 — 10 kenderaan tersuai bebas Kenney, 8 suasana/cuaca + hujan licin + kilat 3 minit, kerosakan NPC & polis tercabut (Full APK v1.0.61).
-- [2026-12-11] HOTFIX 6.11 (Asphalt-Outlaw-Hotfix6.11.zip) — 2 fail (betulkan model_yaw_deg Mitsubishi Galant 1993 dari 180.0 kepada 0.0; sedia untuk patch .pck).
+- [2026-12-11] HOTFIX 6.11 (Asphalt-Outlaw-Hotfix6.11.zip) — 2 fail (betulkan yaw Mitsubishi Galant 1993 -> 0.0).
+- [2026-12-11] PATCH 6.12 (Asphalt-Outlaw-Patch6.12.zip) — 4 fail (baiki kereta berbayar Pilihan B di Bengkel & RESET + Near Miss + Clean Speed Streak + Bonus Cuaca + 5KM + 2 Misi Kargo & Bonus Kenderaan Komersial).
 ================================================================================

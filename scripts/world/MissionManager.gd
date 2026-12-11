@@ -4,7 +4,7 @@ class_name MissionManager
 signal mission_state_changed(active: bool, title: String, detail: String, target_xz: Vector2)
 signal mission_announcement(message: String)
 
-const PAY_AND_SPRAY_COST := 300
+const PAY_AND_SPRAY_WANTED_COST := 300
 
 var player_car: CarPhysics
 var wanted_sys: WantedSystem
@@ -21,6 +21,7 @@ var checkpoint_idx: int = 0
 var drift_target_points: int = 0
 var drift_accum_points: int = 0
 var _last_drift_chunk: int = 0
+var _mission_start_hp: float = 100.0
 
 var _mission_defs: Array[Dictionary] = []
 var _start_beacons: Array[MeshInstance3D] = []
@@ -50,12 +51,18 @@ func setup(target_player: CarPhysics, target_wanted: WantedSystem) -> void:
 
 	_setup_mission_sfx()
 	_apply_audio_settings(GameConfig.settings)
-	GameConfig.settings_changed.connect(_apply_audio_settings)
+	if not GameConfig.settings_changed.is_connected(_apply_audio_settings):
+		GameConfig.settings_changed.connect(_apply_audio_settings)
 
 	_define_missions()
 	_spawn_mission_beacons()
 	_spawn_active_checkpoint_beacon()
 	_spawn_hidden_crates()
+
+
+func _exit_tree() -> void:
+	if GameConfig.settings_changed.is_connected(_apply_audio_settings):
+		GameConfig.settings_changed.disconnect(_apply_audio_settings)
 
 
 func _apply_audio_settings(cfg: Dictionary) -> void:
@@ -103,13 +110,20 @@ func _play_sfx(wav: AudioStreamWAV, pitch: float = 1.0) -> void:
 
 
 func _define_missions() -> void:
+	var pts_express: Array[Vector2] = [Vector2(160.0, 0.0), Vector2(285.0, -240.0)]
+	var pts_coastal: Array[Vector2] = [Vector2(416.0, 416.0), Vector2(416.0, 0.0), Vector2(416.0, -416.0), Vector2(160.0, -416.0)]
+	var pts_drift: Array[Vector2] = [Vector2(285.0, -285.0)]
+	var pts_getaway: Array[Vector2] = [Vector2(-160.0, 0.0)]
+	var pts_touge: Array[Vector2] = [Vector2(-320.0, -180.0), Vector2(-320.0, -335.0), Vector2(-165.0, -420.0)]
+	var pts_courier: Array[Vector2] = [Vector2(-160.0, 412.0), Vector2(-160.0, 160.0), Vector2(0.0, 95.0)]
+
 	_mission_defs = [
 		{
 			"id": "express_dock",
 			"type": "delivery",
 			"title": "HANTAR EXPRESS PELABUHAN",
 			"start": Vector2(0.0, 128.0),
-			"points": [Vector2(160.0, 0.0), Vector2(285.0, -240.0)],
+			"points": pts_express,
 			"time": 58.0,
 			"cash": 1400,
 			"xp": 180,
@@ -120,7 +134,7 @@ func _define_missions() -> void:
 			"type": "sprint",
 			"title": "LUMBA LEBUHRAYA PESISIR",
 			"start": Vector2(160.0, 412.0),
-			"points": [Vector2(416.0, 416.0), Vector2(416.0, 0.0), Vector2(416.0, -416.0), Vector2(160.0, -416.0)],
+			"points": pts_coastal,
 			"time": 75.0,
 			"cash": 2100,
 			"xp": 260,
@@ -131,7 +145,7 @@ func _define_missions() -> void:
 			"type": "drift",
 			"title": "CABARAN DRIFT PELABUHAN",
 			"start": Vector2(285.0, -250.0),
-			"points": [Vector2(285.0, -285.0)],
+			"points": pts_drift,
 			"target_drift": 480,
 			"time": 40.0,
 			"cash": 1600,
@@ -143,13 +157,60 @@ func _define_missions() -> void:
 			"type": "getaway",
 			"title": "KONTRAK LARI POLIS",
 			"start": Vector2(-160.0, 0.0),
-			"points": [Vector2(-160.0, 0.0)],
+			"points": pts_getaway,
 			"time": 90.0,
 			"cash": 2600,
 			"xp": 320,
 			"color": Color(0.86, 0.24, 0.94)
+		},
+		{
+			"id": "touge_cargo",
+			"type": "delivery",
+			"title": "HANTAR KARGO PUNCAK TOUGE",
+			"start": Vector2(-160.0, -160.0),
+			"points": pts_touge,
+			"time": 78.0,
+			"cash": 1800,
+			"xp": 240,
+			"color": Color(0.24, 0.90, 0.48)
+		},
+		{
+			"id": "coastal_courier",
+			"type": "delivery",
+			"title": "KURIR PANTAI & BANDAR",
+			"start": Vector2(0.0, 412.0),
+			"points": pts_courier,
+			"time": 68.0,
+			"cash": 1500,
+			"xp": 200,
+			"color": Color(0.98, 0.56, 0.24)
 		}
 	]
+
+
+func _get_weather_reward_mult() -> float:
+	var w_mode: int = GameConfig.get_weather_mode()
+	if w_mode == GameConfig.WeatherMode.HUJAN_RENYAI or w_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
+		return 1.35
+	if w_mode == GameConfig.WeatherMode.MALAM or w_mode == GameConfig.WeatherMode.TENGAH_MALAM or w_mode == GameConfig.WeatherMode.KABUS_TEBAL:
+		return 1.20
+	return 1.0
+
+
+func _get_commercial_vehicle_bonus() -> Dictionary:
+	var vis_cfg: Dictionary = GameData.get_active_visual_config()
+	var mpath: String = str(vis_cfg.get("model_path", "")).to_lower()
+	if "kenworth" in mpath:
+		var out_kw: Dictionary = {"mult": 1.60, "tag": "Kenworth +60%"}
+		return out_kw
+	if "f-150" in mpath or "f150" in mpath:
+		var out_f150: Dictionary = {"mult": 1.35, "tag": "F-150 +35%"}
+		return out_f150
+	if "hiace" in mpath:
+		var out_hiace: Dictionary = {"mult": 1.20, "tag": "Hiace +20%"}
+		return out_hiace
+	var out_base: Dictionary = {"mult": 1.0, "tag": ""}
+	return out_base
 
 
 func _make_beacon_cylinder(radius: float, height: float, col: Color) -> MeshInstance3D:
@@ -180,7 +241,8 @@ func _spawn_mission_beacons() -> void:
 
 
 func _spawn_active_checkpoint_beacon() -> void:
-	_active_beacon = _make_beacon_cylinder(6.2, 18.0, Color(0.99, 0.84, 0.16))
+	# Tall vertical column (44m) so checkpoints stay visible on flat roads & 26m Mountain Touge summit
+	_active_beacon = _make_beacon_cylinder(6.2, 44.0, Color(0.99, 0.84, 0.16))
 	_active_beacon.visible = false
 	add_child(_active_beacon)
 
@@ -247,7 +309,8 @@ func get_mission_start_markers() -> Array[Dictionary]:
 
 func get_remaining_crate_xz() -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	for cid in _crate_positions.keys():
+	for cid_var: Variant in _crate_positions.keys():
+		var cid: String = str(cid_var)
 		var p3: Vector3 = _crate_positions[cid]
 		out.append(Vector2(p3.x, p3.z))
 	return out
@@ -296,10 +359,11 @@ func _begin_mission(def: Dictionary) -> void:
 	drift_accum_points = 0
 	_last_drift_chunk = 0
 	drift_target_points = int(def.get("target_drift", 0))
+	_mission_start_hp = player_car.vehicle_health if player_car != null else 100.0
 
 	mission_checkpoints.clear()
 	var pts: Array = def["points"]
-	for pt in pts:
+	for pt: Variant in pts:
 		mission_checkpoints.append(pt as Vector2)
 
 	_set_start_beacons_visible(false)
@@ -313,13 +377,13 @@ func _begin_mission(def: Dictionary) -> void:
 		emit_signal("mission_state_changed", true, active_mission_title, "Loloskan diri dari polis!", Vector2.INF)
 	elif active_mission_type == "drift":
 		var spot: Vector2 = mission_checkpoints[0]
-		_active_beacon.position = Vector3(spot.x, 9.0, spot.y)
+		_active_beacon.position = Vector3(spot.x, 20.0, spot.y)
 		_active_beacon.visible = true
 		emit_signal("mission_announcement", "MISI DRIFT: Kumpul %d mata drift!" % drift_target_points)
 		emit_signal("mission_state_changed", true, active_mission_title, "Drift: 0/%d  |  %.0fs" % [drift_target_points, mission_timer], spot)
 	else:
 		var cp: Vector2 = mission_checkpoints[0]
-		_active_beacon.position = Vector3(cp.x, 9.0, cp.y)
+		_active_beacon.position = Vector3(cp.x, 20.0, cp.y)
 		_active_beacon.visible = true
 		emit_signal("mission_announcement", "MISI MULA: %s!" % active_mission_title)
 		emit_signal("mission_state_changed", true, active_mission_title, "Checkpoint 1/%d  |  %.0fs" % [mission_checkpoints.size(), mission_timer], cp)
@@ -327,7 +391,8 @@ func _begin_mission(def: Dictionary) -> void:
 
 func _complete_active_mission() -> void:
 	var title: String = active_mission_title
-	var r_cash: int = active_reward_cash
+	var m_type: String = active_mission_type
+	var base_cash: int = active_reward_cash
 	var r_xp: int = active_reward_xp
 	active_mission_id = ""
 	active_mission_type = ""
@@ -335,10 +400,37 @@ func _complete_active_mission() -> void:
 	_set_start_beacons_visible(true)
 	_start_cooldown = 5.0
 
-	GameData.record_mission_complete(r_cash, r_xp)
+	var bonus_tags: Array[String] = []
+	var veh_bonus: Dictionary = _get_commercial_vehicle_bonus()
+	var veh_mult: float = float(veh_bonus.get("mult", 1.0))
+	var veh_tag: String = str(veh_bonus.get("tag", ""))
+	if veh_tag != "":
+		bonus_tags.append(veh_tag)
+
+	var w_mult: float = _get_weather_reward_mult()
+	if w_mult > 1.30:
+		bonus_tags.append("Hujan +35%")
+	elif w_mult > 1.15:
+		bonus_tags.append("Malam/Kabus +20%")
+
+	var safe_cargo: bool = false
+	if (m_type == "delivery" or m_type == "sprint") and player_car != null:
+		var hp_lost: float = maxf(0.0, _mission_start_hp - player_car.vehicle_health)
+		if hp_lost < 10.0:
+			safe_cargo = true
+			bonus_tags.append("Kargo Selamat +30%")
+
+	var total_mult: float = (veh_mult * w_mult) + (0.30 if safe_cargo else 0.0)
+	var final_cash: int = int(round(float(base_cash) * total_mult))
+
+	GameData.record_mission_complete(final_cash, r_xp)
 	_play_sfx(_wav_fanfare, 1.15)
 	emit_signal("mission_state_changed", false, "", "", Vector2.INF)
-	emit_signal("mission_announcement", "MISI BERJAYA: %s! +RM %d  +%d XP" % [title, r_cash, r_xp])
+
+	var tag_suffix: String = ""
+	if not bonus_tags.is_empty():
+		tag_suffix = " [" + ", ".join(bonus_tags) + "]"
+	emit_signal("mission_announcement", "MISI BERJAYA: %s! +RM %d%s" % [title, final_cash, tag_suffix])
 
 
 func _fail_active_mission(reason: String) -> void:
@@ -387,7 +479,7 @@ func _process(delta: float) -> void:
 
 	# 1. Spin & check Hidden Cash Crates
 	var collected_now: Array[String] = []
-	for cid_var in _crate_nodes.keys():
+	for cid_var: Variant in _crate_nodes.keys():
 		var cid: String = str(cid_var)
 		var mi: MeshInstance3D = _crate_nodes[cid]
 		mi.rotation.y = _spin_t * 2.2
@@ -404,10 +496,10 @@ func _process(delta: float) -> void:
 			_play_sfx(_wav_chime, 1.05)
 			emit_signal("mission_announcement", "PETI TERSEMBUNYI (%d/20)! +RM 400" % GameData.collected_crates.size())
 
-	# 2. Check Repair / Pay-and-Spray Stations
+	# 2. Check Paid Repair / Pay-and-Spray Stations
 	if _repair_cooldown <= 0.0:
 		for st: Vector2 in WorldMapData.get_repair_stations():
-			if p2.distance_to(st) < 7.5 and player_car.speed_kmh < 45.0:
+			if p2.distance_to(st) < 7.5 and player_car.speed_kmh < 35.0:
 				_trigger_repair_station()
 				break
 
@@ -436,7 +528,7 @@ func _process(delta: float) -> void:
 				_complete_active_mission()
 				return
 			var next_cp: Vector2 = mission_checkpoints[checkpoint_idx]
-			_active_beacon.position = Vector3(next_cp.x, 9.0, next_cp.y)
+			_active_beacon.position = Vector3(next_cp.x, 20.0, next_cp.y)
 			emit_signal("mission_announcement", "Checkpoint %d/%d!" % [checkpoint_idx, mission_checkpoints.size()])
 		var cur_cp: Vector2 = mission_checkpoints[checkpoint_idx]
 		emit_signal("mission_state_changed", true, active_mission_title, "CP %d/%d (%dm) | %.0fs" % [
@@ -452,16 +544,52 @@ func _process(delta: float) -> void:
 
 
 func _trigger_repair_station() -> void:
-	_repair_cooldown = 8.0
-	if player_car != null:
-		player_car.repair_vehicle()
-	if wanted_sys != null and wanted_sys.wanted_level > 0:
-		if GameData.spend_cash(PAY_AND_SPRAY_COST):
+	if player_car == null:
+		return
+
+	var repair_cost: int = player_car.get_repair_cost(false)
+	var has_wanted: bool = (wanted_sys != null and wanted_sys.wanted_level > 0)
+
+	if repair_cost <= 0 and not has_wanted:
+		_repair_cooldown = 3.5
+		emit_signal("mission_announcement", "BENGKEL: Kenderaan dalam keadaan baik (100%).")
+		return
+
+	if has_wanted and repair_cost > 0:
+		var total_cost: int = repair_cost + PAY_AND_SPRAY_WANTED_COST
+		if GameData.spend_cash(total_cost):
+			_repair_cooldown = 8.0
+			player_car.repair_vehicle()
 			wanted_sys.clear_wanted(false)
 			_play_sfx(_wav_chime, 0.85)
-			emit_signal("mission_announcement", "BENGKEL PAY & SPRAY: Badan dibaiki & polis dipadam! (-RM %d)" % PAY_AND_SPRAY_COST)
+			emit_signal("mission_announcement", "PAY & SPRAY: Baiki & padam polis! (-RM %d)" % total_cost)
+		elif GameData.spend_cash(repair_cost):
+			_repair_cooldown = 6.0
+			player_car.repair_vehicle()
+			_play_sfx(_wav_chime, 1.0)
+			emit_signal("mission_announcement", "BENGKEL: Dibaiki (-RM %d). Perlukan RM %d lagi untuk padam polis." % [repair_cost, PAY_AND_SPRAY_WANTED_COST])
 		else:
-			emit_signal("mission_announcement", "BENGKEL: Badan dibaiki! (Perlukan RM %d untuk padam polis)" % PAY_AND_SPRAY_COST)
-	else:
+			_repair_cooldown = 4.0
+			emit_signal("mission_announcement", "Duit tidak cukup! Bengkel perlukan RM %d (RM %d + padam polis)." % [repair_cost, total_cost])
+		return
+
+	if has_wanted:
+		if GameData.spend_cash(PAY_AND_SPRAY_WANTED_COST):
+			_repair_cooldown = 8.0
+			wanted_sys.clear_wanted(false)
+			_play_sfx(_wav_chime, 0.85)
+			emit_signal("mission_announcement", "PAY & SPRAY: Jejak polis dipadam! (-RM %d)" % PAY_AND_SPRAY_WANTED_COST)
+		else:
+			_repair_cooldown = 4.0
+			emit_signal("mission_announcement", "Duit tidak cukup! Perlukan RM %d untuk padam polis." % PAY_AND_SPRAY_WANTED_COST)
+		return
+
+	# Repair only (not wanted)
+	if GameData.spend_cash(repair_cost):
+		_repair_cooldown = 8.0
+		player_car.repair_vehicle()
 		_play_sfx(_wav_chime, 1.0)
-		emit_signal("mission_announcement", "BENGKEL: Kenderaan dibaiki 100% & siap pecut!")
+		emit_signal("mission_announcement", "BENGKEL: Kenderaan dibaiki 100%! (-RM %d)" % repair_cost)
+	else:
+		_repair_cooldown = 4.0
+		emit_signal("mission_announcement", "Duit tidak cukup! Bengkel perlukan RM %d." % repair_cost)
