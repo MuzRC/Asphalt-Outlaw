@@ -1,15 +1,15 @@
 {
   "versionCode": 99,
   "versionName": "1.0.99",
-  "latestVersion": "1.0.3",
+  "latestVersion": "1.0.6",
   "apkVersionCode": 99,
   "apkVersionName": "1.0.99",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.99/AsphaltOutlaw-v1.0.99-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.99/AsphaltOutlaw-v1.0.99-signed.apk",
   "size": 74960066,
-  "patchVersion": 103,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.3/AsphaltOutlaw-patch-v1.0.3.pck",
-  "pckSize": 1130100,
-  "releaseNotes": "- Patch 6.28b: Spontaneous highway street race challenger (CABAR LUMBA)",
+  "patchVersion": 106,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.6/AsphaltOutlaw-patch-v1.0.6.pck",
+  "pckSize": 2939368,
+  "releaseNotes": "- Patch 6.29: Add 2010 Ford F-150 SVT Raptor (RM 110k, +45% cargo bonus, carskin paint)\n- Add files via upload",
   "updatedAt": "2026-12-11"
 }
