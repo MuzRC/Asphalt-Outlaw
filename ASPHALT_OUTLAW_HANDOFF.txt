@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : PATCH 6.32 SIAP DIJANA (Baseline PCK Patch Bermula 6.31 Selepas Full APK Pasca-6.30b)
+Fasa Terkini     : PATCH 6.32 TERPASANG & DI-PUSH (Baseline PCK Patch Bermula 6.31 Selepas Full APK Pasca-6.30b; Kiraan Kereta Baharu 0/5)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -480,7 +480,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.31]
 
 [SIAP] PATCH 6.32: Panel Diagnostik Sesi Dilindungi Digest 64-Pusingan, Pintu Masuk Senyap & Kunci 60 Saat
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.32.zip — 3 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Status: SUDAH DI-PUSH & WORKFLOW `pck_patch` DIJALANKAN (3 fail daripada Asphalt-Outlaw-Patch6.32.zip + suntingan `export_presets.cfg` di Termux; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
   Perubahan yang dilakukan:
     1. `scripts/ui/HUDController.gd`:
        - Menggantikan pintasan terbuka lama pada label versi (`LblVerInfo`) dengan pintu masuk
@@ -499,10 +499,18 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
        - Menggantikan semua label lama kepada label diagnostik neutral dwibahasa EN (default) &
          Bahasa Melayu Malaysia (`SYSTEM DIAGNOSTICS` / `DIAGNOSTIK SISTEM`, `TEST CREDIT`,
          `CHASSIS PROTECTION`, `PATROL BYPASS`, `BOOST RESERVE`, `RESTORE CHASSIS 100%`).
-  Fail Dalam Arkib Patch 6.32 (3 fail):
+    3. `export_presets.cfg` (dikemas kini terus di Termux sebelum push):
+       - Menambah `assets/custom_vehicles/2010_ford_f-150_raptor_svt/*` (~2.5 MB) &
+         `assets/custom_vehicles/Lotus_Evora_S/*` (~9.8 MB) ke dalam `exclude_filter` preset
+         `[preset.1]` (`AndroidPatch`) kerana kedua-duanya sudah terbina dalam Full APK
+         pasca-6.30b (`[preset.0]` / Full APK kekal `exclude_filter=""`).
+       - Menjimatkan ~12.3 MB pada binaan `.pck` dan menetapkan semula kiraan kenderaan baharu
+         sebelum Full APK seterusnya kepada **0/5**.
+  Fail Terlibat Dalam Kemas Kini Patch 6.32 (4 fail di repo):
     - scripts/ui/HUDController.gd             [DIUBAH - pintu masuk senyap, auth digest 64-pusingan & kunci 60s]
     - scripts/utils/Loc.gd                    [DIKEMASKINI - kamus dwibahasa label diagnostik neutral EN/MY]
-    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.32]
+    - export_presets.cfg                      [DIUBAH DI TERMUX - kecualikan Raptor 2010 & Lotus Evora S dalam AndroidPatch]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.32, push `pck_patch` & kiraan kereta 0/5]
 
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
@@ -534,21 +542,22 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-12] PATCH 6.30a (Asphalt-Outlaw-Patch6.30a.zip) — 6 fail (Tambah kereta sport eksklusif pemain ke-6: Lotus Evora S RM 250,000 [yaw 180, 1320kg, tork 445, 8200 RPM, grip 7.6/7.8], tapisan cat `rim`/`carpaint_black`, masukkan Ford F-150 SVT Raptor ke barisan AI lumba, metadata `sound_profile` untuk 6.30b & deskripsi dwibahasa; `pck_patch` — 2/5 kereta sebelum Full APK).
 - [2026-12-12] PATCH 6.30b (Asphalt-Outlaw-Patch6.30b.zip) — 4 fail (Fix butang NOS 1-ibu-jari auto-gas + tujahan daya 1.55x/5.2G, naik taraf `CarAudio.gd` 4 profil enjin prosedural [V6 Supercharged Lotus + whine + pop ekzos, V8 garau Raptor/F-150, Diesel turbo Hiace/Kenworth, JDM i4 Galant] + audio desiran NOS, dan kesan FOV/getaran kamera NOS dalam `FollowCamera.gd`; `pck_patch`).
 - [2026-12-12] PATCH 6.31 (Asphalt-Outlaw-Patch6.31.zip) — 6 fail (Sistem Cat, Kemasan & 5 Corak Vinyl Prosedural 3D Berbayar Cara A [bayar setiap kali tukar + caj asing RM 1,000 warna vinyl, kereta keluar kedai polos], tab VINYL & pratonton 360 tanpa tolak duit sebelum tekan Beli & Pasang di Garaj, shader 3D mesra Lotus/semua kereta, `SAVE_SCHEMA_VERSION = 2` kekal selamat; `pck_patch`).
-- [2026-12-12] PATCH 6.32 (Asphalt-Outlaw-Patch6.32.zip) — 3 fail (Pintu masuk senyap 7 ketikan tanpa toast petunjuk, pengesahan digest SHA-256 64-pusingan [`salt: AO_632_K9x#7mQ2`], had 3 cubaan + kunci sementara 60 saat statik, status sesi aktif sahaja tanpa sentuh `SAVE_SCHEMA_VERSION = 2`, dan label diagnostik neutral dwibahasa EN/MY pada `HUDController.gd` & `Loc.gd`; `pck_patch`).
+- [2026-12-12] PATCH 6.32 (Asphalt-Outlaw-Patch6.32.zip + `export_presets.cfg` di Termux) — 4 fail di-push & workflow `pck_patch` dijalankan (Pintu masuk senyap 7 ketikan tanpa toast petunjuk, pengesahan digest SHA-256 64-pusingan [`salt: AO_632_K9x#7mQ2`], had 3 cubaan + kunci sementara 60 saat statik, status sesi aktif sahaja tanpa sentuh `SAVE_SCHEMA_VERSION = 2`, label diagnostik neutral EN/MY pada `HUDController.gd` & `Loc.gd`, serta kecualikan folder Raptor 2010 & Lotus Evora S daripada `AndroidPatch` — jimat ~12.3 MB & kiraan kereta baharu diset semula ke 0/5).
 
 --------------------------------------------------------------------------------
 5. PANDUAN PENYAMBUNGAN AKAUN LAIN & KEMASKINI PCK PATCH (BERMULA PATCH 6.31)
 --------------------------------------------------------------------------------
-- Status Baseline Selepas Full APK Pasca-6.30b:
-  * Full APK telah dibina selepas Patch 6.30b, jadi asas patch semasa yang aktif
-    untuk kemas kini `.pck` bermula dari **Patch 6.31** (2/5 kereta baharu
-    sebelum binaan `full_apk` penuh seterusnya).
-  * `SAVE_SCHEMA_VERSION = 2` kekal tidak berubah supaya data save pengguna
-    tidak dipadam.
-  * Status Patch 6.32: SIAP DIJANA (`Asphalt-Outlaw-Patch6.32.zip` — 3 fail: `HUDController.gd`,
-    `Loc.gd`, dan `ASPHALT_OUTLAW_HANDOFF.txt`) dengan pengesahan digest 64-aksara bertingkat
-    (`salt: AO_632_K9x#7mQ2`, 64 pusingan), pintu masuk senyap, kunci sementara 60 saat selepas
-    3 cubaan gagal, status sesi aktif sahaja, serta label diagnostik neutral EN/MY.
+- Status Baseline Selepas Full APK Pasca-6.30b & Push Patch 6.32:
+  * Full APK asas telah dibina selepas Patch 6.30b (merangkumi kesemua 6 kereta pemain
+    termasuk Ford F-150 SVT Raptor 2010 & Lotus Evora S), jadi asas patch `.pck`
+    semasa bermula dari **Patch 6.31** dan kini berada pada **Patch 6.32**.
+  * Preset `[preset.1]` (`AndroidPatch`) dalam `export_presets.cfg` sudah mengecualikan
+    kesemua 12 folder kenderaan sedia ada (termasuk `2010_ford_f-150_raptor_svt/*` &
+    `Lotus_Evora_S/*`), `assets/icons/*`, dan `assets/ui/*`. Kiraan kenderaan baharu
+    sebelum binaan `full_apk` penuh seterusnya kini kembali kepada **0/5**.
+  * `SAVE_SCHEMA_VERSION = 2` kekal tidak berubah supaya data save pengguna tidak dipadam.
+  * Status Patch 6.32: SUDAH DI-PUSH & WORKFLOW `pck_patch` DIJALANKAN (sedia untuk
+    perancangan Patch 6.33 atau fasa ciri/kereta baharu seterusnya).
 
 - Langkah Kemas Kini Kod & `pck_patch` di Termux + GitHub:
   1. Masuk ke folder projek dan tarik perubahan terkini:
