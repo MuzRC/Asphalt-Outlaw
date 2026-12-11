@@ -182,6 +182,8 @@ func get_active_visual_config() -> Dictionary:
 		"car_id": selected_car_id,
 		"model_path": CarDatabase.resolve_kenney_model_path(selected_car_id),
 		"model_yaw_deg": float(base_info.get("model_yaw_deg", 0.0)),
+		"target_length": float(base_info.get("target_length", 0.0)),
+		"target_width": float(base_info.get("target_width", 0.0)),
 		"use_original_livery": use_orig,
 		"color": swatch["color"],
 		"metallic": float(finish["metallic"]),

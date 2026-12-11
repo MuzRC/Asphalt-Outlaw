@@ -16,6 +16,8 @@ var wheel_spin_rad: float = 0.0
 var model_flipped: bool = false
 var model_uniform_scale: float = 1.0
 var custom_model_yaw_deg: float = 0.0
+var custom_target_length: float = 0.0
+var custom_target_width: float = 0.0
 var preserve_original_livery: bool = false
 
 var available_vehicles: Array[String] = []
@@ -54,7 +56,7 @@ func _apply_graphics_settings(cfg: Dictionary) -> void:
 	var quality: int = int(cfg.get("graphics_quality", 1))
 	smoke_enabled = quality >= 1
 	if not smoke_enabled:
-		for p in smoke_emitters:
+		for p: CPUParticles3D in smoke_emitters:
 			p.emitting = false
 	if head_spot != null:
 		head_spot.visible = (quality >= 2)
@@ -113,6 +115,8 @@ func load_vehicle_by_index(idx: int) -> void:
 
 func apply_garage_config(cfg: Dictionary) -> void:
 	custom_model_yaw_deg = float(cfg.get("model_yaw_deg", 0.0))
+	custom_target_length = float(cfg.get("target_length", 0.0))
+	custom_target_width = float(cfg.get("target_width", 0.0))
 	preserve_original_livery = bool(cfg.get("use_original_livery", false))
 	var mpath: String = str(cfg.get("model_path", ""))
 	if mpath != "":
@@ -156,7 +160,7 @@ func _compute_merged_aabb(root: Node3D) -> AABB:
 	var merged := AABB()
 	var unit_steps: Array[float] = [0.0, 1.0]
 
-	for mi in meshes:
+	for mi: MeshInstance3D in meshes:
 		if mi.mesh == null:
 			continue
 		var local_box: AABB = mi.get_aabb()
@@ -185,7 +189,7 @@ func _is_wheel_pivot_centered(node: Node3D) -> bool:
 		return false
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(node, meshes)
-	for mi in meshes:
+	for mi: MeshInstance3D in meshes:
 		if mi.mesh != null:
 			var c: Vector3 = mi.get_aabb().get_center()
 			if c.length() > 0.30:
@@ -197,13 +201,13 @@ func _collect_exterior_paint_meshes(root: Node3D, out_list: Array[MeshInstance3D
 	var all_m: Array[MeshInstance3D] = []
 	_collect_meshes(root, all_m)
 	var has_ext_tag: bool = false
-	for mi in all_m:
+	for mi: MeshInstance3D in all_m:
 		var low: String = mi.name.to_lower()
 		if "_mm_ext" in low or "_mm_hood" in low or "_mm_boot" in low or "_mm_frontbumper" in low or "_mm_rearbumper" in low:
 			has_ext_tag = true
 			break
 	if has_ext_tag:
-		for mi in all_m:
+		for mi: MeshInstance3D in all_m:
 			var low: String = mi.name.to_lower()
 			if "_mm_ext" in low and not ("glass" in low or "mirror" in low or "interior" in low or "exhaust" in low):
 				out_list.append(mi)
@@ -234,8 +238,10 @@ func _fit_and_bind_kenney_model(root: Node3D) -> void:
 	var raw_aabb: AABB = _compute_merged_aabb(root)
 	var raw_size: Vector3 = raw_aabb.size
 	if raw_size.z > 0.001 and raw_size.x > 0.001:
-		var target_len: float = 4.12 if absf(custom_model_yaw_deg) > 0.1 else 3.85
-		var target_wid: float = 1.96 if absf(custom_model_yaw_deg) > 0.1 else 1.90
+		var default_len: float = 4.12 if absf(custom_model_yaw_deg) > 0.1 else 3.85
+		var default_wid: float = 1.96 if absf(custom_model_yaw_deg) > 0.1 else 1.90
+		var target_len: float = custom_target_length if custom_target_length > 0.1 else default_len
+		var target_wid: float = custom_target_width if custom_target_width > 0.1 else default_wid
 		var scale_len: float = target_len / raw_size.z
 		var scale_wid: float = target_wid / raw_size.x
 		model_uniform_scale = clampf(minf(scale_len, scale_wid), 0.004, 150.0)
@@ -516,7 +522,7 @@ func _position_smoke_emitters(car_w: float, car_l: float) -> void:
 	if smoke_emitters.size() < 2:
 		return
 	var sx: float = clampf(car_w * 0.42, 0.55, 0.95)
-	var sz: float = clampf(car_l * 0.32, 0.85, 1.45)
+	var sz: float = clampf(car_l * 0.32, 0.85, 1.85)
 	smoke_emitters[0].position = Vector3(-sx, 0.14, sz)
 	smoke_emitters[1].position = Vector3(sx, 0.14, sz)
 
@@ -526,7 +532,7 @@ func apply_paint(color: Color, metallic: float = 0.45, roughness: float = 0.28) 
 	mat.albedo_color = color
 	mat.metallic = clampf(metallic, 0.0, 1.0)
 	mat.roughness = clampf(roughness, 0.05, 1.0)
-	for mesh_node in body_mesh_nodes:
+	for mesh_node: MeshInstance3D in body_mesh_nodes:
 		if is_instance_valid(mesh_node):
 			mesh_node.material_override = mat
 
@@ -597,5 +603,5 @@ func _process(delta: float) -> void:
 		reverse_light_mat.emission_energy_multiplier = 2.2 if car.is_reversing_visual else 0.0
 
 	var emit_smoke: bool = smoke_enabled and (car.is_drifting or (car.input_handbrake and car.speed_kmh > 18.0 and car.grounded_wheels >= 2))
-	for p in smoke_emitters:
+	for p: CPUParticles3D in smoke_emitters:
 		p.emitting = emit_smoke

@@ -417,6 +417,8 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 
 	var car_info: Dictionary = CarDatabase.get_car_by_id(car_id)
 	var custom_yaw: float = float(car_info.get("model_yaw_deg", 0.0))
+	var custom_tlen: float = float(car_info.get("target_length", 0.0))
+	var custom_twid: float = float(car_info.get("target_width", 0.0))
 	var mpath: String = CarDatabase.resolve_kenney_model_path(car_id)
 	if mpath != "" and ResourceLoader.exists(mpath):
 		var packed: Resource = ResourceLoader.load(mpath)
@@ -438,7 +440,7 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 				var has_b: bool = false
 				var merged := AABB()
 				var steps: Array[float] = [0.0, 1.0]
-				for mi in meshes:
+				for mi: MeshInstance3D in meshes:
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					if mi.mesh == null:
 						continue
@@ -457,7 +459,9 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 				var rsize: Vector3 = merged.size
 				var sc: float = 1.55
 				if rsize.z > 0.001 and rsize.x > 0.001:
-					sc = clampf(minf(4.20 / rsize.z, 2.05 / rsize.x), 0.004, 150.0)
+					var tlen: float = custom_tlen if custom_tlen > 0.1 else 4.20
+					var twid: float = custom_twid if custom_twid > 0.1 else 2.05
+					sc = clampf(minf(tlen / rsize.z, twid / rsize.x), 0.004, 150.0)
 				inst.scale = Vector3(sc, sc, sc)
 				var cx_off: float = (merged.position.x + rsize.x * 0.5) * sc
 				var cz_off: float = (merged.position.z + rsize.z * 0.5) * sc
@@ -469,7 +473,7 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 					if body_n != null:
 						_collect_meshes(body_n, _body_meshes)
 					else:
-						for mi in meshes:
+						for mi: MeshInstance3D in meshes:
 							var low: String = mi.name.to_lower()
 							if not ("glass" in low or "window" in low or "tyre" in low or "wheel" in low or "rotor" in low or "interior" in low):
 								_body_meshes.append(mi)
@@ -508,7 +512,7 @@ func _apply_preview_paint(col: Color, metallic: float, roughness: float) -> void
 	mat.albedo_color = col
 	mat.metallic = clampf(metallic, 0.0, 1.0)
 	mat.roughness = clampf(roughness, 0.05, 1.0)
-	for mi in _body_meshes:
+	for mi: MeshInstance3D in _body_meshes:
 		if is_instance_valid(mi):
 			mi.material_override = mat
 

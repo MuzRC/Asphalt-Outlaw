@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : FASA 5 + PATCH 5.10 SIAP | FULL APK BASELINE + OPTIMASI PCK RINGAN
+Fasa Terkini     : FASA 5 + PATCH 5.11 SIAP (Baiki Arah Depan & Skala Penuh Lori Isuzu Elf)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -52,17 +52,14 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - CI/CD GitHub Actions (.github/workflows/build-apk.yml):
   * `full_apk`  : Menggunakan preset `"Android"` (`[preset.0]`, eksport semua aset penuh)
                   -> zipalign -> apksigner -> GitHub Release.
-                  (TELAH DIBINA SEHINGGA PATCH 5.9 — semua 3 kenderaan tersuai & aset
-                  Kenney sudah terkandung dalam APK asas.)
   * `pck_patch` : Menggunakan preset `"AndroidPatch"` (`[preset.1]`) yang mengecualikan
                   `assets/kenney/*` serta 3 model kenderaan baseline yang sudah ada dalam
-                  Full APK. Hasilnya `patch.pck` kekal ringan (~100-300 KB) untuk kemas
-                  kini skrip/babak, manakala sebarang model kenderaan KE-4 baharu akan
-                  tetap termasuk secara automatik.
+                  Full APK supaya `patch.pck` kekal ringan (~100-300 KB).
   * Step 6b: Validator GDScript & Scene automatik dalam Godot 4.6 headless.
+  * Patch 5.11 100% SERASI DENGAN `pck_patch` (hanya mengubah 4 skrip `.gd`).
 
 --------------------------------------------------------------------------------
-3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2, 5.6..5.10 & HOTFIX 5.4, 5.5 & STATUS SEMASA
+3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2, 5.6..5.11 & HOTFIX 5.4, 5.5 & STATUS SEMASA
 --------------------------------------------------------------------------------
 [SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
 [SIAP] FASA 2 + HOTFIX 2.1: Teras Fizik Kereta 4-Roda, AT/MT, Multi-Touch HUD & Tetapan
@@ -78,20 +75,24 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 [SIAP] PATCH 5.8: Tambah Kereta Tersuai Ford F-150 Raptor SVT (RM 70,000)
 [SIAP] PATCH 5.9: Tambah Lori Isuzu Elf 2006 (Fizik Kenderaan Berat, RM 0 Ujian)
 [SIAP] FULL APK BASELINE: Full APK dibina merangkumi semua ciri & 3 kenderaan tersuai.
-
 [SIAP] PATCH 5.10: Optimasi Saiz PCK Patch (Preset AndroidPatch Tanpa Bungkus Ulang Aset Lama)
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.10.zip — 3 fail konfigurasi CI/Export).
-  Perubahan yang dilakukan:
-    1. Menambah `[preset.1]` bernama `"AndroidPatch"` dalam `export_presets.cfg`:
-       - `exclude_filter` mengecualikan `assets/kenney/*` dan 3 model kenderaan yang
-         sudah terbina dalam Full APK (`2019_nascar_ford_mustang.glb*`,
-         `2010_ford_f-150_raptor_svt.glb*`, `2006_isuzu_elf/*`).
-       - `[preset.0]` (`"Android"`) kekal tanpa penapis untuk eksport `full_apk`.
-    2. Mengubah Step 8b dalam `.github/workflows/build-apk.yml` untuk mengeksport
-       `pck_patch` menggunakan preset `"AndroidPatch"`.
-  Fail Dalam Arkib Patch 5.10 (3 fail):
-    - export_presets.cfg                  [DIUBAH - tambah preset AndroidPatch dengan exclude_filter]
-    - .github/workflows/build-apk.yml     [DIUBAH - Step 8b guna preset AndroidPatch]
+
+[SIAP] PATCH 5.11: Baiki Arah Depan (90°) & Saiz Penuh Lori Isuzu Elf 2006 (5.6m x 2.15m)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.11.zip — 5 fail, 100% serasi `pck_patch`).
+  Punca masalah yang dibaiki:
+    1. Model `2006_isuzu_elf/scene.gltf` mengiring 90° ke kiri pada `model_yaw_deg = 180.0`,
+       menyebabkan lori berjalan mengiring, lampu brek di sisi, dan panjang lori dikecutkan
+       mengikut had lebar kereta (2.05m).
+    2. `model_yaw_deg` ditukar kepada `90.0` supaya kepala lori menghadap tepat ke depan (`-Z`)
+       dan lampu brek berada di bahagian belakang.
+    3. Sokongan medan pilihan `target_length` (`5.6m`) dan `target_width` (`2.15m`) ditambah
+       pada `CarDatabase.gd`, `GameData.gd`, `CarVisuals.gd`, dan `GarageController.gd`
+       supaya lori bersaiz penuh di Garaj dan atas jalan raya.
+  Fail Dalam Arkib Patch 5.11 (5 fail):
+    - scripts/data/CarDatabase.gd         [DIUBAH - yaw 90.0 + target_length 5.6 + target_width 2.15]
+    - scripts/autoload/GameData.gd        [DIUBAH - salur target_length & target_width ke visuals]
+    - scripts/vehicle/CarVisuals.gd       [DIUBAH - guna target_length & target_width tersuai]
+    - scripts/ui/GarageController.gd      [DIUBAH - guna target_length & target_width di Garaj 3D]
     - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP PATCH/HOTFIX]
 
 --------------------------------------------------------------------------------
@@ -116,4 +117,5 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - [2026-12-11] PATCH 5.9 (Asphalt-Outlaw-Patch5.9.zip) — 2 fail (tambah Isuzu Elf 2006 fizik lori berat RM 0).
 - [2026-12-11] FULL APK BASELINE — Full APK dibina merangkumi semua ciri & 3 kenderaan tersuai sehingga Patch 5.9 (Mustang, Raptor SVT, Isuzu Elf 2006).
 - [2026-12-11] PATCH 5.10 (Asphalt-Outlaw-Patch5.10.zip) — 3 fail (preset AndroidPatch untuk kecilkan saiz patch.pck tanpa bungkus ulang aset lama).
+- [2026-12-11] PATCH 5.11 (Asphalt-Outlaw-Patch5.11.zip) — 5 fail (baiki arah depan 90° & saiz penuh 5.6m x 2.15m lori Isuzu Elf 2006).
 ================================================================================
