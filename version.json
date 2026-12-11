@@ -1,15 +1,15 @@
 {
   "versionCode": 99,
   "versionName": "1.0.99",
-  "latestVersion": "1.0.1",
+  "latestVersion": "1.0.3",
   "apkVersionCode": 99,
   "apkVersionName": "1.0.99",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.99/AsphaltOutlaw-v1.0.99-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.99/AsphaltOutlaw-v1.0.99-signed.apk",
   "size": 74960066,
-  "patchVersion": 101,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.1/AsphaltOutlaw-patch-v1.0.1.pck",
-  "pckSize": 1124340,
-  "releaseNotes": "- Patch 6.28a: Fix Settings auto-reverse, Coastal Safehouse garage shortcut & Police HQ spawn",
+  "patchVersion": 103,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.3/AsphaltOutlaw-patch-v1.0.3.pck",
+  "pckSize": 1130100,
+  "releaseNotes": "- Patch 6.28b: Spontaneous highway street race challenger (CABAR LUMBA)",
   "updatedAt": "2026-12-11"
 }
