@@ -1,15 +1,15 @@
 {
   "versionCode": 38,
   "versionName": "1.0.38",
-  "latestVersion": "1.0.38",
+  "latestVersion": "1.0.40",
   "apkVersionCode": 38,
   "apkVersionName": "1.0.38",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.38/AsphaltOutlaw-v1.0.38-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.38/AsphaltOutlaw-v1.0.38-signed.apk",
   "size": 58998313,
-  "patchVersion": 38,
-  "pckUrl": "",
-  "pckSize": 0,
-  "releaseNotes": "- Penambahbaikan enjin pemanduan, kestabilan grafik, dan kawalan permainan Asphalt Outlaw.",
+  "patchVersion": 40,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.40/AsphaltOutlaw-patch-v1.0.40.pck",
+  "pckSize": 9962616,
+  "releaseNotes": "- Patch 5.9: Tambah Isuzu Elf 2006 (fizik lori berat, RM 0 ujian)",
   "updatedAt": "2026-12-11"
 }
