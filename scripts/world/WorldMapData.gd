@@ -136,7 +136,9 @@ static func get_stunt_ramps() -> Array[Vector2]:
 	var out: Array[Vector2] = [
 		Vector2(235.0, -355.0),
 		Vector2(345.0, -255.0),
-		Vector2(120.0, 448.0)
+		Vector2(120.0, 448.0),
+		Vector2(930.0, -85.0),
+		Vector2(1110.0, -85.0)
 	]
 	return out
 

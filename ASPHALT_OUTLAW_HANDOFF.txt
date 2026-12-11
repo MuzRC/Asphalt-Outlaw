@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.18 SIAP (Rangka Peta 8 km x 2 km: 16 Zon, 2D Zone Culling, Lebuhraya 8 km & 9 Bengkel)
+Fasa Terkini     : PATCH 6.19 SIAP (Fasa 1 Pengisian 3D 4 Zon: S3 Pelabuhan, S5 Landasan Terbang, S6 Desa Timur & N4 Pinggir Bandar)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -35,28 +35,36 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
    skrip GDScript selepas ini dihantar pantas sebagai `pck_patch`.
 
 --------------------------------------------------------------------------------
-2. SUSUN ATUR PETA 8 KM x 2 KM — 16 ZON (MULAI PATCH 6.18)
+2. PELAN INDUK PETA 8 KM x 2 KM — 16 ZON & 4 FASA PENGISIAN
 --------------------------------------------------------------------------------
 - Sempadan Pulau : X = -3520m .. +4520m (8,040m), Z = -1520m .. +520m (2,040m).
-- Grid 16 Zon (2 Baris x 8 Lajur, setiap satu 1 km x 1 km dengan 2D Zone Culling):
+- Semua objek 3D setiap zon dibina dengan MultiMesh + 2D 16-Zone Culling untuk FPS stabil.
+- Status Semasa 16 Zon (2 Baris x 8 Lajur):
   * Baris Utara (`Z: -1520 .. -500`):
-    - Zone_N1 (`-3520..-2500`) : Zon Utara 1 (Barat Jauh) — [Sedia diisi]
-    - Zone_N2 (`-2500..-1500`) : Zon Utara 2 (Barat)      — [Sedia diisi]
-    - Zone_N3 (`-1500.. -500`) : Zon Utara 3 (Industri)   — [Sedia diisi]
-    - Zone_N4 (` -500.. +500`) : Zon Utara 4 (Pinggir Bandar) — [Sedia diisi]
-    - Zone_N5 (` +500..+1500`) : Zon Utara 5 (Hutan & Ladang) — [Sedia diisi]
-    - Zone_N6 (`+1500..+2500`) : Zon Utara 6 (Lembah Desa)    — [Sedia diisi]
-    - Zone_N7 (`+2500..+3500`) : Zon Utara 7 (Timur)          — [Sedia diisi]
-    - Zone_N8 (`+3500..+4520`) : Zon Utara 8 (Timur Jauh)     — [Sedia diisi]
+    - Zone_N1 (`-3520..-2500`) : Empangan & Tasik Barat Laut   — [BELUM: Patch 6.20]
+    - Zone_N2 (`-2500..-1500`) : Kuari & Tapak Pembinaan       — [BELUM: Patch 6.20]
+    - Zone_N3 (`-1500.. -500`) : Taman Perindustrian Utara     — [BELUM: Patch 6.20]
+    - Zone_N4 (` -500.. +500`) : Pinggir Bandar & Perumahan    — [SIAP: Patch 6.19]
+    - Zone_N5 (` +500..+1500`) : Ladang & Hutan Simpan         — [BELUM: Patch 6.21]
+    - Zone_N6 (`+1500..+2500`) : Lembah Desa & Sungai          — [BELUM: Patch 6.21]
+    - Zone_N7 (`+2500..+3500`) : Kaki Bukit & Hutan Rimba      — [BELUM: Patch 6.21]
+    - Zone_N8 (`+3500..+4520`) : Puncak Timur Laut (Touge 2)   — [BELUM: Patch 6.21]
   * Baris Selatan (`Z: -500 .. +520`):
-    - Zone_S1 (`-3520..-2500`) : Zon Selatan 1 (Barat Jauh)   — [Sedia diisi]
-    - Zone_S2 (`-2500..-1500`) : Zon Selatan 2 (Barat)        — [Sedia diisi]
-    - Zone_S3 (`-1500.. -500`) : Zon Pelabuhan Barat          — [Tapak konkrit siap]
-    - Zone_S4 (` -500.. +500`) : Pusat Bandar (0,0) & Touge   — [Penuh siap]
-    - Zone_S5 (` +500..+1500`) : Zon Kawasan Lapang (Airstrip)— [Landasan siap]
-    - Zone_S6 (`+1500..+2500`) : Zon Desa Timur               — [Jalan siap]
-    - Zone_S7 (`+2500..+3500`) : Zon Selatan 7 (Timur)        — [Sedia diisi]
-    - Zone_S8 (`+3500..+4520`) : Zon Selatan 8 (Timur Jauh)   — [Sedia diisi]
+    - Zone_S1 (`-3520..-2500`) : Tanjung Barat & Rumah Api     — [BELUM: Patch 6.20]
+    - Zone_S2 (`-2500..-1500`) : Depoh Kontena & Loji Minyak   — [BELUM: Patch 6.20]
+    - Zone_S3 (`-1500.. -500`) : Pelabuhan Barat               — [SIAP: Patch 6.19]
+    - Zone_S4 (` -500.. +500`) : Pusat Bandar (0,0) & Touge 1  — [SIAP PENUH]
+    - Zone_S5 (` +500..+1500`) : Landasan Terbang (Airstrip)   — [SIAP: Patch 6.19]
+    - Zone_S6 (`+1500..+2500`) : Desa Timur                    — [SIAP: Patch 6.19]
+    - Zone_S7 (`+2500..+3500`) : Pekan Pantai & Resort         — [BELUM: Patch 6.21]
+    - Zone_S8 (`+3500..+4520`) : Tanjung Timur & Litar Drift   — [BELUM: Patch 6.21]
+
+- Jadual 4 Fasa Pengisian Peta 8 km x 2 km:
+  * [SIAP] Fasa 1 (Patch 6.19): Pengisian 3D 4 Zon Berhampiran Bandar (S3, S5, S6 & N4).
+  * [AKAN DATANG] Fasa 2 (Patch 6.20): Pengisian 3D Kelompok Barat (S1, S2, N1, N2 & N3).
+  * [AKAN DATANG] Fasa 3 (Patch 6.21): Pengisian 3D Kelompok Timur (N5, N6, N7, N8, S7 & S8).
+  * [AKAN DATANG] Fasa 4 (Patch 6.22): Misi kargo jarak jauh rentas 8 km (cth. Pelabuhan S3 -> Puncak N8),
+                                       laluan pejalan kaki tambahan & peti wang tersembunyi di zon baharu.
 
 --------------------------------------------------------------------------------
 3. STATUS FASA 6 & PATCH TERKINI
@@ -69,36 +77,36 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 [SIAP] PATCH 6.14 (v2) — Kaki lima 3D, NPC pejalan kaki terkawal, lintasan zebra, lampu isyarat 3D, bangunan terperinci & NPC trafik 8/12/16 (`pck_patch`).
 [SIAP] PATCH 6.15 — Kerosakan kereta kekal anti-exploit garaj, kunci garaj masa polis & Mod Pembangun tersembunyi (`pck_patch`).
 [SIAP] PATCH 6.16 — Peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat (`pck_patch`).
-[SIAP] PATCH 6.17 — Fasa 1 peta 4 km x 1 km memanjang & batas peta terpusat (`pck_patch`).
+[SIAP] PATCH 6.17 — Fasa 1 rangka peta 4 km x 1 km & batas peta terpusat (`pck_patch`).
+[SIAP] PATCH 6.18 — Rangka peta 8 km x 2 km (16 zon), 2D Zone Culling, lebuhraya 8 km & 9 bengkel (`pck_patch`).
 
-[SIAP] PATCH 6.18: Rangka Peta 8 km x 2 km (16 Zon, 2D Zone Culling, Lebuhraya 8 km & 9 Bengkel)
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.18.zip — 6 fail; sesuai build `pck_patch`).
+[SIAP] PATCH 6.19: Fasa 1 Pengisian 3D 4 Zon (S3 Pelabuhan, S5 Landasan Terbang, S6 Desa Timur & N4 Pinggir Bandar)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.19.zip — 3 fail; sesuai build `pck_patch`).
   Perubahan yang dilakukan:
-    1. `scripts/world/WorldMapData.gd`:
-       - Meluaskan sempadan pulau terpusat kepada `8,040m x 2,040m` (`MAP_MIN_X = -3520`,
-         `MAP_MAX_X = 4520`, `MAP_MIN_Z = -1520`, `MAP_MAX_Z = 520`), sambil mengekalkan
-         Pusat Bandar di `(0, 0)`.
-       - Membina rangkaian lebuhraya ekspres 8 km (Z = -1420, -960, -420, 0, +420) bersama
-         10 jalan penyambung Utara-Selatan dan 9 Bengkel Pay&Spray merentasi kedua-dua baris.
-       - Mengemaskini `get_zone_name()` untuk kesemua 16 zon (8 Utara + 8 Selatan).
-    2. `scripts/world/OpenWorldBuilder.gd`:
-       - Menaik taraf sistem **Zone Culling kepada 2D (16 zon: `Zone_N1..N8` & `Zone_S1..S8`)**
-         yang menyemak jarak X dan Z pemain agar hanya zon berhampiran dilukis oleh GPU.
-       - Meluaskan laut (`12,400m x 5,600m`) dan mengagihkan pokok pinggir 8 km x 2 km ke dalam
-         nod zon masing-masing.
-    3. `scripts/world/WaypointGraph.gd`:
-       - Menyambungkan graf laluan trafik dan polis merentasi keseluruhan grid 8 km x 2 km
-         (had jejak BFS dinaikkan ke `192`).
-    4. `scripts/ui/Minimap2D.gd` & `scripts/ui/WorldMapOverlay.gd`:
-       - Melaraskan peta dunia kepada grid 16 zon (2x8) nisbah `4:1` melintang dan menaikkan
-         had tapisan penanda tidak aktif kepada `8000m` supaya trafik/polis di hujung peta kekal kelihatan.
-  Fail Dalam Arkib Patch 6.18 (6 fail):
-    - scripts/world/WorldMapData.gd       [DIUBAH - sempadan 8km x 2km, 16 zon, jalan & 9 bengkel]
-    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - 2D 16-zone culling, laut & pokok 8km x 2km]
-    - scripts/world/WaypointGraph.gd      [DIUBAH - graf jalan trafik & polis 8km x 2km]
-    - scripts/ui/Minimap2D.gd             [DIUBAH - had tapisan penanda 8000m]
-    - scripts/ui/WorldMapOverlay.gd       [DIUBAH - peta dunia 16 zon (8km x 2km)]
-    - ASPHALT_OUTLAW_HANDOFF.txt          [DIKEMASKINI]
+    1. `scripts/world/OpenWorldBuilder.gd`:
+       - Menyimpan rujukan `_zone_suburb_root` (`Zone_N4`) dalam `_setup_zone_containers()`.
+       - Menambah `_build_zone_s3_port_details()` (Zon S3 Pelabuhan Barat): blok kontena
+         berwarna bertingkat (solid), 2 kren pelabuhan (*gantry crane*) gaya blok, 3 gudang
+         kargo besar, depoh kontena selatan, dan tiang lampu limpah pelabuhan.
+       - Menambah `_build_zone_s5_airfield_details()` (Zon S5 Landasan Terbang): 2 hangar
+         kapal terbang besar, menara kawalan trafik udara (ATC) berkaca bercahaya + lampu
+         amaran penerbangan merah, lampu tepi landasan menyala, 2 tanjakan *stunt* bebas
+         trafik (`(930, -85)` & `(1110, -85)`), serta 3 penanda *apex* latihan *drift*.
+       - Menambah `_build_zone_s6_village_details()` (Zon S6 Desa Timur): deretan rumah
+         kampung berbumbung bertingkat, 6 gerai/warung tepi jalan berwarna-warni, kelompok
+         pokok kampung hijau & lampu jalan desa.
+       - Menambah `_build_zone_n4_suburb_details()` (Zon N4 Pinggir Bandar): taman perumahan
+         teres & banglo 2 tingkat, deretan kedai runcit tepi jalan utama, taman rekreasi
+         berpokok dengan gazebo, serta lampu jalan pinggir bandar.
+       - Semua objek baharu dikelompokkan dalam `MultiMesh` di bawah nod zon masing-masing
+         supaya dioptimumkan sepenuhnya oleh **2D 16-Zone Culling**.
+    2. `scripts/world/WorldMapData.gd`:
+       - Menambah 2 penanda tanjakan *stunt* baharu di Zon S5 (`(930, -85)` & `(1110, -85)`)
+         ke dalam `get_stunt_ramps()` untuk paparan minimap.
+  Fail Dalam Arkib Patch 6.19 (3 fail):
+    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - perincian 3D zon S3, S5, S6 & N4]
+    - scripts/world/WorldMapData.gd       [DIUBAH - tambah 2 tanjakan stunt S5]
+    - ASPHALT_OUTLAW_HANDOFF.txt          [DIKEMASKINI - pelan induk 16 zon & jadual 4 fasa]
 
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
@@ -115,4 +123,5 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 - [2026-12-11] PATCH 6.16 (Asphalt-Outlaw-Patch6.16.zip) — 6 fail (peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat).
 - [2026-12-11] PATCH 6.17 (Asphalt-Outlaw-Patch6.17.zip) — 10 fail (Fasa 1 peta 4 km x 1 km memanjang: 4 zon, lebuhraya 4 km, Zone Culling, trafik 4 zon, 4 bengkel & peta 4:1).
 - [2026-12-11] PATCH 6.18 (Asphalt-Outlaw-Patch6.18.zip) — 6 fail (rangka peta 8 km x 2 km: 16 zon, 2D Zone Culling, lebuhraya 8 km, 9 bengkel & peta dunia 16 zon).
+- [2026-12-11] PATCH 6.19 (Asphalt-Outlaw-Patch6.19.zip) — 3 fail (Fasa 1 pengisian 3D 4 zon: S3 Pelabuhan Barat, S5 Landasan Terbang, S6 Desa Timur & N4 Pinggir Bandar + pelan induk 16 zon).
 ================================================================================

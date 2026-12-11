@@ -26,6 +26,7 @@ var _zone_port_root: Node3D
 var _zone_city_root: Node3D
 var _zone_airfield_root: Node3D
 var _zone_village_root: Node3D
+var _zone_suburb_root: Node3D
 var _zone_cull_entries: Array[Dictionary] = []
 
 var _weather_mode: int = GameConfig.WeatherMode.PETANG
@@ -97,6 +98,10 @@ func _ready() -> void:
 	_build_mountain_touge_pass()
 	_build_industrial_dockyard()
 	_build_new_zone_pads()
+	_build_zone_s3_port_details()
+	_build_zone_s5_airfield_details()
+	_build_zone_s6_village_details()
+	_build_zone_n4_suburb_details()
 	_build_urban_buildings_multimesh()
 	_build_downtown_streetlamps_multimesh()
 	_build_trees_and_coastal_scenery_multimesh()
@@ -265,6 +270,8 @@ func _setup_zone_containers() -> void:
 				_zone_airfield_root = zroot
 			elif r_i == 1 and c_i == 5:
 				_zone_village_root = zroot
+			elif r_i == 0 and c_i == 3:
+				_zone_suburb_root = zroot
 
 
 func _get_zone_root_for_xz(x: float, z: float) -> Node3D:
@@ -1645,6 +1652,441 @@ func _build_new_zone_pads() -> void:
 		for k in range(-3, 4):
 			runway_marks.append(Transform3D(Basis().scaled(Vector3(12.0, 0.02, 2.2)), Vector3(ex, 0.056, acz + float(k) * 6.0)))
 	_build_multimesh_unit_boxes_plain(runway_marks, _mat_stripe_white, _zone_airfield_root)
+
+# ==============================================================================
+# PATCH 6.19 — FASA 1 PENGISIAN 3D: ZON S3, S5, S6 & N4 (MESRA TELEFON / MULTIMESH)
+# ==============================================================================
+func _add_collider_only(box_size: Vector3, pos: Vector3, parent_node: Node3D) -> void:
+	var sb := StaticBody3D.new()
+	sb.position = pos
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = box_size
+	cs.shape = bs
+	sb.add_child(cs)
+	parent_node.add_child(sb)
+
+
+func _build_zone_s3_port_details() -> void:
+	# Zone S3: Pelabuhan Barat (X: -1500..-500, Z: -500..+520)
+	# Shipping containers, 3 cargo warehouses, 2 block gantry cranes & port floodlights
+	var root: Node3D = _zone_port_root
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 61903
+
+	var cont_xforms: Array[Transform3D] = []
+	var cont_cols: Array[Color] = []
+	var crane_xforms: Array[Transform3D] = []
+	var crane_cols: Array[Color] = []
+	var wh_xforms: Array[Transform3D] = []
+	var wh_cols: Array[Color] = []
+	var roof_xforms: Array[Transform3D] = []
+	var roof_cols: Array[Color] = []
+	var light_poles: Array[Transform3D] = []
+	var light_bulbs: Array[Transform3D] = []
+
+	var cont_palette: Array[Color] = [
+		Color(0.78, 0.22, 0.16),
+		Color(0.14, 0.40, 0.72),
+		Color(0.86, 0.58, 0.14),
+		Color(0.16, 0.54, 0.36),
+		Color(0.68, 0.26, 0.20),
+		Color(0.24, 0.38, 0.56)
+	]
+
+	# 1. Container stacks inside Port Yard (X: -1360..-1020, Z: -365..-235) with wide drift lanes
+	var row_xs: Array[float] = [-1335.0, -1255.0, -1175.0, -1065.0]
+	var row_zs: Array[float] = [-355.0, -325.0, -265.0, -235.0]
+	for rx: float in row_xs:
+		for rz: float in row_zs:
+			var col1: Color = cont_palette[rng.randi() % cont_palette.size()]
+			var c_size := Vector3(13.0, 3.2, 3.4)
+			cont_xforms.append(Transform3D(Basis().scaled(c_size), Vector3(rx, 1.62, rz)))
+			cont_cols.append(col1)
+			var stack_h: float = 3.2
+			if rng.randf() > 0.42:
+				var col2: Color = cont_palette[rng.randi() % cont_palette.size()]
+				cont_xforms.append(Transform3D(Basis().scaled(c_size), Vector3(rx, 4.82, rz)))
+				cont_cols.append(col2)
+				stack_h = 6.4
+			_add_collider_only(Vector3(c_size.x, stack_h, c_size.z), Vector3(rx, stack_h * 0.5, rz), root)
+
+	# Extra container stacks in southern port depot (X: -1320..-1100, Z: 250..350)
+	var depot_xs: Array[float] = [-1300.0, -1200.0, -1100.0]
+	var depot_zs: Array[float] = [260.0, 335.0]
+	for dx: float in depot_xs:
+		for dz: float in depot_zs:
+			var d_col: Color = cont_palette[rng.randi() % cont_palette.size()]
+			var c_dim := Vector3(14.0, 3.2, 3.6)
+			cont_xforms.append(Transform3D(Basis().scaled(c_dim), Vector3(dx, 1.62, dz)))
+			cont_cols.append(d_col)
+			_add_collider_only(c_dim, Vector3(dx, 1.62, dz), root)
+
+	# 2. 2 Large Block-Style Gantry Cranes over container yard
+	var crane_xs: Array[float] = [-1295.0, -1120.0]
+	for cx: float in crane_xs:
+		var leg_col := Color(0.88, 0.42, 0.12)
+		var boom_col := Color(0.20, 0.48, 0.74)
+		var leg_zs: Array[float] = [-378.0, -212.0]
+		for lz: float in leg_zs:
+			var leg_pos := Vector3(cx, 11.0, lz)
+			crane_xforms.append(Transform3D(Basis().scaled(Vector3(2.2, 22.0, 2.2)), leg_pos))
+			crane_cols.append(leg_col)
+			_add_collider_only(Vector3(2.4, 22.0, 2.4), leg_pos, root)
+		# Overhead main girder beam spanning Z = -384..-206
+		crane_xforms.append(Transform3D(Basis().scaled(Vector3(3.4, 2.6, 178.0)), Vector3(cx, 22.4, -295.0)))
+		crane_cols.append(boom_col)
+		# Trolley cabin under beam
+		crane_xforms.append(Transform3D(Basis().scaled(Vector3(4.2, 2.2, 5.5)), Vector3(cx, 19.8, -295.0)))
+		crane_cols.append(Color(0.92, 0.78, 0.18))
+
+	# 3. 3 Large Cargo Warehouses (clear of X=-960, X=-620, Z=-180, Z=180 & repair station at -1040,90)
+	var wh_defs: Array[Dictionary] = [
+		{"pos": Vector3(-835.0, 0.0, -315.0), "dim": Vector3(68.0, 12.0, 34.0), "col": Color(0.32, 0.36, 0.42)},
+		{"pos": Vector3(-745.0, 0.0, -245.0), "dim": Vector3(52.0, 10.5, 28.0), "col": Color(0.38, 0.36, 0.34)},
+		{"pos": Vector3(-790.0, 0.0, 300.0),  "dim": Vector3(72.0, 12.5, 36.0), "col": Color(0.30, 0.35, 0.40)}
+	]
+	for wd: Dictionary in wh_defs:
+		var wp: Vector3 = wd["pos"]
+		var wdim: Vector3 = wd["dim"]
+		var wcol: Color = wd["col"]
+		wh_xforms.append(Transform3D(Basis().scaled(wdim), Vector3(wp.x, wdim.y * 0.5, wp.z)))
+		wh_cols.append(wcol)
+		roof_xforms.append(Transform3D(Basis().scaled(Vector3(wdim.x + 1.8, 1.1, wdim.z + 1.8)), Vector3(wp.x, wdim.y + 0.55, wp.z)))
+		roof_cols.append(wcol.darkened(0.24))
+		_add_collider_only(wdim, Vector3(wp.x, wdim.y * 0.5, wp.z), root)
+
+	# 4. Port Yard High-Mast Floodlights
+	var mast_pts: Array[Vector2] = [
+		Vector2(-1375.0, -385.0),
+		Vector2(-1000.0, -385.0),
+		Vector2(-1375.0, -205.0),
+		Vector2(-1000.0, -205.0),
+		Vector2(-910.0, 220.0),
+		Vector2(-670.0, 220.0)
+	]
+	for mp: Vector2 in mast_pts:
+		light_poles.append(Transform3D(Basis().scaled(Vector3(0.45, 14.0, 0.45)), Vector3(mp.x, 7.0, mp.y)))
+		light_bulbs.append(Transform3D(Basis().scaled(Vector3(2.2, 0.55, 1.0)), Vector3(mp.x, 14.1, mp.y)))
+
+	_build_multimesh_unit_boxes(cont_xforms, cont_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes(crane_xforms, crane_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes(wh_xforms, wh_cols, _mat_building_podium, root)
+	_build_multimesh_unit_boxes(roof_xforms, roof_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes_plain(light_poles, _mat_guardrail, root)
+	_build_multimesh_unit_boxes_plain(light_bulbs, _mat_lamp_bulb, root)
+
+
+func _build_zone_s5_airfield_details() -> void:
+	# Zone S5: Kawasan Lapang & Landasan Terbang (X: +500..+1500, Z: -500..+520)
+	# 2 aircraft hangars, ATC control tower, glowing runway edge lights & 2 traffic-free stunt ramps
+	var root: Node3D = _zone_airfield_root
+
+	var body_xforms: Array[Transform3D] = []
+	var body_cols: Array[Color] = []
+	var roof_xforms: Array[Transform3D] = []
+	var roof_cols: Array[Color] = []
+	var glass_xforms: Array[Transform3D] = []
+	var glass_cols: Array[Color] = []
+	var runway_lights: Array[Transform3D] = []
+	var beacon_xforms: Array[Transform3D] = []
+	var beacon_cols: Array[Color] = []
+
+	# 1. 2 Aircraft Hangars north of the runway (Z = -335, clear of Z=-420 & runway Z=-255)
+	var hangar_xs: Array[float] = [940.0, 1110.0]
+	for hx: float in hangar_xs:
+		var h_dim := Vector3(48.0, 12.5, 34.0)
+		var h_pos := Vector3(hx, h_dim.y * 0.5, -335.0)
+		body_xforms.append(Transform3D(Basis().scaled(h_dim), h_pos))
+		body_cols.append(Color(0.54, 0.58, 0.64))
+		# Stepped vaulted roof cap
+		roof_xforms.append(Transform3D(Basis().scaled(Vector3(50.0, 1.6, 36.0)), Vector3(hx, 13.0, -335.0)))
+		roof_cols.append(Color(0.24, 0.30, 0.38))
+		roof_xforms.append(Transform3D(Basis().scaled(Vector3(46.0, 2.2, 24.0)), Vector3(hx, 14.8, -335.0)))
+		roof_cols.append(Color(0.28, 0.34, 0.42))
+		# Hangar bay door facing runway (+Z)
+		roof_xforms.append(Transform3D(Basis().scaled(Vector3(34.0, 9.2, 0.5)), Vector3(hx, 4.6, -317.8)))
+		roof_cols.append(Color(0.14, 0.17, 0.22))
+		_add_collider_only(h_dim, h_pos, root)
+
+	# 2. Air Traffic Control (ATC) Tower at (835, -335)
+	var tx: float = 835.0
+	var tz: float = -335.0
+	body_xforms.append(Transform3D(Basis().scaled(Vector3(9.0, 22.0, 9.0)), Vector3(tx, 11.0, tz)))
+	body_cols.append(Color(0.76, 0.78, 0.82))
+	_add_collider_only(Vector3(9.5, 22.0, 9.5), Vector3(tx, 11.0, tz), root)
+	# Cantilevered observation cab + glowing glass band + roof + radar mast + red aviation beacon
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(14.5, 1.4, 14.5)), Vector3(tx, 22.5, tz)))
+	roof_cols.append(Color(0.26, 0.30, 0.36))
+	glass_xforms.append(Transform3D(Basis().scaled(Vector3(13.6, 3.2, 13.6)), Vector3(tx, 24.8, tz)))
+	glass_cols.append(Color(0.62, 0.90, 1.0))
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(15.2, 1.4, 15.2)), Vector3(tx, 27.0, tz)))
+	roof_cols.append(Color(0.22, 0.26, 0.32))
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(0.5, 6.0, 0.5)), Vector3(tx, 30.6, tz)))
+	roof_cols.append(Color(0.55, 0.60, 0.66))
+	beacon_xforms.append(Transform3D(Basis().scaled(Vector3(0.95, 0.95, 0.95)), Vector3(tx, 34.0, tz)))
+	beacon_cols.append(Color(1.0, 0.16, 0.14))
+
+	# 3. Glowing Runway Edge Lights along both sides of Airstrip (X: 805..1235, Z = -256 & -164)
+	var lx: float = 805.0
+	while lx <= 1236.0:
+		runway_lights.append(Transform3D(Basis().scaled(Vector3(0.55, 0.55, 0.55)), Vector3(lx, 0.30, -256.5)))
+		runway_lights.append(Transform3D(Basis().scaled(Vector3(0.55, 0.55, 0.55)), Vector3(lx, 0.30, -163.5)))
+		lx += 36.0
+
+	# 4. 2 Traffic-Free Stunt Launch Ramps south of runway (Z = -85, flush bottom lips)
+	_add_solid_box(Vector3(9.5, 0.8, 12.0), Vector3(930.0, 0.96, -85.0), Vector3(14.0, -90.0, 0.0), _mat_ramp, false, root)
+	_add_solid_box(Vector3(9.5, 0.8, 12.0), Vector3(1110.0, 0.96, -85.0), Vector3(14.0, 90.0, 0.0), _mat_ramp, false, root)
+
+	# 5. Open Drift Practice Apexes in southern open field (X: 900..1140, Z = 300)
+	var apex_xs: Array[float] = [920.0, 1020.0, 1120.0]
+	for ax: float in apex_xs:
+		_add_solid_box(Vector3(5.5, 0.7, 5.5), Vector3(ax, 0.35, 300.0), Vector3.ZERO, _mat_stripe_yellow, false, root)
+
+	_build_multimesh_unit_boxes(body_xforms, body_cols, _mat_building_podium, root)
+	_build_multimesh_unit_boxes(roof_xforms, roof_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes(glass_xforms, glass_cols, _mat_shop_glass, root)
+	_build_multimesh_unit_boxes_plain(runway_lights, _mat_lamp_bulb, root)
+	_build_multimesh_unit_boxes(beacon_xforms, beacon_cols, _mat_beacon_red, root)
+
+
+func _build_zone_s6_village_details() -> void:
+	# Zone S6: Desa Timur (X: +1500..+2500, Z: -500..+520)
+	# Village houses with stepped roofs, roadside stalls, village trees & warm lamps
+	var root: Node3D = _zone_village_root
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 61906
+
+	var wall_xforms: Array[Transform3D] = []
+	var wall_cols: Array[Color] = []
+	var roof_xforms: Array[Transform3D] = []
+	var roof_cols: Array[Color] = []
+	var awning_xforms: Array[Transform3D] = []
+	var awning_cols: Array[Color] = []
+	var pole_xforms: Array[Transform3D] = []
+	var bulb_xforms: Array[Transform3D] = []
+	var tree_pts: Array[Vector3] = []
+
+	var house_walls: Array[Color] = [
+		Color(0.86, 0.80, 0.68),
+		Color(0.76, 0.64, 0.50),
+		Color(0.80, 0.84, 0.76),
+		Color(0.84, 0.76, 0.66),
+		Color(0.72, 0.78, 0.84)
+	]
+	var house_roofs: Array[Color] = [
+		Color(0.62, 0.24, 0.16),
+		Color(0.18, 0.42, 0.28),
+		Color(0.32, 0.36, 0.44),
+		Color(0.54, 0.30, 0.18)
+	]
+	var stall_cols: Array[Color] = [
+		Color(0.92, 0.42, 0.16),
+		Color(0.16, 0.68, 0.46),
+		Color(0.20, 0.58, 0.88),
+		Color(0.90, 0.72, 0.16)
+	]
+
+	# 12 Village Blocks safely between roads (X: 1500, 1820, 2160, 2420 | Z: -420, -180, 0, 180, 420)
+	var block_xs: Array[float] = [1660.0, 1990.0, 2290.0]
+	var block_zs: Array[float] = [-300.0, -90.0, 90.0, 300.0]
+	var sub_offsets: Array[Vector2] = [
+		Vector2(-56.0, -28.0),
+		Vector2(56.0, -28.0),
+		Vector2(-56.0, 28.0),
+		Vector2(56.0, 28.0)
+	]
+
+	for bx: float in block_xs:
+		for bz: float in block_zs:
+			for off: Vector2 in sub_offsets:
+				var hx: float = bx + off.x + rng.randf_range(-8.0, 8.0)
+				var hz: float = bz + off.y + rng.randf_range(-6.0, 6.0)
+				if rng.randf() < 0.30:
+					# Open green yard with a small cluster of village trees
+					tree_pts.append(Vector3(hx - 4.0, 0.0, hz - 3.0))
+					tree_pts.append(Vector3(hx + 5.0, 0.0, hz + 4.0))
+					continue
+
+				var hw: float = rng.randf_range(10.0, 14.5)
+				var hd: float = rng.randf_range(9.0, 13.0)
+				var hh: float = rng.randf_range(4.2, 6.8)
+				var wcol: Color = house_walls[rng.randi() % house_walls.size()]
+				var rcol: Color = house_roofs[rng.randi() % house_roofs.size()]
+
+				wall_xforms.append(Transform3D(Basis().scaled(Vector3(hw, hh, hd)), Vector3(hx, hh * 0.5, hz)))
+				wall_cols.append(wcol)
+				# Stepped pitched-style village roof (2 tiers)
+				roof_xforms.append(Transform3D(Basis().scaled(Vector3(hw + 1.8, 0.9, hd + 1.8)), Vector3(hx, hh + 0.45, hz)))
+				roof_cols.append(rcol)
+				roof_xforms.append(Transform3D(Basis().scaled(Vector3(hw * 0.72, 1.3, hd * 0.72)), Vector3(hx, hh + 1.45, hz)))
+				roof_cols.append(rcol.darkened(0.12))
+				_add_collider_only(Vector3(hw, hh, hd), Vector3(hx, hh * 0.5, hz), root)
+
+				# Backyard tree next to house
+				tree_pts.append(Vector3(hx + hw * 0.5 + 4.5, 0.0, hz + rng.randf_range(-4.0, 4.0)))
+
+	# Roadside Village Stalls / Warung along main rural spine (Z = 0 & X = 1820)
+	var stall_pts: Array[Vector2] = [
+		Vector2(1745.0, -24.0),
+		Vector2(1895.0, 24.0),
+		Vector2(2065.0, -24.0),
+		Vector2(2235.0, 24.0),
+		Vector2(1800.0, 120.0),
+		Vector2(1842.0, -120.0)
+	]
+	for idx in range(stall_pts.size()):
+		var sp: Vector2 = stall_pts[idx]
+		wall_xforms.append(Transform3D(Basis().scaled(Vector3(9.0, 3.2, 5.5)), Vector3(sp.x, 1.6, sp.y)))
+		wall_cols.append(Color(0.76, 0.68, 0.56))
+		awning_xforms.append(Transform3D(Basis().scaled(Vector3(10.2, 0.55, 6.8)), Vector3(sp.x, 3.45, sp.y)))
+		awning_cols.append(stall_cols[idx % stall_cols.size()])
+		_add_collider_only(Vector3(9.0, 3.2, 5.5), Vector3(sp.x, 1.6, sp.y), root)
+
+	# Warm Village Streetlamps along Z = 0
+	for lx_i in range(1580, 2381, 80):
+		var lxf: float = float(lx_i)
+		pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.22, 6.0, 0.22)), Vector3(lxf, 3.0, -10.5)))
+		bulb_xforms.append(Transform3D(Basis().scaled(Vector3(0.45, 0.22, 1.25)), Vector3(lxf, 5.95, -9.9)))
+
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.32, 0.22, 0.14)
+	var crown_mat := StandardMaterial3D.new()
+	crown_mat.albedo_color = Color(0.12, 0.36, 0.16)
+	_spawn_tree_batch(tree_pts, root, rng, trunk_mat, crown_mat)
+
+	_build_multimesh_unit_boxes(wall_xforms, wall_cols, _mat_building_facade, root)
+	_build_multimesh_unit_boxes(roof_xforms, roof_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes(awning_xforms, awning_cols, _mat_shop_awning, root)
+	_build_multimesh_unit_boxes_plain(pole_xforms, _mat_guardrail, root)
+	_build_multimesh_unit_boxes_plain(bulb_xforms, _mat_lamp_bulb, root)
+
+
+func _build_zone_n4_suburb_details() -> void:
+	# Zone N4: Pinggir Bandar & Taman Perumahan (X: -500..+500, Z: -1520..-500)
+	# Terrace/bungalow housing rows, corner mini-markets, central suburban park & streetlamps
+	var root: Node3D = _zone_suburb_root
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 61904
+
+	var wall_xforms: Array[Transform3D] = []
+	var wall_cols: Array[Color] = []
+	var roof_xforms: Array[Transform3D] = []
+	var roof_cols: Array[Color] = []
+	var awning_xforms: Array[Transform3D] = []
+	var awning_cols: Array[Color] = []
+	var pole_xforms: Array[Transform3D] = []
+	var bulb_xforms: Array[Transform3D] = []
+	var tree_pts: Array[Vector3] = []
+
+	var sub_walls: Array[Color] = [
+		Color(0.84, 0.82, 0.78),
+		Color(0.76, 0.80, 0.84),
+		Color(0.86, 0.78, 0.70),
+		Color(0.78, 0.84, 0.80)
+	]
+	var sub_roofs: Array[Color] = [
+		Color(0.56, 0.24, 0.18),
+		Color(0.28, 0.34, 0.42),
+		Color(0.46, 0.32, 0.22)
+	]
+	var shop_awnings: Array[Color] = [
+		Color(0.14, 0.66, 0.78),
+		Color(0.92, 0.46, 0.16),
+		Color(0.20, 0.74, 0.46)
+	]
+
+	# 1. Suburban Housing Quadrants (NW, NE, SW) — safely clear of roads (X=-420, 0, 420; Z=-1420, -960, -420)
+	# and repair station at (210, -870)
+	var quad_rects: Array[Dictionary] = [
+		{"x0": -360.0, "x1": -75.0, "z0": -1350.0, "z1": -1025.0},
+		{"x0": 75.0,   "x1": 360.0, "z0": -1350.0, "z1": -1025.0},
+		{"x0": -360.0, "x1": -75.0, "z0": -895.0,  "z1": -565.0}
+	]
+	for qr: Dictionary in quad_rects:
+		var x0: float = float(qr["x0"])
+		var x1: float = float(qr["x1"])
+		var z0: float = float(qr["z0"])
+		var z1: float = float(qr["z1"])
+		var cur_z: float = z0 + 28.0
+		while cur_z <= z1 - 24.0:
+			var cur_x: float = x0 + 30.0
+			while cur_x <= x1 - 24.0:
+				var is_terrace: bool = rng.randf() > 0.45
+				var hw: float = 28.0 if is_terrace else 15.0
+				var hd: float = 13.0 if is_terrace else 14.0
+				var hh: float = rng.randf_range(6.8, 9.5)
+				var wcol: Color = sub_walls[rng.randi() % sub_walls.size()]
+				var rcol: Color = sub_roofs[rng.randi() % sub_roofs.size()]
+
+				wall_xforms.append(Transform3D(Basis().scaled(Vector3(hw, hh, hd)), Vector3(cur_x, hh * 0.5, cur_z)))
+				wall_cols.append(wcol)
+				roof_xforms.append(Transform3D(Basis().scaled(Vector3(hw + 1.4, 1.0, hd + 1.4)), Vector3(cur_x, hh + 0.5, cur_z)))
+				roof_cols.append(rcol)
+				roof_xforms.append(Transform3D(Basis().scaled(Vector3(hw * 0.80, 1.2, hd * 0.72)), Vector3(cur_x, hh + 1.5, cur_z)))
+				roof_cols.append(rcol.darkened(0.14))
+				_add_collider_only(Vector3(hw, hh, hd), Vector3(cur_x, hh * 0.5, cur_z), root)
+
+				if rng.randf() > 0.45:
+					tree_pts.append(Vector3(cur_x, 0.0, cur_z + hd * 0.5 + 6.5))
+				cur_x += 64.0
+			cur_z += 72.0
+
+	# 2. Suburban Corner Shop Rows along X = +/-36 facing the central X = 0 avenue
+	var shop_zs: Array[float] = [-1240.0, -1110.0, -790.0, -640.0]
+	var shop_sides: Array[float] = [-1.0, 1.0]
+	for s_i in range(shop_zs.size()):
+		var sz: float = shop_zs[s_i]
+		for side: float in shop_sides:
+			var sx: float = side * 34.0
+			var s_dim := Vector3(16.0, 8.2, 34.0)
+			wall_xforms.append(Transform3D(Basis().scaled(s_dim), Vector3(sx, s_dim.y * 0.5, sz)))
+			wall_cols.append(Color(0.74, 0.78, 0.84))
+			roof_xforms.append(Transform3D(Basis().scaled(Vector3(17.2, 0.9, 35.2)), Vector3(sx, 8.65, sz)))
+			roof_cols.append(Color(0.26, 0.30, 0.36))
+			awning_xforms.append(Transform3D(Basis().scaled(Vector3(1.8, 0.8, 30.0)), Vector3(sx - side * 8.8, 3.6, sz)))
+			awning_cols.append(shop_awnings[s_i % shop_awnings.size()])
+			_add_collider_only(s_dim, Vector3(sx, s_dim.y * 0.5, sz), root)
+
+	# 3. Suburban Recreation Park in SE quadrant (X: 110..350, Z: -760..-540 — clear of repair station at 210,-870)
+	_add_visual_slab(Vector3(70.0, 0.08, 70.0), Vector3(230.0, 0.04, -650.0), _mat_sidewalk, root)
+	# Park gazebo canopy + pillars
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(12.0, 0.7, 12.0)), Vector3(230.0, 4.4, -650.0)))
+	roof_cols.append(Color(0.18, 0.52, 0.36))
+	var g_offs: Array[float] = [-5.0, 5.0]
+	for gx: float in g_offs:
+		for gz: float in g_offs:
+			pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.45, 4.2, 0.45)), Vector3(230.0 + gx, 2.1, -650.0 + gz)))
+	# Park trees ring
+	for px in range(125, 341, 36):
+		tree_pts.append(Vector3(float(px), 0.0, -745.0))
+		tree_pts.append(Vector3(float(px), 0.0, -555.0))
+	for pz in range(-715, -580, 36):
+		tree_pts.append(Vector3(125.0, 0.0, float(pz)))
+		tree_pts.append(Vector3(335.0, 0.0, float(pz)))
+
+	# 4. Suburban Streetlamps along X = 0 and Z = -960
+	for lz_i in range(-1360, -520, 90):
+		var lzf: float = float(lz_i)
+		if absf(lzf + 960.0) < 28.0:
+			continue
+		pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.24, 6.6, 0.24)), Vector3(-10.5, 3.3, lzf)))
+		bulb_xforms.append(Transform3D(Basis().scaled(Vector3(1.35, 0.24, 0.42)), Vector3(-9.9, 6.55, lzf)))
+		pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.24, 6.6, 0.24)), Vector3(10.5, 3.3, lzf)))
+		bulb_xforms.append(Transform3D(Basis().scaled(Vector3(1.35, 0.24, 0.42)), Vector3(9.9, 6.55, lzf)))
+
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.32, 0.22, 0.14)
+	var crown_mat := StandardMaterial3D.new()
+	crown_mat.albedo_color = Color(0.11, 0.34, 0.16)
+	_spawn_tree_batch(tree_pts, root, rng, trunk_mat, crown_mat)
+
+	_build_multimesh_unit_boxes(wall_xforms, wall_cols, _mat_building_facade, root)
+	_build_multimesh_unit_boxes(roof_xforms, roof_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes(awning_xforms, awning_cols, _mat_shop_awning, root)
+	_build_multimesh_unit_boxes_plain(pole_xforms, _mat_guardrail, root)
+	_build_multimesh_unit_boxes_plain(bulb_xforms, _mat_lamp_bulb, root)
+
 
 
 func _build_multimesh_unit_boxes(xforms: Array[Transform3D], cols: Array[Color], mat: StandardMaterial3D, parent_node: Node3D) -> void:
