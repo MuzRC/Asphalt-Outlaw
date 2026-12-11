@@ -13,7 +13,7 @@ static func get_all_cars() -> Array[Dictionary]:
 			"tagline": "Sedan JDM klasik lincah yang seimbang untuk pemanduan bandar & selekoh.",
 			"price": 0,
 			"custom_model_path": "res://assets/custom_vehicles/1993_mitsubishi_galant/scene.gltf",
-			"model_yaw_deg": 180.0,
+			"model_yaw_deg": 0.0,
 			"target_length": 4.45,
 			"target_width": 1.88,
 			"showroom_cam_dist": 6.8,
