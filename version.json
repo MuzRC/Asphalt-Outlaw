@@ -1,15 +1,15 @@
 {
   "versionCode": 61,
   "versionName": "1.0.61",
-  "latestVersion": "1.0.71",
+  "latestVersion": "1.0.73",
   "apkVersionCode": 61,
   "apkVersionName": "1.0.61",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "size": 71292442,
-  "patchVersion": 71,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.71/AsphaltOutlaw-patch-v1.0.71.pck",
-  "pckSize": 412388,
-  "releaseNotes": "- Patch 6.15: Kerosakan kereta kekal, kunci garaj masa polis & Mod Pembangun",
+  "patchVersion": 73,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.73/AsphaltOutlaw-patch-v1.0.73.pck",
+  "pckSize": 414644,
+  "releaseNotes": "- Patch 6.16: Peluang lari polis ikut upgrade & bukit Touge solid bertingkat",
   "updatedAt": "2026-12-11"
 }
