@@ -1,15 +1,15 @@
 {
   "versionCode": 61,
   "versionName": "1.0.61",
-  "latestVersion": "1.0.73",
+  "latestVersion": "1.0.75",
   "apkVersionCode": 61,
   "apkVersionName": "1.0.61",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "size": 71292442,
-  "patchVersion": 73,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.73/AsphaltOutlaw-patch-v1.0.73.pck",
-  "pckSize": 414644,
-  "releaseNotes": "- Patch 6.16: Peluang lari polis ikut upgrade & bukit Touge solid bertingkat",
+  "patchVersion": 75,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.75/AsphaltOutlaw-patch-v1.0.75.pck",
+  "pckSize": 423444,
+  "releaseNotes": "- Patch 6.17: Fasa 1 peta 4km x 1km, 4 zon, Zone Culling & peta 4:1",
   "updatedAt": "2026-12-11"
 }
