@@ -1,15 +1,15 @@
 {
   "versionCode": 61,
   "versionName": "1.0.61",
-  "latestVersion": "1.0.83",
+  "latestVersion": "1.0.85",
   "apkVersionCode": 61,
   "apkVersionName": "1.0.61",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "size": 71292442,
-  "patchVersion": 83,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.83/AsphaltOutlaw-patch-v1.0.83.pck",
-  "pckSize": 480708,
-  "releaseNotes": "- Patch 6.21: Fasa 3 pengisian 3D Kelompok Timur & variasi muka bumi (16/16 zon siap)",
+  "patchVersion": 85,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.85/AsphaltOutlaw-patch-v1.0.85.pck",
+  "pckSize": 485556,
+  "releaseNotes": "- Patch 6.22: Fasa 4 misi jarak jauh 8km, 40 peti wang & pejalan kaki 16 zon",
   "updatedAt": "2026-12-11"
 }
