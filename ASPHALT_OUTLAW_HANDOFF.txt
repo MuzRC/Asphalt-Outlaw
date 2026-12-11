@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.22 SIAP (Fasa 4 Misi Kargo 8 km, 40 Peti Wang & Pejalan Kaki 16 Zon — PELUASAN 8 KM x 2 KM SELESAI PENUH!)
+Fasa Terkini     : PATCH 6.23 SIAP (Ikon Aplikasi Kartun Baharu + Adaptive Icon Android & Skrin Pelancaran 5s Godot + 5s Splash 16:9 — PERLU FULL APK!)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -113,6 +113,37 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
     - scripts/ai/PedestrianManager.gd     [DIUBAH - laluan pejalan kaki selamat di zon baharu]
     - ASPHALT_OUTLAW_HANDOFF.txt          [DIKEMASKINI - semua 4 fasa peta 8 km x 2 km selesai]
 
+[SIAP] PATCH 6.23: Ikon Aplikasi Baharu (Android Adaptive Icon) & Skrin Pelancaran 10 Saat (5s Godot + 5s Splash 16:9)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.23.zip — 11 fail; WAJIB bina `full_apk` supaya ikon Android bertukar).
+  Perubahan yang dilakukan:
+    1. Aset Ikon Baharu (`assets/icons/`):
+       - `icon_main_192.png` (192x192 penuh), `icon_app_512.png` (512x512 untuk `project.godot`),
+         `icon_adaptive_fg_432.png` (432x432 dengan zon selamat & tepi pudar licin agar kereta
+         tidak terpotong di semua bentuk launcher telefon & tablet), dan `icon_adaptive_bg_432.png`
+         (latar malam serasi).
+    2. Skrin Pelancaran 2 Peringkat (`assets/ui/`, `scenes/main/Boot.tscn`, `scripts/main/Boot.gd`):
+       - `assets/ui/godot_logo.png` (512x512) & `assets/ui/splash_screen.png` (1600x900 16:9 gaya kartun).
+       - Peringkat 1: Skrin Godot Engine kekal tepat 5.0 saat + transisi pudar halus.
+       - Peringkat 2: Skrin penuh Asphalt Outlaw (dwi-lapisan `SplashBackdrop` + `SplashImage`
+         supaya tiada jalur hitam dan tiada logo terpotong di telefon 20:9 mahupun tablet 4:3)
+         kekal tepat 5.0 saat sebelum masuk ke `MainMenu.tscn`.
+       - Mengekalkan semakan patch `.pck` (`GameConfig.try_load_local_patch()`) dan paparan versi/status.
+    3. Konfigurasi (`project.godot` & `export_presets.cfg`):
+       - Kemas kini `config/icon`, tetapan `boot_splash/*`, dan `launcher_icons/*` bagi kedua-dua
+         preset `Android` serta `AndroidPatch`.
+  Fail Dalam Arkib Patch 6.23 (11 fail):
+    - assets/icons/icon_main_192.png          [BAHARU - ikon utama Android 192x192]
+    - assets/icons/icon_app_512.png           [BAHARU - ikon aplikasi 512x512]
+    - assets/icons/icon_adaptive_fg_432.png   [BAHARU - adaptive foreground 432x432 zon selamat]
+    - assets/icons/icon_adaptive_bg_432.png   [BAHARU - adaptive background 432x432 latar malam]
+    - assets/ui/godot_logo.png                [BAHARU - logo Godot Engine untuk skrin boot 5s]
+    - assets/ui/splash_screen.png             [BAHARU - artwork kartun 16:9 1600x900 untuk skrin 5s]
+    - scenes/main/Boot.tscn                   [DIUBAH - dwi-lapisan skrin Godot + Splash penuh responsif]
+    - scripts/main/Boot.gd                    [DIUBAH - aliran 5s Godot -> 5s Splash -> MainMenu (GDScript 4.6 ketat)]
+    - project.godot                           [DIUBAH - config/icon PNG & boot_splash serasi]
+    - export_presets.cfg                      [DIUBAH - main_192x192 & adaptive icons Android/AndroidPatch]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.23]
+
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -132,4 +163,5 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 - [2026-12-11] PATCH 6.20 (Asphalt-Outlaw-Patch6.20.zip) — 3 fail (Fasa 2 pengisian 3D 5 zon Kelompok Barat + variasi muka bumi: S1 Tebing Rumah Api, S2 Loji Minyak, N3 Industri, N2 Kuari 3 Tingkat & N1 Empangan Tinggi).
 - [2026-12-11] PATCH 6.21 (Asphalt-Outlaw-Patch6.21.zip) — 3 fail (Fasa 3 pengisian 3D 6 zon Kelompok Timur + variasi muka bumi: N5 Ladang, N6 Sungai/Jambatan, N7 Kaki Bukit, N8 Touge 2 36m, S7 Resort & S8 Litar Drift — 16/16 zon siap!).
 - [2026-12-11] PATCH 6.22 (Asphalt-Outlaw-Patch6.22.zip) — 3 fail (Fasa 4 misi jarak jauh 8 km [12 misi], 40 peti wang tersembunyi & laluan pejalan kaki tambahan 16 zon — peluasan peta 8 km x 2 km selesai penuh!).
+- [2026-12-11] PATCH 6.23 (Asphalt-Outlaw-Patch6.23.zip) — 11 fail (Ikon aplikasi kartun baharu + Adaptive Icon Android telefon/tablet & skrin pelancaran 5s Godot + 5s Splash 16:9; perlu build `full_apk`).
 ================================================================================
