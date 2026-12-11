@@ -550,7 +550,7 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 					for mi: MeshInstance3D in meshes:
 						var tags: String = _mesh_tag_str(mi, inst)
 						if "paint" in tags or "carpaint" in tags or "carskin" in tags or "color.004" in tags or "material.002" in tags:
-							if not ("glass" in tags or "window" in tags or "tire" in tags or "tyre" in tags or "wheel" in tags):
+							if not ("glass" in tags or "window" in tags or "tire" in tags or "tyre" in tags or "wheel" in tags or "rim" in tags or "carpaint_black" in tags):
 								paint_tagged.append(mi)
 					if paint_tagged.size() > 0:
 						_body_meshes.append_array(paint_tagged)

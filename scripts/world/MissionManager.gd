@@ -207,11 +207,11 @@ func _build_racer_pool() -> void:
 	_racer_scene_cache.clear()
 	var shared_shadow: StandardMaterial3D = _create_racer_shadow_mat()
 
-	# Use existing custom APK models (Galant, F-150, Galant/Hiace) for zero extra APK bloat
+	# Patch 6.30a: Feature 2010 Ford F-150 SVT Raptor in AI Racer lineup (Lotus Evora S remains player-exclusive)
 	var car_ids: Array[String] = [
+		"ford_f150_raptor_2010",
 		"mitsubishi_galant_1993",
-		"ford_f150_2015",
-		"mitsubishi_galant_1993"
+		"ford_f150_2015"
 	]
 	var accent_cols: Array[Color] = [
 		Color(1.0, 0.34, 0.12),

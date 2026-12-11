@@ -11,6 +11,7 @@ static func get_all_cars() -> Array[Dictionary]:
 	var out: Array[Dictionary] = [
 		{
 			"id": "mitsubishi_galant_1993",
+			"sound_profile": "jdm_i4",
 			"name": "Mitsubishi Galant 1993",
 			"tagline": Loc.t("car_tagline_galant"),
 			"price": 0,
@@ -33,6 +34,7 @@ static func get_all_cars() -> Array[Dictionary]:
 		},
 		{
 			"id": "toyota_hiace_2005",
+			"sound_profile": "diesel_van",
 			"name": "Toyota Hiace 2005",
 			"tagline": Loc.t("car_tagline_hiace"),
 			"price": 30000,
@@ -55,6 +57,7 @@ static func get_all_cars() -> Array[Dictionary]:
 		},
 		{
 			"id": "ford_f150_2015",
+			"sound_profile": "v8_truck",
 			"name": "Ford F-150 2015",
 			"tagline": Loc.t("car_tagline_f150"),
 			"price": 70000,
@@ -77,6 +80,7 @@ static func get_all_cars() -> Array[Dictionary]:
 		},
 		{
 			"id": "ford_f150_raptor_2010",
+			"sound_profile": "v8_raptor",
 			"name": "Ford F-150 SVT Raptor 2010",
 			"tagline": Loc.t("car_tagline_raptor"),
 			"price": 110000,
@@ -99,6 +103,7 @@ static func get_all_cars() -> Array[Dictionary]:
 		},
 		{
 			"id": "kenworth_w900",
+			"sound_profile": "heavy_diesel",
 			"name": "Kenworth W900",
 			"tagline": Loc.t("car_tagline_kenworth"),
 			"price": 150000,
@@ -118,6 +123,29 @@ static func get_all_cars() -> Array[Dictionary]:
 			"rear_lateral_grip": 5.9,
 			"brake_force_max": 16800.0,
 			"suspension_rest_dist": 0.52
+		},
+		{
+			"id": "lotus_evora_s",
+			"sound_profile": "v6_sport",
+			"name": "Lotus Evora S",
+			"tagline": Loc.t("car_tagline_lotus"),
+			"price": 250000,
+			"custom_model_path": "res://assets/custom_vehicles/Lotus_Evora_S/scene.gltf",
+			"model_yaw_deg": 180.0,
+			"target_length": 4.44,
+			"target_width": 2.01,
+			"showroom_cam_dist": 6.7,
+			"preserve_livery": true,
+			"mass": 1320.0,
+			"peak_engine_torque": 445.0,
+			"final_drive": 4.05,
+			"max_rpm": 8200.0,
+			"redline_rpm": 7700.0,
+			"aero_drag_coeff": 0.31,
+			"front_lateral_grip": 7.6,
+			"rear_lateral_grip": 7.8,
+			"brake_force_max": 11500.0,
+			"suspension_rest_dist": 0.34
 		}
 	]
 	return out
@@ -296,7 +324,8 @@ static func compute_upgraded_profile(car_id: String, custom: Dictionary) -> Dict
 		"front_lateral_grip": float(base["front_lateral_grip"]) + float(tire_lvl) * 0.48,
 		"rear_lateral_grip": float(base["rear_lateral_grip"]) + float(tire_lvl) * 0.42,
 		"brake_force_max": float(base["brake_force_max"]) * (1.0 + float(brake_lvl) * 0.16),
-		"suspension_rest_dist": float(base["suspension_rest_dist"])
+		"suspension_rest_dist": float(base["suspension_rest_dist"]),
+		"sound_profile": str(base.get("sound_profile", "jdm_i4"))
 	}
 	return out
 
