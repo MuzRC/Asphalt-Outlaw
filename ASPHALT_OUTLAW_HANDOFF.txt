@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : FASA 5 + PATCH 5.6 SIAP (5/5 Fasa + Bayar Saman & RM 10/KM Memandu)
+Fasa Terkini     : FASA 5 + PATCH 5.7 SIAP (5/5 Fasa + Buang Kereta Kenney dari Garaj Pemain)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -39,19 +39,19 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
   suasana senja/malam jalanan (moody dusk/night Outlaw vibe).
 - Aliran Babak Penuh:
   `Boot.tscn` (semak & muat `user://updates/patch.pck`)
-  -> `MainMenu.tscn` (Garaj 3D Orbit 360°, 7 kereta termasuk Mustang NASCAR #22,
-     cat/livery asal, upgrade Stage 0-4, semak update)
-  -> `World.tscn` (Dunia 4 Zon + Trafik + NPC Pejalan Kaki + Polis 3 Bintang +
+  -> `MainMenu.tscn` (Garaj 3D Orbit 360°, kereta tersuai sahaja — Mustang NASCAR #22
+     sebagai kereta permulaan, cat/livery asal, upgrade Stage 0-4, semak update)
+  -> `World.tscn` (Dunia 4 Zon + Trafik Kenney + NPC Pejalan Kaki + Polis Kenney 3 Bintang +
      Bayar Saman + Ganjaran RM 10/KM + Misi + 20 Peti + Pay & Spray)
   <-> Butang `GARAJ` pada HUD untuk ulang-alik semula ke `MainMenu.tscn`.
 - CI/CD GitHub Actions (.github/workflows/build-apk.yml):
   * `full_apk`  : Export Android APK -> zipalign -> apksigner -> GitHub Release.
   * `pck_patch` : Export fail kemas kini kecil .pck -> GitHub Release.
   * Step 6b: Validator GDScript & Scene automatik dalam Godot 4.6 headless.
-  * Patch 5.6 100% SERASI DENGAN `pck_patch` (hanya mengubah 2 skrip `.gd`).
+  * Patch 5.7 100% SERASI DENGAN `pck_patch` (hanya mengubah 2 skrip `.gd`).
 
 --------------------------------------------------------------------------------
-3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2, 5.6 & HOTFIX 5.4, 5.5 & STATUS SEMASA
+3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2, 5.6, 5.7 & HOTFIX 5.4, 5.5 & STATUS SEMASA
 --------------------------------------------------------------------------------
 [SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
 [SIAP] FASA 2 + HOTFIX 2.1: Teras Fizik Kereta 4-Roda, AT/MT, Multi-Touch HUD & Tetapan
@@ -62,26 +62,25 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 [BATAL] PATCH 5.3: Dibatalkan oleh pengguna (kereta polis kekal guna aset Kenney ringan).
 [SIAP] HOTFIX 5.4: Baiki Paparan Kereta di Garaj 3D & Skala Penuh Mustang NASCAR #22
 [SIAP] HOTFIX 5.5: Kawalan Drift Handbrake Sahaja & Kestabilan Anti-Roll Selekoh
-
 [SIAP] PATCH 5.6: Sistem Bayar Saman Polis (HUD + Busted) & Ganjaran RM 10/KM Memandu
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.6.zip — 3 fail sahaja, 100% serasi `pck_patch`).
-  Ciri baharu yang ditambah:
-    1. Bayar Saman Segera pada HUD (`BtnPayFine` dicipta secara dinamik & null-safe dalam `WantedPanel`):
-       - Kadar saman: RM 250 / bintang (1★ = RM 250, 2★ = RM 500, 3★ = RM 750).
-       - Menekan butang `BAYAR SAMAN` terus menolak wang, memadam tahap polis,
-         menghentikan kejaran serta memberi 4.5s imuniti. Susun atur panel misi
-         dilaras automatik supaya tidak bertindih.
-    2. Tolak Saman Automatik Bila Ditangkap (`_trigger_busted`):
-       - Apabila pemain ditangkap polis, saman RM 250 / bintang ditolak secara
-         automatik (dihadkan pada baki wang semasa supaya tidak negatif) dan
-         dipaparkan pada notifikasi HUD.
-    3. Pendapatan Memandu RM 10 setiap 1 KM (`_update_drive_distance_earnings`):
-       - Mengira jarak pemanduan sebenar tayar di atas jalan (mengabaikan teleport/reset),
-         menambah +RM 10 ke `GameData` setiap 1.0 KM lengkap serta memaparkan
-         odometer sesi (`KM`) pada panel meter.
-  Fail Dalam Arkib Patch 5.6 (3 fail sahaja):
-    - scripts/ai/WantedSystem.gd          [DIUBAH - get_fine_amount, pay_fine_now, tolak saman busted]
-    - scripts/ui/HUDController.gd         [DIUBAH - butang BAYAR SAMAN dinamik + earning RM 10/KM]
+
+[SIAP] PATCH 5.7: Buang Semua Kereta Kenney daripada Garaj Pilihan Pemain
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.7.zip — 3 fail sahaja, 100% serasi `pck_patch`).
+  Perubahan yang dilakukan:
+    1. Garaj pilihan pemain kini hanya memaparkan kereta tersuai (`assets/custom_vehicles/`):
+       - Semua 6 kereta Kenney (`sedan_compact`, `sedan_classic`, `pickup_4x4`,
+         `coupe_drift`, `sedan_exec`, `supercar`) dibuang daripada `CarDatabase.get_all_cars()`.
+       - `nascar_mustang` (`Mustang NASCAR #22`) dijadikan kereta permulaan (`price = 0`,
+         `DEFAULT_CAR_ID = "nascar_mustang"`).
+       - `resolve_kenney_model_path()` tidak lagi membuat fallback ke aset Kenney untuk
+         kereta pemain (trafik AI & kereta polis kekal menggunakan aset Kenney).
+    2. Migrasi automatik fail simpanan (`user://save_data.json`) dalam `GameData.gd`:
+       - ID kereta Kenney lama daripada fail simpanan sedia ada ditapis keluar secara
+         automatik dan ditukar kepada `nascar_mustang` supaya permainan tidak rosak.
+    3. Pendapatan memandu kekal RM 10 setiap 1.0 KM seperti yang ditetapkan dalam Patch 5.6.
+  Fail Dalam Arkib Patch 5.7 (3 fail sahaja):
+    - scripts/data/CarDatabase.gd         [DIUBAH - buang 6 kereta Kenney, Mustang jadi default]
+    - scripts/autoload/GameData.gd        [DIUBAH - default nascar_mustang + migrasi save lama]
     - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP PATCH/HOTFIX]
 
 --------------------------------------------------------------------------------
@@ -101,4 +100,5 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - [2026-12-10] HOTFIX 5.4 (Asphalt-Outlaw-Hotfix5.4.zip) — 3 fail (baiki showroom Garaj 3D kosong + skala 150x Mustang NASCAR).
 - [2026-12-11] HOTFIX 5.5 (Asphalt-Outlaw-Hotfix5.5.zip) — 2 fail (drift handbrake sahaja + anti-roll bar & stabilizer selekoh).
 - [2026-12-11] PATCH 5.6 (Asphalt-Outlaw-Patch5.6.zip) — 3 fail (bayar saman HUD & busted + ganjaran memandu RM 10/KM).
+- [2026-12-11] PATCH 5.7 (Asphalt-Outlaw-Patch5.7.zip) — 3 fail (buang semua kereta Kenney dari garaj pemain + migrasi save).
 ================================================================================

@@ -7,8 +7,8 @@ const SAVE_FILE_PATH := "user://save_data.json"
 
 var cash: int = 2500
 var xp: int = 0
-var owned_cars: Array[String] = ["sedan_compact"]
-var selected_car_id: String = "sedan_compact"
+var owned_cars: Array[String] = [CarDatabase.DEFAULT_CAR_ID]
+var selected_car_id: String = CarDatabase.DEFAULT_CAR_ID
 var car_customs: Dictionary = {} # car_id -> {paint_idx, finish_idx, engine_lvl, tire_lvl, brake_lvl, weight_lvl}
 var collected_crates: Array[String] = []
 var missions_completed: int = 0
@@ -29,17 +29,6 @@ func get_xp_into_level() -> int:
 func _default_custom(car_id: String) -> Dictionary:
 	var base_info: Dictionary = CarDatabase.get_car_by_id(car_id)
 	var default_paint: int = -1 if bool(base_info.get("preserve_livery", false)) else 0
-	if default_paint >= 0:
-		if car_id == "sedan_classic":
-			default_paint = 1
-		elif car_id == "pickup_4x4":
-			default_paint = 4
-		elif car_id == "coupe_drift":
-			default_paint = 3
-		elif car_id == "sedan_exec":
-			default_paint = 2
-		elif car_id == "supercar":
-			default_paint = 7
 	return {
 		"paint_idx": default_paint,
 		"finish_idx": 1, # Metallic default
@@ -90,6 +79,8 @@ func add_xp(amount: int) -> void:
 
 
 func buy_car(car_id: String) -> bool:
+	if not CarDatabase.has_car_id(car_id):
+		return false
 	if is_car_owned(car_id):
 		select_car(car_id)
 		return true
@@ -106,7 +97,7 @@ func buy_car(car_id: String) -> bool:
 
 
 func select_car(car_id: String) -> bool:
-	if not is_car_owned(car_id):
+	if not is_car_owned(car_id) or not CarDatabase.has_car_id(car_id):
 		return false
 	selected_car_id = car_id
 	get_car_custom(car_id)
@@ -218,7 +209,7 @@ func save_game() -> void:
 
 func load_save() -> void:
 	if not FileAccess.file_exists(SAVE_FILE_PATH):
-		get_car_custom("sedan_compact")
+		get_car_custom(CarDatabase.DEFAULT_CAR_ID)
 		return
 	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.READ)
 	if f == null:
@@ -232,17 +223,26 @@ func load_save() -> void:
 	xp = maxi(int(parsed.get("xp", 0)), 0)
 	missions_completed = maxi(int(parsed.get("missions_completed", 0)), 0)
 
-	var raw_owned = parsed.get("owned_cars", ["sedan_compact"])
+	var migrated: bool = false
+	var raw_owned = parsed.get("owned_cars", [CarDatabase.DEFAULT_CAR_ID])
 	owned_cars.clear()
 	if typeof(raw_owned) == TYPE_ARRAY:
 		for item in raw_owned:
-			owned_cars.append(str(item))
+			var cid: String = str(item)
+			if CarDatabase.has_car_id(cid) and not owned_cars.has(cid):
+				owned_cars.append(cid)
+			else:
+				migrated = true
 	if owned_cars.is_empty():
-		owned_cars.append("sedan_compact")
+		owned_cars.append(CarDatabase.DEFAULT_CAR_ID)
+		migrated = true
 
-	selected_car_id = str(parsed.get("selected_car_id", owned_cars[0]))
-	if not owned_cars.has(selected_car_id):
+	var raw_selected: String = str(parsed.get("selected_car_id", owned_cars[0]))
+	if not owned_cars.has(raw_selected) or not CarDatabase.has_car_id(raw_selected):
 		selected_car_id = owned_cars[0]
+		migrated = true
+	else:
+		selected_car_id = raw_selected
 
 	var raw_customs = parsed.get("car_customs", {})
 	if typeof(raw_customs) == TYPE_DICTIONARY:
@@ -254,3 +254,6 @@ func load_save() -> void:
 	if typeof(raw_crates) == TYPE_ARRAY:
 		for item in raw_crates:
 			collected_crates.append(str(item))
+
+	if migrated:
+		save_game()
