@@ -1,0 +1,8 @@
+Model Information:
+* title:	2010 Ford F-150 Raptor SVT
+* source:	https://sketchfab.com/3d-models/2010-ford-f-150-raptor-svt-df052394df1d4f74ba96255e1df4b61a
+* author:	ActsOfDoge (https://sketchfab.com/ActsOfDoge)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works
