@@ -140,7 +140,9 @@ static func get_stunt_ramps() -> Array[Vector2]:
 		Vector2(930.0, -85.0),
 		Vector2(1110.0, -85.0),
 		Vector2(-2720.0, 310.0),
-		Vector2(-2220.0, -640.0)
+		Vector2(-2220.0, -640.0),
+		Vector2(3760.0, 220.0),
+		Vector2(4140.0, 220.0)
 	]
 	return out
 
@@ -165,12 +167,20 @@ static func get_zone_name(pos: Vector3) -> String:
 		if x < 500.0:
 			return "ZON PINGGIR BANDAR"
 		if x < 1500.0:
-			return "ZON UTARA 5 (HUTAN & LADANG)"
+			return "ZON LADANG & HUTAN SIMPAN"
 		if x < 2500.0:
-			return "ZON UTARA 6 (LEMBAH DESA)"
+			if pos.y > 4.5:
+				return "JAMBATAN LEMBAH DESA"
+			return "ZON LEMBAH DESA & SUNGAI"
 		if x < 3500.0:
-			return "ZON UTARA 7 (TIMUR)"
-		return "ZON UTARA 8 (TIMUR JAUH)"
+			if pos.y > 8.0:
+				return "TINJAUAN KAKI BUKIT"
+			return "ZON KAKI BUKIT & RIMBA"
+		if pos.y > 26.0:
+			return "PUNCAK TOUGE TIMUR LAUT"
+		if pos.y > 8.0:
+			return "LALUAN GUNUNG TOUGE 2"
+		return "ZON PUNCAK TIMUR LAUT"
 
 	# South Row (Z >= -500): 8 Zones
 	if x < -2500.0:
@@ -198,5 +208,5 @@ static func get_zone_name(pos: Vector3) -> String:
 	if x < 2500.0:
 		return "ZON DESA TIMUR"
 	if x < 3500.0:
-		return "ZON SELATAN 7 (TIMUR)"
-	return "ZON SELATAN 8 (TIMUR JAUH)"
+		return "ZON PEKAN PANTAI & RESORT"
+	return "ZON TANJUNG TIMUR & LITAR DRIFT"
