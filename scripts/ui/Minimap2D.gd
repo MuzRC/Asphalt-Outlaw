@@ -8,8 +8,10 @@ var _road_segments: Array[Dictionary] = []
 var _repair_stations: Array[Vector2] = []
 var _stunt_ramps: Array[Vector2] = []
 var _industrial_rect: Rect2
+var _port_rect: Rect2
+var _airstrip_rect: Rect2
 
-# Phase 4 & 5 dynamic markers
+# Dynamic markers
 var traffic_positions: Array[Vector2] = []
 var police_positions: Array[Vector2] = []
 var roadblock_positions: Array[Vector2] = []
@@ -22,6 +24,8 @@ func _ready() -> void:
 	_repair_stations = WorldMapData.get_repair_stations()
 	_stunt_ramps = WorldMapData.get_stunt_ramps()
 	_industrial_rect = WorldMapData.get_industrial_pad_rect()
+	_port_rect = WorldMapData.get_port_pad_rect()
+	_airstrip_rect = WorldMapData.get_airstrip_rect()
 
 
 func bind_vehicle(car_node: Node3D) -> void:
@@ -56,6 +60,16 @@ func _world_to_map(world_xz: Vector2, player_xz: Vector2, cos_a: float, sin_a: f
 	return center + Vector2(rx, ry) * zoom_scale
 
 
+func _draw_world_rect(r: Rect2, col: Color, player_xz: Vector2, cos_a: float, sin_a: float, center: Vector2) -> void:
+	var pts := PackedVector2Array([
+		_world_to_map(Vector2(r.position.x, r.position.y), player_xz, cos_a, sin_a, center),
+		_world_to_map(Vector2(r.end.x, r.position.y), player_xz, cos_a, sin_a, center),
+		_world_to_map(Vector2(r.end.x, r.end.y), player_xz, cos_a, sin_a, center),
+		_world_to_map(Vector2(r.position.x, r.end.y), player_xz, cos_a, sin_a, center)
+	])
+	draw_colored_polygon(pts, col)
+
+
 func _draw() -> void:
 	var center: Vector2 = size * 0.5
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.11, 0.21, 0.92), true)
@@ -69,25 +83,19 @@ func _draw() -> void:
 	var cos_a: float = cos(yaw)
 	var sin_a: float = sin(yaw)
 
-	# 1. Island Landmass Polygon
-	var h: float = WorldMapData.ISLAND_HALF_SIZE
-	var island_pts := PackedVector2Array([
-		_world_to_map(Vector2(-h, -h), player_xz, cos_a, sin_a, center),
-		_world_to_map(Vector2(h, -h), player_xz, cos_a, sin_a, center),
-		_world_to_map(Vector2(h, h), player_xz, cos_a, sin_a, center),
-		_world_to_map(Vector2(-h, h), player_xz, cos_a, sin_a, center)
-	])
-	draw_colored_polygon(island_pts, Color(0.11, 0.17, 0.15, 0.95))
+	# 1. 4 km x 1 km Elongated Island Landmass Polygon
+	var island_rect := Rect2(
+		WorldMapData.MAP_MIN_X,
+		WorldMapData.MAP_MIN_Z,
+		WorldMapData.MAP_MAX_X - WorldMapData.MAP_MIN_X,
+		WorldMapData.MAP_MAX_Z - WorldMapData.MAP_MIN_Z
+	)
+	_draw_world_rect(island_rect, Color(0.11, 0.17, 0.15, 0.95), player_xz, cos_a, sin_a, center)
 
-	# 2. Industrial Dockyard Concrete Pad
-	var r: Rect2 = _industrial_rect
-	var ind_pts := PackedVector2Array([
-		_world_to_map(Vector2(r.position.x, r.position.y), player_xz, cos_a, sin_a, center),
-		_world_to_map(Vector2(r.end.x, r.position.y), player_xz, cos_a, sin_a, center),
-		_world_to_map(Vector2(r.end.x, r.end.y), player_xz, cos_a, sin_a, center),
-		_world_to_map(Vector2(r.position.x, r.end.y), player_xz, cos_a, sin_a, center)
-	])
-	draw_colored_polygon(ind_pts, Color(0.22, 0.24, 0.28, 0.95))
+	# 2. Zone Concrete Pads (Port Yard, Bandar Dockyard, Airstrip Runway)
+	_draw_world_rect(_port_rect, Color(0.22, 0.24, 0.29, 0.95), player_xz, cos_a, sin_a, center)
+	_draw_world_rect(_industrial_rect, Color(0.22, 0.24, 0.28, 0.95), player_xz, cos_a, sin_a, center)
+	_draw_world_rect(_airstrip_rect, Color(0.26, 0.28, 0.32, 0.95), player_xz, cos_a, sin_a, center)
 
 	# 3. Road Network
 	for seg: Dictionary in _road_segments:
@@ -102,6 +110,8 @@ func _draw() -> void:
 			col = Color(0.55, 0.68, 0.82, 0.95)
 		elif kind_str == "touge":
 			col = Color(0.84, 0.54, 0.24, 0.95)
+		elif kind_str == "rural":
+			col = Color(0.62, 0.58, 0.46, 0.95)
 		draw_line(pa, pb, col, road_w, true)
 
 	# 4. Central Roundabout Ring
@@ -119,35 +129,35 @@ func _draw() -> void:
 		var rp: Vector2 = _world_to_map(rm, player_xz, cos_a, sin_a, center)
 		draw_circle(rp, 3.2, Color(0.98, 0.48, 0.14, 1.0))
 
-	# 7. Civilian Traffic Dots (Subtle Light Gray)
+	# 7. Civilian Traffic Dots (skip inactive units parked at 9000,9000)
 	for tr: Vector2 in traffic_positions:
-		if tr.length() > 1200.0:
+		if tr.length() > 5000.0:
 			continue
 		var tp: Vector2 = _world_to_map(tr, player_xz, cos_a, sin_a, center)
 		draw_circle(tp, 2.6, Color(0.80, 0.85, 0.92, 0.72))
 
-	# 8. Roadblock Warning Bar (Bright Orange-Red)
+	# 8. Roadblock Warning Bar
 	for rb: Vector2 in roadblock_positions:
 		var rbp: Vector2 = _world_to_map(rb, player_xz, cos_a, sin_a, center)
 		draw_rect(Rect2(rbp - Vector2(6.5, 3.0), Vector2(13.0, 6.0)), Color(1.0, 0.42, 0.08, 1.0), true)
 
-	# 9. Police Cruisers (High-Contrast Flashing Red/Blue with White Rim)
+	# 9. Police Cruisers (Flashing Red/Blue)
 	var flash_red: bool = (Time.get_ticks_msec() / 160) % 2 == 0
 	var pol_col: Color = Color(1.0, 0.14, 0.18, 1.0) if flash_red else Color(0.16, 0.58, 1.0, 1.0)
 	for pol: Vector2 in police_positions:
-		if pol.length() > 1200.0:
+		if pol.length() > 5000.0:
 			continue
 		var pp: Vector2 = _world_to_map(pol, player_xz, cos_a, sin_a, center)
 		draw_circle(pp, 6.2, Color(1.0, 1.0, 1.0, 0.92))
 		draw_circle(pp, 4.8, pol_col)
 
-	# 10. Mission GPS Line & Beacon (Phase 5 Hook)
+	# 10. Mission GPS Line & Beacon
 	if mission_target != Vector2.INF:
 		var mp: Vector2 = _world_to_map(mission_target, player_xz, cos_a, sin_a, center)
 		draw_line(center, mp, Color(0.99, 0.82, 0.18, 0.85), 2.0, true)
 		draw_circle(mp, 5.5, Color(0.99, 0.82, 0.18, 1.0))
 
-	# 11. Player Arrow (Always centered pointing UP)
+	# 11. Player Arrow
 	var arrow := PackedVector2Array([
 		center + Vector2(0.0, -8.5),
 		center + Vector2(6.0, 6.5),
@@ -156,7 +166,7 @@ func _draw() -> void:
 	])
 	draw_colored_polygon(arrow, Color(1.0, 1.0, 1.0, 1.0))
 
-	# Compass North (-Z) Gold Diamond (distinct from Red/Blue Police blips!)
+	# Compass North (-Z) Gold Diamond
 	var n_dir: Vector2 = Vector2(sin_a, -cos_a).normalized()
 	var n_pos: Vector2 = center + n_dir * (minf(size.x, size.y) * 0.44)
 	var n_diamond := PackedVector2Array([

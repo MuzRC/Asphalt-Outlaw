@@ -1,7 +1,7 @@
 extends RefCounted
 class_name WaypointGraph
 
-# Directed road lane graph synchronized 1:1 with WorldMapData flat road segments.
+# Directed road lane graph synchronized 1:1 with WorldMapData 4 km x 1 km road network.
 # Uses Malaysian Left-Hand Traffic (LHT) lane offsets, clockwise Central Roundabout,
 # close-range police spawning, and fast BFS road routing for pursuit units.
 
@@ -64,57 +64,182 @@ func _add_two_way(p_a: Vector2, p_b: Vector2, speed_mps: float, lane_offset: flo
 	_add_directed_edge(ib, ia, speed_mps, lane_offset, false)
 
 
+func _add_chain(pts: Array[Vector2], speed_mps: float, lane_offset: float) -> void:
+	for i in range(pts.size() - 1):
+		_add_two_way(pts[i], pts[i + 1], speed_mps, lane_offset)
+
+
 func _build_graph() -> void:
-	# 1. Outer Main Loop Highway (4 lanes, 20m wide)
-	_add_two_way(Vector2(-420.0, -420.0), Vector2(0.0, -420.0), 21.0, 4.4)
-	_add_two_way(Vector2(0.0, -420.0), Vector2(160.0, -420.0), 21.0, 4.4)
-	_add_two_way(Vector2(160.0, -420.0), Vector2(420.0, -420.0), 21.0, 4.4)
+	# 1. 4 km North Expressway (Z = -420)
+	var north_pts: Array[Vector2] = [
+		Vector2(-1420.0, -420.0),
+		Vector2(-960.0, -420.0),
+		Vector2(-620.0, -420.0),
+		Vector2(-420.0, -420.0),
+		Vector2(0.0, -420.0),
+		Vector2(160.0, -420.0),
+		Vector2(420.0, -420.0),
+		Vector2(760.0, -420.0),
+		Vector2(1280.0, -420.0),
+		Vector2(1500.0, -420.0),
+		Vector2(1820.0, -420.0),
+		Vector2(2160.0, -420.0),
+		Vector2(2420.0, -420.0)
+	]
+	_add_chain(north_pts, 21.5, 4.4)
 
-	_add_two_way(Vector2(420.0, -420.0), Vector2(420.0, -180.0), 22.0, 4.4)
-	_add_two_way(Vector2(420.0, -180.0), Vector2(420.0, 0.0), 22.0, 4.4)
-	_add_two_way(Vector2(420.0, 0.0), Vector2(420.0, 180.0), 22.0, 4.4)
-	_add_two_way(Vector2(420.0, 180.0), Vector2(420.0, 420.0), 22.0, 4.4)
+	# 2. 4 km South Coastal Highway (Z = 420)
+	var south_pts: Array[Vector2] = [
+		Vector2(-1420.0, 420.0),
+		Vector2(-960.0, 420.0),
+		Vector2(-620.0, 420.0),
+		Vector2(-420.0, 420.0),
+		Vector2(-160.0, 420.0),
+		Vector2(0.0, 420.0),
+		Vector2(160.0, 420.0),
+		Vector2(420.0, 420.0),
+		Vector2(760.0, 420.0),
+		Vector2(1280.0, 420.0),
+		Vector2(1500.0, 420.0),
+		Vector2(1820.0, 420.0),
+		Vector2(2160.0, 420.0),
+		Vector2(2420.0, 420.0)
+	]
+	_add_chain(south_pts, 22.0, 4.4)
 
-	_add_two_way(Vector2(420.0, 420.0), Vector2(160.0, 420.0), 22.0, 4.4)
-	_add_two_way(Vector2(160.0, 420.0), Vector2(0.0, 420.0), 22.0, 4.4)
-	_add_two_way(Vector2(0.0, 420.0), Vector2(-160.0, 420.0), 22.0, 4.4)
-	_add_two_way(Vector2(-160.0, 420.0), Vector2(-420.0, 420.0), 22.0, 4.4)
+	# 3. Central East-West Spine (Z = 0)
+	var c_west_pts: Array[Vector2] = [
+		Vector2(-1420.0, 0.0),
+		Vector2(-960.0, 0.0),
+		Vector2(-620.0, 0.0),
+		Vector2(-420.0, 0.0),
+		Vector2(-160.0, 0.0),
+		Vector2(-34.0, 0.0)
+	]
+	_add_chain(c_west_pts, 16.0, 3.6)
 
-	_add_two_way(Vector2(-420.0, 420.0), Vector2(-420.0, 180.0), 21.0, 4.4)
-	_add_two_way(Vector2(-420.0, 180.0), Vector2(-420.0, 0.0), 21.0, 4.4)
-	_add_two_way(Vector2(-420.0, 0.0), Vector2(-420.0, -420.0), 21.0, 4.4)
+	var c_east_pts: Array[Vector2] = [
+		Vector2(34.0, 0.0),
+		Vector2(160.0, 0.0),
+		Vector2(420.0, 0.0),
+		Vector2(760.0, 0.0),
+		Vector2(1280.0, 0.0),
+		Vector2(1500.0, 0.0),
+		Vector2(1820.0, 0.0),
+		Vector2(2160.0, 0.0),
+		Vector2(2420.0, 0.0)
+	]
+	_add_chain(c_east_pts, 16.5, 3.6)
 
-	# 2. Central Arterial Spines (16m wide)
+	# 4. Cross Avenues (Z = 180 and Z = -180)
+	var z180_pts: Array[Vector2] = [
+		Vector2(-1420.0, 180.0),
+		Vector2(-960.0, 180.0),
+		Vector2(-620.0, 180.0),
+		Vector2(-420.0, 180.0),
+		Vector2(-160.0, 180.0),
+		Vector2(0.0, 180.0),
+		Vector2(160.0, 180.0),
+		Vector2(420.0, 180.0),
+		Vector2(760.0, 180.0),
+		Vector2(1280.0, 180.0),
+		Vector2(1500.0, 180.0),
+		Vector2(1820.0, 180.0),
+		Vector2(2160.0, 180.0),
+		Vector2(2420.0, 180.0)
+	]
+	_add_chain(z180_pts, 14.0, 3.2)
+
+	var zn180_port: Array[Vector2] = [
+		Vector2(-1420.0, -180.0),
+		Vector2(-960.0, -180.0),
+		Vector2(-620.0, -180.0)
+	]
+	_add_chain(zn180_port, 14.0, 3.2)
+
+	var zn180_city: Array[Vector2] = [
+		Vector2(-160.0, -180.0),
+		Vector2(0.0, -180.0),
+		Vector2(160.0, -180.0),
+		Vector2(420.0, -180.0)
+	]
+	_add_chain(zn180_city, 13.8, 3.2)
+
+	var zn180_village: Array[Vector2] = [
+		Vector2(1500.0, -180.0),
+		Vector2(1820.0, -180.0),
+		Vector2(2160.0, -180.0),
+		Vector2(2420.0, -180.0)
+	]
+	_add_chain(zn180_village, 13.5, 2.9)
+
+	# 5. North-South Connectors across all 4 Zones
+	var ns_full_xs: Array[Dictionary] = [
+		{"x": -1420.0, "spd": 21.0, "off": 4.4},
+		{"x": -960.0,  "spd": 15.0, "off": 3.5},
+		{"x": -620.0,  "spd": 14.0, "off": 3.2},
+		{"x": 160.0,   "spd": 14.0, "off": 3.2},
+		{"x": 420.0,   "spd": 21.0, "off": 4.4},
+		{"x": 1500.0,  "spd": 14.5, "off": 3.2},
+		{"x": 1820.0,  "spd": 14.0, "off": 3.2},
+		{"x": 2160.0,  "spd": 13.0, "off": 2.9},
+		{"x": 2420.0,  "spd": 19.5, "off": 4.0}
+	]
+	for col: Dictionary in ns_full_xs:
+		var cx: float = float(col["x"])
+		var spd: float = float(col["spd"])
+		var off: float = float(col["off"])
+		var chain: Array[Vector2] = [
+			Vector2(cx, -420.0),
+			Vector2(cx, -180.0),
+			Vector2(cx, 0.0),
+			Vector2(cx, 180.0),
+			Vector2(cx, 420.0)
+		]
+		_add_chain(chain, spd, off)
+
+	# Bandar West Loop (X = -420, skips -180 due to Touge hills)
+	var x_n420: Array[Vector2] = [
+		Vector2(-420.0, -420.0),
+		Vector2(-420.0, 0.0),
+		Vector2(-420.0, 180.0),
+		Vector2(-420.0, 420.0)
+	]
+	_add_chain(x_n420, 20.5, 4.4)
+
+	# Bandar West Avenue (X = -160, starts at -180)
+	var x_n160: Array[Vector2] = [
+		Vector2(-160.0, -180.0),
+		Vector2(-160.0, 0.0),
+		Vector2(-160.0, 180.0),
+		Vector2(-160.0, 420.0)
+	]
+	_add_chain(x_n160, 13.8, 3.2)
+
+	# Bandar Central N-S Spine (X = 0, split around Roundabout)
 	_add_two_way(Vector2(0.0, -420.0), Vector2(0.0, -180.0), 15.5, 3.6)
 	_add_two_way(Vector2(0.0, -180.0), Vector2(0.0, -34.0), 14.5, 3.6)
 	_add_two_way(Vector2(0.0, 34.0), Vector2(0.0, 180.0), 14.5, 3.6)
 	_add_two_way(Vector2(0.0, 180.0), Vector2(0.0, 420.0), 15.5, 3.6)
 
-	_add_two_way(Vector2(-420.0, 0.0), Vector2(-160.0, 0.0), 15.5, 3.6)
-	_add_two_way(Vector2(-160.0, 0.0), Vector2(-34.0, 0.0), 14.5, 3.6)
-	_add_two_way(Vector2(34.0, 0.0), Vector2(160.0, 0.0), 14.5, 3.6)
-	_add_two_way(Vector2(160.0, 0.0), Vector2(420.0, 0.0), 15.5, 3.6)
+	# Zone 3 Kawasan Lapang N-S Connectors (skip Z = -180 for airstrip)
+	var x_760: Array[Vector2] = [
+		Vector2(760.0, -420.0),
+		Vector2(760.0, 0.0),
+		Vector2(760.0, 180.0),
+		Vector2(760.0, 420.0)
+	]
+	_add_chain(x_760, 15.5, 3.2)
 
-	# 3. Urban Core Grid Avenues (14m wide)
-	_add_two_way(Vector2(-160.0, -180.0), Vector2(-160.0, 0.0), 13.5, 3.2)
-	_add_two_way(Vector2(-160.0, 0.0), Vector2(-160.0, 180.0), 13.5, 3.2)
-	_add_two_way(Vector2(-160.0, 180.0), Vector2(-160.0, 420.0), 14.0, 3.2)
+	var x_1280: Array[Vector2] = [
+		Vector2(1280.0, -420.0),
+		Vector2(1280.0, 0.0),
+		Vector2(1280.0, 180.0),
+		Vector2(1280.0, 420.0)
+	]
+	_add_chain(x_1280, 15.5, 3.2)
 
-	_add_two_way(Vector2(160.0, -420.0), Vector2(160.0, -180.0), 14.5, 3.2)
-	_add_two_way(Vector2(160.0, -180.0), Vector2(160.0, 0.0), 13.5, 3.2)
-	_add_two_way(Vector2(160.0, 0.0), Vector2(160.0, 180.0), 13.5, 3.2)
-	_add_two_way(Vector2(160.0, 180.0), Vector2(160.0, 420.0), 14.0, 3.2)
-
-	_add_two_way(Vector2(-420.0, 180.0), Vector2(-160.0, 180.0), 14.0, 3.2)
-	_add_two_way(Vector2(-160.0, 180.0), Vector2(0.0, 180.0), 13.5, 3.2)
-	_add_two_way(Vector2(0.0, 180.0), Vector2(160.0, 180.0), 13.5, 3.2)
-	_add_two_way(Vector2(160.0, 180.0), Vector2(420.0, 180.0), 14.0, 3.2)
-
-	_add_two_way(Vector2(-160.0, -180.0), Vector2(0.0, -180.0), 13.5, 3.2)
-	_add_two_way(Vector2(0.0, -180.0), Vector2(160.0, -180.0), 13.5, 3.2)
-	_add_two_way(Vector2(160.0, -180.0), Vector2(420.0, -180.0), 14.0, 3.2)
-
-	# 4. Central Roundabout Clockwise Ring (8 octant points at radius 25m)
+	# 6. Central Roundabout Clockwise Ring (8 octant points at radius 25m)
 	var rb_pts: Array[Vector2] = [
 		Vector2(0.0, -25.0),
 		Vector2(18.0, -18.0),
@@ -169,7 +294,6 @@ func pick_next_edge(current_edge_idx: int, rng: RandomNumberGenerator) -> int:
 	return valid[rng.randi() % valid.size()]
 
 
-# Finds a spawn point on a road edge within [min_dist, max_dist] of target_xz (Traffic)
 func find_spawn_on_road(target_xz: Vector2, min_dist: float, max_dist: float, rng: RandomNumberGenerator, prefer_ahead_dir: Vector2 = Vector2.ZERO) -> Dictionary:
 	var best_candidates: Array[Dictionary] = []
 	var fallback_candidates: Array[Dictionary] = []
@@ -211,7 +335,6 @@ func find_spawn_on_road(target_xz: Vector2, min_dist: float, max_dist: float, rn
 	return {}
 
 
-# Dedicated close-range police spawner: dense road sampling so cruisers appear right on nearby roads!
 func find_police_spawn_near(player_xz: Vector2, min_dist: float, max_dist: float, rng: RandomNumberGenerator, avoid_positions: Array[Vector2]) -> Dictionary:
 	var candidates: Array[Dictionary] = []
 	var wide_candidates: Array[Dictionary] = []
@@ -229,12 +352,11 @@ func find_police_spawn_near(player_xz: Vector2, min_dist: float, max_dist: float
 
 		for t: float in dense_samples:
 			var pt: Vector2 = p0.lerp(p1, t)
-			# Never spawn inside central roundabout island
 			if pt.length() < 22.0:
 				continue
 			var too_close: bool = false
 			for ap: Vector2 in avoid_positions:
-				if ap.distance_squared_to(pt) < 196.0: # 14m spacing between cruisers
+				if ap.distance_squared_to(pt) < 196.0:
 					too_close = true
 					break
 			if too_close:
@@ -243,13 +365,12 @@ func find_police_spawn_near(player_xz: Vector2, min_dist: float, max_dist: float
 			var dist: float = pt.distance_to(player_xz)
 			if dist >= min_dist and dist <= max_dist:
 				candidates.append({"pos": pt, "dir": ed["dir"], "dist": dist})
-			elif dist >= 22.0 and dist <= 95.0:
+			elif dist >= 22.0 and dist <= 135.0:
 				wide_candidates.append({"pos": pt, "dir": ed["dir"], "dist": dist})
 
 	if not candidates.is_empty():
 		return candidates[rng.randi() % candidates.size()]
 	if not wide_candidates.is_empty():
-		# Pick one of the closest fallback spots
 		wide_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return float(a["dist"]) < float(b["dist"])
 		)
@@ -269,7 +390,6 @@ func _find_nearest_node(pos: Vector2) -> int:
 	return best_idx
 
 
-# Fast BFS over ~30 road nodes so police follow streets around city blocks instead of hitting walls
 func get_pursuit_waypoint(from_xz: Vector2, target_xz: Vector2) -> Vector2:
 	if nodes.is_empty():
 		return target_xz
@@ -302,14 +422,12 @@ func get_pursuit_waypoint(from_xz: Vector2, target_xz: Vector2) -> Vector2:
 	if not found:
 		return target_xz
 
-	# Backtrack from goal_id to find the immediate next node after start_id
 	var step_id: int = goal_id
 	var guard: int = 0
-	while parent.has(step_id) and int(parent[step_id]) != start_id and guard < 64:
+	while parent.has(step_id) and int(parent[step_id]) != start_id and guard < 96:
 		step_id = int(parent[step_id])
 		guard += 1
 
-	# If we are still far from start_id (> 14m), head to start_id first unless step_id is closer
 	var start_pos: Vector2 = nodes[start_id]
 	var step_pos: Vector2 = nodes[step_id]
 	if from_xz.distance_to(start_pos) > 16.0 and from_xz.distance_to(start_pos) < from_xz.distance_to(step_pos):
@@ -317,7 +435,6 @@ func get_pursuit_waypoint(from_xz: Vector2, target_xz: Vector2) -> Vector2:
 	return step_pos
 
 
-# Finds nearest road point ahead of player for deploying 3-Star Police Roadblocks
 func find_roadblock_spot_ahead(player_xz: Vector2, player_fwd_xz: Vector2, target_dist: float = 105.0) -> Dictionary:
 	var aim_pt: Vector2 = player_xz + player_fwd_xz.normalized() * target_dist
 	var best_score: float = 999999.0

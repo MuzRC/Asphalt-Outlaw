@@ -19,6 +19,14 @@ var _current_zone: String = ""
 var _zone_check_timer: float = 0.0
 var _map_marker_timer: float = 0.0
 var _traffic_light_timer: float = 0.0
+var _zone_cull_timer: float = 0.0
+
+# 4 Elongated Zone Visual Containers (Zone Culling keeps mobile GPU load low)
+var _zone_port_root: Node3D
+var _zone_city_root: Node3D
+var _zone_airfield_root: Node3D
+var _zone_village_root: Node3D
+var _zone_cull_entries: Array[Dictionary] = []
 
 var _weather_mode: int = GameConfig.WeatherMode.PETANG
 var _graphics_quality: int = 1
@@ -79,6 +87,7 @@ var _mat_tl_ew_green: StandardMaterial3D
 func _ready() -> void:
 	_setup_outlaw_atmosphere()
 	_create_procedural_materials()
+	_setup_zone_containers()
 	_build_island_and_ocean()
 	_build_flat_road_network()
 	_build_central_roundabout()
@@ -87,6 +96,7 @@ func _ready() -> void:
 	_build_traffic_lights_multimesh()
 	_build_mountain_touge_pass()
 	_build_industrial_dockyard()
+	_build_new_zone_pads()
 	_build_urban_buildings_multimesh()
 	_build_downtown_streetlamps_multimesh()
 	_build_trees_and_coastal_scenery_multimesh()
@@ -108,6 +118,7 @@ func _ready() -> void:
 	_current_zone = WorldMapData.get_zone_name(player_car.global_position)
 	hud.set_zone_name(_current_zone, false)
 	_update_traffic_lights()
+	_update_zone_culling()
 
 
 func _exit_tree() -> void:
@@ -180,6 +191,11 @@ func _process(delta: float) -> void:
 		_traffic_light_timer = 0.0
 		_update_traffic_lights()
 
+	_zone_cull_timer += delta
+	if _zone_cull_timer >= 0.35:
+		_zone_cull_timer = 0.0
+		_update_zone_culling()
+
 	_update_weather_effects(delta)
 
 
@@ -207,6 +223,45 @@ func _update_traffic_lights() -> void:
 	_mat_tl_ew_red.albedo_color = Color(1.0, 0.14, 0.10) if ew_red else dim_r
 	_mat_tl_ew_yellow.albedo_color = Color(1.0, 0.82, 0.12) if ew_yellow else dim_y
 	_mat_tl_ew_green.albedo_color = Color(0.14, 0.98, 0.36) if ew_green else dim_g
+
+
+func _setup_zone_containers() -> void:
+	_zone_port_root = Node3D.new()
+	_zone_port_root.name = "Zone1_Pelabuhan"
+	add_child(_zone_port_root)
+
+	_zone_city_root = Node3D.new()
+	_zone_city_root.name = "Zone2_Bandar"
+	add_child(_zone_city_root)
+
+	_zone_airfield_root = Node3D.new()
+	_zone_airfield_root.name = "Zone3_KawasanLapang"
+	add_child(_zone_airfield_root)
+
+	_zone_village_root = Node3D.new()
+	_zone_village_root.name = "Zone4_Desa"
+	add_child(_zone_village_root)
+
+	_zone_cull_entries = [
+		{"node": _zone_port_root,     "min_x": WorldMapData.MAP_MIN_X, "max_x": -500.0},
+		{"node": _zone_city_root,     "min_x": -500.0,                 "max_x": 500.0},
+		{"node": _zone_airfield_root, "min_x": 500.0,                  "max_x": 1500.0},
+		{"node": _zone_village_root,  "min_x": 1500.0,                 "max_x": WorldMapData.MAP_MAX_X}
+	]
+
+
+func _update_zone_culling() -> void:
+	if player_car == null or _zone_cull_entries.is_empty():
+		return
+	var px: float = player_car.global_position.x
+	var margin: float = 340.0 if _graphics_quality == 0 else (460.0 if _graphics_quality == 1 else 580.0)
+	for entry: Dictionary in _zone_cull_entries:
+		var znode: Node3D = entry["node"]
+		var lo: float = float(entry["min_x"]) - margin
+		var hi: float = float(entry["max_x"]) + margin
+		var want_vis: bool = (px >= lo and px <= hi)
+		if znode.visible != want_vis:
+			znode.visible = want_vis
 
 
 func _apply_graphics_settings(cfg: Dictionary) -> void:
@@ -239,6 +294,7 @@ func _apply_graphics_settings(cfg: Dictionary) -> void:
 		_streetlamp_group.visible = (_graphics_quality >= 1)
 
 	_apply_weather_mode(new_weather)
+	_update_zone_culling()
 
 
 func _setup_outlaw_atmosphere() -> void:
@@ -924,7 +980,7 @@ func _create_procedural_materials() -> void:
 	_mat_tl_ew_green.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 
-func _add_solid_box(box_size: Vector3, pos: Vector3, rot_deg: Vector3, mat: StandardMaterial3D, cast_shadows: bool = false) -> StaticBody3D:
+func _add_solid_box(box_size: Vector3, pos: Vector3, rot_deg: Vector3, mat: StandardMaterial3D, cast_shadows: bool = false, parent_node: Node3D = null) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = pos
 	body.rotation_degrees = rot_deg
@@ -944,11 +1000,12 @@ func _add_solid_box(box_size: Vector3, pos: Vector3, rot_deg: Vector3, mat: Stan
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(mi)
 
-	add_child(body)
+	var target_parent: Node = parent_node if parent_node != null else self
+	target_parent.add_child(body)
 	return body
 
 
-func _add_visual_slab(slab_size: Vector3, pos: Vector3, mat: StandardMaterial3D) -> void:
+func _add_visual_slab(slab_size: Vector3, pos: Vector3, mat: StandardMaterial3D, parent_node: Node3D = null) -> void:
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = slab_size
@@ -956,20 +1013,30 @@ func _add_visual_slab(slab_size: Vector3, pos: Vector3, mat: StandardMaterial3D)
 	mi.position = pos
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	var target_parent: Node = parent_node if parent_node != null else self
+	target_parent.add_child(mi)
 
 
 func _build_island_and_ocean() -> void:
-	_add_solid_box(Vector3(1040.0, 2.0, 1040.0), Vector3(0.0, -1.0, 0.0), Vector3.ZERO, _mat_grass, false)
+	var map_w: float = WorldMapData.MAP_MAX_X - WorldMapData.MAP_MIN_X
+	var map_d: float = WorldMapData.MAP_MAX_Z - WorldMapData.MAP_MIN_Z
+	var map_cx: float = (WorldMapData.MAP_MIN_X + WorldMapData.MAP_MAX_X) * 0.5
+	var map_cz: float = (WorldMapData.MAP_MIN_Z + WorldMapData.MAP_MAX_Z) * 0.5
 
-	_add_visual_slab(Vector3(1040.0, 0.05, 86.0), Vector3(0.0, 0.01, 477.0), _mat_sand)
-	_add_visual_slab(Vector3(86.0, 0.05, 1040.0), Vector3(477.0, 0.01, 0.0), _mat_sand)
+	# Main solid 4 km x 1 km elongated island base (top surface at Y = 0.0)
+	_add_solid_box(Vector3(map_w, 2.0, map_d), Vector3(map_cx, -1.0, map_cz), Vector3.ZERO, _mat_grass, false)
 
+	# South Coastal Sandy Beach (full 4 km length) + East Village Beach + West Port Concrete Quay
+	_add_visual_slab(Vector3(map_w, 0.05, 86.0), Vector3(map_cx, 0.01, WorldMapData.MAP_MAX_Z - 43.0), _mat_sand)
+	_add_visual_slab(Vector3(86.0, 0.05, map_d), Vector3(WorldMapData.MAP_MAX_X - 43.0, 0.01, map_cz), _mat_sand)
+	_add_visual_slab(Vector3(86.0, 0.05, map_d), Vector3(WorldMapData.MAP_MIN_X + 43.0, 0.01, map_cz), _mat_concrete, _zone_port_root)
+
+	# Surrounding Ocean Plane
 	var ocean := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(2800.0, 2800.0)
+	plane.size = Vector2(6800.0, 3400.0)
 	ocean.mesh = plane
-	ocean.position = Vector3(0.0, -1.4, 0.0)
+	ocean.position = Vector3(map_cx, -1.4, map_cz)
 	ocean.material_override = _mat_water
 	ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ocean)
@@ -1138,8 +1205,8 @@ func _build_pedestrian_sidewalks() -> void:
 			var wb: Basis = Basis(Vector3.UP, yaw) * Basis().scaled(Vector3(3.4, 0.11, slen))
 			walk_xforms.append(Transform3D(wb, Vector3(mid.x, 0.055, mid.y)))
 
-	_build_multimesh_unit_boxes_plain(walk_xforms, _mat_sidewalk, self)
-	_build_multimesh_unit_boxes_plain(curb_xforms, _mat_curb, self)
+	_build_multimesh_unit_boxes_plain(walk_xforms, _mat_sidewalk, _zone_city_root)
+	_build_multimesh_unit_boxes_plain(curb_xforms, _mat_curb, _zone_city_root)
 
 
 # --- Zebra Crossings & Stop Lines at Downtown Intersections ---
@@ -1203,7 +1270,7 @@ func _build_zebra_crossings_multimesh() -> void:
 	_append_zebra_crossing(Vector2(39.5, 0.0), 16.0, false, xforms)
 	_append_zebra_crossing(Vector2(-39.5, 0.0), 16.0, false, xforms)
 
-	_build_multimesh_unit_boxes_plain(xforms, _mat_stripe_white, self)
+	_build_multimesh_unit_boxes_plain(xforms, _mat_stripe_white, _zone_city_root)
 
 
 # --- Working 3D Traffic Lights at Downtown Intersections (Synced with TrafficAI) ---
@@ -1285,14 +1352,14 @@ func _build_traffic_lights_multimesh() -> void:
 		_append_traffic_light_unit(Vector2(p.x + cx, p.y - cz), Vector2(0.0, 1.0), false, poles, housings, ns_r, ns_y, ns_g, ew_r, ew_y, ew_g)
 		_append_traffic_light_unit(Vector2(p.x - cx, p.y + cz), Vector2(0.0, -1.0), false, poles, housings, ns_r, ns_y, ns_g, ew_r, ew_y, ew_g)
 
-	_build_multimesh_unit_boxes_plain(poles, _mat_tl_pole, self)
-	_build_multimesh_unit_boxes_plain(housings, _mat_tl_housing, self)
-	_build_multimesh_unit_boxes_plain(ns_r, _mat_tl_ns_red, self)
-	_build_multimesh_unit_boxes_plain(ns_y, _mat_tl_ns_yellow, self)
-	_build_multimesh_unit_boxes_plain(ns_g, _mat_tl_ns_green, self)
-	_build_multimesh_unit_boxes_plain(ew_r, _mat_tl_ew_red, self)
-	_build_multimesh_unit_boxes_plain(ew_y, _mat_tl_ew_yellow, self)
-	_build_multimesh_unit_boxes_plain(ew_g, _mat_tl_ew_green, self)
+	_build_multimesh_unit_boxes_plain(poles, _mat_tl_pole, _zone_city_root)
+	_build_multimesh_unit_boxes_plain(housings, _mat_tl_housing, _zone_city_root)
+	_build_multimesh_unit_boxes_plain(ns_r, _mat_tl_ns_red, _zone_city_root)
+	_build_multimesh_unit_boxes_plain(ns_y, _mat_tl_ns_yellow, _zone_city_root)
+	_build_multimesh_unit_boxes_plain(ns_g, _mat_tl_ns_green, _zone_city_root)
+	_build_multimesh_unit_boxes_plain(ew_r, _mat_tl_ew_red, _zone_city_root)
+	_build_multimesh_unit_boxes_plain(ew_y, _mat_tl_ew_yellow, _zone_city_root)
+	_build_multimesh_unit_boxes_plain(ew_g, _mat_tl_ew_green, _zone_city_root)
 
 
 # --- Mathematically Smooth 3D Ramp Helper (Zero seams / steps between endpoints) ---
@@ -1525,6 +1592,34 @@ func _build_industrial_dockyard() -> void:
 		var r_pos: Vector3 = rs["pos"]
 		var r_rot: Vector3 = rs["rot"]
 		_add_solid_box(Vector3(9.5, 0.8, 12.0), r_pos, r_rot, _mat_ramp)
+
+
+func _build_new_zone_pads() -> void:
+	# Zone 1 Pelabuhan Barat concrete container apron
+	var port_r: Rect2 = WorldMapData.get_port_pad_rect()
+	var pcx: float = port_r.position.x + port_r.size.x * 0.5
+	var pcz: float = port_r.position.y + port_r.size.y * 0.5
+	_add_visual_slab(Vector3(port_r.size.x, 0.06, port_r.size.y), Vector3(pcx, 0.02, pcz), _mat_concrete, _zone_port_root)
+
+	# Zone 3 Kawasan Lapang airstrip tarmac + white runway centerline & threshold markings
+	var air_r: Rect2 = WorldMapData.get_airstrip_rect()
+	var acx: float = air_r.position.x + air_r.size.x * 0.5
+	var acz: float = air_r.position.y + air_r.size.y * 0.5
+	_add_visual_slab(Vector3(air_r.size.x, 0.06, air_r.size.y), Vector3(acx, 0.02, acz), _mat_asphalt, _zone_airfield_root)
+
+	var runway_marks: Array[Transform3D] = []
+	var x_start: float = air_r.position.x + 28.0
+	var x_end: float = air_r.end.x - 28.0
+	var cur_x: float = x_start
+	while cur_x < x_end:
+		runway_marks.append(Transform3D(Basis().scaled(Vector3(12.0, 0.02, 0.9)), Vector3(cur_x, 0.056, acz)))
+		cur_x += 24.0
+	# Threshold stripes at both ends of runway
+	var end_xs: Array[float] = [air_r.position.x + 12.0, air_r.end.x - 12.0]
+	for ex: float in end_xs:
+		for k in range(-3, 4):
+			runway_marks.append(Transform3D(Basis().scaled(Vector3(12.0, 0.02, 2.2)), Vector3(ex, 0.056, acz + float(k) * 6.0)))
+	_build_multimesh_unit_boxes_plain(runway_marks, _mat_stripe_white, _zone_airfield_root)
 
 
 func _build_multimesh_unit_boxes(xforms: Array[Transform3D], cols: Array[Color], mat: StandardMaterial3D, parent_node: Node3D) -> void:
@@ -1803,16 +1898,16 @@ func _build_urban_buildings_multimesh() -> void:
 						))
 						board_cols.append(bb_col)
 
-	# Build Base Layer (Always visible across Low/Med/High)
-	_build_multimesh_unit_boxes(main_xforms, main_cols, _mat_building_facade, self)
-	_build_multimesh_unit_boxes(podium_xforms, podium_cols, _mat_building_podium, self)
-	_build_multimesh_unit_boxes(crown_xforms, crown_cols, _mat_building_roof, self)
-	_build_multimesh_unit_boxes(awning_xforms, awning_cols, _mat_shop_awning, self)
+	# Build Base Layer (Always visible across Low/Med/High, culled when leaving Bandar)
+	_build_multimesh_unit_boxes(main_xforms, main_cols, _mat_building_facade, _zone_city_root)
+	_build_multimesh_unit_boxes(podium_xforms, podium_cols, _mat_building_podium, _zone_city_root)
+	_build_multimesh_unit_boxes(crown_xforms, crown_cols, _mat_building_roof, _zone_city_root)
+	_build_multimesh_unit_boxes(awning_xforms, awning_cols, _mat_shop_awning, _zone_city_root)
 
 	# Build Medium+ Layer
 	_building_detail_med_group = Node3D.new()
 	_building_detail_med_group.name = "BuildingDetailsMed"
-	add_child(_building_detail_med_group)
+	_zone_city_root.add_child(_building_detail_med_group)
 	_build_multimesh_unit_boxes(roof_prop_xforms, roof_prop_cols, _mat_building_roof, _building_detail_med_group)
 	_build_multimesh_unit_boxes(beacon_xforms, beacon_cols, _mat_beacon_red, _building_detail_med_group)
 	_build_multimesh_unit_boxes(shop_glass_xforms, shop_glass_cols, _mat_shop_glass, _building_detail_med_group)
@@ -1820,7 +1915,7 @@ func _build_urban_buildings_multimesh() -> void:
 	# Build High Quality Layer
 	_building_detail_high_group = Node3D.new()
 	_building_detail_high_group.name = "BuildingDetailsHigh"
-	add_child(_building_detail_high_group)
+	_zone_city_root.add_child(_building_detail_high_group)
 	_build_multimesh_unit_boxes(fin_xforms, fin_cols, _mat_building_roof, _building_detail_high_group)
 	_build_multimesh_unit_boxes(board_xforms, board_cols, _mat_billboard, _building_detail_high_group)
 	_build_multimesh_unit_boxes(neon_xforms, neon_cols, _mat_neon_trim, _building_detail_high_group)
@@ -1830,7 +1925,7 @@ func _build_urban_buildings_multimesh() -> void:
 func _build_downtown_streetlamps_multimesh() -> void:
 	_streetlamp_group = Node3D.new()
 	_streetlamp_group.name = "DowntownStreetlamps"
-	add_child(_streetlamp_group)
+	_zone_city_root.add_child(_streetlamp_group)
 
 	var pole_xforms: Array[Transform3D] = []
 	var bulb_xforms: Array[Transform3D] = []
@@ -1856,20 +1951,9 @@ func _build_downtown_streetlamps_multimesh() -> void:
 	_build_multimesh_unit_boxes_plain(bulb_xforms, _mat_lamp_bulb, _streetlamp_group)
 
 
-func _build_trees_and_coastal_scenery_multimesh() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 909
-	var tree_positions: Array[Vector3] = []
-
-	for x in range(-390, 391, 34):
-		tree_positions.append(Vector3(float(x), 0.0, 444.0))
-	for z in range(-390, 391, 34):
-		tree_positions.append(Vector3(444.0, 0.0, float(z)))
-	for z in range(-380, 381, 42):
-		tree_positions.append(Vector3(-444.0, 0.0, float(z)))
-	for x in range(-380, 381, 42):
-		tree_positions.append(Vector3(float(x), 0.0, -444.0))
-
+func _spawn_tree_batch(tree_positions: Array[Vector3], parent_node: Node3D, rng: RandomNumberGenerator, trunk_mat: StandardMaterial3D, crown_mat: StandardMaterial3D) -> void:
+	if tree_positions.is_empty():
+		return
 	var trunk_mm := MultiMesh.new()
 	trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
 	var trunk_cyl := CylinderMesh.new()
@@ -1896,21 +1980,56 @@ func _build_trees_and_coastal_scenery_multimesh() -> void:
 		trunk_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc)), p + Vector3(0.0, 2.3 * sc, 0.0)))
 		crown_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(sc, sc, sc)), p + Vector3(0.0, 5.4 * sc, 0.0)))
 
-	var trunk_mat := StandardMaterial3D.new()
-	trunk_mat.albedo_color = Color(0.32, 0.22, 0.14)
 	var trunk_mmi := MultiMeshInstance3D.new()
 	trunk_mmi.multimesh = trunk_mm
 	trunk_mmi.material_override = trunk_mat
 	trunk_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(trunk_mmi)
+	parent_node.add_child(trunk_mmi)
 
-	var crown_mat := StandardMaterial3D.new()
-	crown_mat.albedo_color = Color(0.11, 0.32, 0.16)
 	var crown_mmi := MultiMeshInstance3D.new()
 	crown_mmi.multimesh = crown_mm
 	crown_mmi.material_override = crown_mat
 	crown_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(crown_mmi)
+	parent_node.add_child(crown_mmi)
+
+
+func _build_trees_and_coastal_scenery_multimesh() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 909
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.32, 0.22, 0.14)
+	var crown_mat := StandardMaterial3D.new()
+	crown_mat.albedo_color = Color(0.11, 0.32, 0.16)
+
+	var port_trees: Array[Vector3] = []
+	var city_trees: Array[Vector3] = []
+	var air_trees: Array[Vector3] = []
+	var vil_trees: Array[Vector3] = []
+
+	for x in range(-1400, 2401, 40):
+		var xf: float = float(x)
+		var p_s := Vector3(xf, 0.0, 444.0)
+		var p_n := Vector3(xf, 0.0, -444.0)
+		if xf < -500.0:
+			port_trees.append(p_s)
+			port_trees.append(p_n)
+		elif xf <= 500.0:
+			city_trees.append(p_s)
+			city_trees.append(p_n)
+		elif xf <= 1500.0:
+			air_trees.append(p_s)
+			air_trees.append(p_n)
+		else:
+			vil_trees.append(p_s)
+			vil_trees.append(p_n)
+
+	for z in range(-390, 391, 38):
+		vil_trees.append(Vector3(2444.0, 0.0, float(z)))
+
+	_spawn_tree_batch(port_trees, _zone_port_root, rng, trunk_mat, crown_mat)
+	_spawn_tree_batch(city_trees, _zone_city_root, rng, trunk_mat, crown_mat)
+	_spawn_tree_batch(air_trees, _zone_airfield_root, rng, trunk_mat, crown_mat)
+	_spawn_tree_batch(vil_trees, _zone_village_root, rng, trunk_mat, crown_mat)
 
 
 func _build_repair_stations() -> void:
@@ -1944,9 +2063,16 @@ func _build_repair_stations() -> void:
 
 
 func _build_outer_guardrails() -> void:
-	var edge: float = 456.0
-	var span: float = edge * 2.0
-	_add_solid_box(Vector3(span, 2.0, 1.6), Vector3(0.0, 1.0, -edge), Vector3.ZERO, _mat_guardrail)
-	_add_solid_box(Vector3(span, 2.0, 1.6), Vector3(0.0, 1.0, edge), Vector3.ZERO, _mat_guardrail)
-	_add_solid_box(Vector3(1.6, 2.0, span), Vector3(-edge, 1.0, 0.0), Vector3.ZERO, _mat_guardrail)
-	_add_solid_box(Vector3(1.6, 2.0, span), Vector3(edge, 1.0, 0.0), Vector3.ZERO, _mat_guardrail)
+	var min_x: float = WorldMapData.OUTER_RAIL_MIN_X
+	var max_x: float = WorldMapData.OUTER_RAIL_MAX_X
+	var min_z: float = WorldMapData.OUTER_RAIL_MIN_Z
+	var max_z: float = WorldMapData.OUTER_RAIL_MAX_Z
+	var span_x: float = max_x - min_x
+	var span_z: float = max_z - min_z
+	var cx: float = (min_x + max_x) * 0.5
+	var cz: float = (min_z + max_z) * 0.5
+
+	_add_solid_box(Vector3(span_x, 2.0, 1.6), Vector3(cx, 1.0, min_z), Vector3.ZERO, _mat_guardrail)
+	_add_solid_box(Vector3(span_x, 2.0, 1.6), Vector3(cx, 1.0, max_z), Vector3.ZERO, _mat_guardrail)
+	_add_solid_box(Vector3(1.6, 2.0, span_z), Vector3(min_x, 1.0, cz), Vector3.ZERO, _mat_guardrail)
+	_add_solid_box(Vector3(1.6, 2.0, span_z), Vector3(max_x, 1.0, cz), Vector3.ZERO, _mat_guardrail)

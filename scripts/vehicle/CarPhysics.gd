@@ -247,7 +247,7 @@ func recover_vehicle(with_repair: bool = true) -> void:
 	_ignore_impact_timer = 0.8
 	_has_prev_motion = false
 	var pos: Vector3 = global_position
-	if pos.y < -1.0 or absf(pos.x) > 510.0 or absf(pos.z) > 510.0:
+	if pos.y < -1.0 or WorldMapData.is_out_of_bounds(pos):
 		global_transform = _spawn_transform
 	else:
 		var yaw: float = global_rotation.y

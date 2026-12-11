@@ -265,8 +265,8 @@ func _physics_process(delta: float) -> void:
 			else:
 				_launch_vel.y = absf(_launch_vel.y) * 0.45
 
-		next_p.x = clampf(next_p.x, -455.0, 455.0)
-		next_p.z = clampf(next_p.z, -455.0, 455.0)
+		next_p.x = clampf(next_p.x, WorldMapData.DRIVE_MIN_X, WorldMapData.DRIVE_MAX_X)
+		next_p.z = clampf(next_p.z, WorldMapData.DRIVE_MIN_Z, WorldMapData.DRIVE_MAX_Z)
 		global_position = next_p
 		_shadow_mesh.global_position = Vector3(next_p.x, _ground_y + 0.018, next_p.z)
 		return
@@ -355,8 +355,8 @@ func _physics_process(delta: float) -> void:
 		move_spd = _walk_speed
 
 	var next_2d := Vector2(
-		clampf(cur2.x + move_dir.x * move_spd * delta, -452.0, 452.0),
-		clampf(cur2.y + move_dir.y * move_spd * delta, -452.0, 452.0)
+		clampf(cur2.x + move_dir.x * move_spd * delta, WorldMapData.DRIVE_MIN_X, WorldMapData.DRIVE_MAX_X),
+		clampf(cur2.y + move_dir.y * move_spd * delta, WorldMapData.DRIVE_MIN_Z, WorldMapData.DRIVE_MAX_Z)
 	)
 	if off_sidewalk_sq <= 2.56:
 		next_2d = _clamp_to_sidewalk(next_2d)

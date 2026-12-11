@@ -1081,8 +1081,8 @@ func _physics_process(delta: float) -> void:
 	# Move along heading & keep safely ABOVE road surface
 	var fwd_vec := Vector3(-sin(_current_yaw), 0.0, -cos(_current_yaw))
 	var next_pos: Vector3 = global_position + fwd_vec * current_speed * delta
-	next_pos.x = clampf(next_pos.x, -450.0, 450.0)
-	next_pos.z = clampf(next_pos.z, -450.0, 450.0)
+	next_pos.x = clampf(next_pos.x, WorldMapData.DRIVE_MIN_X, WorldMapData.DRIVE_MAX_X)
+	next_pos.z = clampf(next_pos.z, WorldMapData.DRIVE_MIN_Z, WorldMapData.DRIVE_MAX_Z)
 
 	if _ray_ground.is_colliding():
 		var g_y: float = maxf(_ray_ground.get_collision_point().y, 0.0)

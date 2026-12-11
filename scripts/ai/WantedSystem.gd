@@ -526,8 +526,8 @@ func _manage_pursuit_units() -> void:
 			back_dir = back_dir.normalized()
 			var side_jit: Vector3 = player_car.global_transform.basis.x * float((active_count - 1) * 5)
 			spawn_3d = p3 + back_dir * 34.0 + side_jit
-			spawn_3d.x = clampf(spawn_3d.x, -440.0, 440.0)
-			spawn_3d.z = clampf(spawn_3d.z, -440.0, 440.0)
+			spawn_3d.x = clampf(spawn_3d.x, WorldMapData.DRIVE_MIN_X + 10.0, WorldMapData.DRIVE_MAX_X - 10.0)
+			spawn_3d.z = clampf(spawn_3d.z, WorldMapData.DRIVE_MIN_Z + 10.0, WorldMapData.DRIVE_MAX_Z - 10.0)
 			spawn_3d.y = maxf(p3.y + 0.15, 0.05)
 
 		var s2_final := Vector2(spawn_3d.x, spawn_3d.z)
