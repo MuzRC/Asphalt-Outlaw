@@ -28,11 +28,11 @@ static func get_road_segments() -> Array[Dictionary]:
 		{"a": Vector2(-420.0, 180.0),  "b": Vector2(420.0, 180.0),  "w": 14.0, "kind": "street"},
 		{"a": Vector2(-180.0, -180.0), "b": Vector2(420.0, -180.0), "w": 14.0, "kind": "street"},
 
-		# --- Mountain Pass / Touge (NW Quadrant, Elevated Switchbacks) ---
+		# --- Mountain Pass / Touge (NW Quadrant, Elevated Switchbacks, flush at North Highway edge Z=-409.5) ---
 		{"a": Vector2(-180.0, -180.0), "b": Vector2(-320.0, -180.0), "w": 13.0, "kind": "touge"},
 		{"a": Vector2(-320.0, -180.0), "b": Vector2(-320.0, -335.0), "w": 13.0, "kind": "touge"},
 		{"a": Vector2(-320.0, -335.0), "b": Vector2(-165.0, -335.0), "w": 13.0, "kind": "touge"},
-		{"a": Vector2(-165.0, -335.0), "b": Vector2(-165.0, -420.0), "w": 13.0, "kind": "touge"}
+		{"a": Vector2(-165.0, -335.0), "b": Vector2(-165.0, -409.5), "w": 13.0, "kind": "touge"}
 	]
 	return out
 
@@ -51,12 +51,12 @@ static func get_repair_stations() -> Array[Vector2]:
 	return out
 
 
-# Stunt Launch Ramps (x, z)
+# Stunt Launch Ramps (x, z) - placed safely clear of main traffic lanes
 static func get_stunt_ramps() -> Array[Vector2]:
 	var out: Array[Vector2] = [
 		Vector2(235.0, -355.0),
 		Vector2(345.0, -255.0),
-		Vector2(0.0, 310.0)
+		Vector2(120.0, 448.0)
 	]
 	return out
 

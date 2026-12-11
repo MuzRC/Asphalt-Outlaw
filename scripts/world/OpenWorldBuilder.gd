@@ -48,6 +48,17 @@ var _mat_guardrail: StandardMaterial3D
 var _mat_ramp: StandardMaterial3D
 var _mat_obelisk: StandardMaterial3D
 
+# Living City Building Materials & Tiered Detail Layers
+var _mat_building_facade: StandardMaterial3D
+var _mat_building_roof: StandardMaterial3D
+var _mat_shop_awning: StandardMaterial3D
+var _mat_beacon_red: StandardMaterial3D
+var _mat_billboard: StandardMaterial3D
+var _mat_lamp_bulb: StandardMaterial3D
+var _building_detail_med_group: Node3D
+var _building_detail_high_group: Node3D
+var _streetlamp_group: Node3D
+
 
 func _ready() -> void:
 	_setup_outlaw_atmosphere()
@@ -58,6 +69,7 @@ func _ready() -> void:
 	_build_mountain_touge_pass()
 	_build_industrial_dockyard()
 	_build_urban_buildings_multimesh()
+	_build_downtown_streetlamps_multimesh()
 	_build_trees_and_coastal_scenery_multimesh()
 	_build_repair_stations()
 	_build_outer_guardrails()
@@ -166,6 +178,13 @@ func _apply_graphics_settings(cfg: Dictionary) -> void:
 		if cam != null:
 			cam.far = 480.0
 
+	if _building_detail_med_group != null:
+		_building_detail_med_group.visible = (_graphics_quality >= 1)
+	if _building_detail_high_group != null:
+		_building_detail_high_group.visible = (_graphics_quality >= 2)
+	if _streetlamp_group != null:
+		_streetlamp_group.visible = (_graphics_quality >= 1)
+
 	_apply_weather_mode(new_weather)
 
 
@@ -193,7 +212,6 @@ func _setup_outlaw_atmosphere() -> void:
 
 
 func _create_baked_rain_wav() -> AudioStreamWAV:
-	# Seamless looping procedural rain ambience (2.5s @ 11025 Hz, zero external files)
 	var mix_rate: int = 11025
 	var sample_count: int = 27562
 	var crossfade_len: int = 1200
@@ -234,7 +252,6 @@ func _create_baked_rain_wav() -> AudioStreamWAV:
 
 
 func _create_baked_thunder_wav() -> AudioStreamWAV:
-	# Deep rolling procedural thunder rumble (2.8s @ 11025 Hz)
 	var mix_rate: int = 11025
 	var sample_count: int = 30870
 	var rng := RandomNumberGenerator.new()
@@ -332,6 +349,8 @@ func _apply_weather_mode(mode: int) -> void:
 	var fog_col := Color(0.26, 0.20, 0.24)
 	var fog_dens: float = 0.0032
 	var obelisk_glow: float = 0.75
+	var window_glow: float = 0.85
+	var lamp_glow: float = 0.45
 	var wet_level: float = 0.0
 
 	match _weather_mode:
@@ -347,6 +366,8 @@ func _apply_weather_mode(mode: int) -> void:
 			fog_col = Color(0.76, 0.84, 0.88)
 			fog_dens = 0.0022
 			obelisk_glow = 0.45
+			window_glow = 0.22
+			lamp_glow = 0.12
 		GameConfig.WeatherMode.TENGAH_HARI:
 			sun_rot_deg = Vector3(-72.0, -20.0, 0.0)
 			sun_col = Color(1.0, 0.98, 0.92)
@@ -359,6 +380,8 @@ func _apply_weather_mode(mode: int) -> void:
 			fog_col = Color(0.74, 0.85, 0.95)
 			fog_dens = 0.0014
 			obelisk_glow = 0.35
+			window_glow = 0.08
+			lamp_glow = 0.0
 		GameConfig.WeatherMode.PETANG:
 			sun_rot_deg = Vector3(-18.0, -48.0, 0.0)
 			sun_col = Color(1.0, 0.68, 0.42)
@@ -371,8 +394,9 @@ func _apply_weather_mode(mode: int) -> void:
 			fog_col = Color(0.32, 0.22, 0.24)
 			fog_dens = 0.0030
 			obelisk_glow = 0.85
+			window_glow = 0.95
+			lamp_glow = 1.10
 		GameConfig.WeatherMode.MALAM:
-			# Langit gelap malam, tetapi jalan & selekoh kekal jelas kelihatan
 			sun_rot_deg = Vector3(-42.0, 32.0, 0.0)
 			sun_col = Color(0.66, 0.76, 0.96)
 			sun_energy = 0.56
@@ -387,8 +411,9 @@ func _apply_weather_mode(mode: int) -> void:
 			fog_col = Color(0.05, 0.07, 0.13)
 			fog_dens = 0.0022
 			obelisk_glow = 1.55
+			window_glow = 1.85
+			lamp_glow = 2.40
 		GameConfig.WeatherMode.TENGAH_MALAM:
-			# Langit pekat tengah malam, pencahayaan jalan tetap selamat & jelas dipandu
 			sun_rot_deg = Vector3(-56.0, 18.0, 0.0)
 			sun_col = Color(0.58, 0.68, 0.88)
 			sun_energy = 0.48
@@ -403,6 +428,8 @@ func _apply_weather_mode(mode: int) -> void:
 			fog_col = Color(0.025, 0.035, 0.065)
 			fog_dens = 0.0025
 			obelisk_glow = 1.85
+			window_glow = 1.55
+			lamp_glow = 2.60
 		GameConfig.WeatherMode.KABUS_TEBAL:
 			sun_rot_deg = Vector3(-40.0, -15.0, 0.0)
 			sun_col = Color(0.86, 0.90, 0.92)
@@ -416,6 +443,8 @@ func _apply_weather_mode(mode: int) -> void:
 			fog_col = Color(0.66, 0.70, 0.74)
 			fog_dens = 0.0145
 			obelisk_glow = 1.25
+			window_glow = 1.35
+			lamp_glow = 1.85
 		GameConfig.WeatherMode.HUJAN_RENYAI:
 			sun_rot_deg = Vector3(-45.0, -30.0, 0.0)
 			sun_col = Color(0.76, 0.82, 0.90)
@@ -429,6 +458,8 @@ func _apply_weather_mode(mode: int) -> void:
 			fog_col = Color(0.36, 0.41, 0.48)
 			fog_dens = 0.0052
 			obelisk_glow = 1.15
+			window_glow = 1.25
+			lamp_glow = 1.75
 			wet_level = 0.55
 		GameConfig.WeatherMode.HUJAN_LEBAT:
 			sun_rot_deg = Vector3(-50.0, -25.0, 0.0)
@@ -445,6 +476,8 @@ func _apply_weather_mode(mode: int) -> void:
 			fog_col = Color(0.22, 0.26, 0.33)
 			fog_dens = 0.0078
 			obelisk_glow = 1.45
+			window_glow = 1.65
+			lamp_glow = 2.20
 			wet_level = 1.00
 
 	_sky_mat.sky_top_color = sky_top
@@ -472,6 +505,14 @@ func _apply_weather_mode(mode: int) -> void:
 
 	if _mat_obelisk != null:
 		_mat_obelisk.emission_energy_multiplier = obelisk_glow
+	if _mat_building_facade != null:
+		_mat_building_facade.emission_energy_multiplier = window_glow
+	if _mat_shop_awning != null:
+		_mat_shop_awning.emission_energy_multiplier = clampf(window_glow * 0.65, 0.15, 1.35)
+	if _mat_billboard != null:
+		_mat_billboard.emission_energy_multiplier = clampf(window_glow * 0.90, 0.35, 1.85)
+	if _mat_lamp_bulb != null:
+		_mat_lamp_bulb.emission_energy_multiplier = lamp_glow
 
 	_apply_wet_surface_materials(wet_level)
 	_apply_rain_emitter_and_audio()
@@ -574,7 +615,7 @@ func _update_weather_effects(delta: float) -> void:
 				_thunder_player.play()
 
 
-# --- Procedural Tiled Textures (Generated ONCE at startup -> Eliminates floating illusion!) ---
+# --- Procedural Tiled Textures ---
 func _make_speckled_texture(base_col: Color, variance: float, grid_every: int, grid_darken: float, seed_val: int) -> ImageTexture:
 	var sz: int = 64
 	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
@@ -593,6 +634,67 @@ func _make_speckled_texture(base_col: Color, variance: float, grid_every: int, g
 			img.set_pixel(x, y, Color(r, g, b, 1.0))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+func _create_building_facade_textures() -> Array[ImageTexture]:
+	# Generates 128x128 architectural window grid + matching window-only emission map
+	var sz: int = 128
+	var img_alb: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var img_emi: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 202613
+
+	# 8 rows (floors) x 8 columns (window bays) -> 16x16 px per cell
+	var lit_state: Array[int] = []
+	lit_state.resize(64)
+	for idx in range(64):
+		var roll: float = rng.randf()
+		if roll < 0.30:
+			lit_state[idx] = 1 # Warm gold office/apartment light
+		elif roll < 0.44:
+			lit_state[idx] = 2 # Cool cyan/white LED room light
+		else:
+			lit_state[idx] = 0 # Unlit reflective dark glass
+
+	for y in range(sz):
+		var cell_y: int = int(y / 16)
+		var local_y: int = y % 16
+		var is_spandrel: bool = (local_y <= 2 or local_y >= 14)
+		for x in range(sz):
+			var cell_x: int = int(x / 16)
+			var local_x: int = x % 16
+			var is_mullion: bool = (local_x <= 1 or local_x >= 14)
+			var jitter: float = rng.randf_range(-0.025, 0.025)
+
+			if is_spandrel or is_mullion:
+				# Concrete wall / structural frame
+				var wall_v: float = clampf(0.84 + jitter, 0.74, 0.94)
+				img_alb.set_pixel(x, y, Color(wall_v, wall_v, wall_v * 1.02, 1.0))
+				img_emi.set_pixel(x, y, Color(0.0, 0.0, 0.0, 1.0))
+			else:
+				var state: int = lit_state[cell_y * 8 + cell_x]
+				# Subtle blind/curtain gradient inside window pane
+				var pane_grad: float = 1.0 - (float(local_y - 3) / 11.0) * 0.18
+				if state == 1:
+					var warm_c := Color(0.98 * pane_grad, 0.80 * pane_grad, 0.46 * pane_grad, 1.0)
+					img_alb.set_pixel(x, y, warm_c)
+					img_emi.set_pixel(x, y, Color(0.95 * pane_grad, 0.72 * pane_grad, 0.32 * pane_grad, 1.0))
+				elif state == 2:
+					var cool_c := Color(0.76 * pane_grad, 0.90 * pane_grad, 1.0 * pane_grad, 1.0)
+					img_alb.set_pixel(x, y, cool_c)
+					img_emi.set_pixel(x, y, Color(0.58 * pane_grad, 0.82 * pane_grad, 0.98 * pane_grad, 1.0))
+				else:
+					var dark_v: float = clampf(0.24 * pane_grad + jitter, 0.15, 0.34)
+					img_alb.set_pixel(x, y, Color(dark_v, dark_v * 1.08, dark_v * 1.24, 1.0))
+					img_emi.set_pixel(x, y, Color(0.0, 0.0, 0.0, 1.0))
+
+	img_alb.generate_mipmaps()
+	img_emi.generate_mipmaps()
+	var out: Array[ImageTexture] = [
+		ImageTexture.create_from_image(img_alb),
+		ImageTexture.create_from_image(img_emi)
+	]
+	return out
 
 
 func _create_procedural_materials() -> void:
@@ -653,6 +755,49 @@ func _create_procedural_materials() -> void:
 	_mat_ramp.albedo_color = Color(0.90, 0.34, 0.14)
 	_mat_ramp.roughness = 0.70
 
+	# Architectural Building Materials
+	var facade_textures: Array[ImageTexture] = _create_building_facade_textures()
+	_mat_building_facade = StandardMaterial3D.new()
+	_mat_building_facade.albedo_texture = facade_textures[0]
+	_mat_building_facade.vertex_color_use_as_albedo = true
+	_mat_building_facade.uv1_triplanar = true
+	_mat_building_facade.uv1_scale = Vector3(0.055, 0.055, 0.055)
+	_mat_building_facade.roughness = 0.52
+	_mat_building_facade.metallic = 0.18
+	_mat_building_facade.emission_enabled = true
+	_mat_building_facade.emission = Color(1.0, 0.96, 0.88)
+	_mat_building_facade.emission_texture = facade_textures[1]
+	_mat_building_facade.emission_energy_multiplier = 0.85
+
+	_mat_building_roof = StandardMaterial3D.new()
+	_mat_building_roof.vertex_color_use_as_albedo = true
+	_mat_building_roof.roughness = 0.76
+	_mat_building_roof.metallic = 0.22
+
+	_mat_shop_awning = StandardMaterial3D.new()
+	_mat_shop_awning.vertex_color_use_as_albedo = true
+	_mat_shop_awning.roughness = 0.45
+	_mat_shop_awning.emission_enabled = true
+	_mat_shop_awning.emission = Color(1.0, 0.92, 0.78)
+	_mat_shop_awning.emission_energy_multiplier = 0.55
+
+	_mat_beacon_red = StandardMaterial3D.new()
+	_mat_beacon_red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat_beacon_red.albedo_color = Color(1.0, 0.16, 0.14)
+
+	_mat_billboard = StandardMaterial3D.new()
+	_mat_billboard.vertex_color_use_as_albedo = true
+	_mat_billboard.roughness = 0.35
+	_mat_billboard.emission_enabled = true
+	_mat_billboard.emission = Color(0.95, 0.96, 1.0)
+	_mat_billboard.emission_energy_multiplier = 0.95
+
+	_mat_lamp_bulb = StandardMaterial3D.new()
+	_mat_lamp_bulb.albedo_color = Color(1.0, 0.94, 0.78)
+	_mat_lamp_bulb.emission_enabled = true
+	_mat_lamp_bulb.emission = Color(1.0, 0.88, 0.62)
+	_mat_lamp_bulb.emission_energy_multiplier = 1.2
+
 
 func _add_solid_box(box_size: Vector3, pos: Vector3, rot_deg: Vector3, mat: StandardMaterial3D, cast_shadows: bool = false) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -690,14 +835,11 @@ func _add_visual_slab(slab_size: Vector3, pos: Vector3, mat: StandardMaterial3D)
 
 
 func _build_island_and_ocean() -> void:
-	# Main solid island base (1040m x 1040m, top surface at Y = 0.0)
 	_add_solid_box(Vector3(1040.0, 2.0, 1040.0), Vector3(0.0, -1.0, 0.0), Vector3.ZERO, _mat_grass, false)
 
-	# Coastal Sandy Beaches along South & East edges
 	_add_visual_slab(Vector3(1040.0, 0.05, 86.0), Vector3(0.0, 0.01, 477.0), _mat_sand)
 	_add_visual_slab(Vector3(86.0, 0.05, 1040.0), Vector3(477.0, 0.01, 0.0), _mat_sand)
 
-	# Surrounding Ocean Plane (Visual only; car recovers if falling below y = -6)
 	var ocean := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2800.0, 2800.0)
@@ -728,7 +870,6 @@ func _build_flat_road_network() -> void:
 		var y_off: float = 0.018 if (kind_str == "highway" or kind_str == "coastal") else 0.015
 		_add_visual_slab(road_size, Vector3(mid.x, y_off, mid.y), _mat_asphalt)
 
-		# Center lane dashes every 14m
 		var dir: Vector2 = diff.normalized()
 		var seg_len: float = diff.length()
 		var steps: int = int(seg_len / 14.0)
@@ -862,12 +1003,16 @@ func _build_mountain_touge_pass() -> void:
 	var p_sum_out := Vector3(-298.0, 26.0, -335.0)
 	var p_hp2_in := Vector3(-183.0, 13.0, -335.0)
 	var p_hp2_out := Vector3(-165.0, 13.0, -352.0)
-	var p_exit := Vector3(-165.0, 0.02, -420.0)
+	# Ends flush at Z = -409.5 (southern edge of 20m North Highway centered at Z = -420.0)
+	var p_exit := Vector3(-165.0, 0.02, -409.5)
 
 	_add_ramp_between(p_entry, p_hp1_in, 13.0, _mat_touge)
 	_add_ramp_between(p_hp1_out, p_sum_in, 13.0, _mat_touge)
 	_add_ramp_between(p_sum_out, p_hp2_in, 13.0, _mat_touge)
 	_add_ramp_between(p_hp2_out, p_exit, 13.0, _mat_touge)
+
+	# T-junction safety guardrail on northern shoulder of North Highway (Z = -431.5)
+	_add_solid_box(Vector3(24.0, 1.5, 1.2), Vector3(-165.0, 0.75, -431.5), Vector3.ZERO, _mat_guardrail)
 
 	_add_solid_box(Vector3(40.0, 14.0, 40.0), Vector3(-320.0, 7.0, -180.0), Vector3.ZERO, _mat_touge, false)
 	_add_solid_box(Vector3(48.0, 26.0, 44.0), Vector3(-320.0, 13.0, -335.0), Vector3.ZERO, _mat_touge, false)
@@ -954,15 +1099,37 @@ func _build_industrial_dockyard() -> void:
 
 	_add_solid_box(Vector3(7.0, 0.7, 7.0), Vector3(285.0, 0.35, -285.0), Vector3.ZERO, _mat_stripe_yellow)
 
+	# Stunt Launch Ramps placed safely clear of main traffic roads with flush bottom lips
 	var ramp_specs: Array[Dictionary] = [
-		{"pos": Vector3(235.0, 1.15, -355.0), "rot": Vector3(14.0, 0.0, 0.0)},
-		{"pos": Vector3(345.0, 1.15, -255.0), "rot": Vector3(14.0, 90.0, 0.0)},
-		{"pos": Vector3(0.0, 1.05, 310.0),    "rot": Vector3(13.0, 180.0, 0.0)}
+		{"pos": Vector3(235.0, 0.96, -355.0), "rot": Vector3(14.0, 0.0, 0.0)},
+		{"pos": Vector3(345.0, 0.96, -255.0), "rot": Vector3(14.0, 90.0, 0.0)},
+		{"pos": Vector3(120.0, 0.85, 448.0),  "rot": Vector3(13.0, 90.0, 0.0)}
 	]
 	for rs: Dictionary in ramp_specs:
 		var r_pos: Vector3 = rs["pos"]
 		var r_rot: Vector3 = rs["rot"]
 		_add_solid_box(Vector3(9.5, 0.8, 12.0), r_pos, r_rot, _mat_ramp)
+
+
+func _build_multimesh_unit_boxes(xforms: Array[Transform3D], cols: Array[Color], mat: StandardMaterial3D, parent_node: Node3D) -> void:
+	if xforms.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var unit_box := BoxMesh.new()
+	unit_box.size = Vector3.ONE
+	mm.mesh = unit_box
+	mm.instance_count = xforms.size()
+	for i in range(xforms.size()):
+		mm.set_instance_transform(i, xforms[i])
+		mm.set_instance_color(i, cols[i])
+
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent_node.add_child(mmi)
 
 
 func _build_urban_buildings_multimesh() -> void:
@@ -983,35 +1150,71 @@ func _build_urban_buildings_multimesh() -> void:
 		Vector2(265.0, -88.0)
 	]
 
-	var palette: Array[Color] = [
-		Color(0.22, 0.26, 0.34),
-		Color(0.28, 0.25, 0.30),
-		Color(0.19, 0.23, 0.30),
-		Color(0.32, 0.28, 0.26),
-		Color(0.24, 0.30, 0.36)
+	var facade_palette: Array[Color] = [
+		Color(0.56, 0.64, 0.76),
+		Color(0.68, 0.62, 0.66),
+		Color(0.52, 0.60, 0.72),
+		Color(0.74, 0.68, 0.60),
+		Color(0.58, 0.70, 0.76),
+		Color(0.64, 0.66, 0.70)
+	]
+
+	var awning_palette: Array[Color] = [
+		Color(0.92, 0.42, 0.16),
+		Color(0.14, 0.66, 0.76),
+		Color(0.88, 0.68, 0.16),
+		Color(0.18, 0.72, 0.44),
+		Color(0.82, 0.24, 0.36)
+	]
+
+	var billboard_palette: Array[Color] = [
+		Color(0.16, 0.76, 0.96),
+		Color(0.98, 0.54, 0.18),
+		Color(0.24, 0.90, 0.56),
+		Color(0.94, 0.28, 0.56)
 	]
 
 	var grid_offsets: Array[float] = [-26.0, 26.0]
-	var transforms: Array[Transform3D] = []
-	var colors: Array[Color] = []
+
+	# Base tier (All Quality Levels: 0, 1, 2)
+	var main_xforms: Array[Transform3D] = []
+	var main_cols: Array[Color] = []
+	var crown_xforms: Array[Transform3D] = []
+	var crown_cols: Array[Color] = []
+	var awning_xforms: Array[Transform3D] = []
+	var awning_cols: Array[Color] = []
+
+	# Medium+ tier (Quality >= 1): rooftop water tanks/HVAC + red aviation warning beacons
+	var roof_prop_xforms: Array[Transform3D] = []
+	var roof_prop_cols: Array[Color] = []
+	var beacon_xforms: Array[Transform3D] = []
+	var beacon_cols: Array[Color] = []
+
+	# High tier (Quality == 2): vertical facade architectural fins + glowing rooftop billboards
+	var fin_xforms: Array[Transform3D] = []
+	var fin_cols: Array[Color] = []
+	var board_xforms: Array[Transform3D] = []
+	var board_cols: Array[Color] = []
 
 	for bc: Vector2 in block_centers:
 		for gx: float in grid_offsets:
 			for gz: float in grid_offsets:
-				var px: float = bc.x + gx + rng.randf_range(-3.0, 3.0)
-				var pz: float = bc.y + gz + rng.randf_range(-3.0, 3.0)
+				var px: float = bc.x + gx + rng.randf_range(-2.8, 2.8)
+				var pz: float = bc.y + gz + rng.randf_range(-2.8, 2.8)
 				if Vector2(px, pz).length() < 56.0:
 					continue
 				if Vector2(px, pz).distance_to(Vector2(-115.0, 95.0)) < 32.0:
 					continue
 
-				var bw: float = rng.randf_range(16.0, 26.0)
-				var bd: float = rng.randf_range(16.0, 26.0)
-				var bh: float = rng.randf_range(12.0, 42.0)
-				var xf := Transform3D(Basis().scaled(Vector3(bw, bh, bd)), Vector3(px, bh * 0.5, pz))
-				transforms.append(xf)
-				colors.append(palette[rng.randi() % palette.size()])
+				var bw: float = rng.randf_range(16.5, 25.5)
+				var bd: float = rng.randf_range(16.5, 25.5)
+				var bh: float = rng.randf_range(14.0, 46.0)
+				var base_col: Color = facade_palette[rng.randi() % facade_palette.size()]
 
+				main_xforms.append(Transform3D(Basis().scaled(Vector3(bw, bh, bd)), Vector3(px, bh * 0.5, pz)))
+				main_cols.append(base_col)
+
+				# Physics Collider
 				var sb := StaticBody3D.new()
 				sb.position = Vector3(px, bh * 0.5, pz)
 				var cs := CollisionShape3D.new()
@@ -1021,29 +1224,160 @@ func _build_urban_buildings_multimesh() -> void:
 				sb.add_child(cs)
 				add_child(sb)
 
-	var b_tex: ImageTexture = _make_speckled_texture(Color(0.85, 0.88, 0.94), 0.04, 16, 0.55, 707)
-	var b_mat := StandardMaterial3D.new()
-	b_mat.albedo_texture = b_tex
-	b_mat.vertex_color_use_as_albedo = true
-	b_mat.uv1_triplanar = true
-	b_mat.uv1_scale = Vector3(0.18, 0.18, 0.18)
-	b_mat.roughness = 0.78
+				# Ground-Floor Shopfront Canopy / Glowing Signboard (facing road side)
+				var aw_col: Color = awning_palette[rng.randi() % awning_palette.size()]
+				if absf(gx) >= absf(gz):
+					var side_x: float = signf(gx)
+					awning_xforms.append(Transform3D(
+						Basis().scaled(Vector3(1.4, 0.85, bd * 0.72)),
+						Vector3(px + side_x * (bw * 0.5 + 0.65), 3.6, pz)
+					))
+					awning_cols.append(aw_col)
+				else:
+					var side_z: float = signf(gz)
+					awning_xforms.append(Transform3D(
+						Basis().scaled(Vector3(bw * 0.72, 0.85, 1.4)),
+						Vector3(px, 3.6, pz + side_z * (bd * 0.5 + 0.65))
+					))
+					awning_cols.append(aw_col)
 
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
+				# Stepped Penthouse / Mechanical Crown on mid-to-tall buildings
+				var top_y: float = bh
+				if bh >= 21.0:
+					var cw: float = bw * 0.66
+					var cd: float = bd * 0.66
+					var ch: float = clampf(bh * 0.14, 2.4, 5.2)
+					crown_xforms.append(Transform3D(
+						Basis().scaled(Vector3(cw, ch, cd)),
+						Vector3(px, bh + ch * 0.5, pz)
+					))
+					crown_cols.append(base_col.darkened(0.14))
+					top_y = bh + ch
+
+				# Medium+ Details: Rooftop Water Tank / HVAC Unit & Red Aviation Beacon
+				var tank_w: float = clampf(bw * 0.22, 2.6, 4.4)
+				var tank_h: float = 2.2
+				roof_prop_xforms.append(Transform3D(
+					Basis().scaled(Vector3(tank_w, tank_h, tank_w)),
+					Vector3(px + bw * 0.16, top_y + tank_h * 0.5, pz - bd * 0.16)
+				))
+				roof_prop_cols.append(Color(0.42, 0.46, 0.52))
+
+				if bh >= 28.0:
+					beacon_xforms.append(Transform3D(
+						Basis().scaled(Vector3(0.75, 0.75, 0.75)),
+						Vector3(px, top_y + 0.45, pz)
+					))
+					beacon_cols.append(Color(1.0, 0.16, 0.14))
+
+				# High Quality Details: Vertical Facade Fins & Glowing Rooftop Billboards
+				if bh >= 24.0:
+					var fin_col: Color = base_col.darkened(0.24)
+					fin_xforms.append(Transform3D(
+						Basis().scaled(Vector3(bw + 0.55, bh * 0.96, 1.1)),
+						Vector3(px, bh * 0.48, pz)
+					))
+					fin_cols.append(fin_col)
+					fin_xforms.append(Transform3D(
+						Basis().scaled(Vector3(1.1, bh * 0.96, bd + 0.55)),
+						Vector3(px, bh * 0.48, pz)
+					))
+					fin_cols.append(fin_col)
+
+				if bh >= 26.0 and rng.randf() > 0.35:
+					var bb_col: Color = billboard_palette[rng.randi() % billboard_palette.size()]
+					if absf(gx) >= absf(gz):
+						var sx: float = signf(gx)
+						board_xforms.append(Transform3D(
+							Basis().scaled(Vector3(0.45, 2.8, bd * 0.64)),
+							Vector3(px + sx * (bw * 0.46), bh - 2.2, pz)
+						))
+						board_cols.append(bb_col)
+					else:
+						var sz: float = signf(gz)
+						board_xforms.append(Transform3D(
+							Basis().scaled(Vector3(bw * 0.64, 2.8, 0.45)),
+							Vector3(px, bh - 2.2, pz + sz * (bd * 0.46))
+						))
+						board_cols.append(bb_col)
+
+	# Build Base Layer (Always visible across Low/Med/High)
+	_build_multimesh_unit_boxes(main_xforms, main_cols, _mat_building_facade, self)
+	_build_multimesh_unit_boxes(crown_xforms, crown_cols, _mat_building_roof, self)
+	_build_multimesh_unit_boxes(awning_xforms, awning_cols, _mat_shop_awning, self)
+
+	# Build Medium+ Layer
+	_building_detail_med_group = Node3D.new()
+	_building_detail_med_group.name = "BuildingDetailsMed"
+	add_child(_building_detail_med_group)
+	_build_multimesh_unit_boxes(roof_prop_xforms, roof_prop_cols, _mat_building_roof, _building_detail_med_group)
+	_build_multimesh_unit_boxes(beacon_xforms, beacon_cols, _mat_beacon_red, _building_detail_med_group)
+
+	# Build High Quality Layer
+	_building_detail_high_group = Node3D.new()
+	_building_detail_high_group.name = "BuildingDetailsHigh"
+	add_child(_building_detail_high_group)
+	_build_multimesh_unit_boxes(fin_xforms, fin_cols, _mat_building_roof, _building_detail_high_group)
+	_build_multimesh_unit_boxes(board_xforms, board_cols, _mat_billboard, _building_detail_high_group)
+
+
+func _build_downtown_streetlamps_multimesh() -> void:
+	# Streetlight poles + glowing heads along main downtown avenues (active on Med & High quality)
+	_streetlamp_group = Node3D.new()
+	_streetlamp_group.name = "DowntownStreetlamps"
+	add_child(_streetlamp_group)
+
+	var pole_xforms: Array[Transform3D] = []
+	var bulb_xforms: Array[Transform3D] = []
+	var ns_coords: Array[int] = [-340, -260, -110, -56, 56, 110, 260, 340]
+	var side_signs: Array[float] = [-1.0, 1.0]
+
+	# North-South Central Spine (X = 0, road half-width = 8m -> poles at X = +/-9.2m)
+	for z_i: int in ns_coords:
+		var zf: float = float(z_i)
+		for s: float in side_signs:
+			var px: float = s * 9.2
+			pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.24, 6.8, 0.24)), Vector3(px, 3.4, zf)))
+			bulb_xforms.append(Transform3D(Basis().scaled(Vector3(1.35, 0.24, 0.42)), Vector3(px - s * 0.55, 6.75, zf)))
+
+	# East-West Central Spine (Z = 0, poles at Z = +/-9.2m)
+	for x_i: int in ns_coords:
+		var xf: float = float(x_i)
+		for s: float in side_signs:
+			var pz: float = s * 9.2
+			pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.24, 6.8, 0.24)), Vector3(xf, 3.4, pz)))
+			bulb_xforms.append(Transform3D(Basis().scaled(Vector3(0.42, 0.24, 1.35)), Vector3(xf, 6.75, pz - s * 0.55)))
+
+	if pole_xforms.is_empty():
+		return
+
+	var pole_mm := MultiMesh.new()
+	pole_mm.transform_format = MultiMesh.TRANSFORM_3D
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
-	mm.mesh = unit_box
-	mm.instance_count = transforms.size()
-	for i in range(transforms.size()):
-		mm.set_instance_transform(i, transforms[i])
-		mm.set_instance_color(i, colors[i])
+	pole_mm.mesh = unit_box
+	pole_mm.instance_count = pole_xforms.size()
+	for i in range(pole_xforms.size()):
+		pole_mm.set_instance_transform(i, pole_xforms[i])
 
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = b_mat
-	add_child(mmi)
+	var pole_mmi := MultiMeshInstance3D.new()
+	pole_mmi.multimesh = pole_mm
+	pole_mmi.material_override = _mat_guardrail
+	pole_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_streetlamp_group.add_child(pole_mmi)
+
+	var bulb_mm := MultiMesh.new()
+	bulb_mm.transform_format = MultiMesh.TRANSFORM_3D
+	bulb_mm.mesh = unit_box
+	bulb_mm.instance_count = bulb_xforms.size()
+	for i in range(bulb_xforms.size()):
+		bulb_mm.set_instance_transform(i, bulb_xforms[i])
+
+	var bulb_mmi := MultiMeshInstance3D.new()
+	bulb_mmi.multimesh = bulb_mm
+	bulb_mmi.material_override = _mat_lamp_bulb
+	bulb_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_streetlamp_group.add_child(bulb_mmi)
 
 
 func _build_trees_and_coastal_scenery_multimesh() -> void:
