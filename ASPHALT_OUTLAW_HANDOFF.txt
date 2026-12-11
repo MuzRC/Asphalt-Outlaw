@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.28a TERPASANG (Fix Auto-Reverse, Rumah Tepi Pantai & Balai Polis) | Seterusnya: Patch 6.28b (Cabaran Spontan Lumba Haram)
+Fasa Terkini     : PATCH 6.28a + 6.28b LENGKAP (Fix Auto-Reverse, Rumah Tepi Pantai, Balai Polis & Cabaran Spontan Lumba Haram)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -325,14 +325,34 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - scripts/ui/WorldMapOverlay.gd           [DIUBAH - ikon Rumah Pemain & Balai Polis di peta 16 zon]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.28a & skop Patch 6.28b]
 
-[SEDIA SETERUSNYA] PATCH 6.28b: Cabaran Spontan Lumba Haram Lebuhraya (`CABAR LUMBA!`) (4 Fail, `pck_patch`)
-  Status: MENUNGGU ARAHAN JANA (Kamus `Loc.gd` sudah siap dalam 6.28a).
-  Skop Patch 6.28b:
-    - `scripts/ai/RacerAI.gd`: Mod rondaan pelumba liar di lebuhraya semasa Free Roam Malam/Hujan.
-    - `scripts/world/MissionManager.gd`: Pengurus cabaran spontan 1v1 (Amatur RM 8k / Pro RM 16k / Outlaw RM 30k,
-      menang tapau semua + bonus Hujan/Bersih, trafik & polis aktif).
-    - `scripts/ui/HUDController.gd`: Pop-up butang `CABAR LUMBA!` apabila memandu rapat di sebelah pelumba liar.
-    - `ASPHALT_OUTLAW_HANDOFF.txt`: Rekod Patch 6.28b.
+[SIAP] PATCH 6.28b: Cabaran Spontan Lumba Haram Lebuhraya (`CABAR LUMBA!`) Semasa Free Roam
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.28b.zip — 4 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/ai/RacerAI.gd`:
+       - Menambah mod rondaan lebuhraya (`activate_highway_roam()`) semasa Free Roam dengan pusingan
+         balik lancar di hujung lebuhraya, elak trafik, serta padanan kelajuan lembut apabila pemain
+         merapat di sebelah untuk mencabar.
+       - Menambah `promote_roam_to_race()` bagi peralihan serta-merta (`rolling start`) tanpa teleport
+         atau skrin loading terus masuk ke perlumbaan haram 1v1.
+    2. `scripts/world/MissionManager.gd`:
+       - Menjana pelumba liar secara rawak di mana-mana 4 lebuhraya Timur-Barat (`Z = -1420, -960, -420, 420`)
+         semasa Free Roam waktu **Malam / Tengah Malam / Hujan** (hanya bila tiada misi aktif & `wanted_level == 0`).
+       - Menggunakan semula slot pool `_racer_pool[0]` (sifar beban tambahan CPU/RAM) & terus terpapar
+         pada Minimap/Peta Dunia melalui `get_active_racer_positions()`.
+       - 3 tahap lawan rawak: **Mudah / Amatur (RM 8,000 / 500 XP)**, **Sederhana / Pro (RM 16,000 / 1,000 XP)**,
+         dan **Susah / Outlaw (RM 30,000 / 1,800 XP)** — menang tapau semua + bonus Jalan Basah (+25%)
+         & Pemanduan Bersih (+15%), dengan trafik awam & risiko polis kekal aktif.
+       - Laluan pecutan lebuhraya ~1.8 km dijana automatik mengikut arah pemanduan (membelok lancar
+         ke lebuhraya selari jika menghampiri hujung pulau supaya sentiasa kekal di jalan berturap).
+    3. `scripts/ui/HUDController.gd`:
+       - Memaparkan butang terapung berkelip `CABAR LUMBA! [TAHAP - RM ...]` di bahagian bawah tengah
+         HUD apabila memandu rapat di sebelah pelumba liar (`<= 26m`, `>= 38 km/j`) serta sokongan
+         pintasan papan kekunci `H`, serasi penuh dwibahasa EN/MY (kamus siap daripada Patch 6.28a).
+  Fail Dalam Arkib Patch 6.28b (4 fail):
+    - scripts/ai/RacerAI.gd                   [DIUBAH - mod rondaan lebuhraya & promosi rolling-start 1v1]
+    - scripts/world/MissionManager.gd         [DIUBAH - pengurus pelumba liar, laluan 1.8km & ganjaran]
+    - scripts/ui/HUDController.gd             [DIUBAH - butang pop-up `CABAR LUMBA!` & pintasan H]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod penuh Patch 6.28a + 6.28b]
 
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
@@ -361,4 +381,5 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-11] PATCH 6.27a (Asphalt-Outlaw-Patch6.27a.zip) — 8 fail (Teras enjin lumba AI RacerAI.gd, 5 perlumbaan [2 Rasmi 24 jam bebas polis/trafik + 3 Haram Malam/Hujan], 3 tahap kesukaran, hadiah podium/1v1 + bonus hujan/bersih, kunci grid 3-2-1 & kamus dwibahasa 6.27a/b; `pck_patch`).
 - [2026-12-11] PATCH 6.27b (Asphalt-Outlaw-Patch6.27b.zip) — 4 fail (Modal pilih tahap kesukaran Mudah/Sederhana/Susah + pratonton RM/XP, Menu Senarai Misi & Lumba AI dengan 4 tab + SET GPS / MULA TERUS, kiraan undur besar 3-2-1-GO!, bar kedudukan POS/LAP, titik lawan AI di Minimap & penanda berlian Rasmi/Haram di Peta 16 Zon; `pck_patch`).
 - [2026-12-11] PATCH 6.28a (Asphalt-Outlaw-Patch6.28a.zip) — 9 fail (Fix bug auto-reverse masa buka Settings/modal via `ui_hold_brake`, binaan 3D Rumah Pemain Tepi Pantai S4 + spawn tetap + pintasan Garaj & Rehat ke Malam, binaan 3D Balai Polis IPD Pusat Bandar + spawn bila ditangkap polis, ikon Rumah/Balai di Minimap & Peta 16 Zon, serta kamus dwibahasa 6.28a/b; `pck_patch`).
+- [2026-12-11] PATCH 6.28b (Asphalt-Outlaw-Patch6.28b.zip) — 4 fail (Cabaran spontan lumba haram lebuhraya `CABAR LUMBA!` semasa Free Roam Malam/Hujan: pelumba liar meronda di 4 lebuhraya 8km, promosi rolling-start 1v1 sejauh ~1.8km dengan trafik & polis aktif, hadiah RM 8k/16k/30k + bonus Hujan/Bersih & butang pop-up berkelip di HUD; `pck_patch`).
 ================================================================================

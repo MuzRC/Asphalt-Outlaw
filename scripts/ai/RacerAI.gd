@@ -32,6 +32,13 @@ var _pace_mult: float = 1.0
 var _lane_offset: float = 0.0
 var _is_drag_race: bool = false
 
+# Patch 6.28b: Spontaneous Highway Cruiser State
+var is_roaming_challenger: bool = false
+var _roam_highway_z: float = -420.0
+var _roam_dir_x: float = 1.0
+var _roam_lane_z_off: float = 4.2
+var _roam_cruise_speed: float = 28.0
+
 var _stuck_timer: float = 0.0
 var _reverse_timer: float = 0.0
 var _reverse_steer: float = 1.0
@@ -423,6 +430,7 @@ func activate_for_race(
 	if _visual_pivot != null:
 		_visual_pivot.rotation = Vector3.ZERO
 
+	is_roaming_challenger = false
 	is_active = true
 	visible = true
 	_ray_ground.enabled = true
@@ -435,6 +443,78 @@ func activate_for_race(
 	set_process(false)
 
 
+func activate_highway_roam(
+	spawn_pos: Vector3,
+	dir_x: float,
+	highway_z: float,
+	lane_z_off: float,
+	diff_level: int
+) -> void:
+	_waypoints.clear()
+	total_laps = 1
+	current_lap = 0
+	wp_index = 0
+	difficulty = clampi(diff_level, 0, 2)
+	_is_drag_race = false
+	finished = false
+	finish_time = 0.0
+	_race_elapsed = 0.0
+	launch_locked = false
+	is_roaming_challenger = true
+
+	_roam_dir_x = 1.0 if dir_x >= 0.0 else -1.0
+	_roam_highway_z = highway_z
+	_roam_lane_z_off = lane_z_off
+	_roam_cruise_speed = 24.0 if difficulty == 0 else (28.0 if difficulty == 1 else 32.0)
+	_pace_mult = 1.03
+
+	_current_yaw = atan2(-_roam_dir_x, 0.0)
+	current_speed = _roam_cruise_speed * 0.85
+	_stuck_timer = 0.0
+	_reverse_timer = 0.0
+	_bump_cooldown = 0.0
+	_wobble_timer = 0.0
+
+	var safe_pos := Vector3(spawn_pos.x, maxf(spawn_pos.y, 0.05), spawn_pos.z)
+	_last_check_pos = safe_pos
+	global_position = safe_pos
+	global_rotation = Vector3(0.0, _current_yaw, 0.0)
+	if _visual_pivot != null:
+		_visual_pivot.rotation = Vector3.ZERO
+
+	is_active = true
+	visible = true
+	_ray_ground.enabled = true
+	_ray_front.enabled = true
+	_ray_left.enabled = true
+	_ray_right.enabled = true
+	_hit_area.monitoring = true
+	collision_layer = 1
+	set_physics_process(true)
+	set_process(false)
+
+
+func promote_roam_to_race(waypoints: Array[Vector2], diff_level: int) -> void:
+	_waypoints.clear()
+	for pt: Vector2 in waypoints:
+		_waypoints.append(pt)
+	is_roaming_challenger = false
+	launch_locked = false
+	finished = false
+	finish_time = 0.0
+	_race_elapsed = 0.0
+	total_laps = 1
+	current_lap = 0
+	wp_index = 0
+	difficulty = clampi(diff_level, 0, 2)
+	_is_drag_race = false
+	_pace_mult = 1.02
+	_lane_offset = -3.8 if _roam_dir_x > 0.0 else 3.8
+	current_speed = maxf(current_speed, 26.0)
+	_stuck_timer = 0.0
+	_reverse_timer = 0.0
+
+
 func set_launch_locked(locked: bool) -> void:
 	launch_locked = locked
 	if locked:
@@ -443,6 +523,7 @@ func set_launch_locked(locked: bool) -> void:
 
 func deactivate() -> void:
 	is_active = false
+	is_roaming_challenger = false
 	launch_locked = false
 	finished = false
 	visible = false
@@ -513,6 +594,10 @@ func _physics_process(delta: float) -> void:
 		current_speed = 0.0
 		if _brake_light_mat != null:
 			_brake_light_mat.emission_energy_multiplier = 2.8
+		return
+
+	if is_roaming_challenger:
+		_process_highway_roam(delta)
 		return
 
 	_race_elapsed += delta
@@ -656,6 +741,98 @@ func _physics_process(delta: float) -> void:
 			var push_out: Vector2 = (sep / sep_d) if sep_d > 0.05 else Vector2(1.0, 0.0)
 			next_pos.x = p_xz.x + push_out.x * 3.6
 			next_pos.z = p_xz.y + push_out.y * 3.6
+
+	global_position = next_pos
+	global_rotation = Vector3(0.0, _current_yaw, 0.0)
+
+
+func _process_highway_roam(delta: float) -> void:
+	var my_xz := Vector2(global_position.x, global_position.z)
+	if _roam_dir_x > 0.0 and my_xz.x > 4260.0:
+		_roam_dir_x = -1.0
+		_roam_lane_z_off = -absf(_roam_lane_z_off)
+	elif _roam_dir_x < 0.0 and my_xz.x < -3260.0:
+		_roam_dir_x = 1.0
+		_roam_lane_z_off = absf(_roam_lane_z_off)
+
+	var prev_speed: float = current_speed
+	if _reverse_timer > 0.0:
+		_reverse_timer -= delta
+		current_speed = move_toward(current_speed, -8.0, 20.0 * delta)
+		_current_yaw += _reverse_steer * 1.8 * delta
+	else:
+		var aim_xz := Vector2(my_xz.x + _roam_dir_x * 58.0, _roam_highway_z + _roam_lane_z_off)
+		var aim_vec: Vector2 = aim_xz - my_xz
+		var desired_yaw: float = _current_yaw
+		if aim_vec.length_squared() > 0.25:
+			desired_yaw = atan2(-aim_vec.x, -aim_vec.y)
+		var yaw_err: float = wrapf(desired_yaw - _current_yaw, -PI, PI)
+
+		var avoid_steer: float = 0.0
+		var front_blocked: bool = false
+		if _ray_front.is_colliding() and _ray_front.get_collider() != player_car:
+			front_blocked = true
+			avoid_steer += 1.2
+		if _ray_left.is_colliding() and _ray_left.get_collider() != player_car:
+			avoid_steer -= 1.0
+		if _ray_right.is_colliding() and _ray_right.get_collider() != player_car:
+			avoid_steer += 1.0
+
+		var steer_cmd: float = clampf(yaw_err * 2.2 + avoid_steer * 1.25, -1.0, 1.0)
+		_current_yaw += steer_cmd * 2.5 * delta
+
+		var target_spd: float = _roam_cruise_speed
+		# Gently pace alongside the player when close so pulling up to challenge feels natural
+		if player_car != null:
+			var p_xz := Vector2(player_car.global_position.x, player_car.global_position.z)
+			var d_p: float = my_xz.distance_to(p_xz)
+			if d_p < 32.0 and player_car.speed_kmh >= 35.0:
+				var p_mps: float = clampf(player_car.forward_speed, 16.0, _roam_cruise_speed + 4.0)
+				target_spd = lerpf(target_spd, p_mps, 0.55)
+		if front_blocked:
+			target_spd = minf(target_spd, 11.0)
+
+		var accel_r: float = 12.0 if target_spd > current_speed else 26.0
+		current_speed = move_toward(current_speed, target_spd, accel_r * delta)
+
+		_stuck_timer += delta
+		if _stuck_timer >= 2.0:
+			var moved: float = global_position.distance_to(_last_check_pos)
+			_last_check_pos = global_position
+			_stuck_timer = 0.0
+			if moved < 1.2:
+				_reverse_timer = 0.8
+				_reverse_steer = 1.0 if _rng.randf() > 0.5 else -1.0
+
+	if _brake_light_mat != null:
+		var braking_now: bool = (current_speed < prev_speed - 0.25)
+		if braking_now:
+			_brake_light_mat.emission_energy_multiplier = 3.0
+		elif _lights_needed:
+			_brake_light_mat.emission_energy_multiplier = 1.25
+		else:
+			_brake_light_mat.emission_energy_multiplier = 0.25
+
+	var fwd_vec := Vector3(-sin(_current_yaw), 0.0, -cos(_current_yaw))
+	var next_pos: Vector3 = global_position + fwd_vec * current_speed * delta
+	next_pos.x = clampf(next_pos.x, WorldMapData.DRIVE_MIN_X, WorldMapData.DRIVE_MAX_X)
+	next_pos.z = clampf(next_pos.z, WorldMapData.DRIVE_MIN_Z, WorldMapData.DRIVE_MAX_Z)
+
+	if _ray_ground.is_colliding():
+		var g_y: float = maxf(_ray_ground.get_collision_point().y, 0.0)
+		next_pos.y = lerpf(global_position.y, g_y + 0.03, clampf(delta * 14.0, 0.0, 1.0))
+	else:
+		next_pos.y = lerpf(global_position.y, 0.03, clampf(delta * 8.0, 0.0, 1.0))
+	next_pos.y = maxf(next_pos.y, 0.03)
+
+	if player_car != null:
+		var p_xz := Vector2(player_car.global_position.x, player_car.global_position.z)
+		var sep := Vector2(next_pos.x - p_xz.x, next_pos.z - p_xz.y)
+		var sep_d: float = sep.length()
+		if sep_d < 3.8 and absf(next_pos.y - player_car.global_position.y) < 2.2:
+			var push_out: Vector2 = (sep / sep_d) if sep_d > 0.05 else Vector2(0.0, 1.0)
+			next_pos.x = p_xz.x + push_out.x * 3.8
+			next_pos.z = p_xz.y + push_out.y * 3.8
 
 	global_position = next_pos
 	global_rotation = Vector3(0.0, _current_yaw, 0.0)

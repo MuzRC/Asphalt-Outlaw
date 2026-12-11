@@ -8,6 +8,7 @@ signal mission_state_changed(active: bool, title: String, detail: String, target
 signal mission_announcement(message: String)
 signal race_setup_requested(race_def: Dictionary)
 signal race_hud_updated(active: bool, info: Dictionary)
+signal spontaneous_challenge_changed(available: bool, info: Dictionary)
 
 const PAY_AND_SPRAY_WANTED_COST := 300
 const MAX_AI_RACERS := 3
@@ -46,6 +47,19 @@ var _race_elapsed: float = 0.0
 var _race_active_rivals: int = 0
 var _race_lock_notice_cd: float = 0.0
 var _gps_preview_target: Vector2 = Vector2.INF
+
+# Patch 6.28b: Spontaneous Highway Street Race Challenger (Night/Rain Free Roam)
+var _active_race_is_spontaneous: bool = false
+var _roam_active: bool = false
+var _roam_diff: int = 1
+var _roam_prize: int = 16000
+var _roam_xp: int = 1000
+var _roam_highway_z: float = -420.0
+var _roam_dir_x: float = 1.0
+var _roam_spawn_cd: float = 4.0
+var _roam_spotted_announced: bool = false
+var _spont_prompt_open: bool = false
+var _spont_rng := RandomNumberGenerator.new()
 
 var _mission_defs: Array[Dictionary] = []
 var _race_defs: Array[Dictionary] = []
@@ -95,6 +109,7 @@ func setup(target_player: CarPhysics, target_wanted: WantedSystem, target_traffi
 	_spawn_race_beacons()
 	_spawn_active_checkpoint_beacon()
 	_spawn_hidden_crates()
+	_spont_rng.seed = 62802 + int(Time.get_ticks_msec() % 9973)
 	_build_racer_pool()
 	_refresh_race_beacon_visuals()
 
@@ -111,6 +126,14 @@ func _exit_tree() -> void:
 func _on_language_changed(_new_lang: String) -> void:
 	if active_mission_id != "" and active_mission_title_key != "":
 		active_mission_title = Loc.t(active_mission_title_key)
+	if _spont_prompt_open:
+		var s_info: Dictionary = {
+			"difficulty": _roam_diff,
+			"diff_label": get_difficulty_label(_roam_diff),
+			"prize": _roam_prize,
+			"xp": _roam_xp
+		}
+		emit_signal("spontaneous_challenge_changed", true, s_info)
 
 
 func _apply_audio_settings(cfg: Dictionary) -> void:
@@ -956,6 +979,13 @@ func _cleanup_race_state() -> void:
 	_race_active_rivals = 0
 	active_race_def = {}
 	active_race_is_legal = false
+	_active_race_is_spontaneous = false
+	_roam_active = false
+	_roam_spotted_announced = false
+	if _spont_prompt_open:
+		_spont_prompt_open = false
+		var empty_sp: Dictionary = {}
+		emit_signal("spontaneous_challenge_changed", false, empty_sp)
 	if player_car != null:
 		player_car.set_race_launch_lock(false)
 	if wanted_sys != null:
@@ -1125,6 +1155,7 @@ func _finish_active_race() -> void:
 	var base_cash: int = active_reward_cash
 	var base_xp: int = active_reward_xp
 	var start_hp: float = _mission_start_hp
+	var was_spont: bool = _active_race_is_spontaneous
 
 	_cleanup_race_state()
 	active_mission_id = ""
@@ -1144,9 +1175,14 @@ func _finish_active_race() -> void:
 	elif not is_1v1 and final_pos == 3:
 		prize_ratio = 0.15
 
+	if was_spont:
+		_roam_spawn_cd = 12.0
+
 	if prize_ratio <= 0.0:
 		_play_sfx(_wav_chime, 0.72)
-		if is_1v1:
+		if was_spont:
+			emit_signal("mission_announcement", Loc.t("spont_loss"))
+		elif is_1v1:
 			emit_signal("mission_announcement", Loc.t("race_1v1_loss"))
 		else:
 			emit_signal("mission_announcement", Loc.t("race_finish_loss") % [final_pos, total_racers])
@@ -1176,7 +1212,10 @@ func _finish_active_race() -> void:
 		tag_suffix = " [" + ", ".join(bonus_tags) + "]"
 
 	if final_pos == 1:
-		emit_signal("mission_announcement", Loc.t("race_win_1st") % [title, diff_lbl, final_cash, tag_suffix])
+		if was_spont:
+			emit_signal("mission_announcement", Loc.t("spont_win") % [diff_lbl, final_cash, tag_suffix])
+		else:
+			emit_signal("mission_announcement", Loc.t("race_win_1st") % [title, diff_lbl, final_cash, tag_suffix])
 	else:
 		emit_signal("mission_announcement", Loc.t("race_finish_podium") % [final_pos, title, diff_lbl, final_cash, tag_suffix])
 
@@ -1420,6 +1459,8 @@ func _process(delta: float) -> void:
 					if p2.distance_to(st) < 6.5:
 						_begin_mission(m)
 						break
+		if active_mission_id == "":
+			_update_spontaneous_challenger(delta, p2)
 		return
 
 	# 4. Update Active AI Race
@@ -1508,3 +1549,212 @@ func _trigger_repair_station() -> void:
 	else:
 		_repair_cooldown = 4.0
 		emit_signal("mission_announcement", Loc.t("shop_short_rep") % repair_cost)
+
+
+# ==============================================================================
+# PATCH 6.28b — SPONTANEOUS HIGHWAY STREET RACE CHALLENGER (FREE ROAM NIGHT/RAIN)
+# ==============================================================================
+func _clear_roaming_challenger() -> void:
+	if _roam_active and _racer_pool.size() > 0:
+		var r: RacerAIScript = _racer_pool[0]
+		if r.is_active and r.is_roaming_challenger:
+			r.deactivate()
+	_roam_active = false
+	_roam_spotted_announced = false
+	if _spont_prompt_open:
+		_spont_prompt_open = false
+		var empty_info: Dictionary = {}
+		emit_signal("spontaneous_challenge_changed", false, empty_info)
+
+
+func _build_spontaneous_highway_route(start_x: float, highway_z: float, dir_x: float) -> Array[Vector2]:
+	var pts: Array[Vector2] = []
+	var step_len: float = 450.0
+	var cur_x: float = start_x
+	var cur_z: float = highway_z
+	var cur_dir: float = 1.0 if dir_x >= 0.0 else -1.0
+
+	# Check if 1800m fits straight on the current expressway
+	var end_x: float = cur_x + cur_dir * 1820.0
+	if end_x >= -3380.0 and end_x <= 4380.0:
+		for k in range(1, 5):
+			pts.append(Vector2(cur_x + cur_dir * step_len * float(k), cur_z))
+		return pts
+
+	# Otherwise follow highway to the island end expressway, turn onto a parallel highway & finish!
+	var edge_x: float = 4420.0 if cur_dir > 0.0 else -3420.0
+	var next_z: float = -420.0 if cur_z > 0.0 else (-960.0 if cur_z > -700.0 else -420.0)
+	var dist_to_edge: float = absf(edge_x - cur_x)
+	if dist_to_edge > 520.0:
+		pts.append(Vector2(cur_x + cur_dir * (dist_to_edge * 0.5), cur_z))
+	pts.append(Vector2(edge_x, cur_z))
+	pts.append(Vector2(edge_x, next_z))
+	var rem_len: float = clampf(1800.0 - dist_to_edge - absf(next_z - cur_z), 480.0, 1200.0)
+	var back_dir: float = -cur_dir
+	pts.append(Vector2(edge_x + back_dir * (rem_len * 0.5), next_z))
+	pts.append(Vector2(edge_x + back_dir * rem_len, next_z))
+	return pts
+
+
+func _update_spontaneous_challenger(delta: float, p2: Vector2) -> void:
+	if player_car == null or _racer_pool.is_empty():
+		return
+
+	var weather_ok: bool = is_illegal_race_weather_open()
+	var police_free: bool = (wanted_sys == null or wanted_sys.wanted_level == 0)
+	var on_flat_road: bool = player_car.global_position.y < 4.0
+
+	if not weather_ok or not police_free or not on_flat_road:
+		if _roam_active or _spont_prompt_open:
+			_clear_roaming_challenger()
+		return
+
+	# Track active roaming challenger
+	if _roam_active:
+		var r: RacerAIScript = _racer_pool[0]
+		if not r.is_active or not r.is_roaming_challenger:
+			_clear_roaming_challenger()
+			return
+
+		var r_xz := Vector2(r.global_position.x, r.global_position.z)
+		var dist_r: float = p2.distance_to(r_xz)
+
+		if dist_r > 360.0:
+			_clear_roaming_challenger()
+			_roam_spawn_cd = 6.0
+			return
+
+		if dist_r < 95.0 and not _roam_spotted_announced:
+			_roam_spotted_announced = true
+			emit_signal("mission_announcement", Loc.t("spont_nearby_toast"))
+
+		var height_ok: bool = absf(player_car.global_position.y - r.global_position.y) < 3.0
+		if dist_r <= 26.0 and player_car.speed_kmh >= 38.0 and height_ok:
+			if not _spont_prompt_open:
+				_spont_prompt_open = true
+				_play_sfx(_wav_chime, 1.05)
+				var s_info: Dictionary = {
+					"difficulty": _roam_diff,
+					"diff_label": get_difficulty_label(_roam_diff),
+					"prize": _roam_prize,
+					"xp": _roam_xp
+				}
+				emit_signal("spontaneous_challenge_changed", true, s_info)
+		elif _spont_prompt_open and (dist_r > 34.0 or player_car.speed_kmh < 22.0 or not height_ok):
+			_spont_prompt_open = false
+			var empty_info: Dictionary = {}
+			emit_signal("spontaneous_challenge_changed", false, empty_info)
+		return
+
+	# Spawn a new roaming highway racer when player cruises near any of the 4 East-West expressways
+	_roam_spawn_cd = maxf(0.0, _roam_spawn_cd - delta)
+	if _roam_spawn_cd > 0.0 or player_car.speed_kmh < 35.0:
+		return
+
+	var hw_zs: Array[float] = [-1420.0, -960.0, -420.0, 420.0]
+	var best_z: float = -420.0
+	var best_dz: float = 99999.0
+	for hz: float in hw_zs:
+		var dz: float = absf(p2.y - hz)
+		if dz < best_dz:
+			best_dz = dz
+			best_z = hz
+
+	if best_dz > 44.0:
+		return
+
+	var fwd3: Vector3 = -player_car.global_transform.basis.z
+	var dir_x: float = 1.0 if fwd3.x >= 0.0 else -1.0
+	if dir_x > 0.0 and p2.x > 3800.0:
+		dir_x = -1.0
+	elif dir_x < 0.0 and p2.x < -2800.0:
+		dir_x = 1.0
+
+	var spawn_x: float = clampf(p2.x + dir_x * 115.0, -3200.0, 4200.0)
+	var lane_off: float = 4.2 if dir_x > 0.0 else -4.2
+
+	# Random rival tier: Amateur (RM 8k), Pro (RM 16k), Outlaw (RM 30k)
+	var roll: float = _spont_rng.randf()
+	if roll < 0.35:
+		_roam_diff = 0
+		_roam_prize = 8000
+		_roam_xp = 500
+	elif roll < 0.75:
+		_roam_diff = 1
+		_roam_prize = 16000
+		_roam_xp = 1000
+	else:
+		_roam_diff = 2
+		_roam_prize = 30000
+		_roam_xp = 1800
+
+	_roam_highway_z = best_z
+	_roam_dir_x = dir_x
+	_roam_spotted_announced = false
+	_roam_active = true
+
+	var spawn_pos := Vector3(spawn_x, 0.05, best_z + lane_off)
+	_racer_pool[0].activate_highway_roam(spawn_pos, dir_x, best_z, lane_off, _roam_diff)
+
+
+func accept_spontaneous_challenge() -> bool:
+	if active_mission_id != "" or not _roam_active or _racer_pool.is_empty() or player_car == null:
+		return false
+
+	var r: RacerAIScript = _racer_pool[0]
+	if not r.is_active or not r.is_roaming_challenger:
+		_clear_roaming_challenger()
+		return false
+
+	# Hide challenge button & promote seamlessly into a live rolling-start 1v1 Illegal Street Race
+	_spont_prompt_open = false
+	var empty_sp: Dictionary = {}
+	emit_signal("spontaneous_challenge_changed", false, empty_sp)
+
+	var lead_x: float = maxf(player_car.global_position.x, r.global_position.x) if _roam_dir_x > 0.0 else minf(player_car.global_position.x, r.global_position.x)
+	var route: Array[Vector2] = _build_spontaneous_highway_route(lead_x, _roam_highway_z, _roam_dir_x)
+	if route.is_empty():
+		_clear_roaming_challenger()
+		return false
+
+	_roam_active = false
+	_roam_spotted_announced = false
+	_gps_preview_target = Vector2.INF
+	_active_race_is_spontaneous = true
+	active_race_is_legal = false
+	active_race_def = {}
+	active_mission_id = "spontaneous_highway_race"
+	active_mission_type = "race"
+	active_mission_title_key = "spont_race_title"
+	active_mission_title = Loc.t("spont_race_title")
+	active_race_difficulty = _roam_diff
+	active_reward_cash = _roam_prize
+	active_reward_xp = _roam_xp
+	active_race_laps = 1
+	player_race_lap = 0
+	checkpoint_idx = 0
+	mission_timer = 110.0
+	_race_countdown = 0.0
+	_race_running = true
+	_race_elapsed = 0.0
+	_race_active_rivals = 1
+	_mission_start_hp = player_car.vehicle_health
+
+	mission_checkpoints.clear()
+	for pt: Vector2 in route:
+		mission_checkpoints.append(pt)
+
+	r.promote_roam_to_race(mission_checkpoints, active_race_difficulty)
+
+	_set_start_beacons_visible(false)
+	var cp0: Vector2 = mission_checkpoints[0]
+	_active_beacon.position = Vector3(cp0.x, 28.0, cp0.y)
+	_active_beacon.visible = true
+
+	var diff_lbl: String = get_difficulty_label(active_race_difficulty)
+	_play_sfx(_wav_fanfare, 1.16)
+	emit_signal("mission_announcement", Loc.t("spont_started") % [diff_lbl, active_reward_cash])
+	emit_signal("mission_state_changed", true, active_mission_title, Loc.t("race_detail_sprint") % [
+		1, 2, 1, mission_checkpoints.size(), int(Vector2(player_car.global_position.x, player_car.global_position.z).distance_to(cp0)), mission_timer
+	], cp0)
+	return true

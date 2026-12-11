@@ -104,6 +104,12 @@ var _btn_home_garage: Button
 var _btn_home_night: Button
 var _btn_home_close: Button
 
+# Patch 6.28b: Spontaneous Highway Race Challenge Pop-up Button
+var _btn_spont_challenge: Button
+var _spont_available: bool = false
+var _spont_info: Dictionary = {}
+var _spont_pulse_t: float = 0.0
+
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
@@ -245,6 +251,7 @@ func bind_mission_manager(target_mgr: MissionManager) -> void:
 		mission_mgr.mission_announcement.connect(_show_toast)
 		mission_mgr.race_setup_requested.connect(_on_race_setup_requested)
 		mission_mgr.race_hud_updated.connect(_on_race_hud_updated)
+		mission_mgr.spontaneous_challenge_changed.connect(_on_spontaneous_challenge_changed)
 
 
 func update_racer_minimap(positions: Array[Vector2]) -> void:
@@ -582,6 +589,7 @@ func _ready() -> void:
 	_build_race_setup_overlay()
 	_build_mission_menu_overlay()
 	_build_safehouse_overlay()
+	_build_spontaneous_challenge_button()
 
 	if btn_pay_fine != null:
 		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
@@ -1280,6 +1288,8 @@ func _input(event: InputEvent) -> void:
 			car.shift_down()
 		elif ke.keycode == KEY_P and _wanted_stars > 0:
 			_on_pay_fine_pressed()
+		elif ke.keycode == KEY_H and _spont_available:
+			_on_spontaneous_challenge_pressed()
 
 
 func _hit_test_pad(pos: Vector2) -> String:
@@ -1438,6 +1448,8 @@ func _process(delta: float) -> void:
 
 	if _modal_open():
 		car.ui_hold_brake = true
+		if _btn_spont_challenge != null:
+			_btn_spont_challenge.visible = false
 		car.input_throttle = 0.0
 		car.input_brake = 0.0
 		car.input_steer = 0.0
@@ -1450,6 +1462,12 @@ func _process(delta: float) -> void:
 
 	car.ui_hold_brake = false
 	_update_safehouse_pad_check(delta)
+	if _btn_spont_challenge != null:
+		_btn_spont_challenge.visible = _spont_available
+		if _spont_available:
+			_spont_pulse_t += delta * 6.0
+			var glow: float = 0.86 + 0.14 * absf(sin(_spont_pulse_t))
+			_btn_spont_challenge.modulate = Color(1.0, glow, glow, 1.0)
 
 	_update_drive_distance_earnings()
 	_update_bonus_income_trackers(delta)
@@ -1929,6 +1947,7 @@ func _refresh_race_and_menu_texts() -> void:
 	if _mission_menu_overlay != null and _mission_menu_overlay.visible:
 		_refresh_mission_menu_ui()
 	_refresh_safehouse_texts()
+	_refresh_spontaneous_button_text()
 
 
 func _refresh_mission_menu_ui() -> void:
@@ -2243,3 +2262,67 @@ func _on_home_rest_night() -> void:
 		GameConfig.set_setting("weather_mode", GameConfig.WeatherMode.MALAM, true)
 		_sync_settings_ui()
 		_show_toast(Loc.t("home_night_toast"))
+
+
+# ==============================================================================
+# PATCH 6.28b — SPONTANEOUS HIGHWAY CHALLENGE BUTTON (CABAR LUMBA!)
+# ==============================================================================
+func _build_spontaneous_challenge_button() -> void:
+	_btn_spont_challenge = Button.new()
+	_btn_spont_challenge.name = "BtnSpontaneousChallenge"
+	_btn_spont_challenge.visible = false
+	_btn_spont_challenge.focus_mode = Control.FOCUS_NONE
+	_btn_spont_challenge.anchors_preset = Control.PRESET_CENTER_BOTTOM
+	_btn_spont_challenge.anchor_left = 0.5
+	_btn_spont_challenge.anchor_top = 1.0
+	_btn_spont_challenge.anchor_right = 0.5
+	_btn_spont_challenge.anchor_bottom = 1.0
+	_btn_spont_challenge.offset_left = -210.0
+	_btn_spont_challenge.offset_top = -132.0
+	_btn_spont_challenge.offset_right = 210.0
+	_btn_spont_challenge.offset_bottom = -68.0
+	_btn_spont_challenge.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_btn_spont_challenge.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_btn_spont_challenge.add_theme_font_size_override("font_size", 19)
+	_btn_spont_challenge.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92))
+	var sb: StyleBoxFlat = _make_flat_style(
+		Color(0.74, 0.10, 0.36, 0.95),
+		Color(1.0, 0.78, 0.22, 0.96),
+		14,
+		3
+	)
+	_btn_spont_challenge.add_theme_stylebox_override("normal", sb)
+	_btn_spont_challenge.add_theme_stylebox_override("hover", sb)
+	_btn_spont_challenge.add_theme_stylebox_override("pressed", sb)
+	_btn_spont_challenge.pressed.connect(_on_spontaneous_challenge_pressed)
+	add_child(_btn_spont_challenge)
+
+
+func _refresh_spontaneous_button_text() -> void:
+	if _btn_spont_challenge == null or not _spont_available:
+		return
+	var diff_v: int = int(_spont_info.get("difficulty", 1))
+	var diff_lbl: String = MissionManager.get_difficulty_label(diff_v)
+	var prize_v: int = int(_spont_info.get("prize", 16000))
+	_btn_spont_challenge.text = Loc.t("spont_btn_challenge") % [diff_lbl, prize_v]
+
+
+func _on_spontaneous_challenge_changed(available: bool, info: Dictionary) -> void:
+	_spont_available = available
+	_spont_info = info
+	if _btn_spont_challenge == null:
+		return
+	if not available:
+		_btn_spont_challenge.visible = false
+		return
+	_refresh_spontaneous_button_text()
+	_btn_spont_challenge.visible = not _modal_open()
+
+
+func _on_spontaneous_challenge_pressed() -> void:
+	if not _spont_available or mission_mgr == null:
+		return
+	_spont_available = false
+	if _btn_spont_challenge != null:
+		_btn_spont_challenge.visible = false
+	mission_mgr.accept_spontaneous_challenge()
