@@ -17,6 +17,9 @@ var _rng := RandomNumberGenerator.new()
 var _manage_timer: float = 0.0
 var _target_active_count: int = 12
 var _traffic_enabled: bool = true
+var _race_exclusion_active: bool = false
+var _race_exclusion_center: Vector2 = Vector2.ZERO
+var _race_exclusion_radius: float = 0.0
 
 var _horn_player: AudioStreamPlayer
 var _crash_player: AudioStreamPlayer
@@ -237,6 +240,23 @@ func _on_horn_requested(world_pos: Vector3) -> void:
 		_horn_player.play()
 
 
+func set_race_exclusion_zone(center_xz: Vector2, radius: float) -> void:
+	_race_exclusion_active = true
+	_race_exclusion_center = center_xz
+	_race_exclusion_radius = maxf(radius, 40.0)
+	var r_sq: float = _race_exclusion_radius * _race_exclusion_radius
+	for car: TrafficAI in _pool:
+		if car.is_active:
+			var cp := Vector2(car.global_position.x, car.global_position.z)
+			if cp.distance_squared_to(_race_exclusion_center) < r_sq:
+				car.deactivate()
+
+
+func clear_race_exclusion_zone() -> void:
+	_race_exclusion_active = false
+	_race_exclusion_radius = 0.0
+
+
 func get_active_positions() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for car: TrafficAI in _pool:
@@ -284,8 +304,10 @@ func _fill_traffic_bubble(initial_burst: bool) -> void:
 	var active_count: int = 0
 	for car: TrafficAI in _pool:
 		if car.is_active:
-			var dist: float = Vector2(car.global_position.x, car.global_position.z).distance_to(player_xz)
-			if dist > DESPAWN_DIST or active_count >= _target_active_count:
+			var car_xz := Vector2(car.global_position.x, car.global_position.z)
+			var dist: float = car_xz.distance_to(player_xz)
+			var in_excl: bool = _race_exclusion_active and car_xz.distance_to(_race_exclusion_center) < _race_exclusion_radius
+			if in_excl or dist > DESPAWN_DIST or active_count >= _target_active_count:
 				car.deactivate()
 			else:
 				active_count += 1
@@ -316,6 +338,8 @@ func _fill_traffic_bubble(initial_burst: bool) -> void:
 		if spot.is_empty():
 			continue
 		var s_pos: Vector2 = spot["pos"]
+		if _race_exclusion_active and s_pos.distance_to(_race_exclusion_center) < _race_exclusion_radius:
+			continue
 		if not _is_spot_clear(s_pos):
 			continue
 		car.spawn_on_edge(int(spot["edge_idx"]), float(spot["progress"]))

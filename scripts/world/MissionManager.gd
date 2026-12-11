@@ -2,18 +2,24 @@ extends Node3D
 class_name MissionManager
 
 const Loc = preload("res://scripts/utils/Loc.gd")
+const RacerAIScript = preload("res://scripts/ai/RacerAI.gd")
 
 signal mission_state_changed(active: bool, title: String, detail: String, target_xz: Vector2)
 signal mission_announcement(message: String)
+signal race_setup_requested(race_def: Dictionary)
+signal race_hud_updated(active: bool, info: Dictionary)
 
 const PAY_AND_SPRAY_WANTED_COST := 300
+const MAX_AI_RACERS := 3
+const COUNTDOWN_DURATION := 3.2
 
 var player_car: CarPhysics
 var wanted_sys: WantedSystem
+var traffic_mgr: TrafficManager
 
-# Active mission runtime state
+# Active mission / race runtime state
 var active_mission_id: String = ""
-var active_mission_type: String = "" # "delivery", "sprint", "drift", "getaway"
+var active_mission_type: String = "" # "delivery", "sprint", "drift", "getaway", "race"
 var active_mission_title: String = ""
 var active_mission_title_key: String = ""
 var active_reward_cash: int = 0
@@ -26,9 +32,30 @@ var drift_accum_points: int = 0
 var _last_drift_chunk: int = 0
 var _mission_start_hp: float = 100.0
 
+# Patch 6.27a AI Race runtime state
+var active_race_def: Dictionary = {}
+var active_race_is_legal: bool = false
+var active_race_difficulty: int = 1 # 0 = Easy, 1 = Medium, 2 = Hard
+var default_race_difficulty: int = 1
+var active_race_laps: int = 1
+var player_race_lap: int = 0
+var _race_countdown: float = 0.0
+var _last_countdown_num: int = 4
+var _race_running: bool = false
+var _race_elapsed: float = 0.0
+var _race_active_rivals: int = 0
+var _race_lock_notice_cd: float = 0.0
+var _gps_preview_target: Vector2 = Vector2.INF
+
 var _mission_defs: Array[Dictionary] = []
+var _race_defs: Array[Dictionary] = []
 var _start_beacons: Array[MeshInstance3D] = []
+var _race_beacons: Array[MeshInstance3D] = []
+var _race_beacon_mats: Array[StandardMaterial3D] = []
 var _active_beacon: MeshInstance3D
+var _racer_pool: Array[RacerAIScript] = []
+var _racer_scene_cache: Dictionary = {}
+
 var _crate_nodes: Dictionary = {} # crate_id -> MeshInstance3D
 var _crate_positions: Dictionary = {} # crate_id -> Vector3
 var _crate_rewards: Dictionary = {} # crate_id -> int
@@ -44,9 +71,10 @@ var _audio_enabled: bool = true
 var _master_volume: float = 0.85
 
 
-func setup(target_player: CarPhysics, target_wanted: WantedSystem) -> void:
+func setup(target_player: CarPhysics, target_wanted: WantedSystem, target_traffic: TrafficManager = null) -> void:
 	player_car = target_player
 	wanted_sys = target_wanted
+	traffic_mgr = target_traffic
 
 	if player_car != null:
 		player_car.drift_updated.connect(_on_player_drift_updated)
@@ -62,16 +90,22 @@ func setup(target_player: CarPhysics, target_wanted: WantedSystem) -> void:
 		GameData.language_changed.connect(_on_language_changed)
 
 	_define_missions()
+	_define_races()
 	_spawn_mission_beacons()
+	_spawn_race_beacons()
 	_spawn_active_checkpoint_beacon()
 	_spawn_hidden_crates()
+	_build_racer_pool()
+	_refresh_race_beacon_visuals()
 
 
 func _exit_tree() -> void:
+	_cleanup_race_state()
 	if GameConfig.settings_changed.is_connected(_apply_audio_settings):
 		GameConfig.settings_changed.disconnect(_apply_audio_settings)
 	if GameData.language_changed.is_connected(_on_language_changed):
 		GameData.language_changed.disconnect(_on_language_changed)
+	_racer_scene_cache.clear()
 
 
 func _on_language_changed(_new_lang: String) -> void:
@@ -82,6 +116,7 @@ func _on_language_changed(_new_lang: String) -> void:
 func _apply_audio_settings(cfg: Dictionary) -> void:
 	_audio_enabled = bool(cfg.get("audio_enabled", true))
 	_master_volume = clampf(float(cfg.get("audio_volume", 0.85)), 0.0, 1.2)
+	_refresh_race_beacon_visuals()
 
 
 func _bake_two_note_wav(f1: float, f2: float, dur: float) -> AudioStreamWAV:
@@ -123,6 +158,65 @@ func _play_sfx(wav: AudioStreamWAV, pitch: float = 1.0) -> void:
 	_sfx_player.play()
 
 
+func _create_racer_shadow_mat() -> StandardMaterial3D:
+	var sz: int = 32
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	for y in range(sz):
+		for x in range(sz):
+			var nx: float = (float(x) / float(sz - 1)) * 2.0 - 1.0
+			var ny: float = (float(y) / float(sz - 1)) * 2.0 - 1.0
+			var qx: float = maxf(absf(nx) - 0.55, 0.0)
+			var qy: float = maxf(absf(ny) - 0.62, 0.0)
+			var d: float = sqrt(qx * qx + qy * qy)
+			var alpha: float = clampf(1.0 - smoothstep(0.05, 0.38, d), 0.0, 1.0) * 0.78
+			img.set_pixel(x, y, Color(0.01, 0.01, 0.02, alpha))
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+
+func _build_racer_pool() -> void:
+	_racer_pool.clear()
+	_racer_scene_cache.clear()
+	var shared_shadow: StandardMaterial3D = _create_racer_shadow_mat()
+
+	# Use existing custom APK models (Galant, F-150, Galant/Hiace) for zero extra APK bloat
+	var car_ids: Array[String] = [
+		"mitsubishi_galant_1993",
+		"ford_f150_2015",
+		"mitsubishi_galant_1993"
+	]
+	var accent_cols: Array[Color] = [
+		Color(1.0, 0.34, 0.12),
+		Color(0.14, 0.92, 0.88),
+		Color(0.96, 0.22, 0.86)
+	]
+
+	for i in range(MAX_AI_RACERS):
+		var cid: String = car_ids[i % car_ids.size()]
+		var c_spec: Dictionary = CarDatabase.get_car_by_id(cid)
+		var mpath: String = str(c_spec.get("custom_model_path", ""))
+		var packed: PackedScene = null
+		if mpath != "":
+			if _racer_scene_cache.has(mpath):
+				packed = _racer_scene_cache[mpath] as PackedScene
+			elif ResourceLoader.exists(mpath):
+				var res: Resource = ResourceLoader.load(mpath)
+				if res is PackedScene:
+					packed = res as PackedScene
+					_racer_scene_cache[mpath] = packed
+
+		var racer: RacerAIScript = RacerAIScript.new()
+		racer.name = "RacerAI_%d" % i
+		add_child(racer)
+		racer.setup(player_car, c_spec, shared_shadow, i, accent_cols[i % accent_cols.size()], packed)
+		_racer_pool.append(racer)
+
+
 func _define_missions() -> void:
 	# Original 6 Pusat Bandar Missions
 	var pts_express: Array[Vector2] = [Vector2(160.0, 0.0), Vector2(285.0, -240.0)]
@@ -132,7 +226,7 @@ func _define_missions() -> void:
 	var pts_touge: Array[Vector2] = [Vector2(-320.0, -180.0), Vector2(-320.0, -335.0), Vector2(-165.0, -420.0)]
 	var pts_courier: Array[Vector2] = [Vector2(-160.0, 412.0), Vector2(-160.0, 160.0), Vector2(0.0, 95.0)]
 
-	# Patch 6.22: 6 New Long-Distance & Cross-Zone Missions across 8 km x 2 km (16 Zones)
+	# Patch 6.22: 6 Long-Distance & Cross-Zone Missions across 8 km x 2 km (16 Zones)
 	var pts_trans_island: Array[Vector2] = [
 		Vector2(-420.0, -420.0),
 		Vector2(420.0, -960.0),
@@ -304,6 +398,188 @@ func _define_missions() -> void:
 	]
 
 
+func _define_races() -> void:
+	# 1. Official Drag 400m (Zone S5 Airstrip, 1v1, 24h)
+	var drag_pts: Array[Vector2] = [
+		Vector2(1015.0, -210.0),
+		Vector2(1225.0, -210.0)
+	]
+	var drag_rivals: Array[Vector2] = [Vector2(815.0, -216.0)]
+	var drag_prizes: Array[int] = [4500, 8500, 15000]
+	var drag_xps: Array[int] = [300, 550, 950]
+
+	# 2. Official Circuit 2 Laps (Zone S8 Drift Park Oval, 3 AI, 24h)
+	var s8_pts: Array[Vector2] = [
+		Vector2(4170.0, -118.0),
+		Vector2(4225.0, -212.0),
+		Vector2(4170.0, -306.0),
+		Vector2(3710.0, -306.0),
+		Vector2(3655.0, -212.0),
+		Vector2(3835.0, -118.0)
+	]
+	var s8_rivals: Array[Vector2] = [
+		Vector2(3830.0, -124.0),
+		Vector2(3842.0, -112.0),
+		Vector2(3842.0, -124.0)
+	]
+	var s8_prizes: Array[int] = [7000, 13500, 24000]
+	var s8_xps: Array[int] = [450, 800, 1400]
+
+	# 3. Illegal Street Circuit (Zone S3 West Port, 2 AI, Night/Rain)
+	var s3_pts: Array[Vector2] = [
+		Vector2(-1420.0, 180.0),
+		Vector2(-1420.0, -180.0),
+		Vector2(-1420.0, -420.0),
+		Vector2(-620.0, -420.0),
+		Vector2(-620.0, 180.0),
+		Vector2(-960.0, 180.0)
+	]
+	var s3_rivals: Array[Vector2] = [
+		Vector2(-975.0, 176.0),
+		Vector2(-988.0, 180.0)
+	]
+	var s3_prizes: Array[int] = [11000, 20000, 35000]
+	var s3_xps: Array[int] = [650, 1150, 2000]
+
+	# 4. Illegal Touge 2 Mountain Showdown (Zone N8 36m Summit, 1v1, Night/Rain)
+	var n8_pts: Array[Vector2] = [
+		Vector2(3776.0, -1055.0),
+		Vector2(3780.0, -1286.0),
+		Vector2(4115.0, -1290.0),
+		Vector2(4145.0, -1264.0),
+		Vector2(4252.0, -1165.0),
+		Vector2(4255.0, -1005.0)
+	]
+	var n8_rivals: Array[Vector2] = [Vector2(3548.0, -1058.0)]
+	var n8_prizes: Array[int] = [12500, 23000, 40000]
+	var n8_xps: Array[int] = [750, 1300, 2300]
+
+	# 5. Illegal East Highway 2.8 KM Sprint (Zone S4 -> S6, 2 AI, Night/Rain)
+	var hw_pts: Array[Vector2] = [
+		Vector2(160.0, -420.0),
+		Vector2(820.0, -420.0),
+		Vector2(1500.0, -420.0),
+		Vector2(2420.0, -420.0)
+	]
+	var hw_rivals: Array[Vector2] = [
+		Vector2(-375.0, -425.0),
+		Vector2(-362.0, -420.0)
+	]
+	var hw_prizes: Array[int] = [15000, 28000, 50000]
+	var hw_xps: Array[int] = [900, 1600, 3000]
+
+	_race_defs = [
+		{
+			"id": "race_s5_drag",
+			"type": "race",
+			"title_key": "race_s5_drag",
+			"is_legal": true,
+			"is_drag": true,
+			"start": Vector2(808.0, -182.0),
+			"player_grid": Vector2(815.0, -204.0),
+			"rival_grids": drag_rivals,
+			"points": drag_pts,
+			"laps": 1,
+			"time": 48.0,
+			"prizes": drag_prizes,
+			"xps": drag_xps,
+			"excl_center": Vector2(1020.0, -210.0),
+			"excl_radius": 320.0,
+			"color": Color(0.10, 0.92, 0.98)
+		},
+		{
+			"id": "race_s8_circuit",
+			"type": "race",
+			"title_key": "race_s8_circuit",
+			"is_legal": true,
+			"is_drag": false,
+			"start": Vector2(3850.0, -118.0),
+			"player_grid": Vector2(3830.0, -112.0),
+			"rival_grids": s8_rivals,
+			"points": s8_pts,
+			"laps": 2,
+			"time": 175.0,
+			"prizes": s8_prizes,
+			"xps": s8_xps,
+			"excl_center": Vector2(3940.0, -212.0),
+			"excl_radius": 440.0,
+			"color": Color(0.14, 0.96, 0.62)
+		},
+		{
+			"id": "race_s3_port",
+			"type": "race",
+			"title_key": "race_s3_port",
+			"is_legal": false,
+			"is_drag": false,
+			"start": Vector2(-960.0, 180.0),
+			"player_grid": Vector2(-975.0, 184.0),
+			"rival_grids": s3_rivals,
+			"points": s3_pts,
+			"laps": 1,
+			"time": 155.0,
+			"prizes": s3_prizes,
+			"xps": s3_xps,
+			"excl_center": Vector2.ZERO,
+			"excl_radius": 0.0,
+			"color": Color(0.98, 0.18, 0.42)
+		},
+		{
+			"id": "race_n8_touge2",
+			"type": "race",
+			"title_key": "race_n8_touge2",
+			"is_legal": false,
+			"is_drag": false,
+			"start": Vector2(3545.0, -1055.0),
+			"player_grid": Vector2(3548.0, -1052.0),
+			"rival_grids": n8_rivals,
+			"points": n8_pts,
+			"laps": 1,
+			"time": 145.0,
+			"prizes": n8_prizes,
+			"xps": n8_xps,
+			"excl_center": Vector2.ZERO,
+			"excl_radius": 0.0,
+			"color": Color(0.86, 0.16, 0.98)
+		},
+		{
+			"id": "race_highway_east",
+			"type": "race",
+			"title_key": "race_highway_east",
+			"is_legal": false,
+			"is_drag": false,
+			"start": Vector2(-380.0, -420.0),
+			"player_grid": Vector2(-375.0, -415.0),
+			"rival_grids": hw_rivals,
+			"points": hw_pts,
+			"laps": 1,
+			"time": 145.0,
+			"prizes": hw_prizes,
+			"xps": hw_xps,
+			"excl_center": Vector2.ZERO,
+			"excl_radius": 0.0,
+			"color": Color(1.0, 0.16, 0.28)
+		}
+	]
+
+
+static func is_illegal_race_weather_open() -> bool:
+	var w_mode: int = GameConfig.get_weather_mode()
+	return (
+		w_mode == GameConfig.WeatherMode.MALAM
+		or w_mode == GameConfig.WeatherMode.TENGAH_MALAM
+		or w_mode == GameConfig.WeatherMode.HUJAN_RENYAI
+		or w_mode == GameConfig.WeatherMode.HUJAN_LEBAT
+	)
+
+
+static func get_difficulty_label(diff: int) -> String:
+	if diff == 0:
+		return Loc.t("diff_easy")
+	if diff == 2:
+		return Loc.t("diff_hard")
+	return Loc.t("diff_med")
+
+
 func _get_weather_reward_mult() -> float:
 	var w_mode: int = GameConfig.get_weather_mode()
 	if w_mode == GameConfig.WeatherMode.HUJAN_RENYAI or w_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
@@ -356,6 +632,34 @@ func _spawn_mission_beacons() -> void:
 		_start_beacons.append(mi)
 
 
+func _spawn_race_beacons() -> void:
+	_race_beacons.clear()
+	_race_beacon_mats.clear()
+	for r: Dictionary in _race_defs:
+		var st: Vector2 = r["start"]
+		var col: Color = r["color"]
+		var mi: MeshInstance3D = _make_beacon_cylinder(5.2, 11.5, col)
+		mi.position = Vector3(st.x, 5.75, st.y)
+		add_child(mi)
+		_race_beacons.append(mi)
+		_race_beacon_mats.append(mi.material_override as StandardMaterial3D)
+
+
+func _refresh_race_beacon_visuals() -> void:
+	var illegal_open: bool = is_illegal_race_weather_open()
+	for i in range(_race_defs.size()):
+		if i >= _race_beacon_mats.size():
+			break
+		var r: Dictionary = _race_defs[i]
+		var mat: StandardMaterial3D = _race_beacon_mats[i]
+		if mat == null:
+			continue
+		var col: Color = r["color"]
+		var is_leg: bool = bool(r["is_legal"])
+		var alpha_v: float = 0.48 if (is_leg or illegal_open) else 0.16
+		mat.albedo_color = Color(col.r, col.g, col.b, alpha_v)
+
+
 func _spawn_active_checkpoint_beacon() -> void:
 	# Tall vertical column (58m) so checkpoints tower clearly even on 36m Touge 2 Summit
 	_active_beacon = _make_beacon_cylinder(6.4, 58.0, Color(0.99, 0.84, 0.16))
@@ -365,7 +669,7 @@ func _spawn_active_checkpoint_beacon() -> void:
 
 func _get_all_crate_coords() -> Array[Vector3]:
 	var out: Array[Vector3] = [
-		# Original 20 Pusat Bandar & Touge 1 Crates (crate_00..crate_19 — kept identical for save compatibility)
+		# Original 20 Pusat Bandar & Touge 1 Crates (crate_00..crate_19 - kept identical for save compatibility)
 		Vector3(0.0, 1.1, -180.0),
 		Vector3(-160.0, 1.1, 180.0),
 		Vector3(160.0, 1.1, 180.0),
@@ -388,26 +692,26 @@ func _get_all_crate_coords() -> Array[Vector3]:
 		Vector3(-265.0, 1.1, 180.0),
 
 		# Patch 6.22: 20 New Crates across the 15 Expanded Zones (crate_20..crate_39, +RM 500 each)
-		Vector3(-3090.0, 13.2, -210.0),  # S1 Tebing Rumah Api (elevated Y=12m)
-		Vector3(-3260.0, 2.3, 300.0),    # S1 Jeti Barat
-		Vector3(-1925.0, 1.1, -220.0),   # S2 Loji Minyak (bawah jambatan paip)
-		Vector3(-1180.0, 1.1, -295.0),   # S3 Pelabuhan Barat (celah kontena)
-		Vector3(-790.0, 1.1, 240.0),     # S3 Depoh Selatan
-		Vector3(-2940.0, 15.2, -1115.0), # N1 Puncak Empangan (elevated Y=14m)
-		Vector3(-2235.0, 15.2, -1185.0), # N2 Teres Atas Kuari (elevated Y=14m)
-		Vector3(-1920.0, 1.1, -660.0),   # N2 Tapak Pembinaan Selatan
-		Vector3(-920.0, 1.1, -1190.0),   # N3 Taman Perindustrian Utara
-		Vector3(230.0, 1.2, -650.0),     # N4 Taman Rekreasi Pinggir Bandar
-		Vector3(1020.0, 1.1, -210.0),    # S5 Tengah Landasan Terbang (Airstrip)
-		Vector3(1020.0, 1.1, 300.0),     # S5 Padang Latihan Drift
-		Vector3(1990.0, 1.1, 180.0),     # S6 Desa Timur
-		Vector3(1000.0, 1.1, -715.0),    # N5 Laman Bangsal Ladang
-		Vector3(1960.0, 7.6, -1185.0),   # N6 Puncak Jambatan Lembah Desa (Y=6.5m)
-		Vector3(2950.0, 11.2, -690.0),   # N7 Pelantar Tinjauan Kaki Bukit (Y=10m)
-		Vector3(4120.0, 37.2, -1290.0),  # N8 Puncak Tertinggi Touge 2 (Y=36m)
-		Vector3(2920.0, 1.1, 355.0),     # S7 Pantai Resort Timur
-		Vector3(3940.0, 1.1, -290.0),    # S8 Litar Drift Park
-		Vector3(3950.0, 1.1, 220.0)      # S8 Arena Gymkhana Timur
+		Vector3(-3090.0, 13.2, -210.0),
+		Vector3(-3260.0, 2.3, 300.0),
+		Vector3(-1925.0, 1.1, -220.0),
+		Vector3(-1180.0, 1.1, -295.0),
+		Vector3(-790.0, 1.1, 240.0),
+		Vector3(-2940.0, 15.2, -1115.0),
+		Vector3(-2235.0, 15.2, -1185.0),
+		Vector3(-1920.0, 1.1, -660.0),
+		Vector3(-920.0, 1.1, -1190.0),
+		Vector3(230.0, 1.2, -650.0),
+		Vector3(1020.0, 1.1, -210.0),
+		Vector3(1020.0, 1.1, 300.0),
+		Vector3(1990.0, 1.1, 180.0),
+		Vector3(1000.0, 1.1, -715.0),
+		Vector3(1960.0, 7.6, -1185.0),
+		Vector3(2950.0, 11.2, -690.0),
+		Vector3(4120.0, 37.2, -1290.0),
+		Vector3(2920.0, 1.1, 355.0),
+		Vector3(3940.0, 1.1, -290.0),
+		Vector3(3950.0, 1.1, 220.0)
 	]
 	return out
 
@@ -443,9 +747,69 @@ func get_mission_start_markers() -> Array[Dictionary]:
 		out.append({
 			"pos": m["start"],
 			"color": m["color"],
-			"title": Loc.t(str(m["title_key"]))
+			"title": Loc.t(str(m["title_key"])),
+			"is_race": false,
+			"is_legal": false
+		})
+	for r: Dictionary in _race_defs:
+		out.append({
+			"pos": r["start"],
+			"color": r["color"],
+			"title": Loc.t(str(r["title_key"])),
+			"is_race": true,
+			"is_legal": bool(r["is_legal"])
 		})
 	return out
+
+
+func get_all_mission_catalog() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var illegal_open: bool = is_illegal_race_weather_open()
+	for r: Dictionary in _race_defs:
+		var rivals_arr: Array = r["rival_grids"]
+		var is_leg: bool = bool(r["is_legal"])
+		out.append({
+			"id": str(r["id"]),
+			"type": "race",
+			"title_key": str(r["title_key"]),
+			"title": Loc.t(str(r["title_key"])),
+			"is_race": true,
+			"is_legal": is_leg,
+			"weather_open": true if is_leg else illegal_open,
+			"start": r["start"],
+			"color": r["color"],
+			"rivals_count": rivals_arr.size(),
+			"laps": int(r["laps"]),
+			"prizes": r["prizes"],
+			"xps": r["xps"]
+		})
+	for m: Dictionary in _mission_defs:
+		var single_prize: Array[int] = [int(m["cash"])]
+		var single_xp: Array[int] = [int(m["xp"])]
+		out.append({
+			"id": str(m["id"]),
+			"type": str(m["type"]),
+			"title_key": str(m["title_key"]),
+			"title": Loc.t(str(m["title_key"])),
+			"is_race": false,
+			"is_legal": false,
+			"weather_open": true,
+			"start": m["start"],
+			"color": m["color"],
+			"rivals_count": 0,
+			"laps": 1,
+			"prizes": single_prize,
+			"xps": single_xp
+		})
+	return out
+
+
+func get_race_def_by_id(race_id: String) -> Dictionary:
+	for r: Dictionary in _race_defs:
+		if str(r["id"]) == race_id:
+			return r
+	var empty_d: Dictionary = {}
+	return empty_d
 
 
 func get_remaining_crate_xz() -> Array[Vector2]:
@@ -457,24 +821,118 @@ func get_remaining_crate_xz() -> Array[Vector2]:
 	return out
 
 
+func get_active_racer_positions() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for r: RacerAIScript in _racer_pool:
+		if r.is_active:
+			out.append(Vector2(r.global_position.x, r.global_position.z))
+	return out
+
+
+func is_race_active() -> bool:
+	return active_mission_id != "" and active_mission_type == "race"
+
+
+func set_gps_preview(target_xz: Vector2) -> void:
+	_gps_preview_target = target_xz
+
+
+func clear_gps_preview() -> void:
+	_gps_preview_target = Vector2.INF
+
+
+func start_mission_by_id(mission_id: String) -> bool:
+	if active_mission_id != "" or player_car == null:
+		return false
+	for m: Dictionary in _mission_defs:
+		if str(m["id"]) == mission_id:
+			_begin_mission(m)
+			return true
+	return false
+
+
+func can_enter_race(race_def: Dictionary, announce_reason: bool = true) -> bool:
+	if race_def.is_empty():
+		return false
+	var is_leg: bool = bool(race_def.get("is_legal", false))
+	if is_leg:
+		if wanted_sys != null and wanted_sys.wanted_level > 0 and not GameData.cheat_never_wanted:
+			if announce_reason:
+				emit_signal("mission_announcement", Loc.t("race_locked_wanted"))
+			return false
+	else:
+		if not is_illegal_race_weather_open():
+			if announce_reason:
+				emit_signal("mission_announcement", Loc.t("race_locked_weather"))
+			return false
+	return true
+
+
+func start_race_by_id(race_id: String, difficulty: int = -1) -> bool:
+	if active_mission_id != "" or player_car == null:
+		return false
+	var r_def: Dictionary = get_race_def_by_id(race_id)
+	if r_def.is_empty():
+		return false
+	if not can_enter_race(r_def, true):
+		return false
+	var chosen_diff: int = default_race_difficulty if difficulty < 0 else clampi(difficulty, 0, 2)
+	_begin_race(r_def, chosen_diff)
+	return true
+
+
+func request_race_entry(race_def: Dictionary) -> void:
+	if active_mission_id != "" or race_def.is_empty():
+		return
+	if not can_enter_race(race_def, true):
+		_race_lock_notice_cd = 4.0
+		return
+	# If Patch 6.27b UI modal is connected, let player pick Easy / Medium / Hard;
+	# otherwise (Patch 6.27a standalone) launch directly at default Medium difficulty.
+	if race_setup_requested.get_connections().size() > 0:
+		_start_cooldown = 3.0
+		emit_signal("race_setup_requested", race_def)
+	else:
+		_begin_race(race_def, default_race_difficulty)
+
+
 func start_nearest_mission() -> void:
 	if active_mission_id != "" or player_car == null:
 		return
 	var p2 := Vector2(player_car.global_position.x, player_car.global_position.z)
+	var best_is_race: bool = false
 	var best_idx: int = 0
 	var best_d: float = 99999999.0
+
 	for i in range(_mission_defs.size()):
 		var st: Vector2 = _mission_defs[i]["start"]
 		var d: float = p2.distance_to(st)
 		if d < best_d:
 			best_d = d
 			best_idx = i
-	_begin_mission(_mission_defs[best_idx])
+			best_is_race = false
+
+	for i in range(_race_defs.size()):
+		var r_def: Dictionary = _race_defs[i]
+		if not can_enter_race(r_def, false):
+			continue
+		var st: Vector2 = r_def["start"]
+		var d: float = p2.distance_to(st)
+		if d < best_d:
+			best_d = d
+			best_idx = i
+			best_is_race = true
+
+	if best_is_race:
+		request_race_entry(_race_defs[best_idx])
+	else:
+		_begin_mission(_mission_defs[best_idx])
 
 
 func cancel_active_mission() -> void:
 	if active_mission_id == "":
 		return
+	_cleanup_race_state()
 	active_mission_id = ""
 	active_mission_type = ""
 	active_mission_title_key = ""
@@ -488,9 +946,31 @@ func cancel_active_mission() -> void:
 func _set_start_beacons_visible(vis: bool) -> void:
 	for b: MeshInstance3D in _start_beacons:
 		b.visible = vis
+	for rb: MeshInstance3D in _race_beacons:
+		rb.visible = vis
+
+
+func _cleanup_race_state() -> void:
+	_race_running = false
+	_race_countdown = 0.0
+	_race_active_rivals = 0
+	active_race_def = {}
+	active_race_is_legal = false
+	if player_car != null:
+		player_car.set_race_launch_lock(false)
+	if wanted_sys != null:
+		wanted_sys.set_legal_race_mode(false)
+	if traffic_mgr != null:
+		traffic_mgr.clear_race_exclusion_zone()
+	for r: RacerAIScript in _racer_pool:
+		r.deactivate()
+	var empty_info: Dictionary = {}
+	emit_signal("race_hud_updated", false, empty_info)
 
 
 func _begin_mission(def: Dictionary) -> void:
+	_cleanup_race_state()
+	_gps_preview_target = Vector2.INF
 	active_mission_id = str(def["id"])
 	active_mission_type = str(def["type"])
 	active_mission_title_key = str(def["title_key"])
@@ -532,6 +1012,173 @@ func _begin_mission(def: Dictionary) -> void:
 		_active_beacon.visible = true
 		emit_signal("mission_announcement", Loc.t("mis_start_cp") % active_mission_title)
 		emit_signal("mission_state_changed", true, active_mission_title, Loc.t("mis_detail_cp_init") % [mission_checkpoints.size(), mission_timer], cp)
+
+
+func _begin_race(r_def: Dictionary, difficulty: int) -> void:
+	_cleanup_race_state()
+	_gps_preview_target = Vector2.INF
+
+	active_race_def = r_def
+	active_mission_id = str(r_def["id"])
+	active_mission_type = "race"
+	active_mission_title_key = str(r_def["title_key"])
+	active_mission_title = Loc.t(active_mission_title_key)
+	active_race_is_legal = bool(r_def["is_legal"])
+	active_race_difficulty = clampi(difficulty, 0, 2)
+	active_race_laps = maxi(int(r_def.get("laps", 1)), 1)
+	player_race_lap = 0
+	checkpoint_idx = 0
+	mission_timer = float(r_def["time"])
+	_race_countdown = COUNTDOWN_DURATION
+	_last_countdown_num = 4
+	_race_running = false
+	_race_elapsed = 0.0
+	_mission_start_hp = player_car.vehicle_health if player_car != null else 100.0
+
+	var prizes: Array = r_def["prizes"]
+	var xps: Array = r_def["xps"]
+	active_reward_cash = int(prizes[mini(active_race_difficulty, prizes.size() - 1)])
+	active_reward_xp = int(xps[mini(active_race_difficulty, xps.size() - 1)])
+
+	mission_checkpoints.clear()
+	var pts: Array = r_def["points"]
+	for pt: Variant in pts:
+		mission_checkpoints.append(pt as Vector2)
+
+	# Official Race: disable police & clear civilian track traffic
+	if active_race_is_legal:
+		if wanted_sys != null:
+			wanted_sys.set_legal_race_mode(true)
+		var excl_rad: float = float(r_def.get("excl_radius", 0.0))
+		if traffic_mgr != null and excl_rad > 10.0:
+			traffic_mgr.set_race_exclusion_zone(r_def["excl_center"], excl_rad)
+
+	# Compute starting yaw facing first checkpoint
+	var p_grid: Vector2 = r_def["player_grid"]
+	var cp0: Vector2 = mission_checkpoints[0]
+	var to_cp0: Vector2 = (cp0 - p_grid).normalized()
+	var start_yaw: float = atan2(-to_cp0.x, -to_cp0.y)
+
+	# Place player on grid & engage countdown launch lock
+	if player_car != null:
+		player_car.place_on_race_grid(Vector3(p_grid.x, 0.36, p_grid.y), start_yaw)
+		player_car.set_race_launch_lock(true)
+
+	# Activate AI rivals on grid slots
+	var rival_grids: Array = r_def["rival_grids"]
+	var is_drag: bool = bool(r_def.get("is_drag", false))
+	_race_active_rivals = mini(rival_grids.size(), _racer_pool.size())
+	var lane_offsets: Array[float] = [-3.6, 3.6, -1.8]
+	for i in range(_race_active_rivals):
+		var rg: Vector2 = rival_grids[i] as Vector2
+		var lane_off: float = -6.0 if is_drag else lane_offsets[i % lane_offsets.size()]
+		_racer_pool[i].activate_for_race(
+			Vector3(rg.x, 0.05, rg.y),
+			start_yaw,
+			mission_checkpoints,
+			active_race_laps,
+			active_race_difficulty,
+			lane_off,
+			is_drag
+		)
+
+	_set_start_beacons_visible(false)
+	_active_beacon.position = Vector3(cp0.x, 28.0, cp0.y)
+	_active_beacon.visible = true
+
+	var diff_lbl: String = get_difficulty_label(active_race_difficulty)
+	var start_key: String = "race_start_legal" if active_race_is_legal else "race_start_illegal"
+	emit_signal("mission_announcement", Loc.t(start_key) % [diff_lbl, active_mission_title])
+	emit_signal("mission_state_changed", true, active_mission_title, Loc.t("race_detail_countdown") % [3, 1, _race_active_rivals + 1], cp0)
+
+
+func _compute_player_race_position() -> int:
+	if player_car == null or mission_checkpoints.is_empty():
+		return 1
+	var wp_cnt: int = mission_checkpoints.size()
+	var cur_cp: Vector2 = mission_checkpoints[clampi(checkpoint_idx, 0, wp_cnt - 1)]
+	var p_xz := Vector2(player_car.global_position.x, player_car.global_position.z)
+	var player_prog: float = float(player_race_lap * wp_cnt + checkpoint_idx) * 10000.0 - p_xz.distance_to(cur_cp)
+
+	var pos: int = 1
+	for i in range(_race_active_rivals):
+		var r: RacerAIScript = _racer_pool[i]
+		if not r.is_active:
+			continue
+		if r.get_race_progress() > player_prog:
+			pos += 1
+	return pos
+
+
+func _finish_active_race() -> void:
+	# Count how many rivals already crossed the finish line ahead of player
+	var final_pos: int = 1
+	for i in range(_race_active_rivals):
+		var r: RacerAIScript = _racer_pool[i]
+		if r.is_active and r.finished:
+			final_pos += 1
+
+	var total_racers: int = _race_active_rivals + 1
+	var is_1v1: bool = (_race_active_rivals <= 1)
+	var title: String = active_mission_title
+	var diff_lbl: String = get_difficulty_label(active_race_difficulty)
+	var base_cash: int = active_reward_cash
+	var base_xp: int = active_reward_xp
+	var start_hp: float = _mission_start_hp
+
+	_cleanup_race_state()
+	active_mission_id = ""
+	active_mission_type = ""
+	active_mission_title_key = ""
+	_active_beacon.visible = false
+	_set_start_beacons_visible(true)
+	_start_cooldown = 5.0
+	emit_signal("mission_state_changed", false, "", "", Vector2.INF)
+
+	# Calculate podium payout ratio
+	var prize_ratio: float = 0.0
+	if final_pos == 1:
+		prize_ratio = 1.0
+	elif not is_1v1 and final_pos == 2:
+		prize_ratio = 0.40
+	elif not is_1v1 and final_pos == 3:
+		prize_ratio = 0.15
+
+	if prize_ratio <= 0.0:
+		_play_sfx(_wav_chime, 0.72)
+		if is_1v1:
+			emit_signal("mission_announcement", Loc.t("race_1v1_loss"))
+		else:
+			emit_signal("mission_announcement", Loc.t("race_finish_loss") % [final_pos, total_racers])
+		return
+
+	# Wet track (+25%) & Clean Drive (+15%) bonuses
+	var bonus_tags: Array[String] = []
+	var bonus_mult: float = 1.0
+	var w_mode: int = GameConfig.get_weather_mode()
+	if w_mode == GameConfig.WeatherMode.HUJAN_RENYAI or w_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
+		bonus_mult += 0.25
+		bonus_tags.append(Loc.t("race_bonus_wet"))
+
+	if player_car != null:
+		var hp_lost: float = maxf(0.0, start_hp - player_car.vehicle_health)
+		if hp_lost < 10.0:
+			bonus_mult += 0.15
+			bonus_tags.append(Loc.t("race_bonus_clean"))
+
+	var final_cash: int = int(round(float(base_cash) * prize_ratio * bonus_mult))
+	var final_xp: int = int(round(float(base_xp) * prize_ratio))
+	GameData.record_mission_complete(final_cash, final_xp)
+	_play_sfx(_wav_fanfare, 1.22 if final_pos == 1 else 1.02)
+
+	var tag_suffix: String = ""
+	if not bonus_tags.is_empty():
+		tag_suffix = " [" + ", ".join(bonus_tags) + "]"
+
+	if final_pos == 1:
+		emit_signal("mission_announcement", Loc.t("race_win_1st") % [title, diff_lbl, final_cash, tag_suffix])
+	else:
+		emit_signal("mission_announcement", Loc.t("race_finish_podium") % [final_pos, title, diff_lbl, final_cash, tag_suffix])
 
 
 func _complete_active_mission() -> void:
@@ -580,6 +1227,7 @@ func _complete_active_mission() -> void:
 
 
 func _fail_active_mission(reason: String) -> void:
+	_cleanup_race_state()
 	active_mission_id = ""
 	active_mission_type = ""
 	active_mission_title_key = ""
@@ -613,6 +1261,102 @@ func _on_player_busted(_stars: int) -> void:
 		_fail_active_mission(Loc.t("mis_fail_busted"))
 
 
+func _update_active_race(delta: float, p2: Vector2) -> void:
+	var total_racers: int = _race_active_rivals + 1
+
+	# Phase A: Starting Grid Countdown (3 - 2 - 1 - GO!)
+	if not _race_running:
+		_race_countdown -= delta
+		var cur_num: int = int(ceil(_race_countdown))
+		if cur_num < _last_countdown_num and cur_num >= 1 and cur_num <= 3:
+			_last_countdown_num = cur_num
+			_play_sfx(_wav_chime, 0.85)
+			if cur_num == 3:
+				emit_signal("mission_announcement", Loc.t("race_countdown_3"))
+			elif cur_num == 2:
+				emit_signal("mission_announcement", Loc.t("race_countdown_2"))
+			else:
+				emit_signal("mission_announcement", Loc.t("race_countdown_1"))
+
+		var cp0: Vector2 = mission_checkpoints[0]
+		var cd_disp: int = clampi(cur_num, 1, 3)
+		emit_signal("mission_state_changed", true, active_mission_title, Loc.t("race_detail_countdown") % [cd_disp, 1, total_racers], cp0)
+		var cd_info: Dictionary = {
+			"pos": 1,
+			"total": total_racers,
+			"lap": 1,
+			"total_laps": active_race_laps,
+			"countdown": cd_disp,
+			"is_legal": active_race_is_legal,
+			"difficulty": active_race_difficulty
+		}
+		emit_signal("race_hud_updated", true, cd_info)
+
+		if _race_countdown <= 0.0:
+			_race_running = true
+			if player_car != null:
+				player_car.set_race_launch_lock(false)
+			for i in range(_race_active_rivals):
+				_racer_pool[i].set_launch_locked(false)
+			_play_sfx(_wav_fanfare, 1.18)
+			emit_signal("mission_announcement", Loc.t("race_countdown_go"))
+		return
+
+	# Phase B: Active Racing
+	_race_elapsed += delta
+	mission_timer -= delta
+	if mission_timer <= 0.0:
+		_fail_active_mission(Loc.t("mis_fail_timeout"))
+		return
+
+	var cp: Vector2 = mission_checkpoints[checkpoint_idx]
+	var cp_radius: float = 16.0
+	if p2.distance_to(cp) < cp_radius:
+		checkpoint_idx += 1
+		if checkpoint_idx >= mission_checkpoints.size():
+			player_race_lap += 1
+			if player_race_lap >= active_race_laps:
+				_finish_active_race()
+				return
+			checkpoint_idx = 0
+			_play_sfx(_wav_fanfare, 1.08)
+			if player_race_lap == active_race_laps - 1:
+				emit_signal("mission_announcement", Loc.t("race_final_lap"))
+			else:
+				emit_signal("mission_announcement", Loc.t("race_lap_complete") % [player_race_lap, active_race_laps])
+		else:
+			_play_sfx(_wav_chime, 1.12)
+		var next_cp: Vector2 = mission_checkpoints[checkpoint_idx]
+		_active_beacon.position = Vector3(next_cp.x, 28.0, next_cp.y)
+
+	var cur_cp: Vector2 = mission_checkpoints[checkpoint_idx]
+	var live_pos: int = _compute_player_race_position()
+	var dist_cp: int = int(p2.distance_to(cur_cp))
+
+	var detail_str: String = ""
+	if active_race_laps > 1:
+		detail_str = Loc.t("race_detail_lap") % [
+			live_pos, total_racers, player_race_lap + 1, active_race_laps,
+			checkpoint_idx + 1, mission_checkpoints.size(), dist_cp
+		]
+	else:
+		detail_str = Loc.t("race_detail_sprint") % [
+			live_pos, total_racers, checkpoint_idx + 1, mission_checkpoints.size(), dist_cp, mission_timer
+		]
+
+	emit_signal("mission_state_changed", true, active_mission_title, detail_str, cur_cp)
+	var hud_info: Dictionary = {
+		"pos": live_pos,
+		"total": total_racers,
+		"lap": player_race_lap + 1,
+		"total_laps": active_race_laps,
+		"countdown": 0,
+		"is_legal": active_race_is_legal,
+		"difficulty": active_race_difficulty
+	}
+	emit_signal("race_hud_updated", true, hud_info)
+
+
 func _process(delta: float) -> void:
 	if player_car == null:
 		return
@@ -620,6 +1364,7 @@ func _process(delta: float) -> void:
 	_spin_t += delta
 	_repair_cooldown = maxf(0.0, _repair_cooldown - delta)
 	_start_cooldown = maxf(0.0, _start_cooldown - delta)
+	_race_lock_notice_cd = maxf(0.0, _race_lock_notice_cd - delta)
 
 	var p3: Vector3 = player_car.global_position
 	var p2 := Vector2(p3.x, p3.z)
@@ -648,23 +1393,41 @@ func _process(delta: float) -> void:
 			emit_signal("mission_announcement", Loc.t("mis_crate_found") % [GameData.collected_crates.size(), _total_crates_count, reward_rm])
 
 	# 2. Check Paid Repair / Pay-and-Spray Stations
-	if _repair_cooldown <= 0.0:
+	if _repair_cooldown <= 0.0 and not is_race_active():
 		for st: Vector2 in WorldMapData.get_repair_stations():
 			if p2.distance_to(st) < 7.5 and player_car.speed_kmh < 35.0:
 				_trigger_repair_station()
 				break
 
-	# 3. Check Mission Start Beacons (when no mission active)
+	# 3. Check Mission & AI Race Start Beacons (when no mission/race active)
 	if active_mission_id == "":
 		if _start_cooldown <= 0.0:
-			for m: Dictionary in _mission_defs:
-				var st: Vector2 = m["start"]
-				if p2.distance_to(st) < 6.5:
-					_begin_mission(m)
+			var started_any: bool = false
+			for r: Dictionary in _race_defs:
+				var rst: Vector2 = r["start"]
+				if p2.distance_to(rst) < 7.0:
+					if can_enter_race(r, false):
+						request_race_entry(r)
+						started_any = true
+					elif _race_lock_notice_cd <= 0.0:
+						can_enter_race(r, true)
+						_race_lock_notice_cd = 4.0
 					break
+
+			if not started_any:
+				for m: Dictionary in _mission_defs:
+					var st: Vector2 = m["start"]
+					if p2.distance_to(st) < 6.5:
+						_begin_mission(m)
+						break
 		return
 
-	# 4. Update Active Mission
+	# 4. Update Active AI Race
+	if active_mission_type == "race":
+		_update_active_race(delta, p2)
+		return
+
+	# 5. Update Active Standard Mission
 	mission_timer -= delta
 	if mission_timer <= 0.0:
 		_fail_active_mission(Loc.t("mis_fail_timeout"))

@@ -200,7 +200,7 @@ func _setup_phase5_missions() -> void:
 	mission_manager = MissionManager.new()
 	mission_manager.name = "MissionManager"
 	add_child(mission_manager)
-	mission_manager.setup(player_car, wanted_system)
+	mission_manager.setup(player_car, wanted_system, traffic_manager)
 	hud.bind_mission_manager(mission_manager)
 
 
@@ -222,6 +222,8 @@ func _process(delta: float) -> void:
 			hud.update_police_minimap(wanted_system.get_active_police_positions(), wanted_system.get_roadblock_positions())
 		if mission_manager != null:
 			hud.update_world_map_extras(mission_manager.get_mission_start_markers(), mission_manager.get_remaining_crate_xz())
+			if hud.has_method("update_racer_minimap"):
+				hud.call("update_racer_minimap", mission_manager.get_active_racer_positions())
 
 	_traffic_light_timer += delta
 	if _traffic_light_timer >= 0.20:

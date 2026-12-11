@@ -73,6 +73,7 @@ var is_braking_visual: bool = false
 var is_reversing_visual: bool = false
 var rev_limiter_active: bool = false
 var vehicle_health: float = 100.0
+var race_launch_lock: bool = false
 var wheel_compression: Array[float] = [0.22, 0.22, 0.22, 0.22]
 var wheel_grounded: Array[bool] = [false, false, false, false]
 var wheel_contact_points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
@@ -236,6 +237,31 @@ func _process_crash_event(impact_kmh: float, impact_dir: Vector3, world_pos: Vec
 	GameData.set_car_health(GameData.selected_car_id, vehicle_health, true)
 	emit_signal("vehicle_health_changed", vehicle_health)
 	emit_signal("vehicle_impacted", impact_kmh, impact_dir, world_pos)
+
+
+func set_race_launch_lock(locked: bool) -> void:
+	race_launch_lock = locked
+	if locked:
+		linear_velocity = Vector3.ZERO
+		angular_velocity = Vector3.ZERO
+		_steer_axis = 0.0
+		current_steer_rad = 0.0
+		_ignore_impact_timer = 0.8
+		_has_prev_motion = false
+
+
+func place_on_race_grid(pos: Vector3, yaw_rad: float) -> void:
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_steer_axis = 0.0
+	current_steer_rad = 0.0
+	_handbrake_drift_window = 0.0
+	_ignore_impact_timer = 1.2
+	_has_prev_motion = false
+	global_position = Vector3(pos.x, maxf(pos.y, 0.36), pos.z)
+	global_rotation = Vector3(0.0, yaw_rad, 0.0)
+	if transmission_mode == TransmissionMode.AUTO:
+		_set_gear(2)
 
 
 func recover_vehicle(with_repair: bool = true) -> void:
@@ -471,6 +497,13 @@ func _physics_process(delta: float) -> void:
 
 	var wet_traction: float = lerpf(0.86, 1.0, clampf((weather_grip_mult - 0.70) / 0.30, 0.0, 1.0))
 	var total_drive_force: float = ((engine_torque * absf(gear_ratio) * final_drive) / wheel_radius) * wet_traction
+	if race_launch_lock:
+		total_drive_force = 0.0
+		eff_brake = 1.0
+		is_braking_visual = true
+		linear_velocity = Vector3(linear_velocity.x * 0.12, minf(linear_velocity.y, 0.2), linear_velocity.z * 0.12)
+		angular_velocity *= 0.12
+		current_rpm = move_toward(current_rpm, lerpf(idle_rpm, redline_rpm * 0.88, clampf(input_throttle, 0.0, 1.0)), delta * 7500.0)
 
 	# --- 5. Per-Wheel Raycast Suspension, Anti-Roll Bar & Wet/Dry Tire Forces ---
 	grounded_wheels = 0

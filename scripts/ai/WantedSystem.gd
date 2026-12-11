@@ -26,6 +26,7 @@ var escape_timer: float = 0.0
 var busted_timer: float = 0.0
 var nearest_police_dist: float = 999.0
 var last_busted_fine_paid: int = 0
+var in_legal_race: bool = false
 
 var _immunity_timer: float = 0.0
 var _speeding_timer: float = 0.0
@@ -73,6 +74,15 @@ func _apply_settings(cfg: Dictionary) -> void:
 		clear_wanted(false)
 	if (not _audio_enabled or wanted_level == 0) and _siren_player != null and _siren_player.playing:
 		_siren_player.stop()
+
+
+func set_legal_race_mode(active: bool) -> void:
+	in_legal_race = active
+	if active:
+		if wanted_level > 0:
+			clear_wanted(false)
+		heat_points = 0.0
+		_speeding_timer = 0.0
 
 
 func get_escape_cooldown_sec() -> float:
@@ -246,14 +256,14 @@ func _build_police_pools() -> void:
 
 
 func report_traffic_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> void:
-	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
+	if GameData.cheat_never_wanted or in_legal_race or not _system_enabled or _immunity_timer > 0.0:
 		return
 	var added: float = 36.0 if impact_speed_kmh > 35.0 else 30.0
 	add_heat(added, Loc.t("pol_reason_traffic"))
 
 
 func report_pedestrian_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> void:
-	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
+	if GameData.cheat_never_wanted or in_legal_race or not _system_enabled or _immunity_timer > 0.0:
 		return
 	var added: float = 48.0 if impact_speed_kmh > 35.0 else 40.0
 	add_heat(added, Loc.t("pol_reason_ped"))
@@ -264,13 +274,13 @@ func _on_police_rammed(_impact_speed_kmh: float) -> void:
 		_crash_player.pitch_scale = _rng.randf_range(0.88, 1.12)
 		_crash_player.volume_db = 2.0 + linear_to_db(maxf(_master_volume, 0.02))
 		_crash_player.play()
-	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
+	if GameData.cheat_never_wanted or in_legal_race or not _system_enabled or _immunity_timer > 0.0:
 		return
 	add_heat(45.0, Loc.t("pol_reason_cruiser"))
 
 
 func add_heat(amount: float, reason: String = "") -> void:
-	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
+	if GameData.cheat_never_wanted or in_legal_race or not _system_enabled or _immunity_timer > 0.0:
 		return
 	heat_points = clampf(heat_points + amount, 0.0, 260.0)
 	var new_stars: int = 0
@@ -362,7 +372,7 @@ func _desired_pursuit_count() -> int:
 
 
 func _process(delta: float) -> void:
-	if GameData.cheat_never_wanted:
+	if GameData.cheat_never_wanted or in_legal_race:
 		if wanted_level > 0:
 			clear_wanted(false)
 		heat_points = 0.0
