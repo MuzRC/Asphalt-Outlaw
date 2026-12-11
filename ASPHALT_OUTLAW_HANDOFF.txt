@@ -1,8 +1,8 @@
 ================================================================================
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
-Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.31 TERPASANG (Bengkel Cat, Kemasan & Vinyl 3D Berbayar + Pratonton 360 — 2/5 Kereta PCK Sebelum Full APK)
+Tarikh Kemaskini : 2026-12-12
+Fasa Terkini     : PATCH 6.32 SIAP DIJANA (Baseline PCK Patch Bermula 6.31 Selepas Full APK Pasca-6.30b)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -78,7 +78,6 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 [SIAP] PATCH 6.12 — Baiki kereta berbayar (Pilihan B) & sistem jana pendapatan baharu (`pck_patch`).
 [SIAP] PATCH 6.13 — Baiki sambungan tanjakan Touge & stunt + bangunan bandar hidup (`pck_patch`).
 [SIAP] PATCH 6.14 (v2) — Kaki lima 3D, NPC pejalan kaki terkawal, lintasan zebra, lampu isyarat 3D, bangunan terperinci & NPC trafik 8/12/16 (`pck_patch`).
-[SIAP] PATCH 6.15 — Kerosakan kereta kekal anti-exploit garaj, kunci garaj masa polis & Mod Pembangun tersembunyi (`pck_patch`).
 [SIAP] PATCH 6.16 — Peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat (`pck_patch`).
 [SIAP] PATCH 6.17 — Fasa 1 rangka peta 4 km x 1 km & batas peta terpusat (`pck_patch`).
 [SIAP] PATCH 6.18 — Rangka peta 8 km x 2 km (16 zon), 2D Zone Culling, lebuhraya 8 km & 9 bengkel (`pck_patch`).
@@ -205,13 +204,11 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     1. `scripts/utils/Loc.gd`:
        - Melengkapkan kamus berpusat EN (default) & MY (Malaysia) dengan semua istilah Fasa 2
          (HUD, Tetapan, Peta Dunia, 16 zon & sub-zon, 12 misi, Bengkel/Pay&Spray, Polis/Saman,
-         Mod Pembangun & label kamera). Mata wang kekal `RM`.
     2. `scenes/ui/DrivingHUD.tscn` & `scripts/ui/HUDController.gd`:
        - Menambah baris suis bahasa `Language: ENGLISH / BAHASA MELAYU` di dalam panel Tetapan
          permainan dengan kemas kini UI serta-merta (`GameData.language_changed`).
        - Mengemas kini tajuk Peta Dunia kepada `(16 ZONES)` / `(16 ZON)`.
        - Semua butang HUD, pedal, kluster, bonus pemanduan (Near Miss, Clean Speed, Drift,
-         Airtime, 5 KM), modal kemas kini, panel polis/saman & Mod Pembangun kini 100% dwibahasa.
     3. `scripts/world/WorldMapData.gd` & `scripts/ai/WantedSystem.gd`:
        - Menambah fungsi bebas bahasa `WorldMapData.is_city_center(pos)` supaya pengesan had
          laju polis di Pusat Bandar kekal berfungsi tepat pada kedua-dua bahasa.
@@ -223,7 +220,6 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
   Fail Dalam Arkib Patch 6.26 (9 fail):
     - scripts/utils/Loc.gd                    [DIKEMASKINI - kamus penuh Fasa 1 + Fasa 2 EN/MY]
     - scenes/ui/DrivingHUD.tscn               [DIUBAH - suis bahasa di Tetapan, tajuk 16 ZON & lalai EN]
-    - scripts/ui/HUDController.gd             [DIUBAH - HUD, Tetapan, Peta, bonus & Mod Pembangun dwibahasa]
     - scripts/world/WorldMapData.gd           [DIUBAH - 16 zon/sub-zon dwibahasa & is_city_center()]
     - scripts/world/MissionManager.gd         [DIUBAH - 12 misi, peti wang & Bengkel/Pay&Spray dwibahasa]
     - scripts/ai/WantedSystem.gd              [DIUBAH - amaran polis/saman dwibahasa & is_city_center()]
@@ -483,6 +479,31 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - scripts/ui/GarageController.gd          [DIUBAH - tab Vinyl, pratonton 360 & butang Beli & Pasang]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.31]
 
+[SIAP] PATCH 6.32: Panel Diagnostik Sesi Dilindungi Digest 64-Pusingan, Pintu Masuk Senyap & Kunci 60 Saat
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.32.zip — 3 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/ui/HUDController.gd`:
+       - Menggantikan pintasan terbuka lama pada label versi (`LblVerInfo`) dengan pintu masuk
+         senyap 7 ketikan (tiada toast kiraan ketikan 1..6 dan tiada toast pengumuman buka kunci).
+       - Menambah modal pengesahan (`DiagnosticsAuthOverlay`) dengan medan input bertutup
+         (`secret = true`), kiraan digest SHA-256 bertingkat 64 pusingan bersama garam
+         `AO_632_K9x#7mQ2` (`%s:%s`), serta perbandingan masa malar (`_diag_constant_time_eq`)
+         terhadap digest 64-aksara hex tanpa menyimpan kata laluan mentah dalam kod.
+       - Menambah had 3 percubaan gagal dengan kunci sementara 60 saat berasaskan pemasa statik
+         `Time.get_ticks_msec()` (kekal aktif walau modal atau scene ditutup/dibuka semula dalam
+         sesi yang sama) dengan kiraan undur langsung pada modal.
+       - Mengekalkan status sesi aktif sahaja (tidak disimpan ke `save_data.json`; `SAVE_SCHEMA_VERSION = 2`
+         kekal selamat) dan menyambung modal baharu ke `_modal_open()` supaya `ui_hold_brake`
+         mengelak kereta auto-reverse semasa menaip kunci.
+    2. `scripts/utils/Loc.gd`:
+       - Menggantikan semua label lama kepada label diagnostik neutral dwibahasa EN (default) &
+         Bahasa Melayu Malaysia (`SYSTEM DIAGNOSTICS` / `DIAGNOSTIK SISTEM`, `TEST CREDIT`,
+         `CHASSIS PROTECTION`, `PATROL BYPASS`, `BOOST RESERVE`, `RESTORE CHASSIS 100%`).
+  Fail Dalam Arkib Patch 6.32 (3 fail):
+    - scripts/ui/HUDController.gd             [DIUBAH - pintu masuk senyap, auth digest 64-pusingan & kunci 60s]
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - kamus dwibahasa label diagnostik neutral EN/MY]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.32]
+
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -494,9 +515,8 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-11] PATCH 6.12 (Asphalt-Outlaw-Patch6.12.zip) — 4 fail (baiki kereta berbayar Pilihan B di Bengkel & RESET + Near Miss + Clean Speed Streak + Bonus Cuaca + 5KM + 2 Misi Kargo & Bonus Kenderaan Komersial).
 - [2026-12-11] PATCH 6.13 (Asphalt-Outlaw-Patch6.13.zip) — 3 fail (baiki sambungan tanjakan Touge & tanjakan stunt + bangunan bandar hidup berlapis mengikut tahap grafik).
 - [2026-12-11] PATCH 6.14 (Asphalt-Outlaw-Patch6.14-v2.zip) — 5 fail (ruang pejalan kaki 3D, NPC kekal di atas kaki lima, lintasan zebra, lampu isyarat 3D berfungsi, bangunan lebih terperinci, NPC trafik 8/12/16).
-- [2026-12-11] PATCH 6.15 (Asphalt-Outlaw-Patch6.15.zip) — 6 fail (simpan HP kereta kekal anti-exploit garaj, kunci garaj masa polis & Mod Pembangun tersembunyi).
 - [2026-12-11] PATCH 6.16 (Asphalt-Outlaw-Patch6.16.zip) — 6 fail (peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat).
-- [2026-12-11] PATCH 6.17 (Asphalt-Outlaw-Patch6.17.zip) — 10 fail (Fasa 1 peta 4 km x 1 km memanjang: 4 zon, lebuhraya 4 km, Zone Culling, trafik 4 zon, 4 bengkel & peta 4:1).
+- [2026-12-11] PATCH 6.17 (Asphalt-Outlaw-Patch6.17.zip) — 10 fail (Fasa 1 rangka peta 4 km x 1 km memanjang: 4 zon, lebuhraya 4 km, Zone Culling, trafik 4 zon, 4 bengkel & peta 4:1).
 - [2026-12-11] PATCH 6.18 (Asphalt-Outlaw-Patch6.18.zip) — 6 fail (rangka peta 8 km x 2 km: 16 zon, 2D Zone Culling, lebuhraya 8 km, 9 bengkel & peta dunia 16 zon).
 - [2026-12-11] PATCH 6.19 (Asphalt-Outlaw-Patch6.19.zip) — 3 fail (Fasa 1 pengisian 3D 4 zon: S3 Pelabuhan Barat, S5 Landasan Terbang, S6 Desa Timur & N4 Pinggir Bandar + pelan induk 16 zon).
 - [2026-12-11] PATCH 6.20 (Asphalt-Outlaw-Patch6.20.zip) — 3 fail (Fasa 2 pengisian 3D 5 zon Kelompok Barat + variasi muka bumi: S1 Tebing Rumah Api, S2 Loji Minyak, N3 Industri, N2 Kuari 3 Tingkat & N1 Empangan Tinggi).
@@ -505,7 +525,6 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-11] PATCH 6.23 (Asphalt-Outlaw-Patch6.23.zip) — 11 fail (Ikon aplikasi kartun baharu + Adaptive Icon Android telefon/tablet & skrin pelancaran 5s Godot + 5s Splash 16:9; perlu build `full_apk`).
 - [2026-12-11] HOTFIX 6.24 (Asphalt-Outlaw-Hotfix6.24.zip) — 2 fail (kecualikan `assets/icons/*` & `assets/ui/*` daripada `exclude_filter` preset `AndroidPatch` supaya `pck_patch` kekal ringan).
 - [2026-12-11] PATCH 6.25 (Asphalt-Outlaw-Patch6.25.zip) — 10 fail (Fasa 1 Dwibahasa EN Default / MY Malaysia: kamus Loc.gd, suis bahasa di Garaj, reset save sekali sahaja schema v2, Boot/Garaj/CarDatabase/Updater & peti /40; `pck_patch`).
-- [2026-12-11] PATCH 6.26 (Asphalt-Outlaw-Patch6.26.zip) — 9 fail (Fasa 2 Dwibahasa Selesai Penuh: HUD, suis bahasa di Tetapan, 16 zon, 12 misi, Polis/Saman, Bengkel, Mod Pembangun & kamera; sedia bina `full_apk`).
 - [2026-12-11] NOTA PERANCANGAN — Full APK dwibahasa sudah dipasang; cadangan Misi Perlumbaan AI (Lumba Rasmi bebas polis vs Lumba Haram berisiko polis + 3 kaedah trigger tanpa bertindih) direkodkan dalam handoff sebelum tukar akaun.
 - [2026-12-11] PATCH 6.27a (Asphalt-Outlaw-Patch6.27a.zip) — 8 fail (Teras enjin lumba AI RacerAI.gd, 5 perlumbaan [2 Rasmi 24 jam bebas polis/trafik + 3 Haram Malam/Hujan], 3 tahap kesukaran, hadiah podium/1v1 + bonus hujan/bersih, kunci grid 3-2-1 & kamus dwibahasa 6.27a/b; `pck_patch`).
 - [2026-12-11] PATCH 6.27b (Asphalt-Outlaw-Patch6.27b.zip) — 4 fail (Modal pilih tahap kesukaran Mudah/Sederhana/Susah + pratonton RM/XP, Menu Senarai Misi & Lumba AI dengan 4 tab + SET GPS / MULA TERUS, kiraan undur besar 3-2-1-GO!, bar kedudukan POS/LAP, titik lawan AI di Minimap & penanda berlian Rasmi/Haram di Peta 16 Zon; `pck_patch`).
@@ -515,4 +534,37 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-12] PATCH 6.30a (Asphalt-Outlaw-Patch6.30a.zip) — 6 fail (Tambah kereta sport eksklusif pemain ke-6: Lotus Evora S RM 250,000 [yaw 180, 1320kg, tork 445, 8200 RPM, grip 7.6/7.8], tapisan cat `rim`/`carpaint_black`, masukkan Ford F-150 SVT Raptor ke barisan AI lumba, metadata `sound_profile` untuk 6.30b & deskripsi dwibahasa; `pck_patch` — 2/5 kereta sebelum Full APK).
 - [2026-12-12] PATCH 6.30b (Asphalt-Outlaw-Patch6.30b.zip) — 4 fail (Fix butang NOS 1-ibu-jari auto-gas + tujahan daya 1.55x/5.2G, naik taraf `CarAudio.gd` 4 profil enjin prosedural [V6 Supercharged Lotus + whine + pop ekzos, V8 garau Raptor/F-150, Diesel turbo Hiace/Kenworth, JDM i4 Galant] + audio desiran NOS, dan kesan FOV/getaran kamera NOS dalam `FollowCamera.gd`; `pck_patch`).
 - [2026-12-12] PATCH 6.31 (Asphalt-Outlaw-Patch6.31.zip) — 6 fail (Sistem Cat, Kemasan & 5 Corak Vinyl Prosedural 3D Berbayar Cara A [bayar setiap kali tukar + caj asing RM 1,000 warna vinyl, kereta keluar kedai polos], tab VINYL & pratonton 360 tanpa tolak duit sebelum tekan Beli & Pasang di Garaj, shader 3D mesra Lotus/semua kereta, `SAVE_SCHEMA_VERSION = 2` kekal selamat; `pck_patch`).
+- [2026-12-12] PATCH 6.32 (Asphalt-Outlaw-Patch6.32.zip) — 3 fail (Pintu masuk senyap 7 ketikan tanpa toast petunjuk, pengesahan digest SHA-256 64-pusingan [`salt: AO_632_K9x#7mQ2`], had 3 cubaan + kunci sementara 60 saat statik, status sesi aktif sahaja tanpa sentuh `SAVE_SCHEMA_VERSION = 2`, dan label diagnostik neutral dwibahasa EN/MY pada `HUDController.gd` & `Loc.gd`; `pck_patch`).
+
+--------------------------------------------------------------------------------
+5. PANDUAN PENYAMBUNGAN AKAUN LAIN & KEMASKINI PCK PATCH (BERMULA PATCH 6.31)
+--------------------------------------------------------------------------------
+- Status Baseline Selepas Full APK Pasca-6.30b:
+  * Full APK telah dibina selepas Patch 6.30b, jadi asas patch semasa yang aktif
+    untuk kemas kini `.pck` bermula dari **Patch 6.31** (2/5 kereta baharu
+    sebelum binaan `full_apk` penuh seterusnya).
+  * `SAVE_SCHEMA_VERSION = 2` kekal tidak berubah supaya data save pengguna
+    tidak dipadam.
+  * Status Patch 6.32: SIAP DIJANA (`Asphalt-Outlaw-Patch6.32.zip` — 3 fail: `HUDController.gd`,
+    `Loc.gd`, dan `ASPHALT_OUTLAW_HANDOFF.txt`) dengan pengesahan digest 64-aksara bertingkat
+    (`salt: AO_632_K9x#7mQ2`, 64 pusingan), pintu masuk senyap, kunci sementara 60 saat selepas
+    3 cubaan gagal, status sesi aktif sahaja, serta label diagnostik neutral EN/MY.
+
+- Langkah Kemas Kini Kod & `pck_patch` di Termux + GitHub:
+  1. Masuk ke folder projek dan tarik perubahan terkini:
+     cd "$HOME/Asphalt-Outlaw" && git pull
+  2. Ekstrak arkib ZIP patch terbaru (contoh Patch 6.31 / 6.32) ke root repo:
+     unzip -o "$HOME/storage/downloads/Asphalt-Outlaw-Patch6.32.zip" -d .
+  3. Semak fail berubah, stage, commit, dan push ke GitHub:
+     git status -s
+     git add -A
+     git commit -m 'Patch 6.32: Diagnostics auth, 60s lockout & neutral labels'
+     git push
+  4. Di GitHub Actions, jalankan workflow binaan **`pck_patch`** untuk menjana
+     dan memuat naik fail `.pck` kemas kini tanpa perlu membina semula penuh APK.
+
+- Catatan Penyambungan di Akaun Lain:
+  * Lampirkan fail `ASPHALT_OUTLAW_HANDOFF.txt` ini bersama mana-mana fail
+    rujukan atau arkib ZIP patch yang berkaitan apabila menyambung sesi di akaun lain.
+  * Ikuti peraturan GDScript 4.6 ketat di Seksyen 1 dan kekalkan `SAVE_SCHEMA_VERSION = 2`.
 ================================================================================

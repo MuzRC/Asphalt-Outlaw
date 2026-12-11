@@ -11,7 +11,12 @@ const MILESTONE_5KM_BONUS: int = 250
 const NEAR_MISS_BASE_CASH: int = 45
 const CLEAN_STREAK_BASE_CASH: int = 120
 const CLEAN_STREAK_INTERVAL: float = 15.0
-const DEV_UNLOCK_TAPS: int = 7
+const DIAG_ENTRY_TAPS: int = 7
+const DIAG_KEY_SALT: String = "AO_632_K9x#7mQ2"
+const DIAG_HASH_ROUNDS: int = 64
+const DIAG_KEY_DIGEST: String = "4dc54a2c2143dfbddd774e02dfb22c44f9cd66f87a277ee2812c91d948d0bd29"
+const DIAG_MAX_ATTEMPTS: int = 3
+const DIAG_LOCKOUT_MS: int = 60000
 
 var car: CarPhysics
 var car_visuals: CarVisuals
@@ -49,19 +54,32 @@ var _recent_crash_timer: float = 0.0
 var _clean_drive_timer: float = 0.0
 var _clean_streak_tier: int = 0
 
-# Hidden Dev Mode UI & Secret 7-Tap Trigger on Version Label
-var _dev_tap_count: int = 0
-var _dev_tap_reset_timer: float = 0.0
-var _dev_tap_debounce: float = 0.0
-var _dev_overlay: ColorRect
-var _lbl_dev_title: Label
-var _btn_dev_cash: Button
-var _btn_dev_god: Button
-var _btn_dev_wanted: Button
-var _btn_dev_nos: Button
-var _btn_dev_repair: Button
-var _btn_dev_close: Button
-var _lbl_dev_status: Label
+# Patch 6.32: Silent Diagnostics Entry, Layered Digest Auth & Session-Only Panel
+static var _diag_failed_attempts: int = 0
+static var _diag_lockout_until_msec: int = 0
+
+var _diag_tap_count: int = 0
+var _diag_tap_reset_timer: float = 0.0
+var _diag_tap_debounce: float = 0.0
+var _diag_last_lock_sec: int = -1
+
+var _diag_auth_overlay: ColorRect
+var _lbl_diag_auth_title: Label
+var _lbl_diag_auth_prompt: Label
+var _txt_diag_key: LineEdit
+var _lbl_diag_auth_status: Label
+var _btn_diag_cancel: Button
+var _btn_diag_verify: Button
+
+var _diag_overlay: ColorRect
+var _lbl_diag_title: Label
+var _btn_diag_credit: Button
+var _btn_diag_chassis: Button
+var _btn_diag_patrol: Button
+var _btn_diag_boost: Button
+var _btn_diag_restore: Button
+var _btn_diag_close: Button
+var _lbl_diag_status: Label
 
 var btn_pay_fine: Button
 var lbl_lang_row: Label
@@ -374,17 +392,234 @@ func _ensure_pay_fine_button() -> void:
 	btn_pay_fine = b
 
 
-func _build_dev_mode_overlay() -> void:
-	_dev_overlay = ColorRect.new()
-	_dev_overlay.name = "DevModeOverlay"
-	_dev_overlay.visible = false
-	_dev_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dev_overlay.color = Color(0.02, 0.03, 0.06, 0.80)
-	add_child(_dev_overlay)
+func _compute_diag_digest(raw_input: String) -> String:
+	var cur: String = raw_input.strip_edges()
+	for _round_idx: int in range(DIAG_HASH_ROUNDS):
+		cur = ("%s:%s" % [DIAG_KEY_SALT, cur]).sha256_text()
+	return cur
+
+
+func _diag_constant_time_eq(a: String, b: String) -> bool:
+	if a.length() != b.length():
+		return false
+	var diff: int = 0
+	for idx: int in range(a.length()):
+		diff = diff | (a.unicode_at(idx) ^ b.unicode_at(idx))
+	return diff == 0
+
+
+func _get_diag_lockout_remaining_sec() -> int:
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms >= _diag_lockout_until_msec:
+		return 0
+	return maxi(int(ceil(float(_diag_lockout_until_msec - now_ms) / 1000.0)), 1)
+
+
+func _build_diag_auth_overlay() -> void:
+	_diag_auth_overlay = ColorRect.new()
+	_diag_auth_overlay.name = "DiagnosticsAuthOverlay"
+	_diag_auth_overlay.visible = false
+	_diag_auth_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_diag_auth_overlay.color = Color(0.02, 0.03, 0.06, 0.82)
+	add_child(_diag_auth_overlay)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dev_overlay.add_child(center)
+	_diag_auth_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(520, 0)
+	panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.05, 0.08, 0.14, 0.97),
+		Color(0.36, 0.62, 0.92, 0.90),
+		16,
+		2
+	))
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	margin.add_child(vbox)
+
+	_lbl_diag_auth_title = Label.new()
+	_lbl_diag_auth_title.text = Loc.t("diag_auth_title")
+	_lbl_diag_auth_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_diag_auth_title.add_theme_font_size_override("font_size", 21)
+	_lbl_diag_auth_title.add_theme_color_override("font_color", Color(0.62, 0.84, 1.0))
+	vbox.add_child(_lbl_diag_auth_title)
+
+	_lbl_diag_auth_prompt = Label.new()
+	_lbl_diag_auth_prompt.text = Loc.t("diag_auth_prompt")
+	_lbl_diag_auth_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_diag_auth_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_diag_auth_prompt.add_theme_font_size_override("font_size", 15)
+	_lbl_diag_auth_prompt.add_theme_color_override("font_color", Color(0.82, 0.88, 0.95))
+	vbox.add_child(_lbl_diag_auth_prompt)
+
+	_txt_diag_key = LineEdit.new()
+	_txt_diag_key.custom_minimum_size = Vector2(0, 44)
+	_txt_diag_key.secret = true
+	_txt_diag_key.secret_character = "*"
+	_txt_diag_key.clear_button_enabled = true
+	_txt_diag_key.focus_mode = Control.FOCUS_ALL
+	_txt_diag_key.placeholder_text = Loc.t("diag_auth_placeholder")
+	_txt_diag_key.add_theme_font_size_override("font_size", 17)
+	_txt_diag_key.text_submitted.connect(_on_diag_key_submitted)
+	vbox.add_child(_txt_diag_key)
+
+	_lbl_diag_auth_status = Label.new()
+	_lbl_diag_auth_status.text = ""
+	_lbl_diag_auth_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_diag_auth_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_diag_auth_status.add_theme_font_size_override("font_size", 14)
+	_lbl_diag_auth_status.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94))
+	vbox.add_child(_lbl_diag_auth_status)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 12)
+	vbox.add_child(btn_row)
+
+	_btn_diag_cancel = Button.new()
+	_btn_diag_cancel.text = Loc.t("diag_auth_btn_cancel")
+	_btn_diag_cancel.custom_minimum_size = Vector2(140, 44)
+	_btn_diag_cancel.focus_mode = Control.FOCUS_NONE
+	_btn_diag_cancel.add_theme_font_size_override("font_size", 16)
+	_btn_diag_cancel.pressed.connect(_close_diag_auth_panel)
+	btn_row.add_child(_btn_diag_cancel)
+
+	_btn_diag_verify = Button.new()
+	_btn_diag_verify.text = Loc.t("diag_auth_btn_verify")
+	_btn_diag_verify.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_verify.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_diag_verify.focus_mode = Control.FOCUS_NONE
+	_btn_diag_verify.add_theme_font_size_override("font_size", 16)
+	var verify_sb: StyleBoxFlat = _make_flat_style(Color(0.10, 0.42, 0.68, 0.95), Color(0.42, 0.78, 1.0, 0.92), 10, 2)
+	_btn_diag_verify.add_theme_stylebox_override("normal", verify_sb)
+	_btn_diag_verify.add_theme_stylebox_override("hover", verify_sb)
+	_btn_diag_verify.add_theme_stylebox_override("pressed", verify_sb)
+	_btn_diag_verify.pressed.connect(_on_diag_verify_pressed)
+	btn_row.add_child(_btn_diag_verify)
+
+
+func _refresh_diag_auth_ui() -> void:
+	if _lbl_diag_auth_title != null:
+		_lbl_diag_auth_title.text = Loc.t("diag_auth_title")
+	if _lbl_diag_auth_prompt != null:
+		_lbl_diag_auth_prompt.text = Loc.t("diag_auth_prompt")
+	if _txt_diag_key != null:
+		_txt_diag_key.placeholder_text = Loc.t("diag_auth_placeholder")
+	if _btn_diag_cancel != null:
+		_btn_diag_cancel.text = Loc.t("diag_auth_btn_cancel")
+	if _btn_diag_verify != null:
+		_btn_diag_verify.text = Loc.t("diag_auth_btn_verify")
+	var rem_lock: int = _get_diag_lockout_remaining_sec()
+	_diag_last_lock_sec = rem_lock
+	_apply_diag_auth_lock_state(rem_lock)
+
+
+func _apply_diag_auth_lock_state(rem_sec: int) -> void:
+	var locked: bool = rem_sec > 0
+	if _txt_diag_key != null:
+		_txt_diag_key.editable = not locked
+		if locked:
+			_txt_diag_key.text = ""
+			_txt_diag_key.release_focus()
+	if _btn_diag_verify != null:
+		_btn_diag_verify.disabled = locked
+	if _lbl_diag_auth_status != null:
+		if locked:
+			_lbl_diag_auth_status.text = Loc.t("diag_auth_locked") % rem_sec
+			_lbl_diag_auth_status.add_theme_color_override("font_color", Color(0.98, 0.44, 0.36))
+		else:
+			_lbl_diag_auth_status.text = ""
+			_lbl_diag_auth_status.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94))
+
+
+func _open_diag_auth_panel() -> void:
+	if _diag_auth_overlay == null:
+		return
+	settings_overlay.visible = false
+	_clear_inputs()
+	if _txt_diag_key != null:
+		_txt_diag_key.text = ""
+	_refresh_diag_auth_ui()
+	_diag_auth_overlay.visible = true
+	if _get_diag_lockout_remaining_sec() == 0 and _txt_diag_key != null:
+		_txt_diag_key.grab_focus()
+
+
+func _close_diag_auth_panel() -> void:
+	if _txt_diag_key != null:
+		_txt_diag_key.text = ""
+		_txt_diag_key.release_focus()
+	if _diag_auth_overlay != null:
+		_diag_auth_overlay.visible = false
+
+
+func _on_diag_key_submitted(_submitted_text: String) -> void:
+	_on_diag_verify_pressed()
+
+
+func _on_diag_verify_pressed() -> void:
+	var rem_lock: int = _get_diag_lockout_remaining_sec()
+	if rem_lock > 0:
+		_diag_last_lock_sec = rem_lock
+		_apply_diag_auth_lock_state(rem_lock)
+		return
+
+	var raw_key: String = _txt_diag_key.text.strip_edges() if _txt_diag_key != null else ""
+	if _txt_diag_key != null:
+		_txt_diag_key.text = ""
+
+	if raw_key == "":
+		if _lbl_diag_auth_status != null:
+			_lbl_diag_auth_status.text = Loc.t("diag_auth_empty")
+			_lbl_diag_auth_status.add_theme_color_override("font_color", Color(0.98, 0.78, 0.28))
+		return
+
+	var calc_digest: String = _compute_diag_digest(raw_key)
+	if _diag_constant_time_eq(calc_digest, DIAG_KEY_DIGEST):
+		_diag_failed_attempts = 0
+		_diag_lockout_until_msec = 0
+		GameData.dev_mode_unlocked = true
+		_close_diag_auth_panel()
+		_open_diag_panel()
+		return
+
+	_diag_failed_attempts += 1
+	if _diag_failed_attempts >= DIAG_MAX_ATTEMPTS:
+		_diag_failed_attempts = 0
+		_diag_lockout_until_msec = Time.get_ticks_msec() + DIAG_LOCKOUT_MS
+		var lock_sec: int = _get_diag_lockout_remaining_sec()
+		_diag_last_lock_sec = lock_sec
+		_apply_diag_auth_lock_state(lock_sec)
+	else:
+		var tries_left: int = DIAG_MAX_ATTEMPTS - _diag_failed_attempts
+		if _lbl_diag_auth_status != null:
+			_lbl_diag_auth_status.text = Loc.t("diag_auth_fail") % tries_left
+			_lbl_diag_auth_status.add_theme_color_override("font_color", Color(0.98, 0.44, 0.36))
+		if _txt_diag_key != null:
+			_txt_diag_key.grab_focus()
+
+
+func _build_diag_overlay() -> void:
+	_diag_overlay = ColorRect.new()
+	_diag_overlay.name = "DiagnosticsOverlay"
+	_diag_overlay.visible = false
+	_diag_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_diag_overlay.color = Color(0.02, 0.03, 0.06, 0.80)
+	add_child(_diag_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_diag_overlay.add_child(center)
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(540, 0)
@@ -394,7 +629,7 @@ func _build_dev_mode_overlay() -> void:
 	sb.border_width_top = 2
 	sb.border_width_right = 2
 	sb.border_width_bottom = 2
-	sb.border_color = Color(0.24, 0.92, 0.62, 0.90)
+	sb.border_color = Color(0.36, 0.68, 0.96, 0.90)
 	sb.corner_radius_top_left = 16
 	sb.corner_radius_top_right = 16
 	sb.corner_radius_bottom_right = 16
@@ -413,86 +648,86 @@ func _build_dev_mode_overlay() -> void:
 	vbox.add_theme_constant_override("separation", 10)
 	margin.add_child(vbox)
 
-	_lbl_dev_title = Label.new()
-	_lbl_dev_title.text = Loc.t("dev_title")
-	_lbl_dev_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_dev_title.add_theme_font_size_override("font_size", 22)
-	_lbl_dev_title.add_theme_color_override("font_color", Color(0.28, 0.96, 0.64))
-	vbox.add_child(_lbl_dev_title)
+	_lbl_diag_title = Label.new()
+	_lbl_diag_title.text = Loc.t("diag_title")
+	_lbl_diag_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_diag_title.add_theme_font_size_override("font_size", 22)
+	_lbl_diag_title.add_theme_color_override("font_color", Color(0.62, 0.84, 1.0))
+	vbox.add_child(_lbl_diag_title)
 
-	_btn_dev_cash = Button.new()
-	_btn_dev_cash.text = Loc.t("dev_btn_cash")
-	_btn_dev_cash.custom_minimum_size = Vector2(0, 44)
-	_btn_dev_cash.focus_mode = Control.FOCUS_NONE
-	_btn_dev_cash.add_theme_font_size_override("font_size", 16)
-	_btn_dev_cash.pressed.connect(_on_dev_add_cash)
-	vbox.add_child(_btn_dev_cash)
+	_btn_diag_credit = Button.new()
+	_btn_diag_credit.text = Loc.t("diag_btn_credit")
+	_btn_diag_credit.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_credit.focus_mode = Control.FOCUS_NONE
+	_btn_diag_credit.add_theme_font_size_override("font_size", 16)
+	_btn_diag_credit.pressed.connect(_on_diag_add_credit)
+	vbox.add_child(_btn_diag_credit)
 
-	_btn_dev_god = Button.new()
-	_btn_dev_god.custom_minimum_size = Vector2(0, 44)
-	_btn_dev_god.focus_mode = Control.FOCUS_NONE
-	_btn_dev_god.add_theme_font_size_override("font_size", 16)
-	_btn_dev_god.pressed.connect(_on_dev_toggle_god)
-	vbox.add_child(_btn_dev_god)
+	_btn_diag_chassis = Button.new()
+	_btn_diag_chassis.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_chassis.focus_mode = Control.FOCUS_NONE
+	_btn_diag_chassis.add_theme_font_size_override("font_size", 16)
+	_btn_diag_chassis.pressed.connect(_on_diag_toggle_chassis)
+	vbox.add_child(_btn_diag_chassis)
 
-	_btn_dev_wanted = Button.new()
-	_btn_dev_wanted.custom_minimum_size = Vector2(0, 44)
-	_btn_dev_wanted.focus_mode = Control.FOCUS_NONE
-	_btn_dev_wanted.add_theme_font_size_override("font_size", 16)
-	_btn_dev_wanted.pressed.connect(_on_dev_toggle_never_wanted)
-	vbox.add_child(_btn_dev_wanted)
+	_btn_diag_patrol = Button.new()
+	_btn_diag_patrol.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_patrol.focus_mode = Control.FOCUS_NONE
+	_btn_diag_patrol.add_theme_font_size_override("font_size", 16)
+	_btn_diag_patrol.pressed.connect(_on_diag_toggle_patrol)
+	vbox.add_child(_btn_diag_patrol)
 
-	_btn_dev_nos = Button.new()
-	_btn_dev_nos.custom_minimum_size = Vector2(0, 44)
-	_btn_dev_nos.focus_mode = Control.FOCUS_NONE
-	_btn_dev_nos.add_theme_font_size_override("font_size", 16)
-	_btn_dev_nos.pressed.connect(_on_dev_toggle_nos)
-	vbox.add_child(_btn_dev_nos)
+	_btn_diag_boost = Button.new()
+	_btn_diag_boost.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_boost.focus_mode = Control.FOCUS_NONE
+	_btn_diag_boost.add_theme_font_size_override("font_size", 16)
+	_btn_diag_boost.pressed.connect(_on_diag_toggle_boost)
+	vbox.add_child(_btn_diag_boost)
 
-	_btn_dev_repair = Button.new()
-	_btn_dev_repair.text = Loc.t("dev_btn_repair")
-	_btn_dev_repair.custom_minimum_size = Vector2(0, 44)
-	_btn_dev_repair.focus_mode = Control.FOCUS_NONE
-	_btn_dev_repair.add_theme_font_size_override("font_size", 16)
-	_btn_dev_repair.pressed.connect(_on_dev_repair_now)
-	vbox.add_child(_btn_dev_repair)
+	_btn_diag_restore = Button.new()
+	_btn_diag_restore.text = Loc.t("diag_btn_restore")
+	_btn_diag_restore.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_restore.focus_mode = Control.FOCUS_NONE
+	_btn_diag_restore.add_theme_font_size_override("font_size", 16)
+	_btn_diag_restore.pressed.connect(_on_diag_restore_now)
+	vbox.add_child(_btn_diag_restore)
 
-	_lbl_dev_status = Label.new()
-	_lbl_dev_status.text = Loc.t("dev_status_session")
-	_lbl_dev_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_dev_status.add_theme_font_size_override("font_size", 14)
-	_lbl_dev_status.add_theme_color_override("font_color", Color(0.74, 0.84, 0.94))
-	vbox.add_child(_lbl_dev_status)
+	_lbl_diag_status = Label.new()
+	_lbl_diag_status.text = Loc.t("diag_status_session")
+	_lbl_diag_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_diag_status.add_theme_font_size_override("font_size", 14)
+	_lbl_diag_status.add_theme_color_override("font_color", Color(0.74, 0.84, 0.94))
+	vbox.add_child(_lbl_diag_status)
 
-	_btn_dev_close = Button.new()
-	_btn_dev_close.text = Loc.t("dev_btn_close")
-	_btn_dev_close.custom_minimum_size = Vector2(0, 44)
-	_btn_dev_close.focus_mode = Control.FOCUS_NONE
-	_btn_dev_close.add_theme_font_size_override("font_size", 16)
-	_btn_dev_close.pressed.connect(func(): _dev_overlay.visible = false)
-	vbox.add_child(_btn_dev_close)
+	_btn_diag_close = Button.new()
+	_btn_diag_close.text = Loc.t("diag_btn_close")
+	_btn_diag_close.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_close.focus_mode = Control.FOCUS_NONE
+	_btn_diag_close.add_theme_font_size_override("font_size", 16)
+	_btn_diag_close.pressed.connect(func(): _diag_overlay.visible = false)
+	vbox.add_child(_btn_diag_close)
 
-	_refresh_dev_mode_ui()
+	_refresh_diag_ui()
 
 
-func _refresh_dev_mode_ui() -> void:
-	if _lbl_dev_title != null:
-		_lbl_dev_title.text = Loc.t("dev_title")
-	if _btn_dev_cash != null:
-		_btn_dev_cash.text = Loc.t("dev_btn_cash")
-	if _btn_dev_god != null:
-		_btn_dev_god.text = Loc.t("dev_btn_god_on") if GameData.cheat_god_mode else Loc.t("dev_btn_god_off")
-		_btn_dev_god.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_god_mode else Color(0.84, 0.88, 0.94)
-	if _btn_dev_wanted != null:
-		_btn_dev_wanted.text = Loc.t("dev_btn_wanted_on") if GameData.cheat_never_wanted else Loc.t("dev_btn_wanted_off")
-		_btn_dev_wanted.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_never_wanted else Color(0.84, 0.88, 0.94)
-	if _btn_dev_nos != null:
-		_btn_dev_nos.text = Loc.t("dev_btn_nos_on") if GameData.cheat_unlimited_nos else Loc.t("dev_btn_nos_off")
-		_btn_dev_nos.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_unlimited_nos else Color(0.84, 0.88, 0.94)
-	if _btn_dev_repair != null:
-		_btn_dev_repair.text = Loc.t("dev_btn_repair")
-	if _btn_dev_close != null:
-		_btn_dev_close.text = Loc.t("dev_btn_close")
+func _refresh_diag_ui() -> void:
+	if _lbl_diag_title != null:
+		_lbl_diag_title.text = Loc.t("diag_title")
+	if _btn_diag_credit != null:
+		_btn_diag_credit.text = Loc.t("diag_btn_credit")
+	if _btn_diag_chassis != null:
+		_btn_diag_chassis.text = Loc.t("diag_btn_chassis_on") if GameData.cheat_god_mode else Loc.t("diag_btn_chassis_off")
+		_btn_diag_chassis.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_god_mode else Color(0.84, 0.88, 0.94)
+	if _btn_diag_patrol != null:
+		_btn_diag_patrol.text = Loc.t("diag_btn_patrol_on") if GameData.cheat_never_wanted else Loc.t("diag_btn_patrol_off")
+		_btn_diag_patrol.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_never_wanted else Color(0.84, 0.88, 0.94)
+	if _btn_diag_boost != null:
+		_btn_diag_boost.text = Loc.t("diag_btn_boost_on") if GameData.cheat_unlimited_nos else Loc.t("diag_btn_boost_off")
+		_btn_diag_boost.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_unlimited_nos else Color(0.84, 0.88, 0.94)
+	if _btn_diag_restore != null:
+		_btn_diag_restore.text = Loc.t("diag_btn_restore")
+	if _btn_diag_close != null:
+		_btn_diag_close.text = Loc.t("diag_btn_close")
 
 
 func _on_ver_info_gui_input(event: InputEvent) -> void:
@@ -502,81 +737,77 @@ func _on_ver_info_gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		pressed_now = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
-	if not pressed_now or _dev_tap_debounce > 0.0:
+	if not pressed_now or _diag_tap_debounce > 0.0:
 		return
 
-	_dev_tap_debounce = 0.14
-	_dev_tap_reset_timer = 2.5
+	_diag_tap_debounce = 0.14
+	_diag_tap_reset_timer = 3.0
 
 	if GameData.dev_mode_unlocked:
-		_open_dev_mode_panel()
+		_diag_tap_count = 0
+		_open_diag_panel()
 		return
 
-	_dev_tap_count += 1
-	if _dev_tap_count >= DEV_UNLOCK_TAPS:
-		_dev_tap_count = 0
-		GameData.dev_mode_unlocked = true
-		_open_dev_mode_panel()
-		_show_toast(Loc.t("dev_unlocked"))
-	elif _dev_tap_count >= 4:
-		var rem: int = DEV_UNLOCK_TAPS - _dev_tap_count
-		_show_toast(Loc.t("dev_tap_more") % rem)
+	_diag_tap_count += 1
+	if _diag_tap_count >= DIAG_ENTRY_TAPS:
+		_diag_tap_count = 0
+		_open_diag_auth_panel()
 
 
-func _open_dev_mode_panel() -> void:
-	if _dev_overlay == null:
+func _open_diag_panel() -> void:
+	if _diag_overlay == null:
 		return
 	settings_overlay.visible = false
 	_clear_inputs()
-	if _lbl_dev_status != null:
-		_lbl_dev_status.text = Loc.t("dev_status_session")
-	_refresh_dev_mode_ui()
-	_dev_overlay.visible = true
+	if _lbl_diag_status != null:
+		_lbl_diag_status.text = Loc.t("diag_status_session")
+	_refresh_diag_ui()
+	_diag_overlay.visible = true
 
 
-func _on_dev_add_cash() -> void:
+func _on_diag_add_credit() -> void:
 	GameData.add_cash(1000000)
-	if _lbl_dev_status != null:
-		_lbl_dev_status.text = Loc.t("dev_cash_added") % GameData.cash
-	_show_toast(Loc.t("dev_toast_cash"))
+	if _lbl_diag_status != null:
+		_lbl_diag_status.text = Loc.t("diag_credit_added") % GameData.cash
+	_show_toast(Loc.t("diag_toast_credit"))
 
 
-func _on_dev_toggle_god() -> void:
+func _on_diag_toggle_chassis() -> void:
 	GameData.cheat_god_mode = not GameData.cheat_god_mode
 	if GameData.cheat_god_mode and car != null:
 		car.repair_vehicle()
-	_refresh_dev_mode_ui()
-	if _lbl_dev_status != null:
-		var st: String = Loc.t("dev_state_on") if GameData.cheat_god_mode else Loc.t("dev_state_off")
-		_lbl_dev_status.text = Loc.t("dev_status_god") % st
+	_refresh_diag_ui()
+	if _lbl_diag_status != null:
+		var st: String = Loc.t("diag_state_on") if GameData.cheat_god_mode else Loc.t("diag_state_off")
+		_lbl_diag_status.text = Loc.t("diag_status_chassis") % st
 
 
-func _on_dev_toggle_never_wanted() -> void:
+func _on_diag_toggle_patrol() -> void:
 	GameData.cheat_never_wanted = not GameData.cheat_never_wanted
 	if GameData.cheat_never_wanted and wanted_sys != null and wanted_sys.wanted_level > 0:
 		wanted_sys.clear_wanted(false)
-	_refresh_dev_mode_ui()
-	if _lbl_dev_status != null:
-		var st: String = Loc.t("dev_state_on") if GameData.cheat_never_wanted else Loc.t("dev_state_off")
-		_lbl_dev_status.text = Loc.t("dev_status_wanted") % st
+	_refresh_diag_ui()
+	if _lbl_diag_status != null:
+		var st: String = Loc.t("diag_state_on") if GameData.cheat_never_wanted else Loc.t("diag_state_off")
+		_lbl_diag_status.text = Loc.t("diag_status_patrol") % st
 
 
-func _on_dev_toggle_nos() -> void:
+func _on_diag_toggle_boost() -> void:
 	GameData.cheat_unlimited_nos = not GameData.cheat_unlimited_nos
 	if GameData.cheat_unlimited_nos and car != null:
 		car.nos_charge = 100.0
-	_refresh_dev_mode_ui()
-	if _lbl_dev_status != null:
-		var st: String = Loc.t("dev_state_on") if GameData.cheat_unlimited_nos else Loc.t("dev_state_off")
-		_lbl_dev_status.text = Loc.t("dev_status_nos") % st
+	_refresh_diag_ui()
+	if _lbl_diag_status != null:
+		var st: String = Loc.t("diag_state_on") if GameData.cheat_unlimited_nos else Loc.t("diag_state_off")
+		_lbl_diag_status.text = Loc.t("diag_status_boost") % st
 
 
-func _on_dev_repair_now() -> void:
+func _on_diag_restore_now() -> void:
 	if car != null:
 		car.repair_vehicle()
-	if _lbl_dev_status != null:
-		_lbl_dev_status.text = Loc.t("dev_status_repaired")
-	_show_toast(Loc.t("dev_toast_repaired"))
+	if _lbl_diag_status != null:
+		_lbl_diag_status.text = Loc.t("diag_status_restored")
+	_show_toast(Loc.t("diag_toast_restored"))
 
 
 func _ready() -> void:
@@ -584,7 +815,8 @@ func _ready() -> void:
 	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 2)
 	_ensure_lang_row()
 	_ensure_pay_fine_button()
-	_build_dev_mode_overlay()
+	_build_diag_auth_overlay()
+	_build_diag_overlay()
 	_build_race_hud_widgets()
 	_build_race_setup_overlay()
 	_build_mission_menu_overlay()
@@ -727,7 +959,8 @@ func _on_language_changed(_new_lang: String) -> void:
 	_apply_static_texts()
 	_apply_steer_mode_ui()
 	_sync_settings_ui()
-	_refresh_dev_mode_ui()
+	_refresh_diag_auth_ui()
+	_refresh_diag_ui()
 	_refresh_pay_fine_button()
 	if _wanted_stars > 0:
 		_on_wanted_state_changed(_wanted_stars, _wanted_evading, _wanted_cd_ratio, _wanted_bust_ratio)
@@ -1208,11 +1441,12 @@ func _show_toast(msg: String) -> void:
 
 
 func _modal_open() -> bool:
-	var dev_open: bool = (_dev_overlay != null and _dev_overlay.visible)
+	var diag_auth_open: bool = (_diag_auth_overlay != null and _diag_auth_overlay.visible)
+	var diag_open: bool = (_diag_overlay != null and _diag_overlay.visible)
 	var rs_open: bool = (_race_setup_overlay != null and _race_setup_overlay.visible)
 	var mm_open: bool = (_mission_menu_overlay != null and _mission_menu_overlay.visible)
 	var home_open: bool = (_safehouse_overlay != null and _safehouse_overlay.visible)
-	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or dev_open or rs_open or mm_open or home_open
+	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or diag_auth_open or diag_open or rs_open or mm_open or home_open
 
 
 func _input(event: InputEvent) -> void:
@@ -1224,8 +1458,10 @@ func _input(event: InputEvent) -> void:
 				_race_setup_overlay.visible = false
 			elif _mission_menu_overlay != null and _mission_menu_overlay.visible:
 				_mission_menu_overlay.visible = false
-			elif _dev_overlay != null and _dev_overlay.visible:
-				_dev_overlay.visible = false
+			elif _diag_auth_overlay != null and _diag_auth_overlay.visible:
+				_close_diag_auth_panel()
+			elif _diag_overlay != null and _diag_overlay.visible:
+				_diag_overlay.visible = false
 			elif update_overlay.visible:
 				update_overlay.visible = false
 			elif world_map_overlay.visible:
@@ -1405,12 +1641,17 @@ func _update_bonus_income_trackers(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _dev_tap_debounce > 0.0:
-		_dev_tap_debounce = maxf(0.0, _dev_tap_debounce - delta)
-	if _dev_tap_reset_timer > 0.0:
-		_dev_tap_reset_timer -= delta
-		if _dev_tap_reset_timer <= 0.0:
-			_dev_tap_count = 0
+	if _diag_tap_debounce > 0.0:
+		_diag_tap_debounce = maxf(0.0, _diag_tap_debounce - delta)
+	if _diag_tap_reset_timer > 0.0:
+		_diag_tap_reset_timer -= delta
+		if _diag_tap_reset_timer <= 0.0:
+			_diag_tap_count = 0
+	if _diag_auth_overlay != null and _diag_auth_overlay.visible:
+		var rem_lock: int = _get_diag_lockout_remaining_sec()
+		if rem_lock != _diag_last_lock_sec:
+			_diag_last_lock_sec = rem_lock
+			_apply_diag_auth_lock_state(rem_lock)
 
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
