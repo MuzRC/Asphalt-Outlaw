@@ -68,6 +68,32 @@ var lbl_lang_row: Label
 var btn_lang_en: Button
 var btn_lang_ms: Button
 
+# Patch 6.27b: AI Race HUD, Difficulty Setup Modal & Full Mission Menu
+var _gps_preview_target: Vector2 = Vector2.INF
+var _race_badge_panel: PanelContainer
+var _lbl_race_badge: Label
+var _lbl_race_countdown: Label
+var _race_go_flash_timer: float = 0.0
+var _last_countdown_shown: int = 0
+
+var _race_setup_overlay: ColorRect
+var _lbl_rs_title: Label
+var _lbl_rs_name: Label
+var _lbl_rs_cat: Label
+var _lbl_rs_rule: Label
+var _btn_rs_diffs: Array[Button] = []
+var _btn_rs_start: Button
+var _btn_rs_cancel: Button
+var _pending_race_def: Dictionary = {}
+var _selected_race_diff: int = 1
+
+var _mission_menu_overlay: ColorRect
+var _lbl_mm_title: Label
+var _btn_mm_close: Button
+var _btn_mm_tabs: Array[Button] = []
+var _mm_list_vbox: VBoxContainer
+var _mm_active_tab: int = 0 # 0=All, 1=Official, 2=Illegal, 3=Contracts
+
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
@@ -205,6 +231,15 @@ func bind_mission_manager(target_mgr: MissionManager) -> void:
 	if mission_mgr != null:
 		mission_mgr.mission_state_changed.connect(_on_mission_state_changed)
 		mission_mgr.mission_announcement.connect(_show_toast)
+		mission_mgr.race_setup_requested.connect(_on_race_setup_requested)
+		mission_mgr.race_hud_updated.connect(_on_race_hud_updated)
+
+
+func update_racer_minimap(positions: Array[Vector2]) -> void:
+	if minimap != null:
+		minimap.set_racer_markers(positions)
+	if world_map_canvas != null:
+		world_map_canvas.racer_positions = positions
 
 
 func update_police_minimap(police_pos: Array[Vector2], roadblock_pos: Array[Vector2]) -> void:
@@ -531,6 +566,9 @@ func _ready() -> void:
 	_ensure_lang_row()
 	_ensure_pay_fine_button()
 	_build_dev_mode_overlay()
+	_build_race_hud_widgets()
+	_build_race_setup_overlay()
+	_build_mission_menu_overlay()
 
 	if btn_pay_fine != null:
 		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
@@ -651,7 +689,8 @@ func _apply_static_texts() -> void:
 	btn_upd_close.text = Loc.t("upd_btn_later")
 	lbl_map_title.text = Loc.t("map_title")
 	btn_close_map.text = Loc.t("map_btn_close")
-	lbl_map_legend.text = Loc.t("map_legend")
+	lbl_map_legend.text = Loc.t("map_legend_race")
+	_refresh_race_and_menu_texts()
 
 
 func _on_select_language(lang_code: String) -> void:
@@ -689,16 +728,26 @@ func _refresh_pay_fine_button() -> void:
 
 
 func _layout_top_center_panels() -> void:
+	var next_y: float = 14.0
 	if wanted_panel.visible:
-		mission_panel.offset_top = 122.0
-		mission_panel.offset_bottom = 180.0
-		lbl_toast.offset_top = 186.0 if mission_panel.visible else 132.0
-		lbl_toast.offset_bottom = lbl_toast.offset_top + 46.0
+		next_y = 122.0
 	else:
-		mission_panel.offset_top = 80.0
-		mission_panel.offset_bottom = 138.0
-		lbl_toast.offset_top = 144.0
-		lbl_toast.offset_bottom = 190.0
+		next_y = 74.0
+
+	if _race_badge_panel != null and _race_badge_panel.visible:
+		_race_badge_panel.offset_top = next_y
+		_race_badge_panel.offset_bottom = next_y + 42.0
+		next_y += 48.0
+
+	mission_panel.offset_top = next_y
+	mission_panel.offset_bottom = next_y + 58.0
+	if mission_panel.visible:
+		next_y += 64.0
+	elif wanted_panel.visible:
+		next_y += 10.0
+
+	lbl_toast.offset_top = maxf(next_y, 144.0)
+	lbl_toast.offset_bottom = lbl_toast.offset_top + 46.0
 
 
 func _on_pay_fine_pressed() -> void:
@@ -781,7 +830,7 @@ func _on_quick_mission() -> void:
 	if mission_mgr.active_mission_id != "":
 		_show_toast(Loc.t("hud_mission_busy"))
 	else:
-		mission_mgr.start_nearest_mission()
+		_open_mission_menu()
 
 
 func _on_go_garage() -> void:
@@ -797,12 +846,14 @@ func _on_go_garage() -> void:
 func _on_mission_state_changed(active: bool, title: String, detail: String, target_xz: Vector2) -> void:
 	mission_panel.visible = active
 	if active:
+		_gps_preview_target = Vector2.INF
 		lbl_mission_title.text = title
 		lbl_mission_detail.text = detail
+	var map_target: Vector2 = target_xz if active else _gps_preview_target
 	if minimap != null:
-		minimap.set_mission_marker(target_xz)
+		minimap.set_mission_marker(map_target)
 	if world_map_canvas != null:
-		world_map_canvas.active_target = target_xz
+		world_map_canvas.active_target = map_target
 	_layout_top_center_panels()
 
 
@@ -1137,13 +1188,19 @@ func _show_toast(msg: String) -> void:
 
 func _modal_open() -> bool:
 	var dev_open: bool = (_dev_overlay != null and _dev_overlay.visible)
-	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or dev_open
+	var rs_open: bool = (_race_setup_overlay != null and _race_setup_overlay.visible)
+	var mm_open: bool = (_mission_menu_overlay != null and _mission_menu_overlay.visible)
+	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or dev_open or rs_open or mm_open
 
 
 func _input(event: InputEvent) -> void:
 	if _modal_open():
 		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
-			if _dev_overlay != null and _dev_overlay.visible:
+			if _race_setup_overlay != null and _race_setup_overlay.visible:
+				_race_setup_overlay.visible = false
+			elif _mission_menu_overlay != null and _mission_menu_overlay.visible:
+				_mission_menu_overlay.visible = false
+			elif _dev_overlay != null and _dev_overlay.visible:
 				_dev_overlay.visible = false
 			elif update_overlay.visible:
 				update_overlay.visible = false
@@ -1334,6 +1391,23 @@ func _process(delta: float) -> void:
 		if _toast_timer <= 0.0:
 			lbl_toast.visible = false
 
+	if _race_go_flash_timer > 0.0:
+		_race_go_flash_timer -= delta
+		if _race_go_flash_timer <= 0.0 and _lbl_race_countdown != null:
+			_lbl_race_countdown.visible = false
+
+	if _gps_preview_target != Vector2.INF and car != null:
+		var p_xz := Vector2(car.global_position.x, car.global_position.z)
+		if p_xz.distance_to(_gps_preview_target) < 18.0:
+			_gps_preview_target = Vector2.INF
+			if mission_mgr != null:
+				mission_mgr.clear_gps_preview()
+			if mission_mgr == null or mission_mgr.active_mission_id == "":
+				if minimap != null:
+					minimap.set_mission_marker(Vector2.INF)
+				if world_map_canvas != null:
+					world_map_canvas.active_target = Vector2.INF
+
 	# Animate Wanted Panel flashing (Red/Blue during chase, pulse alpha during escape cooldown)
 	if wanted_panel.visible and _wanted_stars > 0:
 		_wanted_flash_t += delta * (4.0 if _wanted_evading else 7.0)
@@ -1421,3 +1495,577 @@ func _process(delta: float) -> void:
 		lbl_status.text = Loc.t("hud_status_style") % [state_tag, total_km_f, _total_style_points]
 
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
+
+
+# ==============================================================================
+# PATCH 6.27b — AI RACE HUD, DIFFICULTY SETUP MODAL & FULL MISSION MENU
+# ==============================================================================
+func _make_flat_style(bg_col: Color, border_col: Color, radius: int = 12, border_w: int = 2) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_width_left = border_w
+	sb.border_width_top = border_w
+	sb.border_width_right = border_w
+	sb.border_width_bottom = border_w
+	sb.border_color = border_col
+	sb.corner_radius_top_left = radius
+	sb.corner_radius_top_right = radius
+	sb.corner_radius_bottom_right = radius
+	sb.corner_radius_bottom_left = radius
+	return sb
+
+
+func _build_race_hud_widgets() -> void:
+	# 1. Live Race Position & Lap Pill Banner
+	_race_badge_panel = PanelContainer.new()
+	_race_badge_panel.name = "RaceBadgePanel"
+	_race_badge_panel.visible = false
+	_race_badge_panel.anchors_preset = Control.PRESET_CENTER_TOP
+	_race_badge_panel.anchor_left = 0.5
+	_race_badge_panel.anchor_right = 0.5
+	_race_badge_panel.offset_left = -215.0
+	_race_badge_panel.offset_top = 74.0
+	_race_badge_panel.offset_right = 215.0
+	_race_badge_panel.offset_bottom = 116.0
+	_race_badge_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_race_badge_panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.05, 0.10, 0.18, 0.88),
+		Color(0.14, 0.92, 0.96, 0.88),
+		12,
+		2
+	))
+	add_child(_race_badge_panel)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 14)
+	m.add_theme_constant_override("margin_top", 4)
+	m.add_theme_constant_override("margin_right", 14)
+	m.add_theme_constant_override("margin_bottom", 4)
+	_race_badge_panel.add_child(m)
+
+	_lbl_race_badge = Label.new()
+	_lbl_race_badge.text = "POS 1/4  |  LAP 1/2"
+	_lbl_race_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_race_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lbl_race_badge.add_theme_font_size_override("font_size", 18)
+	_lbl_race_badge.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	m.add_child(_lbl_race_badge)
+
+	# 2. Big Center Countdown Overlay (3 - 2 - 1 - GO!)
+	_lbl_race_countdown = Label.new()
+	_lbl_race_countdown.name = "LblRaceCountdown"
+	_lbl_race_countdown.visible = false
+	_lbl_race_countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_race_countdown.set_anchors_preset(Control.PRESET_CENTER)
+	_lbl_race_countdown.offset_left = -220.0
+	_lbl_race_countdown.offset_top = -90.0
+	_lbl_race_countdown.offset_right = 220.0
+	_lbl_race_countdown.offset_bottom = 60.0
+	_lbl_race_countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_race_countdown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lbl_race_countdown.add_theme_font_size_override("font_size", 92)
+	_lbl_race_countdown.add_theme_color_override("font_color", Color(1.0, 0.84, 0.16))
+	_lbl_race_countdown.add_theme_color_override("font_outline_color", Color(0.04, 0.06, 0.12, 1.0))
+	_lbl_race_countdown.add_theme_constant_override("outline_size", 12)
+	add_child(_lbl_race_countdown)
+
+
+func _on_race_hud_updated(active: bool, info: Dictionary) -> void:
+	if _race_badge_panel == null or _lbl_race_badge == null:
+		return
+	if not active:
+		_race_badge_panel.visible = false
+		_last_countdown_shown = 0
+		if _race_go_flash_timer <= 0.0 and _lbl_race_countdown != null:
+			_lbl_race_countdown.visible = false
+		_layout_top_center_panels()
+		return
+
+	_race_badge_panel.visible = true
+	var pos_v: int = int(info.get("pos", 1))
+	var tot_v: int = int(info.get("total", 2))
+	var lap_v: int = int(info.get("lap", 1))
+	var tot_laps: int = int(info.get("total_laps", 1))
+	var cd_v: int = int(info.get("countdown", 0))
+	var is_leg: bool = bool(info.get("is_legal", true))
+	var diff_v: int = int(info.get("difficulty", 1))
+	var diff_lbl: String = MissionManager.get_difficulty_label(diff_v)
+
+	var border_col: Color = Color(0.14, 0.94, 0.84, 0.92) if is_leg else Color(0.98, 0.22, 0.72, 0.92)
+	_race_badge_panel.add_theme_stylebox_override("panel", _make_flat_style(Color(0.05, 0.09, 0.16, 0.90), border_col, 12, 2))
+
+	var pos_col: Color = Color(0.99, 0.84, 0.18) if pos_v == 1 else (Color(0.84, 0.92, 1.0) if pos_v == 2 else Color(0.96, 0.56, 0.34))
+	_lbl_race_badge.add_theme_color_override("font_color", pos_col)
+	if tot_laps > 1:
+		_lbl_race_badge.text = "POS %d/%d  |  LAP %d/%d  |  %s" % [pos_v, tot_v, lap_v, tot_laps, diff_lbl]
+	else:
+		_lbl_race_badge.text = "POS %d/%d  |  %s" % [pos_v, tot_v, diff_lbl]
+
+	if _lbl_race_countdown != null:
+		if cd_v > 0:
+			_last_countdown_shown = cd_v
+			_race_go_flash_timer = 0.0
+			_lbl_race_countdown.visible = true
+			_lbl_race_countdown.text = str(cd_v)
+			if cd_v == 3:
+				_lbl_race_countdown.add_theme_color_override("font_color", Color(1.0, 0.32, 0.22))
+			elif cd_v == 2:
+				_lbl_race_countdown.add_theme_color_override("font_color", Color(1.0, 0.72, 0.16))
+			else:
+				_lbl_race_countdown.add_theme_color_override("font_color", Color(0.98, 0.96, 0.24))
+		elif _last_countdown_shown > 0:
+			_last_countdown_shown = 0
+			_race_go_flash_timer = 0.95
+			_lbl_race_countdown.visible = true
+			_lbl_race_countdown.text = "GO!"
+			_lbl_race_countdown.add_theme_color_override("font_color", Color(0.22, 0.98, 0.52))
+
+	_layout_top_center_panels()
+
+
+func _build_race_setup_overlay() -> void:
+	_race_setup_overlay = ColorRect.new()
+	_race_setup_overlay.name = "RaceSetupOverlay"
+	_race_setup_overlay.visible = false
+	_race_setup_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_race_setup_overlay.color = Color(0.02, 0.03, 0.06, 0.80)
+	add_child(_race_setup_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_race_setup_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(680, 0)
+	panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.05, 0.08, 0.14, 0.97),
+		Color(0.98, 0.54, 0.16, 0.90),
+		16,
+		2
+	))
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	margin.add_child(vbox)
+
+	_lbl_rs_title = Label.new()
+	_lbl_rs_title.text = Loc.t("ui_race_setup_title")
+	_lbl_rs_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_rs_title.add_theme_font_size_override("font_size", 22)
+	_lbl_rs_title.add_theme_color_override("font_color", Color(0.98, 0.56, 0.16))
+	vbox.add_child(_lbl_rs_title)
+
+	_lbl_rs_name = Label.new()
+	_lbl_rs_name.text = ""
+	_lbl_rs_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_rs_name.add_theme_font_size_override("font_size", 20)
+	_lbl_rs_name.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	vbox.add_child(_lbl_rs_name)
+
+	_lbl_rs_cat = Label.new()
+	_lbl_rs_cat.text = ""
+	_lbl_rs_cat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_rs_cat.add_theme_font_size_override("font_size", 14)
+	vbox.add_child(_lbl_rs_cat)
+
+	var diff_row := HBoxContainer.new()
+	diff_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(diff_row)
+
+	_btn_rs_diffs.clear()
+	for i in range(3):
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(195, 92)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 15)
+		var diff_idx: int = i
+		b.pressed.connect(func(): _select_race_difficulty(diff_idx))
+		diff_row.add_child(b)
+		_btn_rs_diffs.append(b)
+
+	_lbl_rs_rule = Label.new()
+	_lbl_rs_rule.text = ""
+	_lbl_rs_rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_rs_rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_rs_rule.add_theme_font_size_override("font_size", 14)
+	_lbl_rs_rule.add_theme_color_override("font_color", Color(0.76, 0.86, 0.94))
+	vbox.add_child(_lbl_rs_rule)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 14)
+	vbox.add_child(btn_row)
+
+	_btn_rs_cancel = Button.new()
+	_btn_rs_cancel.text = Loc.t("ui_race_btn_cancel")
+	_btn_rs_cancel.custom_minimum_size = Vector2(150, 46)
+	_btn_rs_cancel.focus_mode = Control.FOCUS_NONE
+	_btn_rs_cancel.add_theme_font_size_override("font_size", 16)
+	_btn_rs_cancel.pressed.connect(func(): _race_setup_overlay.visible = false)
+	btn_row.add_child(_btn_rs_cancel)
+
+	_btn_rs_start = Button.new()
+	_btn_rs_start.text = Loc.t("ui_race_btn_start")
+	_btn_rs_start.custom_minimum_size = Vector2(0, 46)
+	_btn_rs_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_rs_start.focus_mode = Control.FOCUS_NONE
+	_btn_rs_start.add_theme_font_size_override("font_size", 18)
+	var start_sb: StyleBoxFlat = _make_flat_style(Color(0.10, 0.56, 0.30, 0.95), Color(0.42, 0.98, 0.64, 0.95), 10, 2)
+	_btn_rs_start.add_theme_stylebox_override("normal", start_sb)
+	_btn_rs_start.add_theme_stylebox_override("hover", start_sb)
+	_btn_rs_start.add_theme_stylebox_override("pressed", start_sb)
+	_btn_rs_start.pressed.connect(_on_confirm_start_race)
+	btn_row.add_child(_btn_rs_start)
+
+
+func _on_race_setup_requested(race_def: Dictionary) -> void:
+	if race_def.is_empty() or _race_setup_overlay == null:
+		return
+	_pending_race_def = race_def
+	_selected_race_diff = 1
+	_clear_inputs()
+	if _mission_menu_overlay != null:
+		_mission_menu_overlay.visible = false
+	_refresh_race_setup_ui()
+	_race_setup_overlay.visible = true
+
+
+func _select_race_difficulty(diff_idx: int) -> void:
+	_selected_race_diff = clampi(diff_idx, 0, 2)
+	_refresh_race_setup_ui()
+
+
+func _refresh_race_setup_ui() -> void:
+	if _pending_race_def.is_empty() or _lbl_rs_title == null:
+		return
+	_lbl_rs_title.text = Loc.t("ui_race_setup_title")
+	_lbl_rs_name.text = Loc.t(str(_pending_race_def.get("title_key", "")))
+	var is_leg: bool = bool(_pending_race_def.get("is_legal", true))
+	_lbl_rs_cat.text = Loc.t("race_cat_legal") if is_leg else Loc.t("race_cat_illegal")
+	_lbl_rs_cat.add_theme_color_override("font_color", Color(0.24, 0.94, 0.78) if is_leg else Color(0.98, 0.34, 0.62))
+
+	var prizes: Array = _pending_race_def.get("prizes", [4500, 8500, 15000])
+	var xps: Array = _pending_race_def.get("xps", [300, 550, 950])
+	var rivals_arr: Array = _pending_race_def.get("rival_grids", [])
+	var is_1v1: bool = rivals_arr.size() <= 1
+	_lbl_rs_rule.text = Loc.t("ui_race_1v1_info") if is_1v1 else Loc.t("ui_race_podium_info")
+
+	var diff_keys: Array[String] = ["diff_easy", "diff_med", "diff_hard"]
+	var desc_keys: Array[String] = ["diff_easy_desc", "diff_med_desc", "diff_hard_desc"]
+	var accent_cols: Array[Color] = [
+		Color(0.28, 0.92, 0.52),
+		Color(0.98, 0.76, 0.18),
+		Color(0.98, 0.30, 0.24)
+	]
+
+	for i in range(3):
+		if i >= _btn_rs_diffs.size():
+			break
+		var b: Button = _btn_rs_diffs[i]
+		var p_rm: int = int(prizes[mini(i, prizes.size() - 1)])
+		var p_xp: int = int(xps[mini(i, xps.size() - 1)])
+		b.text = "%s
+%s
+%s" % [
+			Loc.t(diff_keys[i]),
+			Loc.t(desc_keys[i]),
+			Loc.t("ui_race_prize_1st") % [p_rm, p_xp]
+		]
+		var is_sel: bool = (i == _selected_race_diff)
+		var bg_c: Color = Color(0.14, 0.20, 0.30, 0.98) if is_sel else Color(0.08, 0.11, 0.18, 0.90)
+		var bd_c: Color = accent_cols[i] if is_sel else Color(0.32, 0.38, 0.48, 0.65)
+		var sb: StyleBoxFlat = _make_flat_style(bg_c, bd_c, 12, 3 if is_sel else 1)
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+		b.add_theme_stylebox_override("pressed", sb)
+		b.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_sel else Color(0.82, 0.86, 0.92, 0.92)
+
+	_btn_rs_cancel.text = Loc.t("ui_race_btn_cancel")
+	_btn_rs_start.text = "%s (%s)" % [Loc.t("ui_race_btn_start"), Loc.t(diff_keys[_selected_race_diff])]
+
+
+func _on_confirm_start_race() -> void:
+	if _race_setup_overlay != null:
+		_race_setup_overlay.visible = false
+	if mission_mgr == null or _pending_race_def.is_empty():
+		return
+	var rid: String = str(_pending_race_def.get("id", ""))
+	_pending_race_def = {}
+	mission_mgr.start_race_by_id(rid, _selected_race_diff)
+
+
+func _build_mission_menu_overlay() -> void:
+	_mission_menu_overlay = ColorRect.new()
+	_mission_menu_overlay.name = "MissionMenuOverlay"
+	_mission_menu_overlay.visible = false
+	_mission_menu_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_mission_menu_overlay.color = Color(0.02, 0.03, 0.06, 0.82)
+	add_child(_mission_menu_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_mission_menu_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(760, 520)
+	panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.05, 0.08, 0.14, 0.97),
+		Color(0.98, 0.54, 0.16, 0.88),
+		16,
+		2
+	))
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	margin.add_child(vbox)
+
+	var top_row := HBoxContainer.new()
+	vbox.add_child(top_row)
+
+	_lbl_mm_title = Label.new()
+	_lbl_mm_title.text = Loc.t("ui_mis_menu_title")
+	_lbl_mm_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_mm_title.add_theme_font_size_override("font_size", 21)
+	_lbl_mm_title.add_theme_color_override("font_color", Color(0.98, 0.58, 0.16))
+	top_row.add_child(_lbl_mm_title)
+
+	_btn_mm_close = Button.new()
+	_btn_mm_close.text = Loc.t("ui_mis_btn_close")
+	_btn_mm_close.custom_minimum_size = Vector2(96, 36)
+	_btn_mm_close.focus_mode = Control.FOCUS_NONE
+	_btn_mm_close.add_theme_font_size_override("font_size", 15)
+	_btn_mm_close.pressed.connect(func(): _mission_menu_overlay.visible = false)
+	top_row.add_child(_btn_mm_close)
+
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(tab_row)
+
+	var tab_keys: Array[String] = ["ui_mis_tab_all", "ui_mis_tab_legal", "ui_mis_tab_illegal", "ui_mis_tab_jobs"]
+	_btn_mm_tabs.clear()
+	for i in range(tab_keys.size()):
+		var tb := Button.new()
+		tb.text = Loc.t(tab_keys[i])
+		tb.custom_minimum_size = Vector2(0, 36)
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.add_theme_font_size_override("font_size", 14)
+		var t_idx: int = i
+		tb.pressed.connect(func(): _select_mission_tab(t_idx))
+		tab_row.add_child(tb)
+		_btn_mm_tabs.append(tb)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(720, 390)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+
+	_mm_list_vbox = VBoxContainer.new()
+	_mm_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mm_list_vbox.add_theme_constant_override("separation", 8)
+	scroll.add_child(_mm_list_vbox)
+
+
+func _open_mission_menu() -> void:
+	if _mission_menu_overlay == null or mission_mgr == null:
+		return
+	_clear_inputs()
+	_refresh_mission_menu_ui()
+	_mission_menu_overlay.visible = true
+
+
+func _select_mission_tab(tab_idx: int) -> void:
+	_mm_active_tab = clampi(tab_idx, 0, 3)
+	_refresh_mission_menu_ui()
+
+
+func _refresh_race_and_menu_texts() -> void:
+	if _lbl_mm_title != null:
+		_lbl_mm_title.text = Loc.t("ui_mis_menu_title")
+	if _btn_mm_close != null:
+		_btn_mm_close.text = Loc.t("ui_mis_btn_close")
+	var tab_keys: Array[String] = ["ui_mis_tab_all", "ui_mis_tab_legal", "ui_mis_tab_illegal", "ui_mis_tab_jobs"]
+	for i in range(mini(_btn_mm_tabs.size(), tab_keys.size())):
+		_btn_mm_tabs[i].text = Loc.t(tab_keys[i])
+	if _race_setup_overlay != null and _race_setup_overlay.visible:
+		_refresh_race_setup_ui()
+	if _mission_menu_overlay != null and _mission_menu_overlay.visible:
+		_refresh_mission_menu_ui()
+
+
+func _refresh_mission_menu_ui() -> void:
+	if _mm_list_vbox == null or mission_mgr == null:
+		return
+	for i in range(_btn_mm_tabs.size()):
+		_btn_mm_tabs[i].modulate = Color(0.98, 0.58, 0.16) if i == _mm_active_tab else Color(0.76, 0.82, 0.90)
+
+	for child: Node in _mm_list_vbox.get_children():
+		child.queue_free()
+
+	var catalog: Array[Dictionary] = mission_mgr.get_all_mission_catalog()
+	var p_xz := Vector2.ZERO
+	if car != null:
+		p_xz = Vector2(car.global_position.x, car.global_position.z)
+
+	var filtered: Array[Dictionary] = []
+	for item: Dictionary in catalog:
+		var is_race: bool = bool(item.get("is_race", false))
+		var is_leg: bool = bool(item.get("is_legal", false))
+		if _mm_active_tab == 1 and not (is_race and is_leg):
+			continue
+		if _mm_active_tab == 2 and not (is_race and not is_leg):
+			continue
+		if _mm_active_tab == 3 and is_race:
+			continue
+		var st_pos: Vector2 = item["start"]
+		item["dist"] = p_xz.distance_to(st_pos)
+		filtered.append(item)
+
+	# Simple sort: races first when on ALL tab, then nearest distance
+	var n: int = filtered.size()
+	for i in range(n):
+		for j in range(i + 1, n):
+			var a: Dictionary = filtered[i]
+			var b: Dictionary = filtered[j]
+			var a_rank: int = 0 if bool(a["is_race"]) else 1
+			var b_rank: int = 0 if bool(b["is_race"]) else 1
+			var swap_it: bool = false
+			if _mm_active_tab == 0 and a_rank != b_rank:
+				swap_it = b_rank < a_rank
+			else:
+				swap_it = float(b["dist"]) < float(a["dist"])
+			if swap_it:
+				filtered[i] = b
+				filtered[j] = a
+
+	for entry: Dictionary in filtered:
+		_add_mission_menu_row(entry)
+
+
+func _add_mission_menu_row(entry: Dictionary) -> void:
+	var is_race: bool = bool(entry["is_race"])
+	var is_leg: bool = bool(entry["is_legal"])
+	var weather_ok: bool = bool(entry["weather_open"])
+	var dist_m: float = float(entry.get("dist", 0.0))
+	var start_pos: Vector2 = entry["start"]
+	var entry_id: String = str(entry["id"])
+	var title_str: String = str(entry["title"])
+	var accent_c: Color = entry["color"]
+
+	var row_panel := PanelContainer.new()
+	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bd_col: Color = Color(accent_c.r, accent_c.g, accent_c.b, 0.72) if weather_ok else Color(0.55, 0.25, 0.30, 0.65)
+	row_panel.add_theme_stylebox_override("panel", _make_flat_style(Color(0.08, 0.12, 0.20, 0.92), bd_col, 10, 2))
+	_mm_list_vbox.add_child(row_panel)
+
+	var mg := MarginContainer.new()
+	mg.add_theme_constant_override("margin_left", 12)
+	mg.add_theme_constant_override("margin_top", 8)
+	mg.add_theme_constant_override("margin_right", 12)
+	mg.add_theme_constant_override("margin_bottom", 8)
+	row_panel.add_child(mg)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 10)
+	mg.add_child(hbox)
+
+	var info_vb := VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 2)
+	hbox.add_child(info_vb)
+
+	var lbl_t := Label.new()
+	lbl_t.text = title_str
+	lbl_t.add_theme_font_size_override("font_size", 15)
+	lbl_t.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0) if weather_ok else Color(0.75, 0.72, 0.76))
+	info_vb.add_child(lbl_t)
+
+	var dist_txt: String = ("%dm" % int(round(dist_m))) if dist_m < 1000.0 else ("%.1f km" % (dist_m / 1000.0))
+	var prizes: Array = entry["prizes"]
+	var prize_txt: String = ""
+	if is_race and prizes.size() >= 3:
+		prize_txt = "RM %d - %d" % [int(prizes[0]), int(prizes[2])]
+	else:
+		prize_txt = "RM %d" % int(prizes[0])
+
+	var cat_txt: String = Loc.t("race_cat_mission")
+	if is_race:
+		cat_txt = Loc.t("race_cat_legal") if is_leg else Loc.t("race_cat_illegal")
+	var lock_suffix: String = "" if weather_ok else ("  " + Loc.t("ui_mis_locked_tag"))
+
+	var lbl_sub := Label.new()
+	lbl_sub.text = "%s  |  %s  |  %s%s" % [cat_txt, prize_txt, dist_txt, lock_suffix]
+	lbl_sub.add_theme_font_size_override("font_size", 12)
+	if not weather_ok:
+		lbl_sub.add_theme_color_override("font_color", Color(0.98, 0.42, 0.42))
+	elif is_race and is_leg:
+		lbl_sub.add_theme_color_override("font_color", Color(0.32, 0.94, 0.80))
+	elif is_race:
+		lbl_sub.add_theme_color_override("font_color", Color(0.98, 0.48, 0.78))
+	else:
+		lbl_sub.add_theme_color_override("font_color", Color(0.94, 0.82, 0.42))
+	info_vb.add_child(lbl_sub)
+
+	var btn_gps := Button.new()
+	btn_gps.text = Loc.t("ui_mis_btn_gps")
+	btn_gps.custom_minimum_size = Vector2(92, 38)
+	btn_gps.focus_mode = Control.FOCUS_NONE
+	btn_gps.add_theme_font_size_override("font_size", 13)
+	btn_gps.pressed.connect(func(): _on_menu_set_gps(start_pos, title_str, int(round(dist_m))))
+	hbox.add_child(btn_gps)
+
+	if dist_m <= 140.0:
+		var btn_go := Button.new()
+		btn_go.text = Loc.t("ui_mis_btn_start")
+		btn_go.custom_minimum_size = Vector2(108, 38)
+		btn_go.focus_mode = Control.FOCUS_NONE
+		btn_go.add_theme_font_size_override("font_size", 13)
+		var go_col: Color = Color(0.10, 0.54, 0.30, 0.94) if weather_ok else Color(0.38, 0.20, 0.24, 0.88)
+		var go_sb: StyleBoxFlat = _make_flat_style(go_col, Color(0.45, 0.96, 0.65, 0.85) if weather_ok else Color(0.75, 0.35, 0.40, 0.75), 8, 1)
+		btn_go.add_theme_stylebox_override("normal", go_sb)
+		btn_go.add_theme_stylebox_override("hover", go_sb)
+		btn_go.add_theme_stylebox_override("pressed", go_sb)
+		btn_go.pressed.connect(func(): _on_menu_start_entry(entry_id, is_race))
+		hbox.add_child(btn_go)
+
+
+func _on_menu_set_gps(target_xz: Vector2, title_str: String, dist_m: int) -> void:
+	_gps_preview_target = target_xz
+	if mission_mgr != null:
+		mission_mgr.set_gps_preview(target_xz)
+	if minimap != null:
+		minimap.set_mission_marker(target_xz)
+	if world_map_canvas != null:
+		world_map_canvas.active_target = target_xz
+	if _mission_menu_overlay != null:
+		_mission_menu_overlay.visible = false
+	_show_toast(Loc.t("ui_mis_gps_set") % [title_str, dist_m])
+
+
+func _on_menu_start_entry(entry_id: String, is_race: bool) -> void:
+	if _mission_menu_overlay != null:
+		_mission_menu_overlay.visible = false
+	if mission_mgr == null:
+		return
+	if is_race:
+		var r_def: Dictionary = mission_mgr.get_race_def_by_id(entry_id)
+		mission_mgr.request_race_entry(r_def)
+	else:
+		mission_mgr.start_mission_by_id(entry_id)

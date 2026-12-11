@@ -15,6 +15,7 @@ var _airstrip_rect: Rect2
 var traffic_positions: Array[Vector2] = []
 var police_positions: Array[Vector2] = []
 var roadblock_positions: Array[Vector2] = []
+var racer_positions: Array[Vector2] = []
 var mission_target: Vector2 = Vector2.INF
 
 
@@ -42,6 +43,10 @@ func set_police_markers(positions: Array[Vector2]) -> void:
 
 func set_roadblock_markers(positions: Array[Vector2]) -> void:
 	roadblock_positions = positions
+
+
+func set_racer_markers(positions: Array[Vector2]) -> void:
+	racer_positions = positions
 
 
 func set_mission_marker(world_xz: Vector2) -> void:
@@ -150,6 +155,14 @@ func _draw() -> void:
 		var pp: Vector2 = _world_to_map(pol, player_xz, cos_a, sin_a, center)
 		draw_circle(pp, 6.2, Color(1.0, 1.0, 1.0, 0.92))
 		draw_circle(pp, 4.8, pol_col)
+
+	# 9b. Active AI Race Opponents (Bright Cyan/Orange Outlined Dots)
+	for rc: Vector2 in racer_positions:
+		if rc.length() > 8000.0:
+			continue
+		var rcp: Vector2 = _world_to_map(rc, player_xz, cos_a, sin_a, center)
+		draw_circle(rcp, 5.4, Color(1.0, 1.0, 1.0, 0.95))
+		draw_circle(rcp, 3.9, Color(1.0, 0.34, 0.14, 1.0))
 
 	# 10. Mission GPS Line & Beacon
 	if mission_target != Vector2.INF:

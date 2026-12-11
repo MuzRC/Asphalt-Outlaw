@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.27a TERPASANG (Teras Enjin Lumba AI & 5 Laluan) | Seterusnya: Patch 6.27b (UI Pilih Tahap Kesukaran, Menu Misi & Peta)
+Fasa Terkini     : PATCH 6.27a + 6.27b LENGKAP (Sistem Perlumbaan AI Penuh & Menu Misi) | Cadangan Seterusnya: Patch 6.28 (Cabaran Spontan Lebuhraya)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -267,16 +267,38 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - scripts/world/OpenWorldBuilder.gd       [DIUBAH - sambung `traffic_manager` & hook minimap pelumba]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.27a & perancangan 6.27b]
 
-[SEDIA SETERUSNYA] PATCH 6.27b: UI Pilih Tahap Kesukaran, Menu Senarai Misi & Penanda Peta (4 Fail, `pck_patch`)
-  Status: MENUNGGU ARAHAN JANA (Skrip 6.27a tidak perlu dijana semula).
-  Skop Patch 6.27b:
-    - `scripts/ui/HUDController.gd`: Modal Pra-Lumba (pilih Mudah/Sederhana/Susah + pratonton RM/XP),
-      panel senarai penuh Misi & Lumba AI (tab Semua/Rasmi/Haram/Kontrak + SET GPS / MULA TERUS),
-      paparan kiraan undur besar 3-2-1-GO! & bar kedudukan lumba.
-    - `scripts/ui/Minimap2D.gd`: Titik lawan AI di minimap sepanjang perlumbaan.
-    - `scripts/ui/WorldMapOverlay.gd`: Penanda berbeza untuk Lumba Rasmi (Cyan) & Lumba Haram (Magenta).
-    - `ASPHALT_OUTLAW_HANDOFF.txt`: Rekod Patch 6.27b.
-  Patch 6.28 (Diasingkan): Cabaran Spontan Lebuhraya (`CABAR LUMBA!`) semasa Free Roam.
+[SIAP] PATCH 6.27b: UI Pilih Tahap Kesukaran Lumba, Menu Senarai Misi & Penanda Peta AI
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.27b.zip — 4 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/ui/HUDController.gd`:
+       - Modal Pra-Lumba (`RaceSetupOverlay`): Terbuka secara automatik apabila masuk beacon lumba
+         atau pilih MULA TERUS daripada menu; memaparkan kategori Rasmi/Haram, 3 pilihan tahap
+         kesukaran (**MUDAH / SEDERHANA / SUSAH**) lengkap dengan pratonton hadiah **RM & XP**,
+         serta peraturan podium / 1v1 Menang Tapau Semua sebelum mula.
+       - Panel Senarai Penuh Misi & Lumba AI (`MissionMenuOverlay`): Terbuka melalui butang `MISSION`
+         di HUD dengan 4 tab tapisan (**SEMUA / LUMBA RASMI / LUMBA HARAM / KONTRAK MISI**), jarak
+         langsung ke setiap lokasi, status kunci `[MALAM/HUJAN SAHAJA]`, butang **SET GPS** ke
+         minimap & peta dunia, dan butang **MULA TERUS** apabila berada dalam jarak 140m.
+       - Bar Kedudukan Lumba (`POS 1/4 | LAP 1/2 | PRO`) & paparan kiraan undur besar `3 - 2 - 1 - GO!`
+         di tengah skrin yang serasi dwibahasa penuh EN/MY tanpa bertindih dengan panel Polis/Misi.
+    2. `scripts/ui/Minimap2D.gd`:
+       - Menambah penanda titik lawan AI (jingga berbingkai putih) secara langsung di minimap
+         sepanjang perlumbaan serta paparan laluan GPS pratonton dari Menu Misi.
+    3. `scripts/ui/WorldMapOverlay.gd`:
+       - Membezakan penanda Peta Pulau 16 Zon: bentuk berlian **Cyan** untuk Lumba Rasmi,
+         bentuk berlian **Magenta** untuk Lumba Haram, titik lawan AI aktif, dan legenda baharu.
+  Fail Dalam Arkib Patch 6.27b (4 fail):
+    - scripts/ui/HUDController.gd             [DIUBAH - modal kesukaran, menu misi/lumba, GPS & HUD lumba]
+    - scripts/ui/Minimap2D.gd                 [DIUBAH - titik lawan AI di minimap]
+    - scripts/ui/WorldMapOverlay.gd           [DIUBAH - penanda berlian Lumba Rasmi/Haram & lawan AI]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.27b & cadangan Patch 6.28]
+
+[CADANGAN SETERUSNYA] PATCH 6.28: Cabaran Spontan Lebuhraya (`CABAR LUMBA!`) Semasa Free Roam
+  Status: CADANGAN PERBINCANGAN (Belum menjana kod).
+  Skop Cadangan:
+    - Kereta AI racer muncul secara rawak di lebuhraya semasa Free Roam (tiada misi aktif & wanted_level == 0).
+    - Apabila pemain memandu rapat di sebelah kereta tersebut, pop-up `CABAR LUMBA!` muncul untuk
+      perlumbaan spontan jarak pendek 1v1 terus di jalan raya dengan ganjaran RM segera.
 
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
@@ -303,4 +325,5 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-11] PATCH 6.26 (Asphalt-Outlaw-Patch6.26.zip) — 9 fail (Fasa 2 Dwibahasa Selesai Penuh: HUD, suis bahasa di Tetapan, 16 zon, 12 misi, Polis/Saman, Bengkel, Mod Pembangun & kamera; sedia bina `full_apk`).
 - [2026-12-11] NOTA PERANCANGAN — Full APK dwibahasa sudah dipasang; cadangan Misi Perlumbaan AI (Lumba Rasmi bebas polis vs Lumba Haram berisiko polis + 3 kaedah trigger tanpa bertindih) direkodkan dalam handoff sebelum tukar akaun.
 - [2026-12-11] PATCH 6.27a (Asphalt-Outlaw-Patch6.27a.zip) — 8 fail (Teras enjin lumba AI RacerAI.gd, 5 perlumbaan [2 Rasmi 24 jam bebas polis/trafik + 3 Haram Malam/Hujan], 3 tahap kesukaran, hadiah podium/1v1 + bonus hujan/bersih, kunci grid 3-2-1 & kamus dwibahasa 6.27a/b; `pck_patch`).
+- [2026-12-11] PATCH 6.27b (Asphalt-Outlaw-Patch6.27b.zip) — 4 fail (Modal pilih tahap kesukaran Mudah/Sederhana/Susah + pratonton RM/XP, Menu Senarai Misi & Lumba AI dengan 4 tab + SET GPS / MULA TERUS, kiraan undur besar 3-2-1-GO!, bar kedudukan POS/LAP, titik lawan AI di Minimap & penanda berlian Rasmi/Haram di Peta 16 Zon; `pck_patch`).
 ================================================================================

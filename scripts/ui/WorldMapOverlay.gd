@@ -3,6 +3,7 @@ class_name WorldMapOverlay
 
 var target_car: Node3D
 var police_positions: Array[Vector2] = []
+var racer_positions: Array[Vector2] = []
 var mission_markers: Array[Dictionary] = []
 var crate_positions: Array[Vector2] = []
 var active_target: Vector2 = Vector2.INF
@@ -110,12 +111,39 @@ func _draw() -> void:
 	for st: Vector2 in _repair_stations:
 		draw_circle(_to_canvas(st, map_rect, min_x, span_x, min_z, span_z), 4.2, Color(0.14, 0.94, 0.48, 1.0))
 
-	# 7. Mission Start Beacons
+	# 7. Mission & AI Race Start Beacons (Distinct Diamonds for Official/Illegal Races)
 	for m: Dictionary in mission_markers:
 		var mp: Vector2 = _to_canvas(m["pos"], map_rect, min_x, span_x, min_z, span_z)
 		var mc: Color = m["color"]
-		draw_circle(mp, 4.8, Color(1.0, 1.0, 1.0, 0.9))
-		draw_circle(mp, 3.4, mc)
+		var is_race: bool = bool(m.get("is_race", false))
+		if is_race:
+			var is_leg: bool = bool(m.get("is_legal", false))
+			var fill_c: Color = Color(0.10, 0.94, 0.88, 1.0) if is_leg else Color(0.96, 0.18, 0.84, 1.0)
+			var outer_d := PackedVector2Array([
+				mp + Vector2(0.0, -7.2),
+				mp + Vector2(7.2, 0.0),
+				mp + Vector2(0.0, 7.2),
+				mp + Vector2(-7.2, 0.0)
+			])
+			var inner_d := PackedVector2Array([
+				mp + Vector2(0.0, -5.0),
+				mp + Vector2(5.0, 0.0),
+				mp + Vector2(0.0, 5.0),
+				mp + Vector2(-5.0, 0.0)
+			])
+			draw_colored_polygon(outer_d, Color(1.0, 1.0, 1.0, 0.95))
+			draw_colored_polygon(inner_d, fill_c)
+		else:
+			draw_circle(mp, 4.6, Color(1.0, 1.0, 1.0, 0.88))
+			draw_circle(mp, 3.2, mc)
+
+	# 7b. Active AI Race Opponents
+	for rc: Vector2 in racer_positions:
+		if rc.length() > 8000.0:
+			continue
+		var rcp: Vector2 = _to_canvas(rc, map_rect, min_x, span_x, min_z, span_z)
+		draw_circle(rcp, 5.0, Color(1.0, 1.0, 1.0, 0.95))
+		draw_circle(rcp, 3.6, Color(1.0, 0.36, 0.14, 1.0))
 
 	# 8. Police Cruisers
 	for pol: Vector2 in police_positions:
