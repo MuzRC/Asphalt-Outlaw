@@ -366,7 +366,26 @@ const DICT_EN: Dictionary = {
 	"ui_mis_gps_set": "GPS set to: %s (%dm)",
 	"ui_mis_locked_tag": "[NIGHT/RAIN ONLY]",
 	"ui_mis_btn_close": "CLOSE",
-	"map_legend_race": "Green: Workshop | Gold: Crate | Cyan: Official Race | Magenta: Illegal Race | Red: Police"
+	"map_legend_race": "Green: Workshop | Gold: Crate | Cyan: Official Race | Magenta: Illegal Race | Red: Police",
+	# Patch 6.28a/b: Coastal Safehouse, Police HQ & Spontaneous Highway Street Races
+	"zone_s4_home": "COASTAL SAFEHOUSE",
+	"zone_s4_police": "CITY POLICE HQ",
+	"home_title": "COASTAL SAFEHOUSE (HOME GARAGE)",
+	"home_subtitle": "Enter Garage to customize/upgrade or rest until night for illegal races.",
+	"home_btn_garage": "ENTER GARAGE",
+	"home_btn_night": "REST UNTIL NIGHT (ILLEGAL RACES)",
+	"home_btn_close": "DRIVE OUT",
+	"home_night_toast": "Rested until Night! Illegal Street Races are now OPEN!",
+	"home_already_night": "It is already Night/Rain! Illegal Street Races are OPEN.",
+	"pol_busted_station_fine": "BUSTED! Released at Police HQ (Fine -RM %d)",
+	"pol_busted_station_recover": "BUSTED! Released at Police HQ.",
+	"map_legend_628": "Blue House: Home | Navy: Police HQ | Green: Shop | Gold: Crate | Diamond: Race",
+	"spont_btn_challenge": "CHALLENGE RACE! [%s - RM %d]",
+	"spont_race_title": "HIGHWAY STREET CHALLENGE (1v1)",
+	"spont_started": "STREET CHALLENGE [%s]: Beat the rival to the highway finish! (+RM %d)",
+	"spont_win": "STREET CHALLENGE WON! [%s] +RM %d%s",
+	"spont_loss": "STREET CHALLENGE LOST! Rival escaped first.",
+	"spont_nearby_toast": "STREET RACER SPOTTED! Pull alongside to challenge!"
 }
 
 const DICT_MS: Dictionary = {
@@ -729,7 +748,26 @@ const DICT_MS: Dictionary = {
 	"ui_mis_locked_tag": "[MALAM/HUJAN SAHAJA]",
 	"ui_mis_btn_close": "TUTUP",
 	"ui_race_btn_cancel": "BATAL",
-	"map_legend_race": "Hijau: Bengkel | Emas: Peti | Biru: Lumba Rasmi | Ungu: Lumba Haram | Merah: Polis"
+	"map_legend_race": "Hijau: Bengkel | Emas: Peti | Biru: Lumba Rasmi | Ungu: Lumba Haram | Merah: Polis",
+	# Patch 6.28a/b: Rumah Pemain Tepi Pantai, Balai Polis & Cabaran Spontan Lebuhraya
+	"zone_s4_home": "RUMAH TEPI PANTAI (SAFEHOUSE)",
+	"zone_s4_police": "BALAI POLIS PUSAT BANDAR",
+	"home_title": "RUMAH TEPI PANTAI (GARAJ PERIBADI)",
+	"home_subtitle": "Masuk Garaj untuk tukar kereta/naik taraf atau rehat sampai malam untuk lumba haram.",
+	"home_btn_garage": "MASUK GARAJ",
+	"home_btn_night": "REHAT KE MALAM (LUMBA HARAM)",
+	"home_btn_close": "KELUAR MEMANDU",
+	"home_night_toast": "Rehat sampai Malam! Lumba Haram kini DIBUKA!",
+	"home_already_night": "Suasana sudah Malam/Hujan! Lumba Haram sedia dibuka.",
+	"pol_busted_station_fine": "DITANGKAP! Dilepaskan di Balai Polis (Saman -RM %d)",
+	"pol_busted_station_recover": "DITANGKAP! Dilepaskan di Balai Polis.",
+	"map_legend_628": "Rumah Biru: Rumah | Biru Gelap: Balai Polis | Hijau: Bengkel | Berlian: Lumba",
+	"spont_btn_challenge": "CABAR LUMBA! [%s - RM %d]",
+	"spont_race_title": "CABARAN LUMBA HARAM LEBUHRAYA (1v1)",
+	"spont_started": "CABARAN LUMBA [%s]: Kalahkan pelumba liar di lebuhraya! (+RM %d)",
+	"spont_win": "MENANG CABARAN LUMBA! [%s] +RM %d%s",
+	"spont_loss": "KALAH CABARAN LUMBA! Lawan sampai penamat dulu.",
+	"spont_nearby_toast": "PELUMBA LIAR DIKESAN! Rapat di sebelah untuk cabar lumba!"
 }
 
 

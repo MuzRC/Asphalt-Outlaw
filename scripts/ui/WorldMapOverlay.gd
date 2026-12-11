@@ -111,6 +111,31 @@ func _draw() -> void:
 	for st: Vector2 in _repair_stations:
 		draw_circle(_to_canvas(st, map_rect, min_x, span_x, min_z, span_z), 4.2, Color(0.14, 0.94, 0.48, 1.0))
 
+	# 6b. Player Coastal Safehouse & City Police HQ
+	var home_mp: Vector2 = _to_canvas(WorldMapData.get_player_house_xz(), map_rect, min_x, span_x, min_z, span_z)
+	var home_outer := PackedVector2Array([
+		home_mp + Vector2(0.0, -7.8),
+		home_mp + Vector2(6.8, -1.2),
+		home_mp + Vector2(5.2, 6.2),
+		home_mp + Vector2(-5.2, 6.2),
+		home_mp + Vector2(-6.8, -1.2)
+	])
+	var home_inner := PackedVector2Array([
+		home_mp + Vector2(0.0, -5.8),
+		home_mp + Vector2(5.0, -0.8),
+		home_mp + Vector2(3.8, 4.6),
+		home_mp + Vector2(-3.8, 4.6),
+		home_mp + Vector2(-5.0, -0.8)
+	])
+	draw_colored_polygon(home_outer, Color(1.0, 1.0, 1.0, 0.95))
+	draw_colored_polygon(home_inner, Color(0.20, 0.88, 1.0, 1.0))
+
+	var pol_mp: Vector2 = _to_canvas(WorldMapData.get_police_station_xz(), map_rect, min_x, span_x, min_z, span_z)
+	draw_rect(Rect2(pol_mp - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), Color(1.0, 1.0, 1.0, 0.95), true)
+	draw_rect(Rect2(pol_mp - Vector2(4.6, 4.6), Vector2(9.2, 9.2)), Color(0.10, 0.26, 0.72, 1.0), true)
+	draw_rect(Rect2(pol_mp - Vector2(4.6, 4.6), Vector2(4.6, 2.8)), Color(1.0, 0.18, 0.18, 1.0), true)
+	draw_rect(Rect2(pol_mp - Vector2(0.0, 4.6), Vector2(4.6, 2.8)), Color(0.20, 0.68, 1.0, 1.0), true)
+
 	# 7. Mission & AI Race Start Beacons (Distinct Diamonds for Official/Illegal Races)
 	for m: Dictionary in mission_markers:
 		var mp: Vector2 = _to_canvas(m["pos"], map_rect, min_x, span_x, min_z, span_z)

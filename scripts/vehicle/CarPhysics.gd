@@ -74,6 +74,7 @@ var is_reversing_visual: bool = false
 var rev_limiter_active: bool = false
 var vehicle_health: float = 100.0
 var race_launch_lock: bool = false
+var ui_hold_brake: bool = false
 var wheel_compression: Array[float] = [0.22, 0.22, 0.22, 0.22]
 var wheel_grounded: Array[bool] = [false, false, false, false]
 var wheel_contact_points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
@@ -407,7 +408,13 @@ func _physics_process(delta: float) -> void:
 	var eff_brake: float = clampf(input_brake, 0.0, 1.0)
 	var drive_sign: float = 1.0
 
-	if transmission_mode == TransmissionMode.AUTO:
+	if ui_hold_brake:
+		eff_throttle = 0.0
+		eff_brake = 1.0
+		drive_sign = 1.0
+		if transmission_mode == TransmissionMode.AUTO and current_gear_idx == 0:
+			_set_gear(2)
+	elif transmission_mode == TransmissionMode.AUTO:
 		if eff_brake > 0.1 and eff_throttle < 0.1:
 			if forward_speed > 1.2 and current_gear_idx >= 2:
 				drive_sign = 1.0
@@ -504,6 +511,13 @@ func _physics_process(delta: float) -> void:
 		linear_velocity = Vector3(linear_velocity.x * 0.12, minf(linear_velocity.y, 0.2), linear_velocity.z * 0.12)
 		angular_velocity *= 0.12
 		current_rpm = move_toward(current_rpm, lerpf(idle_rpm, redline_rpm * 0.88, clampf(input_throttle, 0.0, 1.0)), delta * 7500.0)
+	elif ui_hold_brake:
+		total_drive_force = 0.0
+		eff_brake = 1.0
+		is_braking_visual = true
+		if speed_kmh < 4.5:
+			linear_velocity = Vector3(linear_velocity.x * 0.20, minf(linear_velocity.y, 0.2), linear_velocity.z * 0.20)
+			angular_velocity *= 0.20
 
 	# --- 5. Per-Wheel Raycast Suspension, Anti-Roll Bar & Wet/Dry Tire Forces ---
 	grounded_wheels = 0

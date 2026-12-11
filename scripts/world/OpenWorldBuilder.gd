@@ -95,6 +95,10 @@ var _mat_tl_ew_red: StandardMaterial3D
 var _mat_tl_ew_yellow: StandardMaterial3D
 var _mat_tl_ew_green: StandardMaterial3D
 
+# Patch 6.28a Police HQ Flashing Beacon Materials
+var _mat_police_hq_red: StandardMaterial3D
+var _mat_police_hq_blue: StandardMaterial3D
+
 
 func _ready() -> void:
 	_setup_outlaw_atmosphere()
@@ -128,9 +132,12 @@ func _ready() -> void:
 	_build_downtown_streetlamps_multimesh()
 	_build_trees_and_coastal_scenery_multimesh()
 	_build_repair_stations()
+	_build_player_coastal_safehouse()
+	_build_police_station_hq()
 	_build_outer_guardrails()
 	_setup_weather_rain_and_audio()
 
+	player_car.place_on_race_grid(WorldMapData.PLAYER_HOUSE_SPAWN, WorldMapData.PLAYER_HOUSE_YAW)
 	player_car.set_spawn_transform(player_car.global_transform)
 	_apply_garage_vehicle_build()
 	hud.bind_vehicle(player_car)
@@ -262,6 +269,11 @@ func _update_traffic_lights() -> void:
 	_mat_tl_ew_red.albedo_color = Color(1.0, 0.14, 0.10) if ew_red else dim_r
 	_mat_tl_ew_yellow.albedo_color = Color(1.0, 0.82, 0.12) if ew_yellow else dim_y
 	_mat_tl_ew_green.albedo_color = Color(0.14, 0.98, 0.36) if ew_green else dim_g
+
+	if _mat_police_hq_red != null and _mat_police_hq_blue != null:
+		var flash_red: bool = (int(Time.get_ticks_msec() / 250) % 2) == 0
+		_mat_police_hq_red.albedo_color = Color(1.0, 0.14, 0.14) if flash_red else Color(0.28, 0.05, 0.06)
+		_mat_police_hq_blue.albedo_color = Color(0.06, 0.12, 0.30) if flash_red else Color(0.14, 0.62, 1.0)
 
 
 func _setup_zone_containers() -> void:
@@ -3654,3 +3666,238 @@ func _build_outer_guardrails() -> void:
 	_add_solid_box(Vector3(span_x, 2.0, 1.6), Vector3(cx, 1.0, max_z), Vector3.ZERO, _mat_guardrail)
 	_add_solid_box(Vector3(1.6, 2.0, span_z), Vector3(min_x, 1.0, cz), Vector3.ZERO, _mat_guardrail)
 	_add_solid_box(Vector3(1.6, 2.0, span_z), Vector3(max_x, 1.0, cz), Vector3.ZERO, _mat_guardrail)
+
+
+# ==============================================================================
+# PATCH 6.28a — PLAYER COASTAL SAFEHOUSE & CITY POLICE HQ (ZONE S4 SE QUADRANT)
+# ==============================================================================
+func _build_player_coastal_safehouse() -> void:
+	# Modern 2-Story Coastal Villa + High-Clearance Covered Garage facing Coastal Highway (Z = 420)
+	var root: Node3D = _zone_city_root
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 62801
+
+	# 1. Paved Courtyard & Wide Concrete Driveway flush with Coastal Highway (Z = 410)
+	_add_visual_slab(Vector3(62.0, 0.08, 48.0), Vector3(334.0, 0.03, 366.0), _mat_sidewalk, root)
+	_add_visual_slab(Vector3(24.0, 0.08, 36.0), Vector3(342.0, 0.035, 396.0), _mat_concrete, root)
+
+	var wall_xforms: Array[Transform3D] = []
+	var wall_cols: Array[Color] = []
+	var roof_xforms: Array[Transform3D] = []
+	var roof_cols: Array[Color] = []
+	var glass_xforms: Array[Transform3D] = []
+	var glass_cols: Array[Color] = []
+	var pole_xforms: Array[Transform3D] = []
+	var bulb_xforms: Array[Transform3D] = []
+
+	# 2. Main 2-Story Coastal Villa Body (X: 308..332, Z: 342..358)
+	var villa_dim := Vector3(24.0, 8.8, 16.0)
+	var villa_pos := Vector3(320.0, 4.4, 350.0)
+	wall_xforms.append(Transform3D(Basis().scaled(villa_dim), villa_pos))
+	wall_cols.append(Color(0.94, 0.92, 0.87))
+	_add_collider_only(villa_dim, villa_pos, root)
+
+	# Modern dark-timber mid-floor accent & cantilevered ocean-view roof overhang
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(25.4, 0.65, 17.4)), Vector3(320.0, 4.55, 350.0)))
+	roof_cols.append(Color(0.36, 0.24, 0.16))
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(26.6, 0.90, 19.0)), Vector3(320.0, 9.25, 351.0)))
+	roof_cols.append(Color(0.20, 0.24, 0.30))
+	# Upper penthouse lounge room
+	wall_xforms.append(Transform3D(Basis().scaled(Vector3(14.0, 3.2, 10.0)), Vector3(317.0, 11.2, 348.0)))
+	wall_cols.append(Color(0.90, 0.88, 0.84))
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(15.6, 0.70, 11.6)), Vector3(317.0, 13.1, 348.0)))
+	roof_cols.append(Color(0.18, 0.22, 0.28))
+
+	# Warm Glowing Ocean-View Floor-to-Ceiling Windows (South face +Z)
+	glass_xforms.append(Transform3D(Basis().scaled(Vector3(18.0, 3.1, 0.28)), Vector3(320.0, 2.2, 358.15)))
+	glass_cols.append(Color(1.0, 0.88, 0.58))
+	glass_xforms.append(Transform3D(Basis().scaled(Vector3(18.0, 3.0, 0.28)), Vector3(320.0, 6.7, 358.15)))
+	glass_cols.append(Color(1.0, 0.86, 0.54))
+	glass_xforms.append(Transform3D(Basis().scaled(Vector3(10.0, 2.2, 0.28)), Vector3(317.0, 11.2, 353.15)))
+	glass_cols.append(Color(0.96, 0.88, 0.64))
+
+	# 3. High-Clearance Open-Front Covered Garage Carport (X: 334..350, Z: 348..364, 5.1m tall)
+	# Rear solid wall + East side wall + wide overhang canopy (fits Galant up to Kenworth W900!)
+	var back_wall := Vector3(16.0, 5.2, 1.0)
+	wall_xforms.append(Transform3D(Basis().scaled(back_wall), Vector3(342.0, 2.6, 347.5)))
+	wall_cols.append(Color(0.84, 0.82, 0.78))
+	_add_collider_only(back_wall, Vector3(342.0, 2.6, 347.5), root)
+
+	var east_wall := Vector3(1.0, 5.2, 16.0)
+	wall_xforms.append(Transform3D(Basis().scaled(east_wall), Vector3(350.5, 2.6, 355.5)))
+	wall_cols.append(Color(0.84, 0.82, 0.78))
+	_add_collider_only(east_wall, Vector3(350.5, 2.6, 355.5), root)
+
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(18.6, 0.75, 18.0)), Vector3(342.0, 5.45, 356.0)))
+	roof_cols.append(Color(0.18, 0.24, 0.32))
+	# Garage accent cyan fascia bar facing South
+	glass_xforms.append(Transform3D(Basis().scaled(Vector3(16.0, 0.36, 0.25)), Vector3(342.0, 5.15, 365.1)))
+	glass_cols.append(Color(0.24, 0.92, 0.98))
+
+	# 4. Glowing Home Garage Shortcut Ring at PLAYER_GARAGE_PAD_XZ (342, 368)
+	var pad_mat := StandardMaterial3D.new()
+	pad_mat.albedo_color = Color(0.18, 0.76, 0.98, 0.44)
+	pad_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pad_mat.emission_enabled = true
+	pad_mat.emission = Color(0.24, 0.88, 1.0)
+	pad_mat.emission_energy_multiplier = 1.5
+	var pad_ring := MeshInstance3D.new()
+	var pad_cyl := CylinderMesh.new()
+	pad_cyl.top_radius = 5.4
+	pad_cyl.bottom_radius = 5.4
+	pad_cyl.height = 0.22
+	pad_cyl.radial_segments = 20
+	pad_ring.mesh = pad_cyl
+	pad_ring.position = Vector3(WorldMapData.PLAYER_GARAGE_PAD_XZ.x, 0.12, WorldMapData.PLAYER_GARAGE_PAD_XZ.y)
+	pad_ring.material_override = pad_mat
+	pad_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(pad_ring)
+
+	# 5. Decorative Pool Deck on West Yard + Perimeter Low Wall + Warm Driveway Lamps
+	var pool_mi := MeshInstance3D.new()
+	var pool_plane := PlaneMesh.new()
+	pool_plane.size = Vector2(14.0, 8.0)
+	pool_mi.mesh = pool_plane
+	pool_mi.position = Vector3(316.0, 0.11, 372.0)
+	pool_mi.material_override = _mat_water
+	pool_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(pool_mi)
+
+	# Low perimeter walls (North & West, clear of driveway)
+	_add_solid_box(Vector3(60.0, 1.4, 0.8), Vector3(334.0, 0.7, 336.0), Vector3.ZERO, _mat_concrete, false, root)
+	_add_solid_box(Vector3(0.8, 1.4, 48.0), Vector3(303.0, 0.7, 360.0), Vector3.ZERO, _mat_concrete, false, root)
+	_add_solid_box(Vector3(0.8, 1.4, 48.0), Vector3(365.0, 0.7, 360.0), Vector3.ZERO, _mat_concrete, false, root)
+
+	var lamp_pts: Array[Vector2] = [
+		Vector2(329.0, 384.0),
+		Vector2(355.0, 384.0),
+		Vector2(329.0, 404.0),
+		Vector2(355.0, 404.0)
+	]
+	for lp: Vector2 in lamp_pts:
+		pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.26, 4.4, 0.26)), Vector3(lp.x, 2.2, lp.y)))
+		bulb_xforms.append(Transform3D(Basis().scaled(Vector3(0.60, 0.35, 0.60)), Vector3(lp.x, 4.5, lp.y)))
+
+	# Coastal palm/yard trees flanking the Safehouse
+	var home_trees: Array[Vector3] = [
+		Vector3(307.0, 0.0, 384.0),
+		Vector3(361.0, 0.0, 384.0),
+		Vector3(308.0, 0.0, 340.0),
+		Vector3(360.0, 0.0, 340.0)
+	]
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color(0.36, 0.24, 0.14)
+	var crown_mat := StandardMaterial3D.new()
+	crown_mat.albedo_color = Color(0.12, 0.40, 0.18)
+	_spawn_tree_batch(home_trees, root, rng, trunk_mat, crown_mat)
+
+	_build_multimesh_unit_boxes(wall_xforms, wall_cols, _mat_building_podium, root)
+	_build_multimesh_unit_boxes(roof_xforms, roof_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes(glass_xforms, glass_cols, _mat_shop_glass, root)
+	_build_multimesh_unit_boxes_plain(pole_xforms, _mat_guardrail, root)
+	_build_multimesh_unit_boxes_plain(bulb_xforms, _mat_lamp_bulb, root)
+
+
+func _build_police_station_hq() -> void:
+	# City Police Headquarters (IPD Pusat Bandar) at (235, 236) facing North toward Z = 180 road
+	var root: Node3D = _zone_city_root
+
+	# 1. Concrete Police Parking Plaza flush with Z = 180 street (road edge at Z = 187)
+	_add_visual_slab(Vector3(82.0, 0.08, 76.0), Vector3(235.0, 0.03, 226.0), _mat_concrete, root)
+
+	var wall_xforms: Array[Transform3D] = []
+	var wall_cols: Array[Color] = []
+	var roof_xforms: Array[Transform3D] = []
+	var roof_cols: Array[Color] = []
+	var glass_xforms: Array[Transform3D] = []
+	var glass_cols: Array[Color] = []
+	var pole_xforms: Array[Transform3D] = []
+	var bulb_xforms: Array[Transform3D] = []
+	var bay_lines: Array[Transform3D] = []
+
+	# 2. Main 2-Story IPD HQ Building (X: 208..262, Z: 232..256)
+	var hq_dim := Vector3(54.0, 11.0, 24.0)
+	var hq_pos := Vector3(235.0, 5.5, 244.0)
+	wall_xforms.append(Transform3D(Basis().scaled(hq_dim), hq_pos))
+	wall_cols.append(Color(0.90, 0.93, 0.97))
+	_add_collider_only(hq_dim, hq_pos, root)
+
+	# Navy-blue police podium stripe & roof parapet
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(55.0, 2.8, 25.0)), Vector3(235.0, 1.4, 244.0)))
+	roof_cols.append(Color(0.10, 0.18, 0.36))
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(55.6, 1.2, 25.6)), Vector3(235.0, 11.4, 244.0)))
+	roof_cols.append(Color(0.08, 0.16, 0.34))
+
+	# Upper Police Communications Tower & Helipad Deck
+	wall_xforms.append(Transform3D(Basis().scaled(Vector3(14.0, 4.0, 12.0)), Vector3(235.0, 13.8, 246.0)))
+	wall_cols.append(Color(0.84, 0.88, 0.94))
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(15.2, 0.8, 13.2)), Vector3(235.0, 16.0, 246.0)))
+	roof_cols.append(Color(0.10, 0.18, 0.36))
+	pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.35, 8.0, 0.35)), Vector3(235.0, 20.0, 246.0)))
+
+	# Glowing Cyan Police Reception Glass Facade (North face -Z)
+	glass_xforms.append(Transform3D(Basis().scaled(Vector3(38.0, 3.0, 0.30)), Vector3(235.0, 7.6, 231.85)))
+	glass_cols.append(Color(0.38, 0.78, 1.0))
+	glass_xforms.append(Transform3D(Basis().scaled(Vector3(18.0, 3.2, 0.30)), Vector3(235.0, 2.2, 231.85)))
+	glass_cols.append(Color(0.48, 0.86, 1.0))
+
+	# Entrance Canopy & Pillars (clear of respawn lane at Z = 208)
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(20.0, 0.7, 7.0)), Vector3(235.0, 4.6, 228.5)))
+	roof_cols.append(Color(0.10, 0.22, 0.46))
+	pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.55, 4.6, 0.55)), Vector3(226.0, 2.3, 225.8)))
+	pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.55, 4.6, 0.55)), Vector3(244.0, 2.3, 225.8)))
+
+	# 3. Iconic Alternating Red/Blue Police Roof Beacon Bar
+	_mat_police_hq_red = StandardMaterial3D.new()
+	_mat_police_hq_red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat_police_hq_red.albedo_color = Color(1.0, 0.14, 0.14)
+
+	_mat_police_hq_blue = StandardMaterial3D.new()
+	_mat_police_hq_blue.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat_police_hq_blue.albedo_color = Color(0.14, 0.62, 1.0)
+
+	var red_mi := MeshInstance3D.new()
+	var rbox := BoxMesh.new()
+	rbox.size = Vector3(11.0, 1.1, 1.2)
+	red_mi.mesh = rbox
+	red_mi.position = Vector3(228.5, 12.5, 231.5)
+	red_mi.material_override = _mat_police_hq_red
+	red_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(red_mi)
+
+	var blue_mi := MeshInstance3D.new()
+	var bbox := BoxMesh.new()
+	bbox.size = Vector3(11.0, 1.1, 1.2)
+	blue_mi.mesh = bbox
+	blue_mi.position = Vector3(241.5, 12.5, 231.5)
+	blue_mi.material_override = _mat_police_hq_blue
+	blue_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(blue_mi)
+
+	# 4. Guardhouse at West Entry + White Parking Bay Lines + Plaza Floodlights
+	var gh_dim := Vector3(5.5, 3.6, 4.8)
+	wall_xforms.append(Transform3D(Basis().scaled(gh_dim), Vector3(204.0, 1.8, 196.0)))
+	wall_cols.append(Color(0.90, 0.93, 0.96))
+	roof_xforms.append(Transform3D(Basis().scaled(Vector3(6.6, 0.55, 5.8)), Vector3(204.0, 3.85, 196.0)))
+	roof_cols.append(Color(0.10, 0.20, 0.42))
+	_add_collider_only(gh_dim, Vector3(204.0, 1.8, 196.0), root)
+
+	var bay_xs: Array[float] = [212.0, 219.0, 226.0, 244.0, 251.0, 258.0]
+	for bx: float in bay_xs:
+		bay_lines.append(Transform3D(Basis().scaled(Vector3(0.24, 0.03, 7.5)), Vector3(bx, 0.08, 212.0)))
+
+	var fl_pts: Array[Vector2] = [
+		Vector2(198.0, 218.0),
+		Vector2(272.0, 218.0),
+		Vector2(272.0, 194.0)
+	]
+	for fp: Vector2 in fl_pts:
+		pole_xforms.append(Transform3D(Basis().scaled(Vector3(0.32, 8.5, 0.32)), Vector3(fp.x, 4.25, fp.y)))
+		bulb_xforms.append(Transform3D(Basis().scaled(Vector3(1.5, 0.42, 0.8)), Vector3(fp.x, 8.6, fp.y)))
+
+	_build_multimesh_unit_boxes(wall_xforms, wall_cols, _mat_building_podium, root)
+	_build_multimesh_unit_boxes(roof_xforms, roof_cols, _mat_building_roof, root)
+	_build_multimesh_unit_boxes(glass_xforms, glass_cols, _mat_shop_glass, root)
+	_build_multimesh_unit_boxes_plain(pole_xforms, _mat_guardrail, root)
+	_build_multimesh_unit_boxes_plain(bulb_xforms, _mat_lamp_bulb, root)
+	_build_multimesh_unit_boxes_plain(bay_lines, _mat_stripe_white, root)

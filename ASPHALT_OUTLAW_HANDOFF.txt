@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.27a + 6.27b LENGKAP (Sistem Perlumbaan AI Penuh & Menu Misi) | Cadangan Seterusnya: Patch 6.28 (Cabaran Spontan Lebuhraya)
+Fasa Terkini     : PATCH 6.28a TERPASANG (Fix Auto-Reverse, Rumah Tepi Pantai & Balai Polis) | Seterusnya: Patch 6.28b (Cabaran Spontan Lumba Haram)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -293,12 +293,46 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - scripts/ui/WorldMapOverlay.gd           [DIUBAH - penanda berlian Lumba Rasmi/Haram & lawan AI]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.27b & cadangan Patch 6.28]
 
-[CADANGAN SETERUSNYA] PATCH 6.28: Cabaran Spontan Lebuhraya (`CABAR LUMBA!`) Semasa Free Roam
-  Status: CADANGAN PERBINCANGAN (Belum menjana kod).
-  Skop Cadangan:
-    - Kereta AI racer muncul secara rawak di lebuhraya semasa Free Roam (tiada misi aktif & wanted_level == 0).
-    - Apabila pemain memandu rapat di sebelah kereta tersebut, pop-up `CABAR LUMBA!` muncul untuk
-      perlumbaan spontan jarak pendek 1v1 terus di jalan raya dengan ganjaran RM segera.
+[SIAP] PATCH 6.28a: Fix Bug Auto-Reverse Settings, Rumah Pemain Tepi Pantai (Pintasan Garaj) & Balai Polis IPD
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.28a.zip — 9 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. Fix Bug Auto-Reverse (`scripts/vehicle/CarPhysics.gd` & `scripts/ui/HUDController.gd`):
+       - Menambah suis `ui_hold_brake` pada `CarPhysics.gd` supaya setiap kali Settings, Peta,
+         Menu Misi, Modal Lumba atau Panel Rumah dibuka, keempat-empat tayar membrek penuh sehingga
+         berhenti diam tanpa mod Automatik (`AT`) menukar gear ke `R` dan mengundur sendiri.
+    2. Rumah Pemain Tepi Pantai Zon S4 (`scripts/world/OpenWorldBuilder.gd`, `scripts/world/WorldMapData.gd` & `scripts/ui/HUDController.gd`):
+       - Banglo moden 2 tingkat dengan anjung garaj berbumbung tinggi (`5.1m` — muat sehingga
+         Kenworth W900), kolam laman & jalan masuk terus ke Lebuhraya Pesisir `Z = 420` di `(342, 368)`.
+       - Setiap kali masuk game dari Garaj, kereta sentiasa spawn di anjung Rumah Pemain menghadap laut.
+       - Pad bercahaya di garaj rumah membuka panel pintas **MASUK GARAJ** (kekal terkunci bila ada
+         bintang polis) dan butang **REHAT KE MALAM** untuk terus buka Lumba Haram tanpa buka Settings.
+    3. Balai Polis IPD Pusat Bandar (`scripts/world/OpenWorldBuilder.gd` & `scripts/ai/WantedSystem.gd`):
+       - Bangunan IPD putih-biru 2 tingkat lengkap dengan lampu bumbung merah-biru berkelip,
+         pondok pengawal & laman parkir di `(235, 236)` menghadap jalan bandar `Z = 180`.
+       - Apabila ditangkap polis (`BUSTED`), kereta tidak lagi spawn dekat bulatan bandar tetapi
+         dilepaskan di hadapan Balai Polis `(235, 208)` selepas saman ditolak.
+    4. Ikon Peta & Kamus Dwibahasa (`scripts/ui/Minimap2D.gd`, `scripts/ui/WorldMapOverlay.gd` & `scripts/utils/Loc.gd`):
+       - Menambah ikon Rumah Pemain & Balai Polis di Minimap serta Peta 16 Zon, dan melengkapkan
+         istilah dwibahasa EN/MY (`RM`) siap sekali untuk Patch 6.28b.
+  Fail Dalam Arkib Patch 6.28a (9 fail):
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - kamus penuh dwibahasa 6.28a & 6.28b]
+    - scripts/world/WorldMapData.gd           [DIUBAH - koordinat spawn Rumah Pemain, Balai Polis & zon]
+    - scripts/vehicle/CarPhysics.gd           [DIUBAH - suis `ui_hold_brake` elak auto-reverse masa modal]
+    - scripts/ai/WantedSystem.gd              [DIUBAH - respawn ditangkap polis di depan Balai Polis]
+    - scripts/world/OpenWorldBuilder.gd       [DIUBAH - binaan 3D Rumah Tepi Pantai, Balai Polis & spawn]
+    - scripts/ui/HUDController.gd             [DIUBAH - guna `ui_hold_brake`, panel Rumah & toast Balai Polis]
+    - scripts/ui/Minimap2D.gd                 [DIUBAH - ikon Rumah Pemain & Balai Polis di minimap]
+    - scripts/ui/WorldMapOverlay.gd           [DIUBAH - ikon Rumah Pemain & Balai Polis di peta 16 zon]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.28a & skop Patch 6.28b]
+
+[SEDIA SETERUSNYA] PATCH 6.28b: Cabaran Spontan Lumba Haram Lebuhraya (`CABAR LUMBA!`) (4 Fail, `pck_patch`)
+  Status: MENUNGGU ARAHAN JANA (Kamus `Loc.gd` sudah siap dalam 6.28a).
+  Skop Patch 6.28b:
+    - `scripts/ai/RacerAI.gd`: Mod rondaan pelumba liar di lebuhraya semasa Free Roam Malam/Hujan.
+    - `scripts/world/MissionManager.gd`: Pengurus cabaran spontan 1v1 (Amatur RM 8k / Pro RM 16k / Outlaw RM 30k,
+      menang tapau semua + bonus Hujan/Bersih, trafik & polis aktif).
+    - `scripts/ui/HUDController.gd`: Pop-up butang `CABAR LUMBA!` apabila memandu rapat di sebelah pelumba liar.
+    - `ASPHALT_OUTLAW_HANDOFF.txt`: Rekod Patch 6.28b.
 
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
@@ -326,4 +360,5 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-11] NOTA PERANCANGAN — Full APK dwibahasa sudah dipasang; cadangan Misi Perlumbaan AI (Lumba Rasmi bebas polis vs Lumba Haram berisiko polis + 3 kaedah trigger tanpa bertindih) direkodkan dalam handoff sebelum tukar akaun.
 - [2026-12-11] PATCH 6.27a (Asphalt-Outlaw-Patch6.27a.zip) — 8 fail (Teras enjin lumba AI RacerAI.gd, 5 perlumbaan [2 Rasmi 24 jam bebas polis/trafik + 3 Haram Malam/Hujan], 3 tahap kesukaran, hadiah podium/1v1 + bonus hujan/bersih, kunci grid 3-2-1 & kamus dwibahasa 6.27a/b; `pck_patch`).
 - [2026-12-11] PATCH 6.27b (Asphalt-Outlaw-Patch6.27b.zip) — 4 fail (Modal pilih tahap kesukaran Mudah/Sederhana/Susah + pratonton RM/XP, Menu Senarai Misi & Lumba AI dengan 4 tab + SET GPS / MULA TERUS, kiraan undur besar 3-2-1-GO!, bar kedudukan POS/LAP, titik lawan AI di Minimap & penanda berlian Rasmi/Haram di Peta 16 Zon; `pck_patch`).
+- [2026-12-11] PATCH 6.28a (Asphalt-Outlaw-Patch6.28a.zip) — 9 fail (Fix bug auto-reverse masa buka Settings/modal via `ui_hold_brake`, binaan 3D Rumah Pemain Tepi Pantai S4 + spawn tetap + pintasan Garaj & Rehat ke Malam, binaan 3D Balai Polis IPD Pusat Bandar + spawn bila ditangkap polis, ikon Rumah/Balai di Minimap & Peta 16 Zon, serta kamus dwibahasa 6.28a/b; `pck_patch`).
 ================================================================================

@@ -129,6 +129,23 @@ func _draw() -> void:
 		var sp: Vector2 = _world_to_map(st, player_xz, cos_a, sin_a, center)
 		draw_circle(sp, 4.2, Color(0.14, 0.92, 0.48, 1.0))
 
+	# 5b. Player Coastal Safehouse (Cyan House Icon) & Police HQ (Navy Badge)
+	var home_p: Vector2 = _world_to_map(WorldMapData.get_player_house_xz(), player_xz, cos_a, sin_a, center)
+	var home_poly := PackedVector2Array([
+		home_p + Vector2(0.0, -6.5),
+		home_p + Vector2(5.5, -1.0),
+		home_p + Vector2(4.2, 5.2),
+		home_p + Vector2(-4.2, 5.2),
+		home_p + Vector2(-5.5, -1.0)
+	])
+	draw_colored_polygon(home_poly, Color(0.24, 0.90, 1.0, 1.0))
+
+	var pol_hq_p: Vector2 = _world_to_map(WorldMapData.get_police_station_xz(), player_xz, cos_a, sin_a, center)
+	draw_rect(Rect2(pol_hq_p - Vector2(5.2, 5.2), Vector2(10.4, 10.4)), Color(1.0, 1.0, 1.0, 0.92), true)
+	draw_rect(Rect2(pol_hq_p - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), Color(0.10, 0.28, 0.72, 1.0), true)
+	draw_rect(Rect2(pol_hq_p - Vector2(4.0, 4.0), Vector2(4.0, 2.4)), Color(1.0, 0.18, 0.18, 1.0), true)
+	draw_rect(Rect2(pol_hq_p - Vector2(0.0, 4.0), Vector2(4.0, 2.4)), Color(0.20, 0.68, 1.0, 1.0), true)
+
 	# 6. Stunt Ramps (Orange Dots)
 	for rm: Vector2 in _stunt_ramps:
 		var rp: Vector2 = _world_to_map(rm, player_xz, cos_a, sin_a, center)

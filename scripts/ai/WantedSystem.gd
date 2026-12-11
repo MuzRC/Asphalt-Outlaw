@@ -478,10 +478,7 @@ func _trigger_busted() -> void:
 	clear_wanted(false)
 	_immunity_timer = 4.5
 	if player_car != null:
-		player_car.linear_velocity = Vector3.ZERO
-		player_car.angular_velocity = Vector3.ZERO
-		player_car.global_position = Vector3(0.0, 0.35, 68.0)
-		player_car.global_rotation = Vector3.ZERO
+		player_car.place_on_race_grid(WorldMapData.POLICE_STATION_SPAWN, WorldMapData.POLICE_STATION_YAW)
 	emit_signal("player_busted", old_stars)
 
 

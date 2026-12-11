@@ -35,6 +35,23 @@ const OUTER_RAIL_MAX_Z := 456.0
 const LOOP_RADIUS := 420.0
 const ROUNDABOUT_RADIUS := 36.0
 
+# Patch 6.28a Landmarks: Player Coastal Safehouse & City Police HQ (Zone S4 SE Quadrant)
+const PLAYER_HOUSE_SPAWN := Vector3(342.0, 0.36, 368.0)
+const PLAYER_HOUSE_YAW := PI
+const PLAYER_GARAGE_PAD_XZ := Vector2(342.0, 368.0)
+
+const POLICE_STATION_SPAWN := Vector3(235.0, 0.36, 208.0)
+const POLICE_STATION_YAW := 0.0
+const POLICE_STATION_XZ := Vector2(235.0, 236.0)
+
+
+static func get_player_house_xz() -> Vector2:
+	return PLAYER_GARAGE_PAD_XZ
+
+
+static func get_police_station_xz() -> Vector2:
+	return POLICE_STATION_XZ
+
 
 static func is_out_of_bounds(pos: Vector3) -> bool:
 	return pos.x < MAP_MIN_X + 10.0 or pos.x > MAP_MAX_X - 10.0 or pos.z < MAP_MIN_Z + 10.0 or pos.z > MAP_MAX_Z - 10.0
@@ -217,6 +234,10 @@ static func get_zone_name(pos: Vector3) -> String:
 			return Loc.t("zone_s4_touge")
 		if x >= 165.0 and z <= -170.0:
 			return Loc.t("zone_s4_dock")
+		if x >= 295.0 and x <= 385.0 and z >= 325.0 and z <= 405.0:
+			return Loc.t("zone_s4_home")
+		if x >= 190.0 and x <= 280.0 and z >= 186.0 and z <= 272.0:
+			return Loc.t("zone_s4_police")
 		if z >= 350.0:
 			return Loc.t("zone_s4_coastal")
 		if z <= -350.0:

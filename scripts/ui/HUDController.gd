@@ -94,6 +94,16 @@ var _btn_mm_tabs: Array[Button] = []
 var _mm_list_vbox: VBoxContainer
 var _mm_active_tab: int = 0 # 0=All, 1=Official, 2=Illegal, 3=Contracts
 
+# Patch 6.28a: Coastal Safehouse Garage Shortcut & Night Rest Modal
+var _left_safehouse_pad: bool = false
+var _safehouse_prompt_cd: float = 0.0
+var _safehouse_overlay: ColorRect
+var _lbl_home_title: Label
+var _lbl_home_sub: Label
+var _btn_home_garage: Button
+var _btn_home_night: Button
+var _btn_home_close: Button
+
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
@@ -197,6 +207,8 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 	_clean_drive_timer = 0.0
 	_clean_streak_tier = 0
 	_near_miss_combo = 0
+	_left_safehouse_pad = false
+	_safehouse_prompt_cd = 1.5
 	if car != null:
 		follow_cam = car.get_node_or_null("CameraPivot") as FollowCamera
 		car_visuals = car.get_node_or_null("VisualRoot") as CarVisuals
@@ -569,6 +581,7 @@ func _ready() -> void:
 	_build_race_hud_widgets()
 	_build_race_setup_overlay()
 	_build_mission_menu_overlay()
+	_build_safehouse_overlay()
 
 	if btn_pay_fine != null:
 		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
@@ -689,7 +702,7 @@ func _apply_static_texts() -> void:
 	btn_upd_close.text = Loc.t("upd_btn_later")
 	lbl_map_title.text = Loc.t("map_title")
 	btn_close_map.text = Loc.t("map_btn_close")
-	lbl_map_legend.text = Loc.t("map_legend_race")
+	lbl_map_legend.text = Loc.t("map_legend_628")
 	_refresh_race_and_menu_texts()
 
 
@@ -872,9 +885,9 @@ func _on_player_busted(_stars_cleared: int) -> void:
 	_near_miss_combo = 0
 	var fine_paid: int = wanted_sys.last_busted_fine_paid if wanted_sys != null else 0
 	if fine_paid > 0:
-		_show_toast(Loc.t("pol_busted_fine") % fine_paid)
+		_show_toast(Loc.t("pol_busted_station_fine") % fine_paid)
 	else:
-		_show_toast(Loc.t("pol_busted_recover"))
+		_show_toast(Loc.t("pol_busted_station_recover"))
 
 
 func _schedule_silent_update_check() -> void:
@@ -1190,13 +1203,16 @@ func _modal_open() -> bool:
 	var dev_open: bool = (_dev_overlay != null and _dev_overlay.visible)
 	var rs_open: bool = (_race_setup_overlay != null and _race_setup_overlay.visible)
 	var mm_open: bool = (_mission_menu_overlay != null and _mission_menu_overlay.visible)
-	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or dev_open or rs_open or mm_open
+	var home_open: bool = (_safehouse_overlay != null and _safehouse_overlay.visible)
+	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or dev_open or rs_open or mm_open or home_open
 
 
 func _input(event: InputEvent) -> void:
 	if _modal_open():
 		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
-			if _race_setup_overlay != null and _race_setup_overlay.visible:
+			if _safehouse_overlay != null and _safehouse_overlay.visible:
+				_close_safehouse_overlay()
+			elif _race_setup_overlay != null and _race_setup_overlay.visible:
 				_race_setup_overlay.visible = false
 			elif _mission_menu_overlay != null and _mission_menu_overlay.visible:
 				_mission_menu_overlay.visible = false
@@ -1421,15 +1437,19 @@ func _process(delta: float) -> void:
 		return
 
 	if _modal_open():
+		car.ui_hold_brake = true
 		car.input_throttle = 0.0
-		car.input_brake = 0.4
+		car.input_brake = 0.0
 		car.input_steer = 0.0
-		car.input_handbrake = false
+		car.input_handbrake = true
 		car.input_nos = false
 		_prev_car_pos = car.global_position
 		_has_prev_car_pos = true
 		lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
 		return
+
+	car.ui_hold_brake = false
+	_update_safehouse_pad_check(delta)
 
 	_update_drive_distance_earnings()
 	_update_bonus_income_trackers(delta)
@@ -1908,6 +1928,7 @@ func _refresh_race_and_menu_texts() -> void:
 		_refresh_race_setup_ui()
 	if _mission_menu_overlay != null and _mission_menu_overlay.visible:
 		_refresh_mission_menu_ui()
+	_refresh_safehouse_texts()
 
 
 func _refresh_mission_menu_ui() -> void:
@@ -2069,3 +2090,156 @@ func _on_menu_start_entry(entry_id: String, is_race: bool) -> void:
 		mission_mgr.request_race_entry(r_def)
 	else:
 		mission_mgr.start_mission_by_id(entry_id)
+
+
+# ==============================================================================
+# PATCH 6.28a — COASTAL SAFEHOUSE GARAGE SHORTCUT & NIGHT REST OVERLAY
+# ==============================================================================
+func _build_safehouse_overlay() -> void:
+	_safehouse_overlay = ColorRect.new()
+	_safehouse_overlay.name = "SafehouseOverlay"
+	_safehouse_overlay.visible = false
+	_safehouse_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_safehouse_overlay.color = Color(0.02, 0.03, 0.06, 0.76)
+	add_child(_safehouse_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_safehouse_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(540, 0)
+	panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.05, 0.09, 0.16, 0.97),
+		Color(0.22, 0.86, 0.98, 0.90),
+		16,
+		2
+	))
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	margin.add_child(vbox)
+
+	_lbl_home_title = Label.new()
+	_lbl_home_title.text = Loc.t("home_title")
+	_lbl_home_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_home_title.add_theme_font_size_override("font_size", 22)
+	_lbl_home_title.add_theme_color_override("font_color", Color(0.28, 0.92, 1.0))
+	vbox.add_child(_lbl_home_title)
+
+	_lbl_home_sub = Label.new()
+	_lbl_home_sub.text = Loc.t("home_subtitle")
+	_lbl_home_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_home_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_home_sub.add_theme_font_size_override("font_size", 15)
+	_lbl_home_sub.add_theme_color_override("font_color", Color(0.84, 0.90, 0.96))
+	vbox.add_child(_lbl_home_sub)
+
+	_btn_home_garage = Button.new()
+	_btn_home_garage.text = Loc.t("home_btn_garage")
+	_btn_home_garage.custom_minimum_size = Vector2(0, 48)
+	_btn_home_garage.focus_mode = Control.FOCUS_NONE
+	_btn_home_garage.add_theme_font_size_override("font_size", 17)
+	var gar_sb: StyleBoxFlat = _make_flat_style(Color(0.10, 0.54, 0.30, 0.95), Color(0.42, 0.98, 0.64, 0.92), 10, 2)
+	_btn_home_garage.add_theme_stylebox_override("normal", gar_sb)
+	_btn_home_garage.add_theme_stylebox_override("hover", gar_sb)
+	_btn_home_garage.add_theme_stylebox_override("pressed", gar_sb)
+	_btn_home_garage.pressed.connect(_on_home_enter_garage)
+	vbox.add_child(_btn_home_garage)
+
+	_btn_home_night = Button.new()
+	_btn_home_night.text = Loc.t("home_btn_night")
+	_btn_home_night.custom_minimum_size = Vector2(0, 46)
+	_btn_home_night.focus_mode = Control.FOCUS_NONE
+	_btn_home_night.add_theme_font_size_override("font_size", 16)
+	var night_sb: StyleBoxFlat = _make_flat_style(Color(0.18, 0.14, 0.42, 0.95), Color(0.82, 0.36, 0.98, 0.90), 10, 2)
+	_btn_home_night.add_theme_stylebox_override("normal", night_sb)
+	_btn_home_night.add_theme_stylebox_override("hover", night_sb)
+	_btn_home_night.add_theme_stylebox_override("pressed", night_sb)
+	_btn_home_night.pressed.connect(_on_home_rest_night)
+	vbox.add_child(_btn_home_night)
+
+	_btn_home_close = Button.new()
+	_btn_home_close.text = Loc.t("home_btn_close")
+	_btn_home_close.custom_minimum_size = Vector2(0, 44)
+	_btn_home_close.focus_mode = Control.FOCUS_NONE
+	_btn_home_close.add_theme_font_size_override("font_size", 16)
+	_btn_home_close.pressed.connect(_close_safehouse_overlay)
+	vbox.add_child(_btn_home_close)
+
+
+func _refresh_safehouse_texts() -> void:
+	if _lbl_home_title != null:
+		_lbl_home_title.text = Loc.t("home_title")
+	if _lbl_home_sub != null:
+		_lbl_home_sub.text = Loc.t("home_subtitle")
+	if _btn_home_garage != null:
+		_btn_home_garage.text = Loc.t("home_btn_garage")
+	if _btn_home_night != null:
+		_btn_home_night.text = Loc.t("home_btn_night")
+	if _btn_home_close != null:
+		_btn_home_close.text = Loc.t("home_btn_close")
+
+
+func _update_safehouse_pad_check(delta: float) -> void:
+	if car == null or _safehouse_overlay == null:
+		return
+	_safehouse_prompt_cd = maxf(0.0, _safehouse_prompt_cd - delta)
+	var car_xz := Vector2(car.global_position.x, car.global_position.z)
+	var dist_home: float = car_xz.distance_to(WorldMapData.PLAYER_GARAGE_PAD_XZ)
+
+	if dist_home > 18.0:
+		_left_safehouse_pad = true
+		return
+
+	if not _left_safehouse_pad or _safehouse_prompt_cd > 0.0:
+		return
+
+	if mission_mgr != null and mission_mgr.active_mission_id != "":
+		return
+
+	if dist_home < 7.8 and car.speed_kmh < 22.0:
+		_clear_inputs()
+		_refresh_safehouse_texts()
+		_safehouse_overlay.visible = true
+
+
+func _close_safehouse_overlay() -> void:
+	if _safehouse_overlay != null:
+		_safehouse_overlay.visible = false
+	_left_safehouse_pad = false
+	_safehouse_prompt_cd = 5.0
+
+
+func _on_home_enter_garage() -> void:
+	if wanted_sys != null and wanted_sys.wanted_level > 0 and not GameData.cheat_never_wanted:
+		_close_safehouse_overlay()
+		_show_toast(Loc.t("hud_garage_locked"))
+		return
+	_close_safehouse_overlay()
+	_on_go_garage()
+
+
+func _on_home_rest_night() -> void:
+	var w_mode: int = GameConfig.get_weather_mode()
+	var already_open: bool = (
+		w_mode == GameConfig.WeatherMode.MALAM
+		or w_mode == GameConfig.WeatherMode.TENGAH_MALAM
+		or w_mode == GameConfig.WeatherMode.HUJAN_RENYAI
+		or w_mode == GameConfig.WeatherMode.HUJAN_LEBAT
+	)
+	_close_safehouse_overlay()
+	if already_open:
+		_show_toast(Loc.t("home_already_night"))
+	else:
+		GameConfig.set_setting("weather_mode", GameConfig.WeatherMode.MALAM, true)
+		_sync_settings_ui()
+		_show_toast(Loc.t("home_night_toast"))
