@@ -1,15 +1,15 @@
 {
   "versionCode": 88,
   "versionName": "1.0.88",
-  "latestVersion": "1.0.88",
+  "latestVersion": "1.0.91",
   "apkVersionCode": 88,
   "apkVersionName": "1.0.88",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.88/AsphaltOutlaw-v1.0.88-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.88/AsphaltOutlaw-v1.0.88-signed.apk",
   "size": 74873742,
-  "patchVersion": 88,
-  "pckUrl": "",
-  "pckSize": 0,
-  "releaseNotes": "- Patch 6.23: Ikon aplikasi kartun baharu (Adaptive Icon) & skrin pelancaran 5s Godot + 5s Splash",
+  "patchVersion": 91,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.91/AsphaltOutlaw-patch-v1.0.91.pck",
+  "pckSize": 1036912,
+  "releaseNotes": "- Patch 6.25: Fasa 1 Dwibahasa (EN default / MY) & reset save sekali sahaja\n- Hotfix 6.24: Kecualikan assets/icons dan assets/ui daripada preset AndroidPatch",
   "updatedAt": "2026-12-11"
 }
