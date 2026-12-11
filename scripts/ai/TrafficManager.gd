@@ -3,11 +3,11 @@ class_name TrafficManager
 
 signal player_hit_traffic(impact_speed_kmh: float, hit_pos: Vector3)
 
-const MAX_POOL_SIZE := 8
-const SPAWN_MIN_DIST := 95.0
-const SPAWN_MAX_DIST := 215.0
-const DESPAWN_DIST := 250.0
-const MIN_SPAWN_CLEARANCE_SQ := 484.0 # 22m clearance for long buses & trailers
+const MAX_POOL_SIZE := 16
+const SPAWN_MIN_DIST := 78.0
+const SPAWN_MAX_DIST := 220.0
+const DESPAWN_DIST := 255.0
+const MIN_SPAWN_CLEARANCE_SQ := 361.0 # 19m clearance for buses & trailers
 
 var graph: WaypointGraph
 var player_car: CarPhysics
@@ -15,7 +15,7 @@ var _pool: Array[TrafficAI] = []
 var _scene_cache: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _manage_timer: float = 0.0
-var _target_active_count: int = 6
+var _target_active_count: int = 12
 var _traffic_enabled: bool = true
 
 var _horn_player: AudioStreamPlayer
@@ -54,11 +54,11 @@ func _apply_settings(cfg: Dictionary) -> void:
 
 	var quality: int = int(cfg.get("graphics_quality", 1))
 	if quality <= 0:
-		_target_active_count = 4
-	elif quality == 1:
-		_target_active_count = 6
-	else:
 		_target_active_count = 8
+	elif quality == 1:
+		_target_active_count = 12
+	else:
+		_target_active_count = 16
 
 	if not _traffic_enabled:
 		for car: TrafficAI in _pool:
@@ -253,7 +253,7 @@ func _process(delta: float) -> void:
 	if not _traffic_enabled or player_car == null or graph == null:
 		return
 	_manage_timer += delta
-	if _manage_timer >= 0.55:
+	if _manage_timer >= 0.45:
 		_manage_timer = 0.0
 		_fill_traffic_bubble(false)
 
@@ -297,7 +297,7 @@ func _fill_traffic_bubble(initial_burst: bool) -> void:
 	if inactive_cars.is_empty():
 		return
 
-	# Randomize selection order so all 7 custom NPC models appear across Low/Med/High tiers
+	# Randomize selection order so all custom NPC models appear evenly across Low/Med/High tiers
 	var n_inact: int = inactive_cars.size()
 	for idx in range(n_inact - 1, 0, -1):
 		var swap_idx: int = _rng.randi_range(0, idx)
@@ -305,9 +305,9 @@ func _fill_traffic_bubble(initial_burst: bool) -> void:
 		inactive_cars[idx] = inactive_cars[swap_idx]
 		inactive_cars[swap_idx] = tmp
 
-	var spawn_budget: int = _target_active_count if initial_burst else 2
+	var spawn_budget: int = _target_active_count if initial_burst else 3
 	var spawned: int = 0
-	var min_d: float = 55.0 if initial_burst else SPAWN_MIN_DIST
+	var min_d: float = 52.0 if initial_burst else SPAWN_MIN_DIST
 
 	for car: TrafficAI in inactive_cars:
 		if active_count >= _target_active_count or spawned >= spawn_budget:

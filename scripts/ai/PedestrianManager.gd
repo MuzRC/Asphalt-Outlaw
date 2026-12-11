@@ -10,7 +10,7 @@ const DESPAWN_DIST := 112.0
 
 var player_car: CarPhysics
 var _pool: Array[PedestrianAI] = []
-var _sidewalks: Array[Dictionary] = [] # {"a": Vector2, "b": Vector2}
+var _sidewalks: Array[Dictionary] = [] # {"a": Vector2, "b": Vector2, "y": float, "away": Vector2}
 var _rng := RandomNumberGenerator.new()
 var _manage_timer: float = 0.0
 var _target_active_count: int = 16
@@ -30,10 +30,16 @@ func setup(target_player: CarPhysics) -> void:
 	_build_pool()
 
 	_apply_settings(GameConfig.settings)
-	GameConfig.settings_changed.connect(_apply_settings)
+	if not GameConfig.settings_changed.is_connected(_apply_settings):
+		GameConfig.settings_changed.connect(_apply_settings)
 
 	if _enabled:
 		_fill_pedestrian_bubble(true)
+
+
+func _exit_tree() -> void:
+	if GameConfig.settings_changed.is_connected(_apply_settings):
+		GameConfig.settings_changed.disconnect(_apply_settings)
 
 
 func _apply_settings(cfg: Dictionary) -> void:
@@ -54,42 +60,59 @@ func _apply_settings(cfg: Dictionary) -> void:
 			ped.deactivate()
 
 
-func _add_sidewalk_pair(a: Vector2, b: Vector2, offset: float) -> void:
+func _add_sidewalk_pair(a: Vector2, b: Vector2, offset: float, ground_y: float = 0.11) -> void:
 	var diff: Vector2 = b - a
 	if diff.length() < 12.0:
 		return
 	var dir: Vector2 = diff.normalized()
 	var perp := Vector2(-dir.y, dir.x)
-	_sidewalks.append({"a": a + perp * offset, "b": b + perp * offset})
-	_sidewalks.append({"a": a - perp * offset, "b": b - perp * offset})
+	_sidewalks.append({"a": a + perp * offset, "b": b + perp * offset, "y": ground_y, "away": perp})
+	_sidewalks.append({"a": a - perp * offset, "b": b - perp * offset, "y": ground_y, "away": -perp})
 
 
 func _build_sidewalk_routes() -> void:
-	# Urban Downtown Sidewalks (just outside road edge, safely clear of traffic lanes)
-	_add_sidewalk_pair(Vector2(0.0, 42.0), Vector2(0.0, 172.0), 9.6)
-	_add_sidewalk_pair(Vector2(0.0, -42.0), Vector2(0.0, -172.0), 9.6)
-	_add_sidewalk_pair(Vector2(42.0, 0.0), Vector2(152.0, 0.0), 9.6)
-	_add_sidewalk_pair(Vector2(-42.0, 0.0), Vector2(-152.0, 0.0), 9.6)
+	# Strictly aligned with raised 3D concrete sidewalks (top surface Y = 0.11m) in OpenWorldBuilder.
+	# Every segment terminates BEFORE intersections & roundabout edges so NPCs never step onto roads.
 
-	_add_sidewalk_pair(Vector2(-160.0, 12.0), Vector2(-160.0, 170.0), 8.6)
-	_add_sidewalk_pair(Vector2(160.0, 12.0), Vector2(160.0, 170.0), 8.6)
-	_add_sidewalk_pair(Vector2(160.0, -12.0), Vector2(160.0, -170.0), 8.6)
-	_add_sidewalk_pair(Vector2(-150.0, 180.0), Vector2(150.0, 180.0), 8.6)
-	_add_sidewalk_pair(Vector2(-150.0, -180.0), Vector2(150.0, -180.0), 8.6)
+	# 1. Central Arterial Spines (road width 16m -> edges at +/-8.0m, sidewalk center +/-9.8m)
+	_add_sidewalk_pair(Vector2(0.0, 44.0), Vector2(0.0, 168.0), 9.8, 0.11)
+	_add_sidewalk_pair(Vector2(0.0, -44.0), Vector2(0.0, -168.0), 9.8, 0.11)
+	_add_sidewalk_pair(Vector2(44.0, 0.0), Vector2(148.0, 0.0), 9.8, 0.11)
+	_add_sidewalk_pair(Vector2(-44.0, 0.0), Vector2(-148.0, 0.0), 9.8, 0.11)
 
-	# Around Central Roundabout outer ring (radius 39m)
-	_sidewalks.append({"a": Vector2(28.0, 28.0), "b": Vector2(-28.0, 28.0)})
-	_sidewalks.append({"a": Vector2(-28.0, 28.0), "b": Vector2(-28.0, -28.0)})
-	_sidewalks.append({"a": Vector2(-28.0, -28.0), "b": Vector2(28.0, -28.0)})
-	_sidewalks.append({"a": Vector2(28.0, -28.0), "b": Vector2(28.0, 28.0)})
+	# 2. Urban Core Grid Avenues (road width 14m -> edges at +/-7.0m, sidewalk center +/-8.8m)
+	_add_sidewalk_pair(Vector2(-160.0, 14.0), Vector2(-160.0, 168.0), 8.8, 0.11)
+	_add_sidewalk_pair(Vector2(-160.0, -14.0), Vector2(-160.0, -168.0), 8.8, 0.11)
+	_add_sidewalk_pair(Vector2(160.0, 14.0), Vector2(160.0, 168.0), 8.8, 0.11)
+	_add_sidewalk_pair(Vector2(160.0, -14.0), Vector2(160.0, -168.0), 8.8, 0.11)
 
-	# Coastal Beachfront Strollers (South & East sandy edge)
-	_sidewalks.append({"a": Vector2(-360.0, 442.0), "b": Vector2(360.0, 442.0)})
-	_sidewalks.append({"a": Vector2(442.0, -360.0), "b": Vector2(442.0, 360.0)})
+	_add_sidewalk_pair(Vector2(-148.0, 180.0), Vector2(-14.0, 180.0), 8.8, 0.11)
+	_add_sidewalk_pair(Vector2(14.0, 180.0), Vector2(148.0, 180.0), 8.8, 0.11)
+	_add_sidewalk_pair(Vector2(-148.0, -180.0), Vector2(-14.0, -180.0), 8.8, 0.11)
+	_add_sidewalk_pair(Vector2(14.0, -180.0), Vector2(148.0, -180.0), 8.8, 0.11)
 
-	# Industrial Dockyard Workers
-	_sidewalks.append({"a": Vector2(226.0, -215.0), "b": Vector2(226.0, -370.0)})
-	_sidewalks.append({"a": Vector2(240.0, -210.0), "b": Vector2(355.0, -210.0)})
+	# 3. Outer Roundabout Promenade (strictly outside 36m roundabout road, Y = 0.11m)
+	var signs: Array[Vector2] = [
+		Vector2(1.0, 1.0),
+		Vector2(-1.0, 1.0),
+		Vector2(-1.0, -1.0),
+		Vector2(1.0, -1.0)
+	]
+	for sg: Vector2 in signs:
+		var p_a := Vector2(39.0 * sg.x, 12.5 * sg.y)
+		var p_mid := Vector2(30.5 * sg.x, 30.5 * sg.y)
+		var p_b := Vector2(12.5 * sg.x, 39.0 * sg.y)
+		var out_dir: Vector2 = p_mid.normalized()
+		_sidewalks.append({"a": p_a, "b": p_mid, "y": 0.11, "away": out_dir})
+		_sidewalks.append({"a": p_mid, "b": p_b, "y": 0.11, "away": out_dir})
+
+	# 4. Coastal Beachfront Strollers (South & East sandy edge, ground Y = 0.035m)
+	_sidewalks.append({"a": Vector2(-360.0, 442.0), "b": Vector2(360.0, 442.0), "y": 0.035, "away": Vector2(0.0, 1.0)})
+	_sidewalks.append({"a": Vector2(442.0, -360.0), "b": Vector2(442.0, 360.0), "y": 0.035, "away": Vector2(1.0, 0.0)})
+
+	# 5. Industrial Dockyard Workers (concrete pad Y = 0.05m)
+	_sidewalks.append({"a": Vector2(226.0, -215.0), "b": Vector2(226.0, -370.0), "y": 0.05, "away": Vector2.ZERO})
+	_sidewalks.append({"a": Vector2(240.0, -210.0), "b": Vector2(355.0, -210.0), "y": 0.05, "away": Vector2.ZERO})
 
 
 func _create_shared_shadow_material() -> StandardMaterial3D:
@@ -112,7 +135,6 @@ func _create_shared_shadow_material() -> StandardMaterial3D:
 
 
 func _create_baked_ped_hit_wav() -> AudioStreamWAV:
-	# Crisp arcade thump + brief startled pitch-drop yelp (0.26s, pre-baked once -> 0% CPU)
 	var mix_rate: int = 11025
 	var sample_count: int = 2866
 	var data := PackedByteArray()
@@ -122,13 +144,11 @@ func _create_baked_ped_hit_wav() -> AudioStreamWAV:
 	var phase_yelp: float = 0.0
 	for i in range(sample_count):
 		var t: float = float(i) / float(sample_count)
-		# Punchy low-mid impact thump in first 0.08s
 		var thump_env: float = exp(-t * 18.0)
 		var f_thump: float = lerpf(190.0, 75.0, minf(t * 4.0, 1.0))
 		phase_thump = fmod(phase_thump + f_thump / float(mix_rate), 1.0)
 		var s_thump: float = sin(phase_thump * TAU) * thump_env * 0.72
 
-		# Brief cartoon startled "hey!" formant sweep
 		var yelp_env: float = sin(clampf(t * 1.25, 0.0, 1.0) * PI) * (1.0 - t * 0.65)
 		var f_yelp: float = lerpf(560.0, 290.0, t)
 		phase_yelp = fmod(phase_yelp + f_yelp / float(mix_rate), 1.0)
@@ -216,7 +236,14 @@ func _find_sidewalk_spot(player_xz: Vector2, min_d: float, max_d: float) -> Dict
 			var pt: Vector2 = a.lerp(b, t)
 			var d: float = pt.distance_to(player_xz)
 			if d >= min_d and d <= max_d:
-				cands.append({"a": a, "b": b, "t": t, "pos": pt})
+				cands.append({
+					"a": a,
+					"b": b,
+					"t": t,
+					"pos": pt,
+					"y": float(seg.get("y", 0.03)),
+					"away": seg.get("away", Vector2.ZERO)
+				})
 	if cands.is_empty():
 		return {}
 	return cands[_rng.randi() % cands.size()]
@@ -260,6 +287,13 @@ func _fill_pedestrian_bubble(initial_burst: bool) -> void:
 		if not _is_spot_clear(pt):
 			continue
 		var go_fwd: bool = _rng.randf() > 0.5
-		ped.spawn_on_sidewalk(spot["a"], spot["b"], float(spot["t"]), go_fwd)
+		ped.spawn_on_sidewalk(
+			spot["a"],
+			spot["b"],
+			float(spot["t"]),
+			go_fwd,
+			float(spot["y"]),
+			spot["away"]
+		)
 		active_count += 1
 		spawned += 1
