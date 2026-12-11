@@ -1,8 +1,8 @@
 ================================================================================
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
-Tarikh Kemaskini : 2026-12-10
-Fasa Terkini     : FASA 5 + HOTFIX 5.4 SIAP (5/5 Fasa + NASCAR Mustang Showroom & Road Fix)
+Tarikh Kemaskini : 2026-12-11
+Fasa Terkini     : FASA 5 + PATCH 5.10 SIAP | FULL APK BASELINE + OPTIMASI PCK RINGAN
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -39,19 +39,30 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
   suasana senja/malam jalanan (moody dusk/night Outlaw vibe).
 - Aliran Babak Penuh:
   `Boot.tscn` (semak & muat `user://updates/patch.pck`)
-  -> `MainMenu.tscn` (Garaj 3D Orbit 360°, 7 kereta termasuk Mustang NASCAR #22,
+  -> `MainMenu.tscn` (Garaj 3D Orbit 360°, kereta tersuai sahaja — Mustang NASCAR #22
+     [RM 0], Ford F-150 Raptor SVT [RM 70,000], Isuzu Elf 2006 Lori [RM 0 Ujian],
      cat/livery asal, upgrade Stage 0-4, semak update)
-  -> `World.tscn` (Dunia 4 Zon + Trafik + NPC Pejalan Kaki + Polis 3 Bintang +
-     Misi + 20 Peti + Pay & Spray)
+  -> `World.tscn` (Dunia 4 Zon + Trafik Kenney + NPC Pejalan Kaki + Polis Kenney 3 Bintang +
+     Bayar Saman + Ganjaran RM 10/KM + Misi + 20 Peti + Pay & Spray)
   <-> Butang `GARAJ` pada HUD untuk ulang-alik semula ke `MainMenu.tscn`.
+- Aset Kenderaan Tersuai Terbina Dalam Full APK Terkini (Baseline Patch 5.9):
+  1. `assets/custom_vehicles/2019_nascar_ford_mustang.glb` (Mustang NASCAR #22)
+  2. `assets/custom_vehicles/2010_ford_f-150_raptor_svt.glb` (Ford F-150 Raptor SVT)
+  3. `assets/custom_vehicles/2006_isuzu_elf/scene.gltf` + `scene.bin` + `textures/` (Isuzu Elf 2006)
 - CI/CD GitHub Actions (.github/workflows/build-apk.yml):
-  * `full_apk`  : Export Android APK -> zipalign -> apksigner -> GitHub Release.
-  * `pck_patch` : Export fail kemas kini kecil .pck -> GitHub Release.
+  * `full_apk`  : Menggunakan preset `"Android"` (`[preset.0]`, eksport semua aset penuh)
+                  -> zipalign -> apksigner -> GitHub Release.
+                  (TELAH DIBINA SEHINGGA PATCH 5.9 — semua 3 kenderaan tersuai & aset
+                  Kenney sudah terkandung dalam APK asas.)
+  * `pck_patch` : Menggunakan preset `"AndroidPatch"` (`[preset.1]`) yang mengecualikan
+                  `assets/kenney/*` serta 3 model kenderaan baseline yang sudah ada dalam
+                  Full APK. Hasilnya `patch.pck` kekal ringan (~100-300 KB) untuk kemas
+                  kini skrip/babak, manakala sebarang model kenderaan KE-4 baharu akan
+                  tetap termasuk secara automatik.
   * Step 6b: Validator GDScript & Scene automatik dalam Godot 4.6 headless.
-  * Hotfix 5.4 100% SERASI DENGAN `pck_patch` (hanya mengubah 2 skrip `.gd`).
 
 --------------------------------------------------------------------------------
-3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2 & HOTFIX 5.4 & STATUS SEMASA
+3. PECAHAN PENUH 5 FASA + PATCH 5.1, 5.2, 5.6..5.10 & HOTFIX 5.4, 5.5 & STATUS SEMASA
 --------------------------------------------------------------------------------
 [SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
 [SIAP] FASA 2 + HOTFIX 2.1: Teras Fizik Kereta 4-Roda, AT/MT, Multi-Touch HUD & Tetapan
@@ -60,25 +71,27 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 [SIAP] FASA 5 + PATCH 5.1: Garaj 3D, Simpanan JSON, Misi, Peti, NPC Pejalan Kaki & Boost Audio
 [SIAP] PATCH 5.2: Mustang NASCAR #22 (RM 1,000), 6-Gear + Upgrade Stage 4, NOS & Baiki Polis/Garaj
 [BATAL] PATCH 5.3: Dibatalkan oleh pengguna (kereta polis kekal guna aset Kenney ringan).
-
 [SIAP] HOTFIX 5.4: Baiki Paparan Kereta di Garaj 3D & Skala Penuh Mustang NASCAR #22
-  Status: SIAP DIJANA (Asphalt-Outlaw-Hotfix5.4.zip — 3 fail sahaja, 100% serasi `pck_patch`).
-  Punca masalah ujian Patch 5.2 yang dibaiki:
-    1. Pentas Garaj 3D kosong (tiada kereta langsung muncul):
-       - Dalam Patch 5.2, `GarageController.gd` menggunakan `@onready var btn_orig_livery`
-         yang terus merujuk nod `BtnOrigLivery`. Apabila `MainMenu.tscn` lama masih
-         tercache pada peranti, rujukan itu menjadi `null` dan menghentikan skrip
-         sebelum `_spawn_showcase_car()` sempat dijalankan.
-       - Kini `GarageController.gd` selamat daripada `null` dan akan mencipta butang
-         `"ASAL"` secara dinamik di dalam `FinishRow` jika belum wujud.
-    2. Skala penuh model FBX-to-GLB `2019_nascar_ford_mustang.glb`:
-       - Matriks asal model Mustang mempunyai faktor sentimeter `0.01` (~0.0484m),
-         memerlukan faktor skala `~86.8x`. Had atas skala dalam `GarageController.gd`
-         dan `CarVisuals.gd` kini dinaikkan daripada `40.0` kepada `150.0` supaya
-         Mustang NASCAR tampil bersaiz penuh di Garaj mahupun di atas jalan raya.
-  Fail Dalam Arkib Hotfix 5.4 (3 fail sahaja):
-    - scripts/ui/GarageController.gd      [DIUBAH - null-safe BtnOrigLivery + skala 150.0]
-    - scripts/vehicle/CarVisuals.gd       [DIUBAH - skala 150.0 untuk model GLB tersuai]
+[SIAP] HOTFIX 5.5: Kawalan Drift Handbrake Sahaja & Kestabilan Anti-Roll Selekoh
+[SIAP] PATCH 5.6: Sistem Bayar Saman Polis (HUD + Busted) & Ganjaran RM 10/KM Memandu
+[SIAP] PATCH 5.7: Buang Semua Kereta Kenney daripada Garaj Pilihan Pemain
+[SIAP] PATCH 5.8: Tambah Kereta Tersuai Ford F-150 Raptor SVT (RM 70,000)
+[SIAP] PATCH 5.9: Tambah Lori Isuzu Elf 2006 (Fizik Kenderaan Berat, RM 0 Ujian)
+[SIAP] FULL APK BASELINE: Full APK dibina merangkumi semua ciri & 3 kenderaan tersuai.
+
+[SIAP] PATCH 5.10: Optimasi Saiz PCK Patch (Preset AndroidPatch Tanpa Bungkus Ulang Aset Lama)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.10.zip — 3 fail konfigurasi CI/Export).
+  Perubahan yang dilakukan:
+    1. Menambah `[preset.1]` bernama `"AndroidPatch"` dalam `export_presets.cfg`:
+       - `exclude_filter` mengecualikan `assets/kenney/*` dan 3 model kenderaan yang
+         sudah terbina dalam Full APK (`2019_nascar_ford_mustang.glb*`,
+         `2010_ford_f-150_raptor_svt.glb*`, `2006_isuzu_elf/*`).
+       - `[preset.0]` (`"Android"`) kekal tanpa penapis untuk eksport `full_apk`.
+    2. Mengubah Step 8b dalam `.github/workflows/build-apk.yml` untuk mengeksport
+       `pck_patch` menggunakan preset `"AndroidPatch"`.
+  Fail Dalam Arkib Patch 5.10 (3 fail):
+    - export_presets.cfg                  [DIUBAH - tambah preset AndroidPatch dengan exclude_filter]
+    - .github/workflows/build-apk.yml     [DIUBAH - Step 8b guna preset AndroidPatch]
     - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP PATCH/HOTFIX]
 
 --------------------------------------------------------------------------------
@@ -96,4 +109,11 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - [2026-12-10] PATCH 5.2 (Asphalt-Outlaw-Patch5.2.zip) — 11 fail (Mustang NASCAR #22 RM1000, 6-gear + Stage 4, NOS, polis jarak selamat, butang beli Garaj).
 - [2026-12-10] PATCH 5.3 — Dibatalkan (polis kekal guna model Kenney ringan).
 - [2026-12-10] HOTFIX 5.4 (Asphalt-Outlaw-Hotfix5.4.zip) — 3 fail (baiki showroom Garaj 3D kosong + skala 150x Mustang NASCAR).
+- [2026-12-11] HOTFIX 5.5 (Asphalt-Outlaw-Hotfix5.5.zip) — 2 fail (drift handbrake sahaja + anti-roll bar & stabilizer selekoh).
+- [2026-12-11] PATCH 5.6 (Asphalt-Outlaw-Patch5.6.zip) — 3 fail (bayar saman HUD & busted + ganjaran memandu RM 10/KM).
+- [2026-12-11] PATCH 5.7 (Asphalt-Outlaw-Patch5.7.zip) — 3 fail (buang semua kereta Kenney dari garaj pemain + migrasi save).
+- [2026-12-11] PATCH 5.8 (Asphalt-Outlaw-Patch5.8.zip) — 2 fail (tambah Ford F-150 Raptor SVT RM 70,000).
+- [2026-12-11] PATCH 5.9 (Asphalt-Outlaw-Patch5.9.zip) — 2 fail (tambah Isuzu Elf 2006 fizik lori berat RM 0).
+- [2026-12-11] FULL APK BASELINE — Full APK dibina merangkumi semua ciri & 3 kenderaan tersuai sehingga Patch 5.9 (Mustang, Raptor SVT, Isuzu Elf 2006).
+- [2026-12-11] PATCH 5.10 (Asphalt-Outlaw-Patch5.10.zip) — 3 fail (preset AndroidPatch untuk kecilkan saiz patch.pck tanpa bungkus ulang aset lama).
 ================================================================================

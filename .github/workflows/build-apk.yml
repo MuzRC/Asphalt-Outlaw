@@ -476,7 +476,7 @@ jobs:
           mkdir -p build
 
           FINAL_PCK_NAME="AsphaltOutlaw-patch-v${APP_VERSION}.pck"
-          godot --headless --path . --export-pack "Android" "build/$FINAL_PCK_NAME"
+          godot --headless --path . --export-pack "AndroidPatch" "build/$FINAL_PCK_NAME"
 
           if [ ! -f "build/$FINAL_PCK_NAME" ]; then
             echo "ERROR: Gagal menjana fail .pck daripada Godot."
