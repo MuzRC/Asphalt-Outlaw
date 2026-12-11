@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.30a TERPASANG (Lotus Evora S RM 250k + Raptor AI — 2/5 Kereta PCK) | Seterusnya: Patch 6.30b (Audio Enjin 4 Profil & Fix NOS)
+Fasa Terkini     : PATCH 6.30a + 6.30b LENGKAP (Lotus Evora S RM 250k, Audio Enjin 4 Profil & Fix NOS 1-Jari — 2/5 Kereta PCK Sebelum Full APK)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -412,16 +412,37 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - scripts/world/MissionManager.gd         [DIUBAH - masukkan Ford F-150 SVT Raptor ke barisan AI lumba]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.30a (2/5 kereta) & skop 6.30b]
 
-[SEDIA SETERUSNYA] PATCH 6.30b: Naik Taraf Bunyi Enjin Prosedural (4 Profil + V6 Supercharged) & Fix Butang NOS (4 Fail, `pck_patch`)
-  Status: MENUNGGU ARAHAN JANA (`sound_profile` sudah siap ditanam dalam `CarDatabase.gd` pada 6.30a).
-  Skop Patch 6.30b:
-    - `scripts/vehicle/CarPhysics.gd`: Baiki butang NOS telefon (tekan 1 ibu jari automatik minyak penuh +
-      tujahan daya ke hadapan + baca `sound_profile` & isyarat `exhaust_pop` bila lepas gas dari RPM tinggi).
-    - `scripts/vehicle/CarAudio.gd`: Enjin bunyi prosedural berlapis mengikut kategori kereta
-      (V6 Supercharged Lotus siap siulan supercharger & letupan ekzos, V8 garau Raptor/F-150,
-      Diesel bertork Hiace/Kenworth, JDM 4-silinder Galant) + audio desiran semburan NOS.
-    - `scripts/vehicle/FollowCamera.gd`: Kesan FOV zoom-out dinamik & gegaran halus semasa NOS aktif.
-    - `ASPHALT_OUTLAW_HANDOFF.txt`: Rekod Patch 6.30b.
+[SIAP] PATCH 6.30b: Audio Enjin Prosedural 4 Profil (V6 Supercharged / V8 / Diesel / JDM) & Fix Butang NOS 1-Ibu-Jari
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.30b.zip — 4 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/vehicle/CarPhysics.gd`:
+       - Membaiki bug butang NOS pada telefon: menekan butang **NOS** dengan satu ibu jari sahaja
+         (tanpa perlu tahan pedal GAS serentak) kini automatik memberi minyak penuh ke hadapan
+         (kecuali semasa brek/handbrake/modal/kiraan 3-2-1).
+       - Meningkatkan pengganda tork NOS kepada `1.55x` serta menambah tujahan daya hadapan langsung
+         (`mass * 5.2`) supaya pecutan NOS benar-benar terasa padu pada semua kelas kenderaan.
+       - Membaca metadata `sound_profile` daripada `CarDatabase.gd` (`sound_profile_changed`) dan
+         memancarkan isyarat `exhaust_pop_triggered` apabila menukar gear pada RPM tinggi atau
+         melepaskan minyak secara mengejut dari RPM tinggi.
+    2. `scripts/vehicle/CarAudio.gd`:
+       - Enjin bunyi prosedural tanpa fail audio luar dengan 4 profil karakter tersendiri:
+         * `v6_sport` (Lotus Evora S): Harmoni V6 nyaring sehingga 8,200 RPM + lapisan siulan
+           **supercharger whine** yang naik mengikut RPM/minyak + letupan ekzos (*exhaust pop*).
+         * `v8_raptor` / `v8_truck` (Ford F-150 & SVT Raptor): Bunyi bass garau **V8 crossplane rumble**
+           (disertakan letupan ekzos rendah untuk Raptor).
+         * `diesel_van` / `heavy_diesel` (Toyota Hiace & Kenworth W900): Deruman diesel rendah
+           bertork dengan siulan **turbo spool** halus.
+         * `jdm_i4` (Mitsubishi Galant 1993): Bunyi 4-silinder JDM lincah + letupan ekzos & turbo halus.
+       - Menambah pemain audio khas `nos_player` (desiran semburan NOS yang naik mendadak bila aktif)
+         dan `pop_player` (letupan ekzos berganda).
+    3. `scripts/vehicle/FollowCamera.gd`:
+       - Menambah kesan visual NOS: lonjakan FOV lancar (`+11.5°` hingga `+12.5°`), kamera undur
+         sedikit untuk rasa kelajuan tinggi, serta getaran halus sepanjang semburan NOS.
+  Fail Dalam Arkib Patch 6.30b (4 fail):
+    - scripts/vehicle/CarPhysics.gd           [DIUBAH - fix NOS 1-jari, tujahan NOS, `sound_profile` & pop ekzos]
+    - scripts/vehicle/CarAudio.gd             [DIUBAH - 4 profil enjin prosedural, supercharger/turbo, NOS & pop]
+    - scripts/vehicle/FollowCamera.gd         [DIUBAH - FOV zoom-out dinamik & getaran halus masa NOS]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod penuh Patch 6.30a + 6.30b]
 
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
@@ -453,4 +474,5 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-11] PATCH 6.28b (Asphalt-Outlaw-Patch6.28b.zip) — 4 fail (Cabaran spontan lumba haram lebuhraya `CABAR LUMBA!` semasa Free Roam Malam/Hujan: pelumba liar meronda di 4 lebuhraya 8km, promosi rolling-start 1v1 sejauh ~1.8km dengan trafik & polis aktif, hadiah RM 8k/16k/30k + bonus Hujan/Bersih & butang pop-up berkelip di HUD; `pck_patch`).
 - [2026-12-11] PATCH 6.29 (Asphalt-Outlaw-Patch6.29.zip) — 6 fail (Tambah kenderaan pemain ke-5: 2010 Ford F-150 SVT Raptor RM 110,000 [yaw 180, tork 540, suspensi 0.50, bukan lawan AI], sokongan cat `carskin` di Garaj & dunia 3D, bonus kargo khas Raptor +45% & deskripsi dwibahasa; `pck_patch` — 1/5 kereta sebelum Full APK).
 - [2026-12-12] PATCH 6.30a (Asphalt-Outlaw-Patch6.30a.zip) — 6 fail (Tambah kereta sport eksklusif pemain ke-6: Lotus Evora S RM 250,000 [yaw 180, 1320kg, tork 445, 8200 RPM, grip 7.6/7.8], tapisan cat `rim`/`carpaint_black`, masukkan Ford F-150 SVT Raptor ke barisan AI lumba, metadata `sound_profile` untuk 6.30b & deskripsi dwibahasa; `pck_patch` — 2/5 kereta sebelum Full APK).
+- [2026-12-12] PATCH 6.30b (Asphalt-Outlaw-Patch6.30b.zip) — 4 fail (Fix butang NOS 1-ibu-jari auto-gas + tujahan daya 1.55x/5.2G, naik taraf `CarAudio.gd` 4 profil enjin prosedural [V6 Supercharged Lotus + whine + pop ekzos, V8 garau Raptor/F-150, Diesel turbo Hiace/Kenworth, JDM i4 Galant] + audio desiran NOS, dan kesan FOV/getaran kamera NOS dalam `FollowCamera.gd`; `pck_patch`).
 ================================================================================

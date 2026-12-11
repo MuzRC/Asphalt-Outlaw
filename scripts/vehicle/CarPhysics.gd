@@ -7,6 +7,8 @@ signal airtime_landed(air_seconds: float, bonus_points: int)
 signal vehicle_impacted(impact_kmh: float, impact_dir: Vector3, world_pos: Vector3)
 signal vehicle_health_changed(new_health: float)
 signal vehicle_repaired
+signal sound_profile_changed(profile_name: String)
+signal exhaust_pop_triggered(intensity: float)
 
 enum TransmissionMode { AUTO, MANUAL }
 
@@ -75,6 +77,9 @@ var rev_limiter_active: bool = false
 var vehicle_health: float = 100.0
 var race_launch_lock: bool = false
 var ui_hold_brake: bool = false
+var sound_profile: String = "jdm_i4"
+var _prev_eff_throttle: float = 0.0
+var _exhaust_pop_cd: float = 0.0
 var wheel_compression: Array[float] = [0.22, 0.22, 0.22, 0.22]
 var wheel_grounded: Array[bool] = [false, false, false, false]
 var wheel_contact_points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
@@ -192,8 +197,12 @@ func _set_gear(idx: int) -> void:
 	idx = clampi(idx, 0, gear_ratios.size() - 1)
 	if idx == current_gear_idx:
 		return
+	var was_upshift: bool = (idx > current_gear_idx) and (current_gear_idx >= 2)
 	current_gear_idx = idx
 	_shift_cooldown = 0.28
+	if was_upshift and current_rpm >= redline_rpm * 0.72 and _exhaust_pop_cd <= 0.0:
+		_exhaust_pop_cd = 0.42
+		emit_signal("exhaust_pop_triggered", 0.85)
 	emit_signal("gear_changed", get_gear_label(), current_gear_idx)
 
 
@@ -313,6 +322,11 @@ func apply_car_profile(profile: Dictionary) -> void:
 		suspension_rest_dist = float(profile["suspension_rest_dist"])
 		for ray: RayCast3D in wheel_rays:
 			ray.target_position = Vector3(0.0, -(suspension_rest_dist + wheel_radius), 0.0)
+	if profile.has("sound_profile"):
+		sound_profile = str(profile["sound_profile"])
+	else:
+		sound_profile = "jdm_i4"
+	emit_signal("sound_profile_changed", sound_profile)
 
 
 func _check_collision_impact(car_basis: Basis) -> void:
@@ -354,6 +368,7 @@ func _physics_process(delta: float) -> void:
 	_rev_cut_timer = maxf(0.0, _rev_cut_timer - delta)
 	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
 	_ignore_impact_timer = maxf(0.0, _ignore_impact_timer - delta)
+	_exhaust_pop_cd = maxf(0.0, _exhaust_pop_cd - delta)
 	rev_limiter_active = _rev_cut_timer > 0.0
 
 	if input_handbrake:
@@ -403,10 +418,16 @@ func _physics_process(delta: float) -> void:
 
 	current_steer_rad = target_steer
 
-	# --- 2. Resolve Effective Throttle & Brake (with Auto-Reverse in AT Mode) ---
+	# --- 2. Resolve Effective Throttle & Brake (with Auto-Reverse in AT Mode & 1-Thumb NOS) ---
 	var eff_throttle: float = clampf(input_throttle, 0.0, 1.0)
 	var eff_brake: float = clampf(input_brake, 0.0, 1.0)
 	var drive_sign: float = 1.0
+
+	# Patch 6.30b: Pressing NOS alone with 1 thumb automatically engages full throttle forward
+	var nos_has_fuel: bool = GameData.cheat_unlimited_nos or (nos_charge > 2.0)
+	var nos_trigger_ok: bool = (not ui_hold_brake) and (not race_launch_lock) and input_nos and nos_has_fuel and (eff_brake < 0.1) and (not input_handbrake)
+	if nos_trigger_ok:
+		eff_throttle = 1.0
 
 	if ui_hold_brake:
 		eff_throttle = 0.0
@@ -476,15 +497,21 @@ func _physics_process(delta: float) -> void:
 		if current_rpm >= max_rpm - 80.0 and eff_throttle > 0.1:
 			_rev_cut_timer = 0.085
 
-	# --- 4. Torque Curve Calculation ---
-	var rpm_norm: float = clampf((current_rpm - idle_rpm) / (max_rpm - idle_rpm), 0.0, 1.0)
+	# --- 4. Torque Curve Calculation & Exhaust Lift-Off Pop ---
+	var rpm_norm: float = clampf((current_rpm - idle_rpm) / maxf(max_rpm - idle_rpm, 100.0), 0.0, 1.0)
+	if _prev_eff_throttle > 0.65 and eff_throttle < 0.15 and rpm_norm > 0.55 and _exhaust_pop_cd <= 0.0 and not ui_hold_brake:
+		_exhaust_pop_cd = 0.55
+		emit_signal("exhaust_pop_triggered", clampf(rpm_norm, 0.55, 1.0))
+	_prev_eff_throttle = eff_throttle
+
 	var torque_curve: float = 0.55 + 0.45 * sin(rpm_norm * PI * 0.85)
+	var can_fire_nos: bool = nos_trigger_ok and current_gear_idx >= 2
 	if GameData.cheat_unlimited_nos:
 		nos_charge = 100.0
-		is_nos_active = input_nos and eff_throttle > 0.1 and current_gear_idx >= 2
-	elif input_nos and nos_charge > 2.0 and eff_throttle > 0.1 and current_gear_idx >= 2:
+		is_nos_active = can_fire_nos
+	elif can_fire_nos and nos_charge > 2.0:
 		is_nos_active = true
-		nos_charge = maxf(0.0, nos_charge - delta * 26.0)
+		nos_charge = maxf(0.0, nos_charge - delta * 24.0)
 	else:
 		is_nos_active = false
 		var regen_rate: float = 16.0 if is_drifting else (9.5 if speed_kmh > 65.0 else 5.5)
@@ -496,7 +523,7 @@ func _physics_process(delta: float) -> void:
 
 	var engine_torque: float = 0.0
 	if not rev_limiter_active and current_gear_idx != 1 and _shift_cooldown <= 0.08:
-		var nos_mult: float = 1.42 if is_nos_active else 1.0
+		var nos_mult: float = 1.55 if is_nos_active else 1.0
 		engine_torque = peak_engine_torque * torque_curve * eff_throttle * nos_mult * health_mult
 		if current_rpm > redline_rpm:
 			var taper: float = clampf(1.0 - (current_rpm - redline_rpm) / (max_rpm - redline_rpm), 0.0, 1.0)
@@ -637,6 +664,10 @@ func _physics_process(delta: float) -> void:
 
 	if grounded_wheels >= 2 and speed_kmh > 40.0:
 		apply_central_force(-up_dir * (forward_speed * forward_speed) * downforce_coeff)
+
+	if is_nos_active and grounded_wheels >= 2 and not race_launch_lock and not ui_hold_brake:
+		var nos_thrust: float = mass * 5.2 * wet_traction
+		apply_central_force(fwd_dir * nos_thrust)
 
 	# --- 7. Drift Detection (Handbrake or Wet Heavy Rain Slide) & Airtime Tracker ---
 	var allow_drift: bool = (_handbrake_drift_window > 0.0) or (weather_grip_mult < 0.80)
