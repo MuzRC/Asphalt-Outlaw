@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.17 SIAP (Fasa 1 Peta 4 km x 1 km Memanjang: 4 Zon, Lebuhraya 4 km, Zone Culling, Trafik & Peta 4:1)
+Fasa Terkini     : PATCH 6.18 SIAP (Rangka Peta 8 km x 2 km: 16 Zon, 2D Zone Culling, Lebuhraya 8 km & 9 Bengkel)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -35,20 +35,28 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
    skrip GDScript selepas ini dihantar pantas sebagai `pck_patch`.
 
 --------------------------------------------------------------------------------
-2. SUSUN ATUR PETA 4 KM x 1 KM MEMANJANG (MULAI PATCH 6.17)
+2. SUSUN ATUR PETA 8 KM x 2 KM — 16 ZON (MULAI PATCH 6.18)
 --------------------------------------------------------------------------------
-- Sempadan Pulau : X = -1520m .. +2520m (4,040m), Z = -520m .. +520m (1,040m).
-- 4 Zon Utama (1 km x 1 km setiap zon, dengan Zone Culling automatik untuk FPS stabil):
-  1. Zon 1 — Pelabuhan Barat  (X: -1520 ..  -500) : Tapak kontena, dermaga barat, bengkel (-990, 90).
-  2. Zon 2 — Pusat Bandar     (X:  -500 ..  +500) : Bulatan tengah (0,0), bangunan bertingkat, kaki lima 3D,
-                                                    lampu isyarat, lintasan zebra, Bukit Touge, bengkel (-115, 95).
-  3. Zon 3 — Kawasan Lapang   (X:  +500 .. +1500) : Landasan terbang lama (airstrip) rata & lurus, bengkel (1020, 90).
-  4. Zon 4 — Desa Timur       (X: +1500 .. +2520) : Jalan kampung 2 lorong, pantai timur, bengkel (1855, -90).
-- Pelan 3 Fasa Peta 4 km x 1 km:
-  * [SIAP] Fasa 1 (Patch 6.17): Rangka pulau 4 km x 1 km, lebuhraya penyambung, sempadan terpusat,
-           Zone Culling, trafik 4 zon, 4 bengkel & peta dunia/minimap 4:1.
-  * [AKAN DATANG] Fasa 2 (Patch 6.18): Perincian 3D Zon Pelabuhan, Kawasan Lapang (hangar/stunt) & Desa (rumah/pokok).
-  * [AKAN DATANG] Fasa 3 (Patch 6.19): Misi kargo jarak jauh rentas zon & peti tersembunyi baharu.
+- Sempadan Pulau : X = -3520m .. +4520m (8,040m), Z = -1520m .. +520m (2,040m).
+- Grid 16 Zon (2 Baris x 8 Lajur, setiap satu 1 km x 1 km dengan 2D Zone Culling):
+  * Baris Utara (`Z: -1520 .. -500`):
+    - Zone_N1 (`-3520..-2500`) : Zon Utara 1 (Barat Jauh) — [Sedia diisi]
+    - Zone_N2 (`-2500..-1500`) : Zon Utara 2 (Barat)      — [Sedia diisi]
+    - Zone_N3 (`-1500.. -500`) : Zon Utara 3 (Industri)   — [Sedia diisi]
+    - Zone_N4 (` -500.. +500`) : Zon Utara 4 (Pinggir Bandar) — [Sedia diisi]
+    - Zone_N5 (` +500..+1500`) : Zon Utara 5 (Hutan & Ladang) — [Sedia diisi]
+    - Zone_N6 (`+1500..+2500`) : Zon Utara 6 (Lembah Desa)    — [Sedia diisi]
+    - Zone_N7 (`+2500..+3500`) : Zon Utara 7 (Timur)          — [Sedia diisi]
+    - Zone_N8 (`+3500..+4520`) : Zon Utara 8 (Timur Jauh)     — [Sedia diisi]
+  * Baris Selatan (`Z: -500 .. +520`):
+    - Zone_S1 (`-3520..-2500`) : Zon Selatan 1 (Barat Jauh)   — [Sedia diisi]
+    - Zone_S2 (`-2500..-1500`) : Zon Selatan 2 (Barat)        — [Sedia diisi]
+    - Zone_S3 (`-1500.. -500`) : Zon Pelabuhan Barat          — [Tapak konkrit siap]
+    - Zone_S4 (` -500.. +500`) : Pusat Bandar (0,0) & Touge   — [Penuh siap]
+    - Zone_S5 (` +500..+1500`) : Zon Kawasan Lapang (Airstrip)— [Landasan siap]
+    - Zone_S6 (`+1500..+2500`) : Zon Desa Timur               — [Jalan siap]
+    - Zone_S7 (`+2500..+3500`) : Zon Selatan 7 (Timur)        — [Sedia diisi]
+    - Zone_S8 (`+3500..+4520`) : Zon Selatan 8 (Timur Jauh)   — [Sedia diisi]
 
 --------------------------------------------------------------------------------
 3. STATUS FASA 6 & PATCH TERKINI
@@ -61,43 +69,35 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 [SIAP] PATCH 6.14 (v2) — Kaki lima 3D, NPC pejalan kaki terkawal, lintasan zebra, lampu isyarat 3D, bangunan terperinci & NPC trafik 8/12/16 (`pck_patch`).
 [SIAP] PATCH 6.15 — Kerosakan kereta kekal anti-exploit garaj, kunci garaj masa polis & Mod Pembangun tersembunyi (`pck_patch`).
 [SIAP] PATCH 6.16 — Peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat (`pck_patch`).
+[SIAP] PATCH 6.17 — Fasa 1 peta 4 km x 1 km memanjang & batas peta terpusat (`pck_patch`).
 
-[SIAP] PATCH 6.17: Fasa 1 Peta Memanjang 4 km x 1 km (Rangka 4 Zon, Zone Culling, Trafik & Peta 4:1)
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.17.zip — 10 fail; sesuai build `pck_patch`).
+[SIAP] PATCH 6.18: Rangka Peta 8 km x 2 km (16 Zon, 2D Zone Culling, Lebuhraya 8 km & 9 Bengkel)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.18.zip — 6 fail; sesuai build `pck_patch`).
   Perubahan yang dilakukan:
     1. `scripts/world/WorldMapData.gd`:
-       - Menetapkan sempadan peta segi empat tepat berpusat (`MAP_MIN_X = -1520`, `MAP_MAX_X = 2520`,
-         `MAP_MIN_Z = -520`, `MAP_MAX_Z = 520`, `DRIVE_*`, `OUTER_RAIL_*`, `is_out_of_bounds()`).
-       - Meluaskan rangkaian jalan merentasi 4 zon (lebuhraya ekspres 4 km di Utara, Tengah & Selatan,
-         grid jalan Pelabuhan, jalan akses Kawasan Lapang, dan jalan Desa Timur).
-       - Menambah 4 Bengkel Pay&Spray (1 di setiap zon), `get_port_pad_rect()`, `get_airstrip_rect()`,
-         dan mengemaskini `get_zone_name()` untuk keempat-empat zon.
+       - Meluaskan sempadan pulau terpusat kepada `8,040m x 2,040m` (`MAP_MIN_X = -3520`,
+         `MAP_MAX_X = 4520`, `MAP_MIN_Z = -1520`, `MAP_MAX_Z = 520`), sambil mengekalkan
+         Pusat Bandar di `(0, 0)`.
+       - Membina rangkaian lebuhraya ekspres 8 km (Z = -1420, -960, -420, 0, +420) bersama
+         10 jalan penyambung Utara-Selatan dan 9 Bengkel Pay&Spray merentasi kedua-dua baris.
+       - Mengemaskini `get_zone_name()` untuk kesemua 16 zon (8 Utara + 8 Selatan).
     2. `scripts/world/OpenWorldBuilder.gd`:
-       - Meluaskan pulau 3D kepada 4,040m x 1,040m, laut 6,800m x 3,400m, pantai selatan 4 km,
-         dermaga barat, tapak kontena Pelabuhan, landasan terbang (*airstrip*) di Kawasan Lapang,
-         pokok pinggir 4 km dan pagar luar segi empat tepat.
-       - Menambah sistem **Zone Culling** (`_zone_port_root`, `_zone_city_root`, `_zone_airfield_root`,
-         `_zone_village_root`) yang menyembunyikan objek visual zon jauh secara automatik mengikut
-         jarak pemain & tahap grafik supaya FPS kekal stabil di telefon.
+       - Menaik taraf sistem **Zone Culling kepada 2D (16 zon: `Zone_N1..N8` & `Zone_S1..S8`)**
+         yang menyemak jarak X dan Z pemain agar hanya zon berhampiran dilukis oleh GPU.
+       - Meluaskan laut (`12,400m x 5,600m`) dan mengagihkan pokok pinggir 8 km x 2 km ke dalam
+         nod zon masing-masing.
     3. `scripts/world/WaypointGraph.gd`:
-       - Menyambungkan rangkaian graf laluan trafik & polis 1:1 merentasi keempat-empat zon.
-    4. `scripts/vehicle/CarPhysics.gd`, `scripts/ai/PoliceAI.gd`, `scripts/ai/WantedSystem.gd`, `scripts/ai/PedestrianAI.gd`:
-       - Menggantikan batas keras lama `+/-450m` kepada sempadan terpusat `WorldMapData` supaya
-         kereta, polis dan pejalan kaki bebas bergerak di seluruh peta 4 km x 1 km.
-    5. `scripts/ui/Minimap2D.gd` & `scripts/ui/WorldMapOverlay.gd`:
-       - Melaraskan peta mini dan peta penuh kepada paparan melintang **4:1** dengan warna zon,
-         tapak pelabuhan, landasan terbang & jalan desa, serta membaiki had jarak penanda trafik/polis
-         (`1200m -> 5000m`) agar penanda kekal kelihatan di hujung Pelabuhan dan Desa.
-  Fail Dalam Arkib Patch 6.17 (10 fail):
-    - scripts/world/WorldMapData.gd       [DIUBAH - sempadan 4km x 1km, jalan 4 zon, 4 bengkel]
-    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - pulau 4km x 1km, Zone Culling, tapak port & airstrip]
-    - scripts/world/WaypointGraph.gd      [DIUBAH - graf trafik & polis merentasi 4 zon]
-    - scripts/vehicle/CarPhysics.gd       [DIUBAH - guna WorldMapData.is_out_of_bounds()]
-    - scripts/ai/PoliceAI.gd              [DIUBAH - batas pemanduan 4km x 1km]
-    - scripts/ai/WantedSystem.gd          [DIUBAH - batas spawn polis 4km x 1km]
-    - scripts/ai/PedestrianAI.gd          [DIUBAH - batas pejalan kaki 4km x 1km]
-    - scripts/ui/Minimap2D.gd             [DIUBAH - pulau 4km x 1km + fix had jarak penanda]
-    - scripts/ui/WorldMapOverlay.gd       [DIUBAH - paparan peta dunia 4:1 melintang]
+       - Menyambungkan graf laluan trafik dan polis merentasi keseluruhan grid 8 km x 2 km
+         (had jejak BFS dinaikkan ke `192`).
+    4. `scripts/ui/Minimap2D.gd` & `scripts/ui/WorldMapOverlay.gd`:
+       - Melaraskan peta dunia kepada grid 16 zon (2x8) nisbah `4:1` melintang dan menaikkan
+         had tapisan penanda tidak aktif kepada `8000m` supaya trafik/polis di hujung peta kekal kelihatan.
+  Fail Dalam Arkib Patch 6.18 (6 fail):
+    - scripts/world/WorldMapData.gd       [DIUBAH - sempadan 8km x 2km, 16 zon, jalan & 9 bengkel]
+    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - 2D 16-zone culling, laut & pokok 8km x 2km]
+    - scripts/world/WaypointGraph.gd      [DIUBAH - graf jalan trafik & polis 8km x 2km]
+    - scripts/ui/Minimap2D.gd             [DIUBAH - had tapisan penanda 8000m]
+    - scripts/ui/WorldMapOverlay.gd       [DIUBAH - peta dunia 16 zon (8km x 2km)]
     - ASPHALT_OUTLAW_HANDOFF.txt          [DIKEMASKINI]
 
 --------------------------------------------------------------------------------
@@ -114,4 +114,5 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 - [2026-12-11] PATCH 6.15 (Asphalt-Outlaw-Patch6.15.zip) — 6 fail (simpan HP kereta kekal anti-exploit garaj, kunci garaj masa polis & Mod Pembangun tersembunyi).
 - [2026-12-11] PATCH 6.16 (Asphalt-Outlaw-Patch6.16.zip) — 6 fail (peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat).
 - [2026-12-11] PATCH 6.17 (Asphalt-Outlaw-Patch6.17.zip) — 10 fail (Fasa 1 peta 4 km x 1 km memanjang: 4 zon, lebuhraya 4 km, Zone Culling, trafik 4 zon, 4 bengkel & peta 4:1).
+- [2026-12-11] PATCH 6.18 (Asphalt-Outlaw-Patch6.18.zip) — 6 fail (rangka peta 8 km x 2 km: 16 zon, 2D Zone Culling, lebuhraya 8 km, 9 bengkel & peta dunia 16 zon).
 ================================================================================

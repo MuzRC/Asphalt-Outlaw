@@ -226,40 +226,65 @@ func _update_traffic_lights() -> void:
 
 
 func _setup_zone_containers() -> void:
-	_zone_port_root = Node3D.new()
-	_zone_port_root.name = "Zone1_Pelabuhan"
-	add_child(_zone_port_root)
-
-	_zone_city_root = Node3D.new()
-	_zone_city_root.name = "Zone2_Bandar"
-	add_child(_zone_city_root)
-
-	_zone_airfield_root = Node3D.new()
-	_zone_airfield_root.name = "Zone3_KawasanLapang"
-	add_child(_zone_airfield_root)
-
-	_zone_village_root = Node3D.new()
-	_zone_village_root.name = "Zone4_Desa"
-	add_child(_zone_village_root)
-
-	_zone_cull_entries = [
-		{"node": _zone_port_root,     "min_x": WorldMapData.MAP_MIN_X, "max_x": -500.0},
-		{"node": _zone_city_root,     "min_x": -500.0,                 "max_x": 500.0},
-		{"node": _zone_airfield_root, "min_x": 500.0,                  "max_x": 1500.0},
-		{"node": _zone_village_root,  "min_x": 1500.0,                 "max_x": WorldMapData.MAP_MAX_X}
+	_zone_cull_entries.clear()
+	var col_bounds: Array[Vector2] = [
+		Vector2(-3520.0, -2500.0),
+		Vector2(-2500.0, -1500.0),
+		Vector2(-1500.0, -500.0),
+		Vector2(-500.0, 500.0),
+		Vector2(500.0, 1500.0),
+		Vector2(1500.0, 2500.0),
+		Vector2(2500.0, 3500.0),
+		Vector2(3500.0, 4520.0)
 	]
+	var row_bounds: Array[Vector2] = [
+		Vector2(-1520.0, -500.0), # Row 0 = North
+		Vector2(-500.0, 520.0)    # Row 1 = South
+	]
+
+	for r_i in range(2):
+		var rb: Vector2 = row_bounds[r_i]
+		var r_tag: String = "N" if r_i == 0 else "S"
+		for c_i in range(8):
+			var cb: Vector2 = col_bounds[c_i]
+			var zroot := Node3D.new()
+			zroot.name = "Zone_%s%d" % [r_tag, c_i + 1]
+			add_child(zroot)
+			_zone_cull_entries.append({
+				"node": zroot,
+				"min_x": cb.x,
+				"max_x": cb.y,
+				"min_z": rb.x,
+				"max_z": rb.y
+			})
+			if r_i == 1 and c_i == 2:
+				_zone_port_root = zroot
+			elif r_i == 1 and c_i == 3:
+				_zone_city_root = zroot
+			elif r_i == 1 and c_i == 4:
+				_zone_airfield_root = zroot
+			elif r_i == 1 and c_i == 5:
+				_zone_village_root = zroot
+
+
+func _get_zone_root_for_xz(x: float, z: float) -> Node3D:
+	for entry: Dictionary in _zone_cull_entries:
+		if x >= float(entry["min_x"]) and x <= float(entry["max_x"]) and z >= float(entry["min_z"]) and z <= float(entry["max_z"]):
+			return entry["node"] as Node3D
+	return _zone_city_root
 
 
 func _update_zone_culling() -> void:
 	if player_car == null or _zone_cull_entries.is_empty():
 		return
 	var px: float = player_car.global_position.x
-	var margin: float = 340.0 if _graphics_quality == 0 else (460.0 if _graphics_quality == 1 else 580.0)
+	var pz: float = player_car.global_position.z
+	var margin: float = 320.0 if _graphics_quality == 0 else (440.0 if _graphics_quality == 1 else 560.0)
 	for entry: Dictionary in _zone_cull_entries:
 		var znode: Node3D = entry["node"]
-		var lo: float = float(entry["min_x"]) - margin
-		var hi: float = float(entry["max_x"]) + margin
-		var want_vis: bool = (px >= lo and px <= hi)
+		var in_x: bool = (px >= float(entry["min_x"]) - margin and px <= float(entry["max_x"]) + margin)
+		var in_z: bool = (pz >= float(entry["min_z"]) - margin and pz <= float(entry["max_z"]) + margin)
+		var want_vis: bool = in_x and in_z
 		if znode.visible != want_vis:
 			znode.visible = want_vis
 
@@ -1029,12 +1054,12 @@ func _build_island_and_ocean() -> void:
 	# South Coastal Sandy Beach (full 4 km length) + East Village Beach + West Port Concrete Quay
 	_add_visual_slab(Vector3(map_w, 0.05, 86.0), Vector3(map_cx, 0.01, WorldMapData.MAP_MAX_Z - 43.0), _mat_sand)
 	_add_visual_slab(Vector3(86.0, 0.05, map_d), Vector3(WorldMapData.MAP_MAX_X - 43.0, 0.01, map_cz), _mat_sand)
-	_add_visual_slab(Vector3(86.0, 0.05, map_d), Vector3(WorldMapData.MAP_MIN_X + 43.0, 0.01, map_cz), _mat_concrete, _zone_port_root)
+	_add_visual_slab(Vector3(86.0, 0.05, map_d), Vector3(WorldMapData.MAP_MIN_X + 43.0, 0.01, map_cz), _mat_sand)
 
 	# Surrounding Ocean Plane
 	var ocean := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(6800.0, 3400.0)
+	plane.size = Vector2(12400.0, 5600.0)
 	ocean.mesh = plane
 	ocean.position = Vector3(map_cx, -1.4, map_cz)
 	ocean.material_override = _mat_water
@@ -2001,35 +2026,33 @@ func _build_trees_and_coastal_scenery_multimesh() -> void:
 	var crown_mat := StandardMaterial3D.new()
 	crown_mat.albedo_color = Color(0.11, 0.32, 0.16)
 
-	var port_trees: Array[Vector3] = []
-	var city_trees: Array[Vector3] = []
-	var air_trees: Array[Vector3] = []
-	var vil_trees: Array[Vector3] = []
+	var per_zone: Dictionary = {} # Node3D -> Array[Vector3]
+	var all_pts: Array[Vector3] = []
 
-	for x in range(-1400, 2401, 40):
+	# South & Far-North 8 km coastal tree lines (every 50m)
+	for x in range(-3400, 4401, 50):
 		var xf: float = float(x)
-		var p_s := Vector3(xf, 0.0, 444.0)
-		var p_n := Vector3(xf, 0.0, -444.0)
-		if xf < -500.0:
-			port_trees.append(p_s)
-			port_trees.append(p_n)
-		elif xf <= 500.0:
-			city_trees.append(p_s)
-			city_trees.append(p_n)
-		elif xf <= 1500.0:
-			air_trees.append(p_s)
-			air_trees.append(p_n)
-		else:
-			vil_trees.append(p_s)
-			vil_trees.append(p_n)
+		all_pts.append(Vector3(xf, 0.0, 444.0))
+		all_pts.append(Vector3(xf, 0.0, -1444.0))
 
-	for z in range(-390, 391, 38):
-		vil_trees.append(Vector3(2444.0, 0.0, float(z)))
+	# West & East 2 km coastal tree lines (every 48m)
+	for z in range(-1400, 401, 48):
+		var zf: float = float(z)
+		all_pts.append(Vector3(-3444.0, 0.0, zf))
+		all_pts.append(Vector3(4444.0, 0.0, zf))
 
-	_spawn_tree_batch(port_trees, _zone_port_root, rng, trunk_mat, crown_mat)
-	_spawn_tree_batch(city_trees, _zone_city_root, rng, trunk_mat, crown_mat)
-	_spawn_tree_batch(air_trees, _zone_airfield_root, rng, trunk_mat, crown_mat)
-	_spawn_tree_batch(vil_trees, _zone_village_root, rng, trunk_mat, crown_mat)
+	for p: Vector3 in all_pts:
+		var zroot: Node3D = _get_zone_root_for_xz(p.x, p.z)
+		if not per_zone.has(zroot):
+			var fresh: Array[Vector3] = []
+			per_zone[zroot] = fresh
+		var arr_ref: Array[Vector3] = per_zone[zroot]
+		arr_ref.append(p)
+
+	for z_key: Variant in per_zone.keys():
+		var zn: Node3D = z_key as Node3D
+		var pts_arr: Array[Vector3] = per_zone[z_key]
+		_spawn_tree_batch(pts_arr, zn, rng, trunk_mat, crown_mat)
 
 
 func _build_repair_stations() -> void:

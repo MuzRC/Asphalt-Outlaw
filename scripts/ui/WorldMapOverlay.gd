@@ -39,7 +39,7 @@ func _to_canvas(world_xz: Vector2, map_rect: Rect2, min_x: float, span_x: float,
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.11, 0.21, 1.0), true)
 
-	var pad_m: float = 70.0
+	var pad_m: float = 120.0
 	var min_x: float = WorldMapData.MAP_MIN_X - pad_m
 	var max_x: float = WorldMapData.MAP_MAX_X + pad_m
 	var min_z: float = WorldMapData.MAP_MIN_Z - pad_m
@@ -54,17 +54,20 @@ func _draw() -> void:
 	var map_h: float = span_z * scale_px
 	var map_rect := Rect2((size - Vector2(map_w, map_h)) * 0.5, Vector2(map_w, map_h))
 
-	# 1. 4 km x 1 km Island Landmass + Subtle Zone Tints
-	var zone_bands: Array[Dictionary] = [
-		{"x0": WorldMapData.MAP_MIN_X, "x1": -500.0, "col": Color(0.14, 0.16, 0.19, 1.0)},
-		{"x0": -500.0,                 "x1": 500.0,  "col": Color(0.11, 0.18, 0.15, 1.0)},
-		{"x0": 500.0,                  "x1": 1500.0, "col": Color(0.14, 0.20, 0.14, 1.0)},
-		{"x0": 1500.0,                 "x1": WorldMapData.MAP_MAX_X, "col": Color(0.10, 0.21, 0.13, 1.0)}
-	]
-	for zb: Dictionary in zone_bands:
-		var z_tl: Vector2 = _to_canvas(Vector2(float(zb["x0"]), WorldMapData.MAP_MIN_Z), map_rect, min_x, span_x, min_z, span_z)
-		var z_br: Vector2 = _to_canvas(Vector2(float(zb["x1"]), WorldMapData.MAP_MAX_Z), map_rect, min_x, span_x, min_z, span_z)
-		draw_rect(Rect2(z_tl, z_br - z_tl), zb["col"], true)
+	# 1. 8 km x 2 km Island Landmass (2 Rows x 8 Cols subtle zone tiles)
+	var col_xs: Array[float] = [-3520.0, -2500.0, -1500.0, -500.0, 500.0, 1500.0, 2500.0, 3500.0, 4520.0]
+	var row_zs: Array[float] = [-1520.0, -500.0, 520.0]
+	for r_i in range(2):
+		for c_i in range(8):
+			var z_tl: Vector2 = _to_canvas(Vector2(col_xs[c_i], row_zs[r_i]), map_rect, min_x, span_x, min_z, span_z)
+			var z_br: Vector2 = _to_canvas(Vector2(col_xs[c_i + 1], row_zs[r_i + 1]), map_rect, min_x, span_x, min_z, span_z)
+			var alt: bool = ((r_i + c_i) % 2 == 0)
+			var tile_col := Color(0.11, 0.18, 0.15, 1.0) if alt else Color(0.13, 0.20, 0.16, 1.0)
+			if r_i == 1 and c_i == 2:
+				tile_col = Color(0.15, 0.17, 0.20, 1.0)
+			elif r_i == 1 and c_i == 3:
+				tile_col = Color(0.12, 0.16, 0.20, 1.0)
+			draw_rect(Rect2(z_tl, z_br - z_tl), tile_col, true)
 
 	# 2. Port Yard, Industrial Pad & Airstrip Runway
 	var pads: Array[Dictionary] = [
@@ -82,7 +85,7 @@ func _draw() -> void:
 	for seg: Dictionary in _road_segments:
 		var pa: Vector2 = _to_canvas(seg["a"], map_rect, min_x, span_x, min_z, span_z)
 		var pb: Vector2 = _to_canvas(seg["b"], map_rect, min_x, span_x, min_z, span_z)
-		var rw: float = maxf(float(seg["w"]) * scale_px, 1.6)
+		var rw: float = maxf(float(seg["w"]) * scale_px, 1.4)
 		var kind_str: String = str(seg["kind"])
 		var col := Color(0.50, 0.56, 0.66, 1.0)
 		if kind_str == "coastal":
@@ -95,35 +98,35 @@ func _draw() -> void:
 
 	# 4. Central Roundabout
 	var rb_c: Vector2 = _to_canvas(Vector2.ZERO, map_rect, min_x, span_x, min_z, span_z)
-	draw_circle(rb_c, maxf(WorldMapData.ROUNDABOUT_RADIUS * scale_px, 3.5), Color(0.54, 0.60, 0.70, 1.0))
-	draw_circle(rb_c, maxf(15.0 * scale_px, 1.8), Color(0.14, 0.22, 0.18, 1.0))
+	draw_circle(rb_c, maxf(WorldMapData.ROUNDABOUT_RADIUS * scale_px, 3.0), Color(0.54, 0.60, 0.70, 1.0))
+	draw_circle(rb_c, maxf(15.0 * scale_px, 1.5), Color(0.14, 0.22, 0.18, 1.0))
 
 	# 5. Uncollected Hidden Crates
 	for cr: Vector2 in crate_positions:
 		var cp: Vector2 = _to_canvas(cr, map_rect, min_x, span_x, min_z, span_z)
-		draw_rect(Rect2(cp - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), Color(0.99, 0.82, 0.16, 0.90), true)
+		draw_rect(Rect2(cp - Vector2(2.2, 2.2), Vector2(4.4, 4.4)), Color(0.99, 0.82, 0.16, 0.90), true)
 
 	# 6. Repair Stations (Green)
 	for st: Vector2 in _repair_stations:
-		draw_circle(_to_canvas(st, map_rect, min_x, span_x, min_z, span_z), 5.0, Color(0.14, 0.94, 0.48, 1.0))
+		draw_circle(_to_canvas(st, map_rect, min_x, span_x, min_z, span_z), 4.2, Color(0.14, 0.94, 0.48, 1.0))
 
 	# 7. Mission Start Beacons
 	for m: Dictionary in mission_markers:
 		var mp: Vector2 = _to_canvas(m["pos"], map_rect, min_x, span_x, min_z, span_z)
 		var mc: Color = m["color"]
-		draw_circle(mp, 5.5, Color(1.0, 1.0, 1.0, 0.9))
-		draw_circle(mp, 4.0, mc)
+		draw_circle(mp, 4.8, Color(1.0, 1.0, 1.0, 0.9))
+		draw_circle(mp, 3.4, mc)
 
 	# 8. Police Cruisers
 	for pol: Vector2 in police_positions:
-		if pol.length() > 5000.0:
+		if pol.length() > 8000.0:
 			continue
-		draw_circle(_to_canvas(pol, map_rect, min_x, span_x, min_z, span_z), 4.5, Color(1.0, 0.18, 0.22, 1.0))
+		draw_circle(_to_canvas(pol, map_rect, min_x, span_x, min_z, span_z), 4.0, Color(1.0, 0.18, 0.22, 1.0))
 
 	# 9. Active Mission GPS Target
 	if active_target != Vector2.INF:
 		var tp: Vector2 = _to_canvas(active_target, map_rect, min_x, span_x, min_z, span_z)
-		draw_circle(tp, 7.0, Color(0.99, 0.84, 0.18, 0.95))
+		draw_circle(tp, 6.2, Color(0.99, 0.84, 0.18, 0.95))
 
 	# 10. Player Arrow
 	if target_car != null:
@@ -133,9 +136,9 @@ func _draw() -> void:
 		var fwd := Vector2(-sin(yaw), -cos(yaw))
 		var right := Vector2(cos(yaw), -sin(yaw))
 		var arrow := PackedVector2Array([
-			pc + fwd * 9.5,
-			pc - fwd * 5.5 + right * 6.0,
-			pc - fwd * 2.2,
-			pc - fwd * 5.5 - right * 6.0
+			pc + fwd * 8.5,
+			pc - fwd * 5.0 + right * 5.5,
+			pc - fwd * 2.0,
+			pc - fwd * 5.0 - right * 5.5
 		])
 		draw_colored_polygon(arrow, Color(1.0, 1.0, 1.0, 1.0))

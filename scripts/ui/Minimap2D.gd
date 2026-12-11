@@ -131,7 +131,7 @@ func _draw() -> void:
 
 	# 7. Civilian Traffic Dots (skip inactive units parked at 9000,9000)
 	for tr: Vector2 in traffic_positions:
-		if tr.length() > 5000.0:
+		if tr.length() > 8000.0:
 			continue
 		var tp: Vector2 = _world_to_map(tr, player_xz, cos_a, sin_a, center)
 		draw_circle(tp, 2.6, Color(0.80, 0.85, 0.92, 0.72))
@@ -145,7 +145,7 @@ func _draw() -> void:
 	var flash_red: bool = (Time.get_ticks_msec() / 160) % 2 == 0
 	var pol_col: Color = Color(1.0, 0.14, 0.18, 1.0) if flash_red else Color(0.16, 0.58, 1.0, 1.0)
 	for pol: Vector2 in police_positions:
-		if pol.length() > 5000.0:
+		if pol.length() > 8000.0:
 			continue
 		var pp: Vector2 = _world_to_map(pol, player_xz, cos_a, sin_a, center)
 		draw_circle(pp, 6.2, Color(1.0, 1.0, 1.0, 0.92))
