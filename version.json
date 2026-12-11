@@ -1,15 +1,15 @@
 {
   "versionCode": 25,
   "versionName": "1.0.25",
-  "latestVersion": "1.0.35",
+  "latestVersion": "1.0.37",
   "apkVersionCode": 25,
   "apkVersionName": "1.0.25",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.25/AsphaltOutlaw-v1.0.25-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.25/AsphaltOutlaw-v1.0.25-signed.apk",
   "size": 56424260,
-  "patchVersion": 35,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.35/AsphaltOutlaw-patch-v1.0.35.pck",
-  "pckSize": 5172080,
-  "releaseNotes": "- Patch 5.7: Buang kereta Kenney dari garaj pemain & migrasi save ke Mustang",
+  "patchVersion": 37,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.37/AsphaltOutlaw-patch-v1.0.37.pck",
+  "pckSize": 7728576,
+  "releaseNotes": "- Patch 5.8: Tambah model & data Ford F-150 Raptor SVT (RM 70,000)",
   "updatedAt": "2026-12-11"
 }
