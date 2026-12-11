@@ -128,6 +128,7 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 		car.gear_changed.connect(_on_gear_changed)
 		car.drift_updated.connect(_on_drift_updated)
 		car.airtime_landed.connect(_on_airtime_landed)
+		car.vehicle_impacted.connect(_on_vehicle_impacted)
 		_refresh_transmission_ui()
 		if follow_cam != null:
 			btn_cam.text = follow_cam.get_mode_label()
@@ -297,6 +298,15 @@ func _on_pay_fine_pressed() -> void:
 		return
 	var res: Dictionary = wanted_sys.pay_fine_now()
 	_show_toast(str(res.get("message", "")))
+
+
+func _on_vehicle_impacted(impact_kmh: float, _impact_dir: Vector3, _world_pos: Vector3) -> void:
+	if car == null:
+		return
+	if car.vehicle_health <= 25.0:
+		_show_toast("ROSAK TERUK (%d%%)! Ke Bengkel / tekan RESET" % int(round(car.vehicle_health)))
+	elif impact_kmh >= 42.0:
+		_show_toast("PERLANGGARAN KUAT! (HP %d%%)" % int(round(car.vehicle_health)))
 
 
 func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: float, busted_ratio: float) -> void:
@@ -474,7 +484,7 @@ func _on_update_download_finished(success: bool, mode: String, message: String) 
 	btn_upd_action.disabled = false
 	if success and mode == "pck":
 		_pending_update_mode = "reload"
-		btn_upd_action.text = "MUAT SEMULA SEKARANG"
+		btn_upd_action.text = "TUTUP GAME & AKTIFKAN"
 		lbl_ver_info.text = UpdateManager.get_version_summary()
 	elif success and mode == "apk":
 		btn_upd_action.text = "BUKA LAGI PAUTAN APK"
@@ -618,7 +628,7 @@ func _on_reset_car() -> void:
 	if car != null:
 		car.recover_vehicle()
 		_has_prev_car_pos = false
-		_show_toast("Kereta dipulihkan")
+		_show_toast("Kereta dipulihkan & dibaiki 100%")
 
 
 func _on_gear_changed(label: String, _idx: int) -> void:
@@ -866,6 +876,9 @@ func _process(delta: float) -> void:
 
 	var state_tag: String = "NOS!" if car.is_nos_active else ("DRIFT" if car.is_drifting else ("HB" if hb else ("LIMITER" if car.rev_limiter_active else "RPM %d" % int(car.current_rpm))))
 	var total_km_f: float = float(_session_km) + (_drive_dist_m / DRIVE_EARN_METERS)
-	lbl_status.text = "%s  |  %.1f KM  |  GAYA: %d" % [state_tag, total_km_f, _total_style_points]
+	if car.vehicle_health < 99.5:
+		lbl_status.text = "%s | HP %d%% | %.1f KM" % [state_tag, int(round(car.vehicle_health)), total_km_f]
+	else:
+		lbl_status.text = "%s | %.1f KM | GAYA: %d" % [state_tag, total_km_f, _total_style_points]
 
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]

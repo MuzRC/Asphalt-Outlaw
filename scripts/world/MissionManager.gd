@@ -201,12 +201,12 @@ func _get_all_crate_coords() -> Array[Vector3]:
 		Vector3(-420.0, 1.1, -420.0),
 		Vector3(240.0, 1.1, -310.0),
 		Vector3(345.0, 1.1, -355.0),
-		Vector3(-320.0, 15.1, -180.0), # Touge Hairpin 1
-		Vector3(-320.0, 27.1, -335.0), # Touge Summit
-		Vector3(-165.0, 14.1, -335.0), # Touge Hairpin 2
-		Vector3(465.0, 1.1, 220.0),    # East Beach
-		Vector3(180.0, 1.1, 465.0),    # South Beach
-		Vector3(-265.0, 1.1, 180.0)    # West Midtown
+		Vector3(-320.0, 15.1, -180.0),
+		Vector3(-320.0, 27.1, -335.0),
+		Vector3(-165.0, 14.1, -335.0),
+		Vector3(465.0, 1.1, 220.0),
+		Vector3(180.0, 1.1, 465.0),
+		Vector3(-265.0, 1.1, 180.0)
 	]
 	return out
 
@@ -392,7 +392,7 @@ func _process(delta: float) -> void:
 		var mi: MeshInstance3D = _crate_nodes[cid]
 		mi.rotation.y = _spin_t * 2.2
 		var cpos: Vector3 = _crate_positions[cid]
-		if p3.distance_squared_to(cpos) < 18.0: # ~4.2m pickup radius
+		if p3.distance_squared_to(cpos) < 18.0:
 			collected_now.append(cid)
 
 	for cid: String in collected_now:
@@ -453,12 +453,15 @@ func _process(delta: float) -> void:
 
 func _trigger_repair_station() -> void:
 	_repair_cooldown = 8.0
+	if player_car != null:
+		player_car.repair_vehicle()
 	if wanted_sys != null and wanted_sys.wanted_level > 0:
 		if GameData.spend_cash(PAY_AND_SPRAY_COST):
 			wanted_sys.clear_wanted(false)
 			_play_sfx(_wav_chime, 0.85)
-			emit_signal("mission_announcement", "BENGKEL PAY & SPRAY: Tahap polis dipadam! (-RM %d)" % PAY_AND_SPRAY_COST)
+			emit_signal("mission_announcement", "BENGKEL PAY & SPRAY: Badan dibaiki & polis dipadam! (-RM %d)" % PAY_AND_SPRAY_COST)
 		else:
-			emit_signal("mission_announcement", "BENGKEL: Perlukan RM %d untuk padam polis!" % PAY_AND_SPRAY_COST)
+			emit_signal("mission_announcement", "BENGKEL: Badan dibaiki! (Perlukan RM %d untuk padam polis)" % PAY_AND_SPRAY_COST)
 	else:
-		emit_signal("mission_announcement", "BENGKEL: Kereta diservis & siap pecut!")
+		_play_sfx(_wav_chime, 1.0)
+		emit_signal("mission_announcement", "BENGKEL: Kenderaan dibaiki 100% & siap pecut!")

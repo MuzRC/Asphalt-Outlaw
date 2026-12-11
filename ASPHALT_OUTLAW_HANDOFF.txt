@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : FASA 5 + PATCH 5.12 SIAP (Baiki Pemasangan Awal PCK Patch & Auto-Padam Patch Lapuk)
+Fasa Terkini     : FASA 5 + PATCH 5.13 SIAP (Sistem Kerosakan & Bahagian Tercabut Universal)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -45,7 +45,8 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
      [RM 0], Ford F-150 Raptor SVT [RM 70,000], Isuzu Elf 2006 Lori [RM 0 Ujian],
      cat/livery asal, upgrade Stage 0-4, semak update)
   -> `World.tscn` (Dunia 4 Zon + Trafik Kenney + NPC Pejalan Kaki + Polis Kenney 3 Bintang +
-     Bayar Saman + Ganjaran RM 10/KM + Misi + 20 Peti + Pay & Spray)
+     Bayar Saman + Ganjaran RM 10/KM + Kerosakan & Bahagian Tercabut Universal + Misi +
+     20 Peti + Pay & Spray)
   <-> Butang `GARAJ` pada HUD untuk ulang-alik semula ke `MainMenu.tscn`.
 - Aset Kenderaan Tersuai Terbina Dalam Full APK:
   1. `assets/custom_vehicles/2019_nascar_ford_mustang.glb` (Mustang NASCAR #22)
@@ -54,16 +55,14 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - CI/CD GitHub Actions (.github/workflows/build-apk.yml):
   * `full_apk`  : Menggunakan preset `"Android"` (`[preset.0]`, eksport semua aset penuh)
                   -> zipalign -> apksigner -> GitHub Release.
-                  (WAJIB bina `full_apk` SEKALI selepas Patch 5.12 supaya pemuat awal
-                  `GameConfig._init()` masuk ke dalam APK asas. Selepas itu semua
-                  `pck_patch` akan datang akan menindih Autoload & skrip dengan sempurna.)
   * `pck_patch` : Menggunakan preset `"AndroidPatch"` (`[preset.1]`) yang mengecualikan
                   `assets/kenney/*` serta 3 model kenderaan baseline yang sudah ada dalam
-                  Full APK supaya `patch.pck` kekal ringan (~100-300 KB).
+                  Full APK supaya `patch.pck` kekal ringan (~150-300 KB).
   * Step 6b: Validator GDScript & Scene automatik dalam Godot 4.6 headless.
+  * Patch 5.13 100% SERASI DENGAN `pck_patch` (hanya mengubah 6 skrip `.gd`).
 
 --------------------------------------------------------------------------------
-3. PECAHAN PENUH 5 FASA + PATCH 5.1..5.12 & HOTFIX 5.4, 5.5 & STATUS SEMASA
+3. PECAHAN PENUH 5 FASA + PATCH 5.1..5.13 & HOTFIX 5.4, 5.5 & STATUS SEMASA
 --------------------------------------------------------------------------------
 [SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
 [SIAP] FASA 2 + HOTFIX 2.1: Teras Fizik Kereta 4-Roda, AT/MT, Multi-Touch HUD & Tetapan
@@ -80,27 +79,37 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 [SIAP] PATCH 5.9: Tambah Lori Isuzu Elf 2006 (Fizik Kenderaan Berat, RM 0 Ujian)
 [SIAP] PATCH 5.10: Optimasi Saiz PCK Patch (Preset AndroidPatch Tanpa Bungkus Ulang Aset Lama)
 [SIAP] PATCH 5.11: Baiki Arah Depan (90°) & Saiz Penuh Lori Isuzu Elf 2006 (5.6m x 2.15m)
-
 [SIAP] PATCH 5.12: Baiki Pemasangan Awal `.pck` (Pre-Autoload Mount) & Auto-Padam Patch Lapuk
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.12.zip — 4 fail, memerlukan 1x build `full_apk`).
-  Punca masalah `patch.pck` tidak memberi perubahan yang dibaiki:
-    1. Autoload `GameData.gd` & `CarDatabase.gd` sebelum ini dimuat ke RAM sebelum
-       `Boot.gd` sempat menjalankan `load_resource_pack()`, menyebabkan perubahan pada
-       `CarDatabase.gd` / `GameData.gd` dalam `.pck` diabaikan.
-       -> Kini `GameConfig._init()` (Autoload #1) memuatkan `user://updates/patch.pck`
-          sebelum Autoload lain dan babak bermula.
-    2. `patch.pck` lama yang masih tertinggal dalam telefon kini dipadam secara automatik
-       oleh `GameConfig` apabila versi `full_apk` baharu (`apk_code >= meta_patch_ver`)
-       dikesan.
-    3. `UpdateManager.apply_downloaded_patch_and_reload()` kini menyimpan data (`GameConfig`
-       & `GameData`) lalu menutup aplikasi secara bersih (`get_tree().quit()`) supaya
-       pembukaan semula mengosongkan cache skrip dan mengaktifkan patch sepenuhnya.
-    4. Memisahkan `apk_version` daripada `app_version` supaya paparan HUD/Garaj/Boot
-       menunjukkan versi patch aktif sambil mengekalkan semakan versi APK yang tepat.
-  Fail Dalam Arkib Patch 5.12 (4 fail):
-    - scripts/autoload/GameConfig.gd      [DIUBAH - _init() mount pck + auto-clean patch lapuk]
-    - scripts/autoload/UpdateManager.gd   [DIUBAH - guna apk_version + clean quit selepas muat turun]
-    - scripts/main/Boot.gd                [DIUBAH - papar status patch aktif / patch lama dibersihkan]
+
+[SIAP] PATCH 5.13: Sistem Kerosakan Realistik & Bahagian Tercabut Universal (Semua Kenderaan)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.13.zip — 7 fail, 100% serasi `pck_patch`).
+  Ciri baharu yang ditambah untuk SEMUA kenderaan pemain (Mustang, Raptor, Isuzu Elf & masa depan):
+    1. Pengesan Perlanggaran & Kerosakan (`CarPhysics.gd`):
+       - `contact_monitor = true` + pengesanan perubahan halaju mendadak (`vehicle_impacted`).
+       - Sistem kesihatan kenderaan (`vehicle_health` 0..100%) dengan mod limp lembut apabila
+         rosak teruk (< 25% HP) supaya masih boleh dipandu ke Bengkel Pay & Spray.
+       - Fungsi `repair_vehicle()` memulihkan 100% HP dan memasang semula semua bahagian tercabut
+         apabila masuk Bengkel Pay & Spray atau tekan butang `RESET`.
+    2. Bahagian 3D Tercabut Secara Fizik (`CarVisuals.gd`):
+       - Pengelas universal mengesan bahagian luaran pada mana-mana model `.glb`/`.gltf`
+         (cermin sisi, bumper, gril, pintu, bonet, tingkap, tayar simpanan, panel kotak kargo)
+         sambil melindungi casis teras & 4 roda pemanduan supaya kenderaan tidak ghaib.
+       - Bahagian yang tercabut bertukar menjadi `RigidBody3D` berpusat tepat pada geometri asal,
+         melayang, berpusing & melantun di atas jalan (maksimum 12 serpihan aktif, auto-padam
+         selepas ~5–7.5 saat untuk mengekalkan FPS lancar).
+       - Tambahan percikan api hentaman, serpihan logam prosedural, serta asap enjin berperingkat
+         (putih pada HP <= 62%, hitam tebal pada HP <= 30%).
+    3. Audio Hentaman, Gegaran Kamera & HUD (`CarAudio.gd`, `FollowCamera.gd`, `HUDController.gd`, `MissionManager.gd`):
+       - Bunyi hentaman besi/dentuman prosedural yang dipra-jana (0% beban CPU per bingkai).
+       - Gegaran kamera (`camera shake`) mengikut kekuatan perlanggaran.
+       - Paparan `HP %` & amaran kerosakan pada HUD + baiki penuh 100% di Bengkel Pay & Spray.
+  Fail Dalam Arkib Patch 5.13 (7 fail):
+    - scripts/vehicle/CarPhysics.gd       [DIUBAH - pengesan impak, HP, limp mode & repair_vehicle]
+    - scripts/vehicle/CarVisuals.gd       [DIUBAH - bahagian tercabut universal, percikan & asap enjin]
+    - scripts/vehicle/CarAudio.gd         [DIUBAH - bunyi hentaman logam prosedural]
+    - scripts/vehicle/FollowCamera.gd     [DIUBAH - gegaran kamera semasa eksiden]
+    - scripts/world/MissionManager.gd     [DIUBAH - Pay & Spray baiki semula kenderaan 100%]
+    - scripts/ui/HUDController.gd         [DIUBAH - paparan HP & notifikasi perlanggaran]
     - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP PATCH/HOTFIX]
 
 --------------------------------------------------------------------------------
@@ -126,4 +135,5 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
 - [2026-12-11] PATCH 5.10 (Asphalt-Outlaw-Patch5.10.zip) — 3 fail (preset AndroidPatch untuk kecilkan saiz patch.pck tanpa bungkus ulang aset lama).
 - [2026-12-11] PATCH 5.11 (Asphalt-Outlaw-Patch5.11.zip) — 5 fail (baiki arah depan 90° & saiz penuh 5.6m x 2.15m lori Isuzu Elf 2006).
 - [2026-12-11] PATCH 5.12 (Asphalt-Outlaw-Patch5.12.zip) — 4 fail (baiki pemuat awal .pck dalam GameConfig._init(), auto-padam patch lapuk & clean quit).
+- [2026-12-11] PATCH 5.13 (Asphalt-Outlaw-Patch5.13.zip) — 7 fail (sistem kerosakan & bahagian tercabut universal, percikan api, asap enjin, bunyi impak & gegaran kamera).
 ================================================================================

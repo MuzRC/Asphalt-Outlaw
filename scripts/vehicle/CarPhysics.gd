@@ -4,6 +4,9 @@ class_name CarPhysics
 signal gear_changed(new_gear_label: String, gear_index: int)
 signal drift_updated(is_drifting: bool, drift_angle_deg: float, current_points: int)
 signal airtime_landed(air_seconds: float, bonus_points: int)
+signal vehicle_impacted(impact_kmh: float, impact_dir: Vector3, world_pos: Vector3)
+signal vehicle_health_changed(new_health: float)
+signal vehicle_repaired
 
 enum TransmissionMode { AUTO, MANUAL }
 
@@ -67,6 +70,7 @@ var grounded_wheels: int = 0
 var is_braking_visual: bool = false
 var is_reversing_visual: bool = false
 var rev_limiter_active: bool = false
+var vehicle_health: float = 100.0
 var wheel_compression: Array[float] = [0.22, 0.22, 0.22, 0.22]
 var wheel_grounded: Array[bool] = [false, false, false, false]
 var wheel_contact_points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
@@ -80,6 +84,13 @@ var _was_airborne: bool = false
 var _drift_hold_timer: float = 0.0
 var _handbrake_drift_window: float = 0.0
 var _spawn_transform: Transform3D
+
+# Crash / Impact Detection
+var _prev_velocity: Vector3 = Vector3.ZERO
+var _prev_pos: Vector3 = Vector3.ZERO
+var _has_prev_motion: bool = false
+var _impact_cooldown: float = 0.0
+var _ignore_impact_timer: float = 0.9
 
 @onready var wheel_rays: Array[RayCast3D] = [
 	$Wheels/RayFL,
@@ -97,7 +108,12 @@ func _ready() -> void:
 	angular_damp = 0.85
 	can_sleep = false
 	continuous_cd = true
+	contact_monitor = true
+	max_contacts_reported = 4
 	_spawn_transform = global_transform
+	_prev_pos = global_position
+	_prev_velocity = Vector3.ZERO
+	_ignore_impact_timer = 0.9
 
 	for ray: RayCast3D in wheel_rays:
 		ray.target_position = Vector3(0.0, -(suspension_rest_dist + wheel_radius), 0.0)
@@ -163,12 +179,41 @@ func _set_gear(idx: int) -> void:
 	emit_signal("gear_changed", get_gear_label(), current_gear_idx)
 
 
+func repair_vehicle() -> void:
+	vehicle_health = 100.0
+	_ignore_impact_timer = 0.5
+	emit_signal("vehicle_health_changed", vehicle_health)
+	emit_signal("vehicle_repaired")
+
+
+func trigger_external_impact(impact_kmh: float, world_hit_pos: Vector3) -> void:
+	if _ignore_impact_timer > 0.0 or _impact_cooldown > 0.0 or impact_kmh < 24.0:
+		return
+	var dir_to_hit: Vector3 = world_hit_pos - global_position
+	dir_to_hit.y = 0.0
+	if dir_to_hit.length_squared() < 0.01:
+		dir_to_hit = -global_transform.basis.z
+	else:
+		dir_to_hit = dir_to_hit.normalized()
+	_process_crash_event(impact_kmh, dir_to_hit, world_hit_pos)
+
+
+func _process_crash_event(impact_kmh: float, impact_dir: Vector3, world_pos: Vector3) -> void:
+	_impact_cooldown = 0.35
+	var dmg: float = clampf((impact_kmh - 18.0) * 0.42, 4.0, 38.0)
+	vehicle_health = maxf(0.0, vehicle_health - dmg)
+	emit_signal("vehicle_health_changed", vehicle_health)
+	emit_signal("vehicle_impacted", impact_kmh, impact_dir, world_pos)
+
+
 func recover_vehicle() -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_steer_axis = 0.0
 	current_steer_rad = 0.0
 	_handbrake_drift_window = 0.0
+	_ignore_impact_timer = 0.8
+	_has_prev_motion = false
 	var pos: Vector3 = global_position
 	# Open-world island bounds check (+-510m) or fell into ocean (y < -1.0)
 	if pos.y < -1.0 or absf(pos.x) > 510.0 or absf(pos.z) > 510.0:
@@ -179,6 +224,7 @@ func recover_vehicle() -> void:
 		global_rotation = Vector3(0.0, yaw, 0.0)
 	if transmission_mode == TransmissionMode.AUTO:
 		_set_gear(2)
+	repair_vehicle()
 
 
 # Hook for Phase 5 Garage Upgrades / Car Profiles
@@ -207,9 +253,47 @@ func apply_car_profile(profile: Dictionary) -> void:
 			ray.target_position = Vector3(0.0, -(suspension_rest_dist + wheel_radius), 0.0)
 
 
+func _check_collision_impact(car_basis: Basis) -> void:
+	if not _has_prev_motion:
+		_prev_velocity = linear_velocity
+		_prev_pos = global_position
+		_has_prev_motion = true
+		return
+
+	# Skip frame if vehicle was teleported (e.g., busted or reset)
+	if global_position.distance_squared_to(_prev_pos) > 16.0:
+		_prev_velocity = linear_velocity
+		_prev_pos = global_position
+		return
+
+	if _ignore_impact_timer <= 0.0 and _impact_cooldown <= 0.0:
+		var dv: Vector3 = linear_velocity - _prev_velocity
+		var horiz_dv_ms: float = Vector2(dv.x, dv.z).length()
+		var vert_dv_ms: float = absf(dv.y)
+		var impact_kmh: float = horiz_dv_ms * 3.6
+		if vert_dv_ms > 13.5:
+			impact_kmh = maxf(impact_kmh, (vert_dv_ms - 6.0) * 3.0)
+
+		var touching: bool = get_contact_count() > 0
+		if impact_kmh >= 24.0 and (touching or impact_kmh >= 30.0):
+			# Direction of obstacle relative to car is opposite to impulse dv
+			var impact_dir: Vector3 = Vector3(-dv.x, 0.0, -dv.z)
+			if impact_dir.length_squared() < 0.01:
+				impact_dir = -car_basis.z
+			else:
+				impact_dir = impact_dir.normalized()
+			var approx_hit: Vector3 = global_position + impact_dir * 1.9 + Vector3(0.0, 0.75, 0.0)
+			_process_crash_event(impact_kmh, impact_dir, approx_hit)
+
+	_prev_velocity = linear_velocity
+	_prev_pos = global_position
+
+
 func _physics_process(delta: float) -> void:
 	_shift_cooldown = maxf(0.0, _shift_cooldown - delta)
 	_rev_cut_timer = maxf(0.0, _rev_cut_timer - delta)
+	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
+	_ignore_impact_timer = maxf(0.0, _ignore_impact_timer - delta)
 	rev_limiter_active = _rev_cut_timer > 0.0
 
 	if input_handbrake:
@@ -226,6 +310,8 @@ func _physics_process(delta: float) -> void:
 	var fwd_dir: Vector3 = -car_basis.z
 	var right_dir: Vector3 = car_basis.x
 	var up_dir: Vector3 = car_basis.y
+
+	_check_collision_impact(car_basis)
 
 	forward_speed = linear_velocity.dot(fwd_dir)
 	var lateral_speed: float = linear_velocity.dot(right_dir)
@@ -325,7 +411,7 @@ func _physics_process(delta: float) -> void:
 		if current_rpm >= max_rpm - 80.0 and eff_throttle > 0.1:
 			_rev_cut_timer = 0.085
 
-	# --- 4. Torque Curve Calculation ---
+	# --- 4. Torque Curve Calculation (Gentle Limp Mode When Severely Damaged) ---
 	var rpm_norm: float = clampf((current_rpm - idle_rpm) / (max_rpm - idle_rpm), 0.0, 1.0)
 	var torque_curve: float = 0.55 + 0.45 * sin(rpm_norm * PI * 0.85)
 	if input_nos and nos_charge > 2.0 and eff_throttle > 0.1 and current_gear_idx >= 2:
@@ -336,10 +422,14 @@ func _physics_process(delta: float) -> void:
 		var regen_rate: float = 16.0 if is_drifting else (9.5 if speed_kmh > 65.0 else 5.5)
 		nos_charge = minf(100.0, nos_charge + delta * regen_rate)
 
+	var health_mult: float = 1.0
+	if vehicle_health < 25.0:
+		health_mult = lerpf(0.62, 1.0, clampf(vehicle_health / 25.0, 0.0, 1.0))
+
 	var engine_torque: float = 0.0
 	if not rev_limiter_active and current_gear_idx != 1 and _shift_cooldown <= 0.08:
 		var nos_mult: float = 1.42 if is_nos_active else 1.0
-		engine_torque = peak_engine_torque * torque_curve * eff_throttle * nos_mult
+		engine_torque = peak_engine_torque * torque_curve * eff_throttle * nos_mult * health_mult
 		if current_rpm > redline_rpm:
 			var taper: float = clampf(1.0 - (current_rpm - redline_rpm) / (max_rpm - redline_rpm), 0.0, 1.0)
 			engine_torque *= taper

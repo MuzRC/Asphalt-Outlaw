@@ -4,6 +4,7 @@ class_name CarAudio
 var car: CarPhysics
 var engine_player: AudioStreamPlayer
 var skid_player: AudioStreamPlayer
+var crash_player: AudioStreamPlayer
 
 var audio_enabled: bool = true
 var master_volume: float = 0.85
@@ -13,6 +14,9 @@ func _ready() -> void:
 	car = get_parent() as CarPhysics
 	_setup_engine_audio()
 	_setup_skid_audio()
+	_setup_crash_audio()
+	if car != null:
+		car.vehicle_impacted.connect(_on_vehicle_impacted)
 	_apply_settings(GameConfig.settings)
 	GameConfig.settings_changed.connect(_apply_settings)
 
@@ -25,6 +29,8 @@ func _apply_settings(cfg: Dictionary) -> void:
 			engine_player.stop()
 		if skid_player != null and skid_player.playing:
 			skid_player.stop()
+		if crash_player != null and crash_player.playing:
+			crash_player.stop()
 	else:
 		if engine_player != null and not engine_player.playing:
 			engine_player.play()
@@ -53,11 +59,9 @@ func _find_kenney_audio(keyword: String) -> String:
 
 
 func _create_baked_engine_wav() -> AudioStreamWAV:
-	# Phone-speaker friendly mid-range 4-cylinder growl (~112 Hz fundamental + rich 224/336/448/672 Hz harmonics).
-	# Pre-baked ONCE in _ready() -> 0% per-frame CPU overhead and loud on small Android speakers!
 	var mix_rate: int = 22050
 	var sample_count: int = 8192
-	var base_cycles: float = 42.0 # ~113.0 Hz exact integer cycles -> seamless loop
+	var base_cycles: float = 42.0
 
 	var data := PackedByteArray()
 	data.resize(sample_count * 2)
@@ -70,7 +74,6 @@ func _create_baked_engine_wav() -> AudioStreamWAV:
 		s += sin(t * TAU * base_cycles * 3.0) * 0.22
 		s += sin(t * TAU * base_cycles * 4.0) * 0.14
 		s += sin(t * TAU * base_cycles * 6.0) * 0.08
-		# Mild soft-clipping for punchy exhaust character
 		s = tanh(s * 1.45)
 		var pcm: int = clampi(int(round(s * 30500.0)), -32768, 32767)
 		data.encode_s16(i * 2, pcm)
@@ -87,7 +90,6 @@ func _create_baked_engine_wav() -> AudioStreamWAV:
 
 
 func _create_baked_skid_wav() -> AudioStreamWAV:
-	# Pre-baked resonant tire screech loop (fallback if Kenney skid ogg is absent)
 	var mix_rate: int = 11025
 	var sample_count: int = 4096
 	var rng := RandomNumberGenerator.new()
@@ -110,6 +112,34 @@ func _create_baked_skid_wav() -> AudioStreamWAV:
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	wav.loop_begin = 0
 	wav.loop_end = sample_count
+	wav.data = data
+	return wav
+
+
+func _create_baked_crash_wav() -> AudioStreamWAV:
+	# Punchy low thud + metallic crunch noise burst (~0.36s, pre-baked once)
+	var mix_rate: int = 11025
+	var sample_count: int = 4000
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 80899
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+
+	for i in range(sample_count):
+		var t: float = float(i) / float(sample_count)
+		var env: float = pow(1.0 - t, 2.2)
+		var thud: float = sin(t * TAU * (26.0 - t * 14.0)) * 0.65 * pow(1.0 - t, 3.2)
+		var clang: float = (sin(t * TAU * 145.0) * 0.25 + sin(t * TAU * 238.0) * 0.20) * env
+		var crunch: float = rng.randf_range(-0.65, 0.65) * env
+		var s: float = tanh((thud + clang + crunch) * 1.65)
+		var pcm: int = clampi(int(round(s * 31000.0)), -32768, 32767)
+		data.encode_s16(i * 2, pcm)
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = mix_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	wav.data = data
 	return wav
 
@@ -152,6 +182,23 @@ func _setup_skid_audio() -> void:
 	skid_player.play()
 
 
+func _setup_crash_audio() -> void:
+	crash_player = AudioStreamPlayer.new()
+	crash_player.stream = _create_baked_crash_wav()
+	crash_player.volume_db = 2.0
+	add_child(crash_player)
+
+
+func _on_vehicle_impacted(impact_kmh: float, _impact_dir: Vector3, _world_pos: Vector3) -> void:
+	if not audio_enabled or master_volume <= 0.01 or crash_player == null:
+		return
+	var intensity: float = clampf((impact_kmh - 20.0) / 65.0, 0.25, 1.0)
+	var vol_offset_db: float = linear_to_db(maxf(master_volume, 0.02))
+	crash_player.volume_db = lerpf(-3.0, 5.0, intensity) + vol_offset_db
+	crash_player.pitch_scale = lerpf(1.12, 0.78, intensity)
+	crash_player.play()
+
+
 func _process(delta: float) -> void:
 	if car == null or not audio_enabled or master_volume <= 0.01:
 		return
@@ -166,7 +213,6 @@ func _process(delta: float) -> void:
 		if car.rev_limiter_active:
 			target_pitch *= 0.88
 		engine_player.pitch_scale = lerpf(engine_player.pitch_scale, target_pitch, clampf(delta * 10.0, 0.0, 1.0))
-		# Strong mobile-ready gain (-2.0 dB idle -> +3.5 dB full load)
 		var base_db: float = lerpf(-2.0, 3.5, clampf(car.input_throttle * 0.65 + rpm_norm * 0.35, 0.0, 1.0))
 		engine_player.volume_db = base_db + vol_offset_db
 
