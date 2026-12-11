@@ -1,10 +1,18 @@
 extends Node
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 signal data_changed
 signal cash_changed(new_cash: int, delta_amount: int)
+signal language_changed(new_lang: String)
 
-const SAVE_FILE_PATH := "user://save_data.json"
+const SAVE_FILE_PATH: String = "user://save_data.json"
+# Patch 6.25 one-time reset for pre-schema-2 saves.
+# DO NOT increment SAVE_SCHEMA_VERSION in future patches — preserve user saves going forward!
+const SAVE_SCHEMA_VERSION: int = 2
 
+var save_schema_version: int = SAVE_SCHEMA_VERSION
+var language: String = "en" # "en" (default) or "ms" (Bahasa Melayu Malaysia)
 var cash: int = 2500
 var xp: int = 0
 var owned_cars: Array[String] = [CarDatabase.DEFAULT_CAR_ID]
@@ -23,6 +31,43 @@ var cheat_unlimited_nos: bool = false
 
 func _ready() -> void:
 	load_save()
+
+
+func get_language() -> String:
+	return language
+
+
+func set_language(lang: String, persist: bool = true) -> void:
+	var clean: String = "ms" if lang == "ms" else "en"
+	language = clean
+	Loc.set_lang(clean)
+	if persist:
+		save_game()
+	emit_signal("language_changed", clean)
+	emit_signal("data_changed")
+
+
+func toggle_language() -> String:
+	var next_lang: String = "ms" if language == "en" else "en"
+	set_language(next_lang, true)
+	return next_lang
+
+
+func _reset_to_fresh_save() -> void:
+	save_schema_version = SAVE_SCHEMA_VERSION
+	language = "en"
+	Loc.set_lang(language)
+	cash = 2500
+	xp = 0
+	owned_cars.clear()
+	owned_cars.append(CarDatabase.DEFAULT_CAR_ID)
+	selected_car_id = CarDatabase.DEFAULT_CAR_ID
+	car_customs.clear()
+	car_healths.clear()
+	collected_crates.clear()
+	missions_completed = 0
+	get_car_custom(CarDatabase.DEFAULT_CAR_ID)
+	car_healths[CarDatabase.DEFAULT_CAR_ID] = 100.0
 
 
 func get_level() -> int:
@@ -230,6 +275,8 @@ func get_active_visual_config() -> Dictionary:
 
 func save_game() -> void:
 	var payload: Dictionary = {
+		"save_schema_version": SAVE_SCHEMA_VERSION,
+		"language": language,
 		"cash": cash,
 		"xp": xp,
 		"owned_cars": owned_cars,
@@ -248,26 +295,44 @@ func save_game() -> void:
 
 func load_save() -> void:
 	if not FileAccess.file_exists(SAVE_FILE_PATH):
-		get_car_custom(CarDatabase.DEFAULT_CAR_ID)
-		car_healths[CarDatabase.DEFAULT_CAR_ID] = 100.0
+		_reset_to_fresh_save()
+		save_game()
 		return
 	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.READ)
 	if f == null:
+		_reset_to_fresh_save()
 		return
-	var parsed = JSON.parse_string(f.get_as_text())
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	f.close()
 	if typeof(parsed) != TYPE_DICTIONARY:
+		DirAccess.remove_absolute(SAVE_FILE_PATH)
+		_reset_to_fresh_save()
+		save_game()
 		return
 
-	cash = maxi(int(parsed.get("cash", 2500)), 0)
-	xp = maxi(int(parsed.get("xp", 0)), 0)
-	missions_completed = maxi(int(parsed.get("missions_completed", 0)), 0)
+	var data: Dictionary = parsed as Dictionary
+	var file_schema: int = int(data.get("save_schema_version", 1))
+	if file_schema < SAVE_SCHEMA_VERSION:
+		DirAccess.remove_absolute(SAVE_FILE_PATH)
+		_reset_to_fresh_save()
+		save_game()
+		return
+
+	save_schema_version = file_schema
+	var raw_lang: String = str(data.get("language", "en")).strip_edges().to_lower()
+	language = "ms" if raw_lang == "ms" else "en"
+	Loc.set_lang(language)
+
+	cash = maxi(int(data.get("cash", 2500)), 0)
+	xp = maxi(int(data.get("xp", 0)), 0)
+	missions_completed = maxi(int(data.get("missions_completed", 0)), 0)
 
 	var migrated: bool = false
-	var raw_owned = parsed.get("owned_cars", [CarDatabase.DEFAULT_CAR_ID])
+	var raw_owned: Variant = data.get("owned_cars", [])
 	owned_cars.clear()
 	if typeof(raw_owned) == TYPE_ARRAY:
-		for item in raw_owned:
+		var owned_arr: Array = raw_owned as Array
+		for item: Variant in owned_arr:
 			var cid: String = str(item)
 			if CarDatabase.has_car_id(cid) and not owned_cars.has(cid):
 				owned_cars.append(cid)
@@ -279,38 +344,41 @@ func load_save() -> void:
 		owned_cars.insert(0, CarDatabase.DEFAULT_CAR_ID)
 		migrated = true
 
-	var raw_selected: String = str(parsed.get("selected_car_id", owned_cars[0]))
+	var raw_selected: String = str(data.get("selected_car_id", owned_cars[0]))
 	if not owned_cars.has(raw_selected) or not CarDatabase.has_car_id(raw_selected):
 		selected_car_id = owned_cars[0]
 		migrated = true
 	else:
 		selected_car_id = raw_selected
 
-	var raw_customs = parsed.get("car_customs", {})
+	var raw_customs: Variant = data.get("car_customs", {})
 	car_customs.clear()
 	if typeof(raw_customs) == TYPE_DICTIONARY:
-		for k in raw_customs.keys():
+		var customs_dict: Dictionary = raw_customs as Dictionary
+		for k: Variant in customs_dict.keys():
 			var cid_key: String = str(k)
 			if CarDatabase.has_car_id(cid_key):
-				car_customs[cid_key] = raw_customs[k]
+				car_customs[cid_key] = customs_dict[k]
 			else:
 				migrated = true
 	get_car_custom(selected_car_id)
 
-	var raw_healths = parsed.get("car_healths", {})
+	var raw_healths: Variant = data.get("car_healths", {})
 	car_healths.clear()
 	if typeof(raw_healths) == TYPE_DICTIONARY:
-		for hk in raw_healths.keys():
+		var healths_dict: Dictionary = raw_healths as Dictionary
+		for hk: Variant in healths_dict.keys():
 			var h_cid: String = str(hk)
 			if CarDatabase.has_car_id(h_cid):
-				car_healths[h_cid] = clampf(float(raw_healths[hk]), 0.0, 100.0)
+				car_healths[h_cid] = clampf(float(healths_dict[hk]), 0.0, 100.0)
 	if not car_healths.has(selected_car_id):
 		car_healths[selected_car_id] = 100.0
 
-	var raw_crates = parsed.get("collected_crates", [])
+	var raw_crates: Variant = data.get("collected_crates", [])
 	collected_crates.clear()
 	if typeof(raw_crates) == TYPE_ARRAY:
-		for item in raw_crates:
+		var crates_arr: Array = raw_crates as Array
+		for item: Variant in crates_arr:
 			collected_crates.append(str(item))
 
 	if migrated:

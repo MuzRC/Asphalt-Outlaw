@@ -1,5 +1,7 @@
 extends Node
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 signal settings_changed(new_settings: Dictionary)
 
 enum WeatherMode {
@@ -75,25 +77,7 @@ static func parse_version_to_code(ver_str: String) -> int:
 
 
 static func get_weather_label(mode: int) -> String:
-	var m: int = posmod(mode, WEATHER_COUNT)
-	match m:
-		WeatherMode.PAGI:
-			return "1. Pagi"
-		WeatherMode.TENGAH_HARI:
-			return "2. Tengah Hari Panas Terik"
-		WeatherMode.PETANG:
-			return "3. Petang"
-		WeatherMode.MALAM:
-			return "4. Malam"
-		WeatherMode.TENGAH_MALAM:
-			return "5. Tengah Malam"
-		WeatherMode.KABUS_TEBAL:
-			return "6. Kabus Tebal"
-		WeatherMode.HUJAN_RENYAI:
-			return "7. Hujan Renyai"
-		WeatherMode.HUJAN_LEBAT:
-			return "8. Hujan Lebat"
-	return "3. Petang"
+	return Loc.weather_label(mode)
 
 
 static func get_weather_grip_multiplier(mode: int) -> float:

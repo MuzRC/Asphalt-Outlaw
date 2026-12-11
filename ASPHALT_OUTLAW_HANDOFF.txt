@@ -2,12 +2,12 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : HOTFIX 6.24 SIAP (Kecualikan `assets/icons/*` & `assets/ui/*` daripada preset `AndroidPatch` supaya `.pck` kekal ringan)
+Fasa Terkini     : PATCH 6.25 SIAP (Fasa 1 Sistem Dwibahasa EN Default / MY Malaysia + Reset Save Sekali Sahaja Schema v2 — `pck_patch`)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
 Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | Android APK + PCK Patch
-Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
+Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 
 --------------------------------------------------------------------------------
 1. PERATURAN WAJIB UNTUK AI YANG MENYAMBUNG PROJEK INI
@@ -33,6 +33,9 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
    GitHub MuzRC/Asphalt-Outlaw (`C:\Projek\Asphalt-Outlaw` di laptop / `~/Asphalt-Outlaw` di Termux).
 8. Fasa 6 (6.1 hingga 6.10) telah dibina sebagai `full_apk` (v1.0.61). Kemas kini
    skrip GDScript selepas ini dihantar pantas sebagai `pck_patch`.
+9. SAVE SCHEMA v2 (JANGAN PADAM SAVE LAGI): Reset fail `save_data.json` lama
+   HANYA dilakukan sekali pada Patch 6.25 (`SAVE_SCHEMA_VERSION = 2`). JANGAN
+   naikkan `SAVE_SCHEMA_VERSION` atau padam fail save pengguna pada patch akan datang.
 
 --------------------------------------------------------------------------------
 2. PELAN INDUK PETA 8 KM x 2 KM — 16/16 ZON & 4/4 FASA SELESAI PENUH!
@@ -159,6 +162,43 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
     - export_presets.cfg                      [DIUBAH - tambah `assets/icons/*, assets/ui/*` pada exclude_filter AndroidPatch]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Hotfix 6.24]
 
+[SIAP] PATCH 6.25: Fasa 1 Sistem Dwibahasa (English Default & Bahasa Melayu Malaysia) + Reset Save Sekali Sahaja
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.25.zip — 10 fail; sesuai build `pck_patch`).
+  Perubahan yang dilakukan:
+    1. `scripts/utils/Loc.gd` [BAHARU]:
+       - Kamus berpusat dwibahasa (`DICT_EN` sebagai default, `DICT_MS` Bahasa Melayu Malaysia).
+       - Tiada `class_name` & tiada autoload baharu (dimuat melalui `preload`) supaya 100%
+         serasi dengan binaan pantas `pck_patch` tanpa sentuh `project.godot`.
+       - Mata wang dikekalkan `RM` untuk kedua-dua bahasa.
+    2. `scripts/autoload/GameData.gd`:
+       - Menambah `SAVE_SCHEMA_VERSION = 2`: memadam `user://save_data.json` lama (< v2)
+         SEKALI SAHAJA pada Patch 6.25 ini dan mencipta save baharu dengan default `"language": "en"`.
+         (Patch seterusnya WAJIB kekalkan `SAVE_SCHEMA_VERSION = 2` supaya save tidak dipadam lagi.)
+       - Menambah `get_language()`, `set_language()`, `toggle_language()` & signal `language_changed`.
+    3. `scripts/autoload/GameConfig.gd` & `scripts/autoload/UpdateManager.gd`:
+       - Menyelaraskan 8 label cuaca (`Loc.weather_label`) & semua mesej status/ralat kemas kini
+         (`.pck` / `.apk`) kepada sistem kamus dwibahasa.
+    4. `scripts/data/CarDatabase.gd`:
+       - Terjemahan dinamik deskripsi 4 kenderaan pemain & 8 nama warna cat.
+    5. `scenes/main/MainMenu.tscn`, `scripts/ui/GarageController.gd`, `scenes/main/Boot.tscn` & `scripts/main/Boot.gd`:
+       - Menambah butang suis pantas bahasa (`LANG: EN` / `BAHASA: MY`) pada `TopBar` Garaj
+         yang menukar keseluruhan teks Garaj secara serta-merta tanpa mula semula game.
+       - Mengemas kini paparan peti wang di Garaj kepada `/40` (selaras Patch 6.22).
+       - Semua teks skrin Boot, Garaj, Naik Taraf, Cat, Toast & Modal Kemas Kini kini dwibahasa.
+    - Nota Fasa 2 (Patch 6.26 seterusnya): HUD pemanduan, suis bahasa di panel Tetapan dalam game,
+      12 misi, 16 nama zon peta, polis/saman & bengkel.
+  Fail Dalam Arkib Patch 6.25 (10 fail):
+    - scripts/utils/Loc.gd                    [BAHARU - kamus berpusat EN/MY & label cuaca]
+    - scripts/autoload/GameData.gd            [DIUBAH - schema v2 reset sekali + simpan/tukar bahasa]
+    - scripts/autoload/GameConfig.gd          [DIUBAH - get_weather_label guna Loc]
+    - scripts/autoload/UpdateManager.gd       [DIUBAH - mesej status & ralat dwibahasa]
+    - scripts/data/CarDatabase.gd             [DIUBAH - deskripsi kereta & nama cat dwibahasa]
+    - scripts/main/Boot.gd                    [DIUBAH - status skrin boot dwibahasa]
+    - scenes/main/Boot.tscn                   [DIUBAH - teks lalai Inggeris]
+    - scripts/ui/GarageController.gd          [DIUBAH - suis bahasa langsung, teks dwibahasa & peti /40]
+    - scenes/main/MainMenu.tscn               [DIUBAH - butang BtnLang & teks lalai Inggeris]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.25 & peraturan schema v2]
+
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -180,4 +220,5 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 - [2026-12-11] PATCH 6.22 (Asphalt-Outlaw-Patch6.22.zip) — 3 fail (Fasa 4 misi jarak jauh 8 km [12 misi], 40 peti wang tersembunyi & laluan pejalan kaki tambahan 16 zon — peluasan peta 8 km x 2 km selesai penuh!).
 - [2026-12-11] PATCH 6.23 (Asphalt-Outlaw-Patch6.23.zip) — 11 fail (Ikon aplikasi kartun baharu + Adaptive Icon Android telefon/tablet & skrin pelancaran 5s Godot + 5s Splash 16:9; perlu build `full_apk`).
 - [2026-12-11] HOTFIX 6.24 (Asphalt-Outlaw-Hotfix6.24.zip) — 2 fail (kecualikan `assets/icons/*` & `assets/ui/*` daripada `exclude_filter` preset `AndroidPatch` supaya `pck_patch` kekal ringan).
+- [2026-12-11] PATCH 6.25 (Asphalt-Outlaw-Patch6.25.zip) — 10 fail (Fasa 1 Dwibahasa EN Default / MY Malaysia: kamus Loc.gd, suis bahasa di Garaj, reset save sekali sahaja schema v2, Boot/Garaj/CarDatabase/Updater & peti /40; `pck_patch`).
 ================================================================================

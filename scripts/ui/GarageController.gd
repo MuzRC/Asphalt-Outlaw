@@ -1,11 +1,12 @@
 extends Node3D
 class_name GarageController
 
-const WORLD_SCENE_PATH := "res://scenes/main/World.tscn"
+const Loc = preload("res://scripts/utils/Loc.gd")
+const WORLD_SCENE_PATH: String = "res://scenes/main/World.tscn"
 
 var _cars: Array[Dictionary] = []
 var _preview_idx: int = 0
-var _active_tab: int = 0 # 0 = Cat/Kemasan, 1 = Naik Taraf
+var _active_tab: int = 0 # 0 = Paint/Finish, 1 = Upgrades
 var _orbit_yaw: float = 0.55
 var _orbit_pitch: float = -0.22
 var _is_dragging: bool = false
@@ -26,14 +27,20 @@ var _target_ring_scale: float = 1.0
 @onready var cam_pivot: Node3D = $CameraPivot
 @onready var garage_cam: Camera3D = $CameraPivot/Camera3D
 
+@onready var lbl_title: Label = $GarageUI/TopBar/Margin/HBox/LblTitle
 @onready var lbl_cash: Label = $GarageUI/TopBar/Margin/HBox/LblCash
 @onready var lbl_level: Label = $GarageUI/TopBar/Margin/HBox/LblLevel
 @onready var btn_update: Button = $GarageUI/TopBar/Margin/HBox/BtnUpdate
+var btn_lang: Button
 
 @onready var btn_prev_car: Button = $GarageUI/LeftPanel/Margin/VBox/CarNav/BtnPrevCar
 @onready var lbl_car_name: Label = $GarageUI/LeftPanel/Margin/VBox/CarNav/LblCarName
 @onready var btn_next_car: Button = $GarageUI/LeftPanel/Margin/VBox/CarNav/BtnNextCar
 @onready var lbl_car_tagline: Label = $GarageUI/LeftPanel/Margin/VBox/LblCarTagline
+@onready var lbl_stat_pwr: Label = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/LblPwr
+@onready var lbl_stat_spd: Label = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/LblSpd
+@onready var lbl_stat_grp: Label = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/LblGrp
+@onready var lbl_stat_brk: Label = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/LblBrk
 @onready var bar_power: ProgressBar = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/BarPower
 @onready var bar_speed: ProgressBar = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/BarSpeed
 @onready var bar_grip: ProgressBar = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/BarGrip
@@ -72,6 +79,7 @@ var btn_orig_livery: Button
 
 
 func _ready() -> void:
+	Loc.set_lang(GameData.get_language())
 	_cars = CarDatabase.get_all_cars()
 	_preview_idx = 0
 	for i in range(_cars.size()):
@@ -85,15 +93,13 @@ func _ready() -> void:
 	_setup_showroom_environment()
 	_build_paint_buttons()
 	_ensure_orig_livery_button()
+	_ensure_lang_button()
 	_connect_ui()
 
 	lbl_toast.visible = false
 	update_overlay.visible = false
-	lbl_credit.text = "Asphalt Outlaw v%s  |  Oleh %s  |  Seret skrin untuk pusing 360" % [
-		GameConfig.app_version,
-		GameConfig.CREATOR_NAME
-	]
 
+	_apply_static_texts()
 	_select_tab(0)
 	_refresh_garage_view()
 
@@ -193,7 +199,7 @@ func _ensure_orig_livery_button() -> void:
 		return
 	var b := Button.new()
 	b.name = "BtnOrigLivery"
-	b.text = "ASAL"
+	b.text = Loc.t("garage_paint_stock_btn")
 	b.custom_minimum_size = Vector2(0, 40)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_NONE
@@ -201,6 +207,26 @@ func _ensure_orig_livery_button() -> void:
 	finish_row.add_child(b)
 	finish_row.move_child(b, 0)
 	btn_orig_livery = b
+
+
+func _ensure_lang_button() -> void:
+	var top_hbox: HBoxContainer = get_node_or_null("GarageUI/TopBar/Margin/HBox") as HBoxContainer
+	if top_hbox == null:
+		return
+	var existing: Button = top_hbox.get_node_or_null("BtnLang") as Button
+	if existing != null:
+		btn_lang = existing
+		return
+	var b := Button.new()
+	b.name = "BtnLang"
+	b.text = Loc.t("lang_btn")
+	b.custom_minimum_size = Vector2(116, 38)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 14)
+	top_hbox.add_child(b)
+	var upd_idx: int = btn_update.get_index()
+	top_hbox.move_child(b, upd_idx)
+	btn_lang = b
 
 
 func _connect_ui() -> void:
@@ -212,23 +238,61 @@ func _connect_ui() -> void:
 
 	if btn_orig_livery != null:
 		btn_orig_livery.pressed.connect(_on_restore_livery)
+	if btn_lang != null:
+		btn_lang.pressed.connect(_on_toggle_language)
 	btn_fin_gloss.pressed.connect(func(): _on_pick_finish(0))
 	btn_fin_metal.pressed.connect(func(): _on_pick_finish(1))
 	btn_fin_matte.pressed.connect(func(): _on_pick_finish(2))
 
-	btn_upg_eng.pressed.connect(func(): _on_buy_upgrade("engine_lvl", "Enjin"))
-	btn_upg_tire.pressed.connect(func(): _on_buy_upgrade("tire_lvl", "Tayar"))
-	btn_upg_brake.pressed.connect(func(): _on_buy_upgrade("brake_lvl", "Brek"))
-	btn_upg_weight.pressed.connect(func(): _on_buy_upgrade("weight_lvl", "Ringan Casis"))
+	btn_upg_eng.pressed.connect(func(): _on_buy_upgrade("engine_lvl", "upg_short_engine"))
+	btn_upg_tire.pressed.connect(func(): _on_buy_upgrade("tire_lvl", "upg_short_tire"))
+	btn_upg_brake.pressed.connect(func(): _on_buy_upgrade("brake_lvl", "upg_short_brake"))
+	btn_upg_weight.pressed.connect(func(): _on_buy_upgrade("weight_lvl", "upg_short_weight"))
 
 	btn_drive.pressed.connect(_on_drive_now)
 	btn_update.pressed.connect(_on_check_update)
 	btn_upd_action.pressed.connect(_on_update_action_pressed)
 	btn_upd_close.pressed.connect(func(): update_overlay.visible = false)
 
+	GameData.language_changed.connect(_on_language_changed)
 	UpdateManager.check_completed.connect(_on_update_check_completed)
 	UpdateManager.download_progress.connect(_on_update_download_progress)
 	UpdateManager.download_finished.connect(_on_update_download_finished)
+
+
+func _apply_static_texts() -> void:
+	lbl_title.text = Loc.t("garage_title")
+	if btn_lang != null:
+		btn_lang.text = Loc.t("lang_btn")
+	if not btn_update.disabled:
+		btn_update.text = Loc.t("upd_btn_check")
+	lbl_stat_pwr.text = Loc.t("garage_stat_power")
+	lbl_stat_spd.text = Loc.t("garage_stat_speed")
+	lbl_stat_grp.text = Loc.t("garage_stat_grip")
+	lbl_stat_brk.text = Loc.t("garage_stat_brake")
+	btn_tab_paint.text = Loc.t("garage_tab_paint")
+	btn_tab_upg.text = Loc.t("garage_tab_upg")
+	if btn_orig_livery != null:
+		btn_orig_livery.text = Loc.t("garage_paint_stock_btn")
+	btn_drive.text = Loc.t("garage_btn_drive")
+	btn_upd_close.text = Loc.t("upd_btn_close")
+	lbl_credit.text = Loc.t("garage_credit") % [
+		GameConfig.app_version,
+		GameConfig.CREATOR_NAME
+	]
+
+
+func _on_toggle_language() -> void:
+	GameData.toggle_language()
+	_show_toast(Loc.t("lang_toast"))
+
+
+func _on_language_changed(_new_lang: String) -> void:
+	if not is_inside_tree():
+		return
+	_cars = CarDatabase.get_all_cars()
+	_apply_static_texts()
+	_refresh_garage_view()
 
 
 func _current_car_id() -> String:
@@ -267,23 +331,23 @@ func _refresh_garage_view() -> void:
 	bar_brake.value = float(bars["brake"])
 
 	if selected:
-		btn_buy_select.text = "KENDERAAN DIPILIH"
+		btn_buy_select.text = Loc.t("garage_btn_equipped")
 		btn_buy_select.disabled = true
 		btn_buy_select.modulate = Color(0.85, 0.90, 0.96)
 	elif owned:
-		btn_buy_select.text = "GUNA KENDERAAN INI"
+		btn_buy_select.text = Loc.t("garage_btn_select")
 		btn_buy_select.disabled = false
 		btn_buy_select.modulate = Color(0.35, 0.85, 1.0)
 	else:
 		var price: int = int(info["price"])
-		btn_buy_select.text = "BELI (RM %d)" % price
+		btn_buy_select.text = Loc.t("garage_btn_buy") % price
 		btn_buy_select.disabled = false
 		if GameData.cash >= price:
 			btn_buy_select.modulate = Color(0.28, 0.96, 0.52)
 		else:
 			btn_buy_select.modulate = Color(1.0, 0.56, 0.45)
 
-	lbl_progress_info.text = "Misi Siap: %d  |  Peti: %d/20" % [
+	lbl_progress_info.text = Loc.t("garage_progress") % [
 		GameData.missions_completed,
 		GameData.collected_crates.size()
 	]
@@ -296,9 +360,9 @@ func _refresh_garage_view() -> void:
 	var p_idx: int = 0 if use_orig else posmod(raw_p, swatches.size())
 	var f_idx: int = posmod(int(custom.get("finish_idx", 1)), finishes.size())
 	if use_orig:
-		lbl_paint_name.text = "Cat: Warna Asal"
+		lbl_paint_name.text = Loc.t("garage_paint_orig")
 	else:
-		lbl_paint_name.text = "Cat: %s (%s)" % [str(swatches[p_idx]["name"]), str(finishes[f_idx]["name"])]
+		lbl_paint_name.text = Loc.t("garage_paint_custom") % [str(swatches[p_idx]["name"]), str(finishes[f_idx]["name"])]
 	if btn_orig_livery != null:
 		btn_orig_livery.modulate = Color(0.98, 0.56, 0.16) if use_orig else Color(0.75, 0.80, 0.88)
 	btn_fin_gloss.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 0) else Color(0.75, 0.80, 0.88)
@@ -306,10 +370,10 @@ func _refresh_garage_view() -> void:
 	btn_fin_matte.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 2) else Color(0.75, 0.80, 0.88)
 
 	# Upgrade Buttons
-	_update_upgrade_btn(btn_upg_eng, "Enjin & Turbo", int(custom.get("engine_lvl", 0)), owned)
-	_update_upgrade_btn(btn_upg_tire, "Tayar & Cengkaman", int(custom.get("tire_lvl", 0)), owned)
-	_update_upgrade_btn(btn_upg_brake, "Sistem Brek", int(custom.get("brake_lvl", 0)), owned)
-	_update_upgrade_btn(btn_upg_weight, "Ringan Casis", int(custom.get("weight_lvl", 0)), owned)
+	_update_upgrade_btn(btn_upg_eng, Loc.t("upg_engine"), int(custom.get("engine_lvl", 0)), owned)
+	_update_upgrade_btn(btn_upg_tire, Loc.t("upg_tire"), int(custom.get("tire_lvl", 0)), owned)
+	_update_upgrade_btn(btn_upg_brake, Loc.t("upg_brake"), int(custom.get("brake_lvl", 0)), owned)
+	_update_upgrade_btn(btn_upg_weight, Loc.t("upg_weight"), int(custom.get("weight_lvl", 0)), owned)
 
 	# Dynamically frame showroom camera & turntable ring for compact sedans up to heavy Kenworth W900
 	var cam_dist: float = float(info.get("showroom_cam_dist", 6.8))
@@ -323,11 +387,11 @@ func _refresh_garage_view() -> void:
 
 func _update_upgrade_btn(btn: Button, title: String, lvl: int, owned: bool) -> void:
 	if lvl >= CarDatabase.MAX_UPGRADE_STAGE:
-		btn.text = "%s  [MAX]" % title
+		btn.text = Loc.t("upg_btn_max") % title
 		btn.disabled = true
 	else:
 		var cost: int = CarDatabase.get_upgrade_cost(lvl)
-		btn.text = "%s  Lv.%d->%d  (RM %d)" % [title, lvl, lvl + 1, cost]
+		btn.text = Loc.t("upg_btn_step") % [title, lvl, lvl + 1, cost]
 		btn.disabled = (not owned) or (GameData.cash < cost)
 
 
@@ -335,22 +399,22 @@ func _on_buy_or_select() -> void:
 	var car_id: String = _current_car_id()
 	if GameData.is_car_owned(car_id):
 		GameData.select_car(car_id)
-		_show_toast("Kenderaan aktif ditukar!")
+		_show_toast(Loc.t("toast_car_switched"))
 	else:
 		var info: Dictionary = CarDatabase.get_car_by_id(car_id)
 		var price: int = int(info["price"])
 		if GameData.buy_car(car_id):
-			_show_toast("Tahniah! %s berjaya dibeli!" % str(info["name"]))
+			_show_toast(Loc.t("toast_car_bought") % str(info["name"]))
 		else:
 			var kur: int = maxi(price - GameData.cash, 1)
-			_show_toast("Duit tidak cukup! Perlukan RM %d lagi." % kur)
+			_show_toast(Loc.t("toast_need_cash") % kur)
 	_refresh_garage_view()
 
 
 func _on_restore_livery() -> void:
 	var car_id: String = _current_car_id()
 	if not GameData.is_car_owned(car_id):
-		_show_toast("Beli kenderaan ini dahulu.")
+		_show_toast(Loc.t("toast_buy_first"))
 		return
 	var custom: Dictionary = GameData.get_car_custom(car_id)
 	GameData.set_car_paint(car_id, -1, int(custom.get("finish_idx", 1)))
@@ -360,7 +424,7 @@ func _on_restore_livery() -> void:
 func _on_pick_paint(paint_idx: int) -> void:
 	var car_id: String = _current_car_id()
 	if not GameData.is_car_owned(car_id):
-		_show_toast("Beli kenderaan ini dahulu untuk tukar cat.")
+		_show_toast(Loc.t("toast_buy_first_paint"))
 		return
 	var custom: Dictionary = GameData.get_car_custom(car_id)
 	var f_idx: int = int(custom.get("finish_idx", 1))
@@ -371,7 +435,7 @@ func _on_pick_paint(paint_idx: int) -> void:
 func _on_pick_finish(finish_idx: int) -> void:
 	var car_id: String = _current_car_id()
 	if not GameData.is_car_owned(car_id):
-		_show_toast("Beli kenderaan ini dahulu untuk tukar kemasan.")
+		_show_toast(Loc.t("toast_buy_first_finish"))
 		return
 	var custom: Dictionary = GameData.get_car_custom(car_id)
 	var p_idx: int = int(custom.get("paint_idx", 0))
@@ -379,12 +443,12 @@ func _on_pick_finish(finish_idx: int) -> void:
 	_refresh_garage_view()
 
 
-func _on_buy_upgrade(stat_key: String, label_name: String) -> void:
+func _on_buy_upgrade(stat_key: String, label_key: String) -> void:
 	var car_id: String = _current_car_id()
 	if GameData.buy_upgrade(car_id, stat_key):
-		_show_toast("Naik taraf %s berjaya!" % label_name)
+		_show_toast(Loc.t("toast_upg_ok") % Loc.t(label_key))
 	else:
-		_show_toast("Duit tidak cukup atau sudah tahap MAX.")
+		_show_toast(Loc.t("toast_upg_fail"))
 	_refresh_garage_view()
 
 
@@ -399,7 +463,7 @@ func _on_drive_now() -> void:
 func _collect_meshes(node: Node, out_list: Array[MeshInstance3D]) -> void:
 	if node is MeshInstance3D:
 		out_list.append(node as MeshInstance3D)
-	for child in node.get_children():
+	for child: Node in node.get_children():
 		_collect_meshes(child, out_list)
 
 
@@ -596,7 +660,7 @@ func _show_toast(msg: String) -> void:
 # --- In-Garage Update Checker Hooks ---
 func _on_check_update() -> void:
 	btn_update.disabled = true
-	btn_update.text = "MENYEMAK..."
+	btn_update.text = Loc.t("upd_btn_checking")
 	UpdateManager.check_for_updates()
 
 
@@ -604,34 +668,34 @@ func _on_update_check_completed(status: String, info: Dictionary) -> void:
 	if not is_inside_tree():
 		return
 	btn_update.disabled = false
-	btn_update.text = "KEMAS KINI"
+	btn_update.text = Loc.t("upd_btn_check")
 
 	if status == "up_to_date":
-		_show_toast("Game sudah versi terkini!")
+		_show_toast(Loc.t("toast_up_to_date"))
 		return
 	if status == "error":
-		_show_toast(str(info.get("error", "Gagal semak kemas kini.")))
+		_show_toast(str(info.get("error", Loc.t("toast_upd_fail"))))
 		return
 
 	upd_progress.visible = false
 	upd_progress.value = 0.0
 	btn_upd_action.disabled = false
-	var notes: String = str(info.get("releaseNotes", "- Penambahbaikan permainan."))
+	var notes: String = str(info.get("releaseNotes", Loc.t("upd_notes_default")))
 
 	if status == "pck_available":
 		var psize_mb: float = float(info.get("pckSize", 0)) / 1048576.0
-		lbl_upd_title.text = "PATCH KECIL TERSEDIA (v%s)" % str(info.get("latestVersion", ""))
+		lbl_upd_title.text = Loc.t("upd_title_pck") % str(info.get("latestVersion", ""))
 		lbl_upd_notes.text = notes
-		lbl_upd_status.text = "Saiz patch .pck: %.2f MB" % maxf(psize_mb, 0.01)
-		btn_upd_action.text = "MUAT TURUN PATCH (.PCK)"
+		lbl_upd_status.text = Loc.t("upd_size_pck") % maxf(psize_mb, 0.01)
+		btn_upd_action.text = Loc.t("upd_btn_dl_pck")
 		_pending_update_mode = "pck"
 		update_overlay.visible = true
 	elif status == "apk_available":
 		var asize_mb: float = float(info.get("size", 0)) / 1048576.0
-		lbl_upd_title.text = "KEMAS KINI APK TERSEDIA (v%s)" % str(info.get("apkVersionName", ""))
+		lbl_upd_title.text = Loc.t("upd_title_apk") % str(info.get("apkVersionName", ""))
 		lbl_upd_notes.text = notes
-		lbl_upd_status.text = "Saiz APK: %.1f MB" % maxf(asize_mb, 0.1)
-		btn_upd_action.text = "MUAT TURUN APK"
+		lbl_upd_status.text = Loc.t("upd_size_apk") % maxf(asize_mb, 0.1)
+		btn_upd_action.text = Loc.t("upd_btn_dl_apk")
 		_pending_update_mode = "apk"
 		update_overlay.visible = true
 
@@ -654,9 +718,9 @@ func _on_update_download_progress(percent: float, downloaded_bytes: int, total_b
 	upd_progress.value = percent
 	var got_mb: float = float(downloaded_bytes) / 1048576.0
 	if total_bytes > 0:
-		lbl_upd_status.text = "Memuat turun: %.2f / %.2f MB (%d%%)" % [got_mb, float(total_bytes) / 1048576.0, int(percent)]
+		lbl_upd_status.text = Loc.t("upd_dl_progress") % [got_mb, float(total_bytes) / 1048576.0, int(percent)]
 	else:
-		lbl_upd_status.text = "Memuat turun: %.2f MB..." % got_mb
+		lbl_upd_status.text = Loc.t("upd_dl_progress_unk") % got_mb
 
 
 func _on_update_download_finished(success: bool, mode: String, message: String) -> void:
@@ -666,4 +730,4 @@ func _on_update_download_finished(success: bool, mode: String, message: String) 
 	btn_upd_action.disabled = false
 	if success and mode == "pck":
 		_pending_update_mode = "reload"
-		btn_upd_action.text = "TUTUP GAME & AKTIFKAN"
+		btn_upd_action.text = Loc.t("upd_btn_apply")

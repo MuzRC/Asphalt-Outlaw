@@ -92,7 +92,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.50, 0.14, 1)
 theme_override_font_sizes/font_size = 24
-text = "ASPHALT OUTLAW  |  GARAJ"
+text = "ASPHALT OUTLAW  |  GARAGE"
 
 [node name="LblLevel" type="Label" parent="GarageUI/TopBar/Margin/HBox"]
 layout_mode = 2
@@ -106,12 +106,19 @@ theme_override_colors/font_color = Color(0.24, 0.94, 0.52, 1)
 theme_override_font_sizes/font_size = 22
 text = "RM 2500"
 
+[node name="BtnLang" type="Button" parent="GarageUI/TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(116, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "LANG: EN"
+
 [node name="BtnUpdate" type="Button" parent="GarageUI/TopBar/Margin/HBox"]
 custom_minimum_size = Vector2(130, 38)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "KEMAS KINI"
+text = "UPDATE"
 
 [node name="LeftPanel" type="PanelContainer" parent="GarageUI"]
 offset_left = 18.0
@@ -175,7 +182,7 @@ columns = 2
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "KUASA"
+text = "POWER"
 
 [node name="BarPower" type="ProgressBar" parent="GarageUI/LeftPanel/Margin/VBox/StatsGrid"]
 custom_minimum_size = Vector2(0, 16)
@@ -187,7 +194,7 @@ show_percentage = false
 [node name="LblSpd" type="Label" parent="GarageUI/LeftPanel/Margin/VBox/StatsGrid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "KELAJUAN"
+text = "SPEED"
 
 [node name="BarSpeed" type="ProgressBar" parent="GarageUI/LeftPanel/Margin/VBox/StatsGrid"]
 custom_minimum_size = Vector2(0, 16)
@@ -199,7 +206,7 @@ show_percentage = false
 [node name="LblGrp" type="Label" parent="GarageUI/LeftPanel/Margin/VBox/StatsGrid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "CENGKAMAN"
+text = "GRIP"
 
 [node name="BarGrip" type="ProgressBar" parent="GarageUI/LeftPanel/Margin/VBox/StatsGrid"]
 custom_minimum_size = Vector2(0, 16)
@@ -211,7 +218,7 @@ show_percentage = false
 [node name="LblBrk" type="Label" parent="GarageUI/LeftPanel/Margin/VBox/StatsGrid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "BREK"
+text = "BRAKES"
 
 [node name="BarBrake" type="ProgressBar" parent="GarageUI/LeftPanel/Margin/VBox/StatsGrid"]
 custom_minimum_size = Vector2(0, 16)
@@ -225,13 +232,13 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 17
-text = "KERETA DIPILIH"
+text = "EQUIPPED"
 
 [node name="LblProgressInfo" type="Label" parent="GarageUI/LeftPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.78, 0.28, 1)
 theme_override_font_sizes/font_size = 14
-text = "Misi Siap: 0  |  Peti: 0/20"
+text = "Missions: 0  |  Crates: 0/40"
 horizontal_alignment = 1
 
 [node name="RightPanel" type="PanelContainer" parent="GarageUI"]
@@ -266,7 +273,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
-text = "CAT & KEMASAN"
+text = "PAINT & FINISH"
 
 [node name="BtnTabUpg" type="Button" parent="GarageUI/RightPanel/Margin/VBox/TabRow"]
 custom_minimum_size = Vector2(0, 40)
@@ -274,7 +281,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
-text = "NAIK TARAF"
+text = "UPGRADES"
 
 [node name="PaintSection" type="VBoxContainer" parent="GarageUI/RightPanel/Margin/VBox"]
 layout_mode = 2
@@ -283,7 +290,7 @@ theme_override_constants/separation = 12
 [node name="LblPaintName" type="Label" parent="GarageUI/RightPanel/Margin/VBox/PaintSection"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "Cat: Biru Marin (METALLIC)"
+text = "Paint: Marine Blue (METALLIC)"
 horizontal_alignment = 1
 
 [node name="PaintGrid" type="GridContainer" parent="GarageUI/RightPanel/Margin/VBox/PaintSection"]
@@ -302,7 +309,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-text = "ASAL"
+text = "STOCK"
 
 [node name="BtnGloss" type="Button" parent="GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow"]
 custom_minimum_size = Vector2(0, 40)
@@ -338,28 +345,28 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "Enjin & Turbo Lv.0->1 (RM 800)"
+text = "Engine & Turbo Lv.0->1 (RM 700)"
 
 [node name="BtnUpgTire" type="Button" parent="GarageUI/RightPanel/Margin/VBox/UpgradeSection"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "Tayar & Cengkaman Lv.0->1 (RM 800)"
+text = "Tires & Grip Lv.0->1 (RM 700)"
 
 [node name="BtnUpgBrake" type="Button" parent="GarageUI/RightPanel/Margin/VBox/UpgradeSection"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "Sistem Brek Lv.0->1 (RM 800)"
+text = "Brake System Lv.0->1 (RM 700)"
 
 [node name="BtnUpgWeight" type="Button" parent="GarageUI/RightPanel/Margin/VBox/UpgradeSection"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "Ringan Casis Lv.0->1 (RM 800)"
+text = "Weight Reduction Lv.0->1 (RM 700)"
 
 [node name="BtnDriveNow" type="Button" parent="GarageUI"]
 anchors_preset = 3
@@ -378,7 +385,7 @@ theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("StyleBox_drive")
 theme_override_styles/hover = SubResource("StyleBox_drive")
 theme_override_styles/pressed = SubResource("StyleBox_drive")
-text = "PANDU SEKARANG  >>"
+text = "DRIVE NOW  >>"
 
 [node name="ToastLabel" type="Label" parent="GarageUI"]
 visible = false
@@ -394,7 +401,7 @@ theme_override_colors/font_color = Color(0.99, 0.80, 0.22, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.06, 0.10, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
-text = "Notifikasi"
+text = "Notification"
 horizontal_alignment = 1
 
 [node name="CreditLabel" type="Label" parent="GarageUI"]
@@ -408,7 +415,7 @@ offset_bottom = -12.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.62, 0.70, 0.80, 0.85)
 theme_override_font_sizes/font_size = 13
-text = "Asphalt Outlaw | Oleh Musa Bin Sarudin"
+text = "Asphalt Outlaw | By Musa Bin Sarudin"
 
 [node name="UpdateOverlay" type="ColorRect" parent="GarageUI"]
 visible = false
@@ -447,14 +454,14 @@ theme_override_constants/separation = 12
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
 theme_override_font_sizes/font_size = 22
-text = "KEMAS KINI TERSEDIA"
+text = "UPDATE AVAILABLE"
 horizontal_alignment = 1
 
 [node name="LblUpdNotes" type="Label" parent="GarageUI/UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
 custom_minimum_size = Vector2(580, 90)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "- Penambahbaikan permainan."
+text = "- Game improvements."
 autowrap_mode = 3
 
 [node name="UpdProgress" type="ProgressBar" parent="GarageUI/UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
@@ -466,7 +473,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.85, 0.72, 1)
 theme_override_font_sizes/font_size = 15
-text = "Sedia untuk dimuat turun."
+text = "Ready to download."
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -479,7 +486,7 @@ custom_minimum_size = Vector2(150, 46)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 16
-text = "TUTUP"
+text = "CLOSE"
 
 [node name="BtnUpdAction" type="Button" parent="GarageUI/UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow"]
 custom_minimum_size = Vector2(0, 46)
@@ -487,4 +494,4 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 17
-text = "MUAT TURUN"
+text = "DOWNLOAD"

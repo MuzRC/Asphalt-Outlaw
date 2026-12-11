@@ -1,5 +1,7 @@
 extends Control
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 @onready var godot_splash_layer: Control = $GodotSplashLayer
 @onready var app_splash_layer: Control = $AppSplashLayer
 @onready var version_label: Label = $AppSplashLayer/InfoMargin/InfoHBox/VersionLabel
@@ -12,22 +14,24 @@ const FADE_DURATION: float = 0.4
 
 
 func _ready() -> void:
+	Loc.set_lang(GameData.get_language())
+
 	godot_splash_layer.visible = true
 	godot_splash_layer.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	app_splash_layer.visible = false
 	app_splash_layer.modulate = Color(1.0, 1.0, 1.0, 0.0)
 
-	version_label.text = "v%s  |  By %s" % [GameConfig.app_version, GameConfig.CREATOR_NAME]
-	status_label.text = "Menyemak pakej kemas kini (.pck)..."
+	version_label.text = Loc.t("boot_ver_plain") % [GameConfig.app_version, GameConfig.CREATOR_NAME]
+	status_label.text = Loc.t("boot_checking")
 
 	var patched: bool = GameConfig.try_load_local_patch()
 	if patched:
-		version_label.text = "v%s (Patch #%d)  |  By %s" % [GameConfig.app_version, GameConfig.loaded_patch_version, GameConfig.CREATOR_NAME]
-		status_label.text = "Patch aktif! Membuka Garaj..."
+		version_label.text = Loc.t("boot_ver_patch") % [GameConfig.app_version, GameConfig.loaded_patch_version, GameConfig.CREATOR_NAME]
+		status_label.text = Loc.t("boot_patch_active")
 	elif GameConfig.cleaned_stale_patch:
-		status_label.text = "APK baharu dikesan (patch lama dibersihkan)..."
+		status_label.text = Loc.t("boot_apk_cleaned")
 	else:
-		status_label.text = "Memuatkan Garaj Asphalt Outlaw..."
+		status_label.text = Loc.t("boot_loading_garage")
 
 	await get_tree().create_timer(GODOT_SPLASH_DURATION).timeout
 

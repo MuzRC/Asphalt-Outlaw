@@ -1,6 +1,8 @@
 extends RefCounted
 class_name CarDatabase
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 const MAX_UPGRADE_STAGE := 4
 const DEFAULT_CAR_ID := "mitsubishi_galant_1993"
 
@@ -10,7 +12,7 @@ static func get_all_cars() -> Array[Dictionary]:
 		{
 			"id": "mitsubishi_galant_1993",
 			"name": "Mitsubishi Galant 1993",
-			"tagline": "Sedan JDM klasik lincah yang seimbang untuk pemanduan bandar & selekoh.",
+			"tagline": Loc.t("car_tagline_galant"),
 			"price": 0,
 			"custom_model_path": "res://assets/custom_vehicles/1993_mitsubishi_galant/scene.gltf",
 			"model_yaw_deg": 0.0,
@@ -32,7 +34,7 @@ static func get_all_cars() -> Array[Dictionary]:
 		{
 			"id": "toyota_hiace_2005",
 			"name": "Toyota Hiace 2005",
-			"tagline": "Van komersial serba boleh dengan tork diesel stabil dan pengendalian mudah.",
+			"tagline": Loc.t("car_tagline_hiace"),
 			"price": 30000,
 			"custom_model_path": "res://assets/custom_vehicles/2005_toyota_hiace/scene.gltf",
 			"model_yaw_deg": 90.0,
@@ -54,7 +56,7 @@ static func get_all_cars() -> Array[Dictionary]:
 		{
 			"id": "ford_f150_2015",
 			"name": "Ford F-150 2015",
-			"tagline": "Trak pikap lasak bertenaga tinggi dengan pecutan padu di bandar & lebuh raya.",
+			"tagline": Loc.t("car_tagline_f150"),
 			"price": 70000,
 			"custom_model_path": "res://assets/custom_vehicles/2015_ford_f-150/scene.gltf",
 			"model_yaw_deg": 90.0,
@@ -76,7 +78,7 @@ static func get_all_cars() -> Array[Dictionary]:
 		{
 			"id": "kenworth_w900",
 			"name": "Kenworth W900",
-			"tagline": "Kepala treler berat klasik bertork raksasa dan casis kebal di lebuh raya.",
+			"tagline": Loc.t("car_tagline_kenworth"),
 			"price": 150000,
 			"custom_model_path": "res://assets/custom_vehicles/kenworth_w900/scene.gltf",
 			"model_yaw_deg": 90.0,
@@ -221,14 +223,14 @@ static func get_car_by_id(car_id: String) -> Dictionary:
 
 static func get_paint_swatches() -> Array[Dictionary]:
 	var out: Array[Dictionary] = [
-		{"name": "Biru Marin",    "color": Color(0.08, 0.22, 0.56)},
-		{"name": "Merah Outlaw",  "color": Color(0.78, 0.12, 0.14)},
-		{"name": "Hitam Stealth", "color": Color(0.11, 0.12, 0.15)},
-		{"name": "Jingga Senja",  "color": Color(0.92, 0.38, 0.08)},
-		{"name": "Hijau Drift",   "color": Color(0.10, 0.54, 0.32)},
-		{"name": "Putih Mutiara", "color": Color(0.90, 0.92, 0.95)},
-		{"name": "Perak Titan",   "color": Color(0.56, 0.60, 0.66)},
-		{"name": "Emas Siber",    "color": Color(0.86, 0.68, 0.14)}
+		{"name": Loc.t("paint_marine_blue"),    "color": Color(0.08, 0.22, 0.56)},
+		{"name": Loc.t("paint_outlaw_red"),     "color": Color(0.78, 0.12, 0.14)},
+		{"name": Loc.t("paint_stealth_black"),  "color": Color(0.11, 0.12, 0.15)},
+		{"name": Loc.t("paint_sunset_orange"),  "color": Color(0.92, 0.38, 0.08)},
+		{"name": Loc.t("paint_drift_green"),    "color": Color(0.10, 0.54, 0.32)},
+		{"name": Loc.t("paint_pearl_white"),    "color": Color(0.90, 0.92, 0.95)},
+		{"name": Loc.t("paint_titan_silver"),   "color": Color(0.56, 0.60, 0.66)},
+		{"name": Loc.t("paint_cyber_gold"),     "color": Color(0.86, 0.68, 0.14)}
 	]
 	return out
 

@@ -1,12 +1,14 @@
 extends Node
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 signal check_started
 signal check_completed(status: String, info: Dictionary)
 signal download_progress(percent: float, downloaded_bytes: int, total_bytes: int)
 signal download_finished(success: bool, mode: String, message: String)
 
-const PATCH_META_PATH := "user://updates/patch_meta.json"
-const PATCH_TMP_PATH := "user://updates/patch_download.tmp"
+const PATCH_META_PATH: String = "user://updates/patch_meta.json"
+const PATCH_TMP_PATH: String = "user://updates/patch_download.tmp"
 
 var is_checking: bool = false
 var is_downloading: bool = false
@@ -46,10 +48,11 @@ func _load_patch_meta() -> void:
 	var f: FileAccess = FileAccess.open(PATCH_META_PATH, FileAccess.READ)
 	if f == null:
 		return
-	var parsed = JSON.parse_string(f.get_as_text())
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	f.close()
 	if typeof(parsed) == TYPE_DICTIONARY:
-		local_patch_version = int(parsed.get("patchVersion", 0))
+		var d: Dictionary = parsed as Dictionary
+		local_patch_version = int(d.get("patchVersion", 0))
 
 
 func _save_patch_meta(patch_ver: int, latest_ver: String) -> void:
@@ -60,7 +63,7 @@ func _save_patch_meta(patch_ver: int, latest_ver: String) -> void:
 	}
 	var f: FileAccess = FileAccess.open(PATCH_META_PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify(payload, "\t"))
+		f.store_string(JSON.stringify(payload, "	"))
 		f.close()
 	local_patch_version = patch_ver
 
@@ -68,7 +71,7 @@ func _save_patch_meta(patch_ver: int, latest_ver: String) -> void:
 func get_version_summary() -> String:
 	if GameConfig.loaded_patch and local_patch_version > 0:
 		return "APK v%s  |  Patch v%s (#%d)" % [GameConfig.apk_version, GameConfig.app_version, local_patch_version]
-	return "APK v%s  |  Tiada Patch" % GameConfig.apk_version
+	return Loc.t("upd_no_patch") % GameConfig.apk_version
 
 
 func check_for_updates() -> void:
@@ -79,44 +82,45 @@ func check_for_updates() -> void:
 
 	var bust: String = str(int(Time.get_unix_time_from_system()))
 	var url: String = "%s?t=%s" % [GameConfig.VERSION_JSON_URL, bust]
-	var headers := PackedStringArray(["User-Agent: AsphaltOutlaw-Android"])
+	var headers: PackedStringArray = PackedStringArray(["User-Agent: AsphaltOutlaw-Android"])
 	var err: Error = _meta_http.request(url, headers)
 	if err != OK:
 		is_checking = false
 		last_status = "error"
-		emit_signal("check_completed", "error", {"error": "Gagal sambung ke GitHub (Kod %d)." % err})
+		emit_signal("check_completed", "error", {"error": Loc.t("upd_err_connect") % err})
 
 
 func _on_meta_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	is_checking = false
 	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
 		last_status = "error"
-		emit_signal("check_completed", "error", {"error": "Tiada sambungan internet atau GitHub tidak dapat dicapai (HTTP %d)." % response_code})
+		emit_signal("check_completed", "error", {"error": Loc.t("upd_err_http") % response_code})
 		return
 
 	var text: String = body.get_string_from_utf8()
-	var parsed = JSON.parse_string(text)
+	var parsed: Variant = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		last_status = "error"
-		emit_signal("check_completed", "error", {"error": "Format version.json tidak sah."})
+		emit_signal("check_completed", "error", {"error": Loc.t("upd_err_json")})
 		return
 
-	last_remote_info = parsed
-	var remote_apk_code: int = int(parsed.get("apkVersionCode", parsed.get("versionCode", 0)))
-	var remote_patch_ver: int = int(parsed.get("patchVersion", 0))
-	var remote_apk_url: String = str(parsed.get("apkUrl", parsed.get("downloadUrl", ""))).strip_edges()
-	var remote_pck_url: String = str(parsed.get("pckUrl", "")).strip_edges()
+	var info: Dictionary = parsed as Dictionary
+	last_remote_info = info
+	var remote_apk_code: int = int(info.get("apkVersionCode", info.get("versionCode", 0)))
+	var remote_patch_ver: int = int(info.get("patchVersion", 0))
+	var remote_apk_url: String = str(info.get("apkUrl", info.get("downloadUrl", ""))).strip_edges()
+	var remote_pck_url: String = str(info.get("pckUrl", "")).strip_edges()
 	var effective_local_patch: int = maxi(local_apk_code, local_patch_version)
 
 	if remote_apk_code > local_apk_code and remote_apk_url != "":
 		last_status = "apk_available"
-		emit_signal("check_completed", "apk_available", parsed)
+		emit_signal("check_completed", "apk_available", info)
 	elif remote_patch_ver > effective_local_patch and remote_pck_url != "":
 		last_status = "pck_available"
-		emit_signal("check_completed", "pck_available", parsed)
+		emit_signal("check_completed", "pck_available", info)
 	else:
 		last_status = "up_to_date"
-		emit_signal("check_completed", "up_to_date", parsed)
+		emit_signal("check_completed", "up_to_date", info)
 
 
 func start_pck_download() -> void:
@@ -124,7 +128,7 @@ func start_pck_download() -> void:
 		return
 	var pck_url: String = str(last_remote_info.get("pckUrl", "")).strip_edges()
 	if pck_url == "":
-		emit_signal("download_finished", false, "pck", "Pautan fail .pck tiada dalam version.json.")
+		emit_signal("download_finished", false, "pck", Loc.t("upd_err_no_pck_url"))
 		return
 
 	is_downloading = true
@@ -135,33 +139,33 @@ func start_pck_download() -> void:
 		DirAccess.remove_absolute(PATCH_TMP_PATH)
 
 	_dl_http.download_file = PATCH_TMP_PATH
-	var headers := PackedStringArray(["User-Agent: AsphaltOutlaw-Android"])
+	var headers: PackedStringArray = PackedStringArray(["User-Agent: AsphaltOutlaw-Android"])
 	var err: Error = _dl_http.request(pck_url, headers)
 	if err != OK:
 		is_downloading = false
 		active_download_mode = ""
 		DisplayServer.screen_set_keep_on(false)
-		emit_signal("download_finished", false, "pck", "Gagal mulakan muat turun patch (Kod %d)." % err)
+		emit_signal("download_finished", false, "pck", Loc.t("upd_err_start_pck") % err)
 
 
 func start_apk_download() -> void:
 	var apk_url: String = str(last_remote_info.get("apkUrl", last_remote_info.get("downloadUrl", ""))).strip_edges()
 	if apk_url == "":
-		emit_signal("download_finished", false, "apk", "Pautan muat turun APK tiada.")
+		emit_signal("download_finished", false, "apk", Loc.t("upd_err_no_apk_url"))
 		return
 
 	if Engine.has_singleton("AsphaltUpdaterPlugin"):
-		var plugin = Engine.get_singleton("AsphaltUpdaterPlugin")
+		var plugin: Object = Engine.get_singleton("AsphaltUpdaterPlugin")
 		if plugin.has_method("downloadAndInstallApk"):
-			plugin.downloadAndInstallApk(apk_url, "Asphalt Outlaw v" + str(last_remote_info.get("apkVersionName", "")))
-			emit_signal("download_finished", true, "apk", "Muat turun latar belakang dimulakan melalui Android DownloadManager.")
+			plugin.call("downloadAndInstallApk", apk_url, "Asphalt Outlaw v" + str(last_remote_info.get("apkVersionName", "")))
+			emit_signal("download_finished", true, "apk", Loc.t("upd_apk_bg_started"))
 			return
 
 	var err: Error = OS.shell_open(apk_url)
 	if err == OK:
-		emit_signal("download_finished", true, "apk", "Muat turun APK dihantar ke Android DownloadManager (terus berjalan walau skrin padam). Tekan notifikasi bila siap untuk pasang.")
+		emit_signal("download_finished", true, "apk", Loc.t("upd_apk_dm_sent"))
 	else:
-		emit_signal("download_finished", false, "apk", "Tidak dapat membuka pautan muat turun APK.")
+		emit_signal("download_finished", false, "apk", Loc.t("upd_err_open_apk"))
 
 
 # Clean exit so next launch runs GameConfig._init() and loads the new patch.pck
@@ -194,7 +198,7 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
 	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
 		if FileAccess.file_exists(PATCH_TMP_PATH):
 			DirAccess.remove_absolute(PATCH_TMP_PATH)
-		emit_signal("download_finished", false, mode, "Muat turun gagal (HTTP %d)." % response_code)
+		emit_signal("download_finished", false, mode, Loc.t("upd_err_dl_http") % response_code)
 		return
 
 	if mode == "pck":
@@ -204,18 +208,18 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
 			f.close()
 		if fsize < 1024:
 			DirAccess.remove_absolute(PATCH_TMP_PATH)
-			emit_signal("download_finished", false, "pck", "Fail patch terlalu kecil atau rosak.")
+			emit_signal("download_finished", false, "pck", Loc.t("upd_err_pck_corrupt"))
 			return
 
 		if FileAccess.file_exists(GameConfig.PATCH_FILE_PATH):
 			DirAccess.remove_absolute(GameConfig.PATCH_FILE_PATH)
 		var ren_err: Error = DirAccess.rename_absolute(PATCH_TMP_PATH, GameConfig.PATCH_FILE_PATH)
 		if ren_err != OK:
-			emit_signal("download_finished", false, "pck", "Gagal menyimpan fail patch (Kod %d)." % ren_err)
+			emit_signal("download_finished", false, "pck", Loc.t("upd_err_save_pck") % ren_err)
 			return
 
 		var pver: int = int(last_remote_info.get("patchVersion", local_patch_version + 1))
 		var lver: String = str(last_remote_info.get("latestVersion", GameConfig.apk_version))
 		_save_patch_meta(pver, lver)
 		emit_signal("download_progress", 100.0, fsize, fsize)
-		emit_signal("download_finished", true, "pck", "Patch siap (%.2f MB)! Tekan butang di bawah untuk tutup game, kemudian buka semula supaya semua perubahan aktif sepenuhnya." % (float(fsize) / 1048576.0))
+		emit_signal("download_finished", true, "pck", Loc.t("upd_pck_ready") % (float(fsize) / 1048576.0))
