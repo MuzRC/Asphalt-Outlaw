@@ -28,6 +28,8 @@ var _start_beacons: Array[MeshInstance3D] = []
 var _active_beacon: MeshInstance3D
 var _crate_nodes: Dictionary = {} # crate_id -> MeshInstance3D
 var _crate_positions: Dictionary = {} # crate_id -> Vector3
+var _crate_rewards: Dictionary = {} # crate_id -> int
+var _total_crates_count: int = 40
 var _repair_cooldown: float = 0.0
 var _start_cooldown: float = 0.0
 var _spin_t: float = 0.0
@@ -110,12 +112,43 @@ func _play_sfx(wav: AudioStreamWAV, pitch: float = 1.0) -> void:
 
 
 func _define_missions() -> void:
+	# Original 6 Pusat Bandar Missions
 	var pts_express: Array[Vector2] = [Vector2(160.0, 0.0), Vector2(285.0, -240.0)]
 	var pts_coastal: Array[Vector2] = [Vector2(416.0, 416.0), Vector2(416.0, 0.0), Vector2(416.0, -416.0), Vector2(160.0, -416.0)]
 	var pts_drift: Array[Vector2] = [Vector2(285.0, -285.0)]
 	var pts_getaway: Array[Vector2] = [Vector2(-160.0, 0.0)]
 	var pts_touge: Array[Vector2] = [Vector2(-320.0, -180.0), Vector2(-320.0, -335.0), Vector2(-165.0, -420.0)]
 	var pts_courier: Array[Vector2] = [Vector2(-160.0, 412.0), Vector2(-160.0, 160.0), Vector2(0.0, 95.0)]
+
+	# Patch 6.22: 6 New Long-Distance & Cross-Zone Missions across 8 km x 2 km (16 Zones)
+	var pts_trans_island: Array[Vector2] = [
+		Vector2(-420.0, -420.0),
+		Vector2(420.0, -960.0),
+		Vector2(2420.0, -960.0),
+		Vector2(3780.0, -1055.0),
+		Vector2(4120.0, -1290.0)
+	]
+	var pts_west_fuel: Array[Vector2] = [
+		Vector2(-2420.0, 0.0),
+		Vector2(-3090.0, -220.0),
+		Vector2(-2940.0, -1115.0),
+		Vector2(-2235.0, -1185.0)
+	]
+	var pts_airstrip_drag: Array[Vector2] = [
+		Vector2(1235.0, -210.0),
+		Vector2(1500.0, -420.0),
+		Vector2(2420.0, -420.0),
+		Vector2(3420.0, -420.0),
+		Vector2(2920.0, 0.0)
+	]
+	var pts_east_drift: Array[Vector2] = [Vector2(3940.0, -212.0)]
+	var pts_village_resort: Array[Vector2] = [
+		Vector2(1500.0, -960.0),
+		Vector2(1960.0, -1185.0),
+		Vector2(2950.0, -690.0),
+		Vector2(2920.0, 180.0)
+	]
+	var pts_highway_getaway: Array[Vector2] = [Vector2(0.0, -960.0)]
 
 	_mission_defs = [
 		{
@@ -158,6 +191,8 @@ func _define_missions() -> void:
 			"title": "KONTRAK LARI POLIS",
 			"start": Vector2(-160.0, 0.0),
 			"points": pts_getaway,
+			"heat": 85.0,
+			"stars_label": 2,
 			"time": 90.0,
 			"cash": 2600,
 			"xp": 320,
@@ -184,6 +219,75 @@ func _define_missions() -> void:
 			"cash": 1500,
 			"xp": 200,
 			"color": Color(0.98, 0.56, 0.24)
+		},
+		{
+			"id": "trans_island_cargo",
+			"type": "delivery",
+			"title": "KARGO RENTAS PULAU (S3 -> TOUGE 2)",
+			"start": Vector2(-1040.0, -180.0),
+			"points": pts_trans_island,
+			"time": 260.0,
+			"cash": 6500,
+			"xp": 750,
+			"color": Color(0.99, 0.84, 0.14)
+		},
+		{
+			"id": "west_fuel_run",
+			"type": "delivery",
+			"title": "LOGISTIK BARAT (LOJI -> EMPANGAN & KUARI)",
+			"start": Vector2(-1920.0, 0.0),
+			"points": pts_west_fuel,
+			"time": 195.0,
+			"cash": 4200,
+			"xp": 480,
+			"color": Color(0.96, 0.48, 0.14)
+		},
+		{
+			"id": "airstrip_drag",
+			"type": "sprint",
+			"title": "PECUTAN LANDASAN -> PEKAN PANTAI",
+			"start": Vector2(815.0, -210.0),
+			"points": pts_airstrip_drag,
+			"time": 135.0,
+			"cash": 3400,
+			"xp": 380,
+			"color": Color(0.18, 0.82, 0.98)
+		},
+		{
+			"id": "east_drift_pro",
+			"type": "drift",
+			"title": "KEJOHANAN DRIFT TANJUNG TIMUR",
+			"start": Vector2(3940.0, -120.0),
+			"points": pts_east_drift,
+			"target_drift": 750,
+			"time": 55.0,
+			"cash": 2800,
+			"xp": 340,
+			"color": Color(0.98, 0.30, 0.18)
+		},
+		{
+			"id": "village_resort_courier",
+			"type": "delivery",
+			"title": "KURIR LEMBAH DESA -> RESORT PANTAI",
+			"start": Vector2(1820.0, 0.0),
+			"points": pts_village_resort,
+			"time": 175.0,
+			"cash": 3800,
+			"xp": 440,
+			"color": Color(0.22, 0.92, 0.54)
+		},
+		{
+			"id": "highway_getaway_pro",
+			"type": "getaway",
+			"title": "PELARIAN LEBUHRAYA UTARA (3 BINTANG)",
+			"start": Vector2(0.0, -960.0),
+			"points": pts_highway_getaway,
+			"heat": 165.0,
+			"stars_label": 3,
+			"time": 135.0,
+			"cash": 4500,
+			"xp": 520,
+			"color": Color(0.92, 0.20, 0.88)
 		}
 	]
 
@@ -241,14 +345,15 @@ func _spawn_mission_beacons() -> void:
 
 
 func _spawn_active_checkpoint_beacon() -> void:
-	# Tall vertical column (44m) so checkpoints stay visible on flat roads & 26m Mountain Touge summit
-	_active_beacon = _make_beacon_cylinder(6.2, 44.0, Color(0.99, 0.84, 0.16))
+	# Tall vertical column (58m) so checkpoints tower clearly even on 36m Touge 2 Summit
+	_active_beacon = _make_beacon_cylinder(6.4, 58.0, Color(0.99, 0.84, 0.16))
 	_active_beacon.visible = false
 	add_child(_active_beacon)
 
 
 func _get_all_crate_coords() -> Array[Vector3]:
 	var out: Array[Vector3] = [
+		# Original 20 Pusat Bandar & Touge 1 Crates (crate_00..crate_19 — kept identical for save compatibility)
 		Vector3(0.0, 1.1, -180.0),
 		Vector3(-160.0, 1.1, 180.0),
 		Vector3(160.0, 1.1, 180.0),
@@ -268,13 +373,36 @@ func _get_all_crate_coords() -> Array[Vector3]:
 		Vector3(-165.0, 14.1, -335.0),
 		Vector3(465.0, 1.1, 220.0),
 		Vector3(180.0, 1.1, 465.0),
-		Vector3(-265.0, 1.1, 180.0)
+		Vector3(-265.0, 1.1, 180.0),
+
+		# Patch 6.22: 20 New Crates across the 15 Expanded Zones (crate_20..crate_39, +RM 500 each)
+		Vector3(-3090.0, 13.2, -210.0),  # S1 Tebing Rumah Api (elevated Y=12m)
+		Vector3(-3260.0, 2.3, 300.0),    # S1 Jeti Barat
+		Vector3(-1925.0, 1.1, -220.0),   # S2 Loji Minyak (bawah jambatan paip)
+		Vector3(-1180.0, 1.1, -295.0),   # S3 Pelabuhan Barat (celah kontena)
+		Vector3(-790.0, 1.1, 240.0),     # S3 Depoh Selatan
+		Vector3(-2940.0, 15.2, -1115.0), # N1 Puncak Empangan (elevated Y=14m)
+		Vector3(-2235.0, 15.2, -1185.0), # N2 Teres Atas Kuari (elevated Y=14m)
+		Vector3(-1920.0, 1.1, -660.0),   # N2 Tapak Pembinaan Selatan
+		Vector3(-920.0, 1.1, -1190.0),   # N3 Taman Perindustrian Utara
+		Vector3(230.0, 1.2, -650.0),     # N4 Taman Rekreasi Pinggir Bandar
+		Vector3(1020.0, 1.1, -210.0),    # S5 Tengah Landasan Terbang (Airstrip)
+		Vector3(1020.0, 1.1, 300.0),     # S5 Padang Latihan Drift
+		Vector3(1990.0, 1.1, 180.0),     # S6 Desa Timur
+		Vector3(1000.0, 1.1, -715.0),    # N5 Laman Bangsal Ladang
+		Vector3(1960.0, 7.6, -1185.0),   # N6 Puncak Jambatan Lembah Desa (Y=6.5m)
+		Vector3(2950.0, 11.2, -690.0),   # N7 Pelantar Tinjauan Kaki Bukit (Y=10m)
+		Vector3(4120.0, 37.2, -1290.0),  # N8 Puncak Tertinggi Touge 2 (Y=36m)
+		Vector3(2920.0, 1.1, 355.0),     # S7 Pantai Resort Timur
+		Vector3(3940.0, 1.1, -290.0),    # S8 Litar Drift Park
+		Vector3(3950.0, 1.1, 220.0)      # S8 Arena Gymkhana Timur
 	]
 	return out
 
 
 func _spawn_hidden_crates() -> void:
 	var coords: Array[Vector3] = _get_all_crate_coords()
+	_total_crates_count = coords.size()
 	var crate_mat := StandardMaterial3D.new()
 	crate_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	crate_mat.albedo_color = Color(0.99, 0.80, 0.14)
@@ -294,6 +422,7 @@ func _spawn_hidden_crates() -> void:
 		add_child(mi)
 		_crate_nodes[cid] = mi
 		_crate_positions[cid] = coords[i]
+		_crate_rewards[cid] = 500 if i >= 20 else 400
 
 
 func get_mission_start_markers() -> Array[Dictionary]:
@@ -321,7 +450,7 @@ func start_nearest_mission() -> void:
 		return
 	var p2 := Vector2(player_car.global_position.x, player_car.global_position.z)
 	var best_idx: int = 0
-	var best_d: float = 999999.0
+	var best_d: float = 99999999.0
 	for i in range(_mission_defs.size()):
 		var st: Vector2 = _mission_defs[i]["start"]
 		var d: float = p2.distance_to(st)
@@ -371,19 +500,21 @@ func _begin_mission(def: Dictionary) -> void:
 
 	if active_mission_type == "getaway":
 		_active_beacon.visible = false
+		var heat_amt: float = float(def.get("heat", 85.0))
+		var stars_lbl: int = int(def.get("stars_label", 2))
 		if wanted_sys != null:
-			wanted_sys.add_heat(85.0, "KONTRAK LARI POLIS!")
-		emit_signal("mission_announcement", "MISI MULA: LARI DARI POLIS 2 BINTANG!")
+			wanted_sys.add_heat(heat_amt, active_mission_title + "!")
+		emit_signal("mission_announcement", "MISI MULA: LARI DARI POLIS %d BINTANG!" % stars_lbl)
 		emit_signal("mission_state_changed", true, active_mission_title, "Loloskan diri dari polis!", Vector2.INF)
 	elif active_mission_type == "drift":
 		var spot: Vector2 = mission_checkpoints[0]
-		_active_beacon.position = Vector3(spot.x, 20.0, spot.y)
+		_active_beacon.position = Vector3(spot.x, 28.0, spot.y)
 		_active_beacon.visible = true
 		emit_signal("mission_announcement", "MISI DRIFT: Kumpul %d mata drift!" % drift_target_points)
 		emit_signal("mission_state_changed", true, active_mission_title, "Drift: 0/%d  |  %.0fs" % [drift_target_points, mission_timer], spot)
 	else:
 		var cp: Vector2 = mission_checkpoints[0]
-		_active_beacon.position = Vector3(cp.x, 20.0, cp.y)
+		_active_beacon.position = Vector3(cp.x, 28.0, cp.y)
 		_active_beacon.visible = true
 		emit_signal("mission_announcement", "MISI MULA: %s!" % active_mission_title)
 		emit_signal("mission_state_changed", true, active_mission_title, "Checkpoint 1/%d  |  %.0fs" % [mission_checkpoints.size(), mission_timer], cp)
@@ -477,24 +608,28 @@ func _process(delta: float) -> void:
 	var p3: Vector3 = player_car.global_position
 	var p2 := Vector2(p3.x, p3.z)
 
-	# 1. Spin & check Hidden Cash Crates
+	# 1. Spin nearby crates & check collection (distance-gated for mobile CPU efficiency)
 	var collected_now: Array[String] = []
 	for cid_var: Variant in _crate_nodes.keys():
 		var cid: String = str(cid_var)
-		var mi: MeshInstance3D = _crate_nodes[cid]
-		mi.rotation.y = _spin_t * 2.2
 		var cpos: Vector3 = _crate_positions[cid]
-		if p3.distance_squared_to(cpos) < 18.0:
-			collected_now.append(cid)
+		var d_sq: float = p3.distance_squared_to(cpos)
+		if d_sq < 102400.0: # Within 320m
+			var mi: MeshInstance3D = _crate_nodes[cid]
+			mi.rotation.y = _spin_t * 2.2
+			if d_sq < 18.0:
+				collected_now.append(cid)
 
 	for cid: String in collected_now:
 		var mi: MeshInstance3D = _crate_nodes[cid]
 		mi.queue_free()
 		_crate_nodes.erase(cid)
 		_crate_positions.erase(cid)
-		if GameData.mark_crate_collected(cid, 400, 80):
+		var reward_rm: int = int(_crate_rewards.get(cid, 400))
+		_crate_rewards.erase(cid)
+		if GameData.mark_crate_collected(cid, reward_rm, 80):
 			_play_sfx(_wav_chime, 1.05)
-			emit_signal("mission_announcement", "PETI TERSEMBUNYI (%d/20)! +RM 400" % GameData.collected_crates.size())
+			emit_signal("mission_announcement", "PETI TERSEMBUNYI (%d/%d)! +RM %d" % [GameData.collected_crates.size(), _total_crates_count, reward_rm])
 
 	# 2. Check Paid Repair / Pay-and-Spray Stations
 	if _repair_cooldown <= 0.0:
@@ -522,13 +657,14 @@ func _process(delta: float) -> void:
 	if active_mission_type == "delivery" or active_mission_type == "sprint":
 		var cp: Vector2 = mission_checkpoints[checkpoint_idx]
 		var d_cp: float = p2.distance_to(cp)
-		if d_cp < 9.5:
+		if d_cp < 10.5:
 			checkpoint_idx += 1
 			if checkpoint_idx >= mission_checkpoints.size():
 				_complete_active_mission()
 				return
 			var next_cp: Vector2 = mission_checkpoints[checkpoint_idx]
-			_active_beacon.position = Vector3(next_cp.x, 20.0, next_cp.y)
+			_active_beacon.position = Vector3(next_cp.x, 28.0, next_cp.y)
+			_play_sfx(_wav_chime, 1.12)
 			emit_signal("mission_announcement", "Checkpoint %d/%d!" % [checkpoint_idx, mission_checkpoints.size()])
 		var cur_cp: Vector2 = mission_checkpoints[checkpoint_idx]
 		emit_signal("mission_state_changed", true, active_mission_title, "CP %d/%d (%dm) | %.0fs" % [

@@ -71,9 +71,10 @@ func _add_sidewalk_pair(a: Vector2, b: Vector2, offset: float, ground_y: float =
 
 
 func _build_sidewalk_routes() -> void:
-	# Strictly aligned with raised 3D concrete sidewalks (top surface Y = 0.11m) in OpenWorldBuilder.
+	# Strictly aligned with raised 3D concrete sidewalks & safe off-road promenades.
 	# Every segment terminates BEFORE intersections & roundabout edges so NPCs never step onto roads.
 
+	# --- ZONE S4: PUSAT BANDAR ---
 	# 1. Central Arterial Spines (road width 16m -> edges at +/-8.0m, sidewalk center +/-9.8m)
 	_add_sidewalk_pair(Vector2(0.0, 44.0), Vector2(0.0, 168.0), 9.8, 0.11)
 	_add_sidewalk_pair(Vector2(0.0, -44.0), Vector2(0.0, -168.0), 9.8, 0.11)
@@ -106,13 +107,44 @@ func _build_sidewalk_routes() -> void:
 		_sidewalks.append({"a": p_a, "b": p_mid, "y": 0.11, "away": out_dir})
 		_sidewalks.append({"a": p_mid, "b": p_b, "y": 0.11, "away": out_dir})
 
-	# 4. Coastal Beachfront Strollers (South & East sandy edge, ground Y = 0.035m)
+	# 4. Bandar Beachfront Strollers & Dockyard Workers
 	_sidewalks.append({"a": Vector2(-360.0, 442.0), "b": Vector2(360.0, 442.0), "y": 0.035, "away": Vector2(0.0, 1.0)})
 	_sidewalks.append({"a": Vector2(442.0, -360.0), "b": Vector2(442.0, 360.0), "y": 0.035, "away": Vector2(1.0, 0.0)})
-
-	# 5. Industrial Dockyard Workers (concrete pad Y = 0.05m)
 	_sidewalks.append({"a": Vector2(226.0, -215.0), "b": Vector2(226.0, -370.0), "y": 0.05, "away": Vector2.ZERO})
 	_sidewalks.append({"a": Vector2(240.0, -210.0), "b": Vector2(355.0, -210.0), "y": 0.05, "away": Vector2.ZERO})
+
+	# --- PATCH 6.22: ADDITIONAL PEDESTRIAN ROUTES ACROSS EXPANDED 8 KM x 2 KM ZONES ---
+	# 5. Zone N4 Pinggir Bandar (Shopfront walkways along X = +/-21.5 & Recreation Park)
+	_add_sidewalk_pair(Vector2(0.0, -1340.0), Vector2(0.0, -1010.0), 21.5, 0.04)
+	_add_sidewalk_pair(Vector2(0.0, -900.0), Vector2(0.0, -520.0), 21.5, 0.04)
+	_sidewalks.append({"a": Vector2(198.0, -682.0), "b": Vector2(262.0, -682.0), "y": 0.08, "away": Vector2(0.0, -1.0)})
+	_sidewalks.append({"a": Vector2(198.0, -618.0), "b": Vector2(262.0, -618.0), "y": 0.08, "away": Vector2(0.0, 1.0)})
+
+	# 6. Zone S3 Pelabuhan Barat (Port dockworkers safely beside warehouses & container lanes)
+	_sidewalks.append({"a": Vector2(-880.0, -285.0), "b": Vector2(-780.0, -285.0), "y": 0.05, "away": Vector2(0.0, 1.0)})
+	_sidewalks.append({"a": Vector2(-840.0, 270.0), "b": Vector2(-740.0, 270.0), "y": 0.05, "away": Vector2(0.0, -1.0)})
+	_sidewalks.append({"a": Vector2(-1355.0, -295.0), "b": Vector2(-1035.0, -295.0), "y": 0.05, "away": Vector2.ZERO})
+
+	# 7. Zone S6 Desa Timur (Village residents walking along roadside shoulders & warung)
+	_add_sidewalk_pair(Vector2(1540.0, 0.0), Vector2(1785.0, 0.0), 13.5, 0.04)
+	_add_sidewalk_pair(Vector2(1855.0, 0.0), Vector2(2125.0, 0.0), 13.5, 0.04)
+	_add_sidewalk_pair(Vector2(2195.0, 0.0), Vector2(2385.0, 0.0), 13.5, 0.04)
+
+	# 8. Zone S7 Pekan Pantai & Resort (Resort tourists on beachfront promenade & seaside cafes)
+	_sidewalks.append({"a": Vector2(2540.0, 345.0), "b": Vector2(3340.0, 345.0), "y": 0.035, "away": Vector2(0.0, 1.0)})
+	_sidewalks.append({"a": Vector2(2560.0, 280.0), "b": Vector2(3280.0, 280.0), "y": 0.04, "away": Vector2(0.0, 1.0)})
+	_sidewalks.append({"a": Vector2(2560.0, -210.0), "b": Vector2(3280.0, -210.0), "y": 0.05, "away": Vector2.ZERO})
+
+	# 9. Zone S8 Tanjung Timur & Litar Drift (Spectators behind North track barrier near grandstands)
+	_sidewalks.append({"a": Vector2(3690.0, -366.0), "b": Vector2(4190.0, -366.0), "y": 0.04, "away": Vector2(0.0, -1.0)})
+
+	# 10. Zone S1 Tanjung Barat (Pier strollers on West Jetty Y=1.22m & Lighthouse Cliff Y=12.12m)
+	_sidewalks.append({"a": Vector2(-3300.0, 304.0), "b": Vector2(-3220.0, 304.0), "y": 1.22, "away": Vector2(0.0, 1.0)})
+	_sidewalks.append({"a": Vector2(-3110.0, -195.0), "b": Vector2(-3050.0, -195.0), "y": 12.12, "away": Vector2(0.0, 1.0)})
+
+	# 11. Zone N6 Lembah Desa (Quiet rural valley footpaths)
+	_sidewalks.append({"a": Vector2(1660.0, -1080.0), "b": Vector2(1790.0, -1080.0), "y": 0.04, "away": Vector2(0.0, -1.0)})
+	_sidewalks.append({"a": Vector2(2150.0, -1080.0), "b": Vector2(2280.0, -1080.0), "y": 0.04, "away": Vector2(0.0, -1.0)})
 
 
 func _create_shared_shadow_material() -> StandardMaterial3D:
