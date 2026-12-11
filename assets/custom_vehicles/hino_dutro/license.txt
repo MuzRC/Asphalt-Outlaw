@@ -1,0 +1,8 @@
+Model Information:
+* title:	Hino Dutro
+* source:	https://sketchfab.com/3d-models/hino-dutro-a58fddeea8e44d2baf99fda921a3bdb0
+* author:	ActsOfDoge (https://sketchfab.com/ActsOfDoge)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

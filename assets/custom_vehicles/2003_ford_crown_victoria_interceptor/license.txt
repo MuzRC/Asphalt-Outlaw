@@ -1,0 +1,8 @@
+Model Information:
+* title:	2003 Ford Crown Victoria Interceptor
+* source:	https://sketchfab.com/3d-models/2003-ford-crown-victoria-interceptor-dfdb8c8d73bb4da0b33d583c83d85fef
+* author:	ActsOfDoge (https://sketchfab.com/ActsOfDoge)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works
