@@ -22,7 +22,7 @@ var _dl_http: HTTPRequest
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(GameConfig.PATCH_DIR)
-	local_apk_code = _parse_version_to_code(GameConfig.app_version)
+	local_apk_code = GameConfig.parse_version_to_code(GameConfig.apk_version)
 	_load_patch_meta()
 
 	_meta_http = HTTPRequest.new()
@@ -35,19 +35,6 @@ func _ready() -> void:
 	_dl_http.use_threads = true
 	add_child(_dl_http)
 	_dl_http.request_completed.connect(_on_download_completed)
-
-
-func _parse_version_to_code(ver_str: String) -> int:
-	var clean: String = ver_str.strip_edges().trim_prefix("v")
-	var parts: PackedStringArray = clean.split(".")
-	if parts.size() >= 3:
-		var major: int = int(parts[0])
-		var minor: int = int(parts[1])
-		var patch: int = int(parts[2])
-		if major == 1 and minor == 0:
-			return maxi(patch, 1)
-		return maxi(major * 100 + minor * 10 + patch, 1)
-	return 1
 
 
 func _load_patch_meta() -> void:
@@ -80,8 +67,8 @@ func _save_patch_meta(patch_ver: int, latest_ver: String) -> void:
 
 func get_version_summary() -> String:
 	if GameConfig.loaded_patch and local_patch_version > 0:
-		return "APK v%s  |  Patch #%d" % [GameConfig.app_version, local_patch_version]
-	return "APK v%s  |  Tiada Patch" % GameConfig.app_version
+		return "APK v%s  |  Patch v%s (#%d)" % [GameConfig.apk_version, GameConfig.app_version, local_patch_version]
+	return "APK v%s  |  Tiada Patch" % GameConfig.apk_version
 
 
 func check_for_updates() -> void:
@@ -177,10 +164,12 @@ func start_apk_download() -> void:
 		emit_signal("download_finished", false, "apk", "Tidak dapat membuka pautan muat turun APK.")
 
 
+# Clean exit so next launch runs GameConfig._init() and loads the new patch.pck
+# before any Autoload (GameData/CarDatabase) or cached scripts are instantiated.
 func apply_downloaded_patch_and_reload() -> void:
-	if FileAccess.file_exists(GameConfig.PATCH_FILE_PATH):
-		GameConfig.try_load_local_patch()
-	get_tree().change_scene_to_file("res://scenes/main/Boot.tscn")
+	GameConfig.save_settings()
+	GameData.save_game()
+	get_tree().quit()
 
 
 func _process(_delta: float) -> void:
@@ -226,7 +215,7 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
 			return
 
 		var pver: int = int(last_remote_info.get("patchVersion", local_patch_version + 1))
-		var lver: String = str(last_remote_info.get("latestVersion", GameConfig.app_version))
+		var lver: String = str(last_remote_info.get("latestVersion", GameConfig.apk_version))
 		_save_patch_meta(pver, lver)
 		emit_signal("download_progress", 100.0, fsize, fsize)
-		emit_signal("download_finished", true, "pck", "Patch kecil siap dimuat turun (%.2f MB)! Tekan 'Muat Semula' untuk aktifkan." % (float(fsize) / 1048576.0))
+		emit_signal("download_finished", true, "pck", "Patch siap (%.2f MB)! Tekan butang di bawah untuk tutup game, kemudian buka semula supaya semua perubahan aktif sepenuhnya." % (float(fsize) / 1048576.0))

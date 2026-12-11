@@ -12,7 +12,10 @@ func _ready() -> void:
 
 	var patched: bool = GameConfig.try_load_local_patch()
 	if patched:
-		status_label.text = "Patch dimuatkan! Membuka Garaj..."
+		version_label.text = "v%s (Patch #%d)  |  By %s" % [GameConfig.app_version, GameConfig.loaded_patch_version, GameConfig.CREATOR_NAME]
+		status_label.text = "Patch aktif! Membuka Garaj..."
+	elif GameConfig.cleaned_stale_patch:
+		status_label.text = "APK baharu dikesan (patch lama dibersihkan)..."
 	else:
 		status_label.text = "Memuatkan Garaj Asphalt Outlaw..."
 
