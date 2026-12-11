@@ -1,0 +1,19 @@
+# Godot 4+ specific ignores
+.godot/
+.import/
+export.cfg
+*.translation
+
+# Build outputs & signing keys
+build/
+*.apk
+*.aab
+*.pck
+*.keystore
+*.jks
+clean_notes.txt
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.swp

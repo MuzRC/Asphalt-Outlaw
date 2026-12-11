@@ -1,0 +1,1015 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/HUDController.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/Minimap2D.gd" id="2_map"]
+[ext_resource type="Script" path="res://scripts/ui/WorldMapOverlay.gd" id="3_wmap"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_dark"]
+bg_color = Color(0.06, 0.09, 0.15, 0.78)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.42, 0.56, 0.55)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_modal"]
+bg_color = Color(0.05, 0.08, 0.14, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.98, 0.52, 0.14, 0.85)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_pad"]
+bg_color = Color(0.10, 0.15, 0.24, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.90, 0.98, 0.65)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_gas"]
+bg_color = Color(0.08, 0.46, 0.26, 0.85)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.95, 0.65, 0.8)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_brake"]
+bg_color = Color(0.58, 0.14, 0.14, 0.85)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1.0, 0.55, 0.50, 0.8)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_hb"]
+bg_color = Color(0.75, 0.38, 0.06, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1.0, 0.78, 0.35, 0.85)
+corner_radius_top_left = 36
+corner_radius_top_right = 36
+corner_radius_bottom_right = 36
+corner_radius_bottom_left = 36
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_nos"]
+bg_color = Color(0.08, 0.36, 0.78, 0.90)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.85, 1.0, 0.90)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[node name="DrivingHUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="TopLeftBar" type="PanelContainer" parent="."]
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 548.0
+offset_bottom = 66.0
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="Margin" type="MarginContainer" parent="TopLeftBar"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="HBox" type="HBoxContainer" parent="TopLeftBar/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LblMeta" type="Label" parent="TopLeftBar/Margin/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "v1.0.0 | 60 FPS"
+
+[node name="LblCash" type="Label" parent="TopLeftBar/Margin/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.94, 0.52, 1)
+theme_override_font_sizes/font_size = 16
+text = "RM 2500"
+
+[node name="BtnTrans" type="Button" parent="TopLeftBar/Margin/HBox"]
+custom_minimum_size = Vector2(58, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "AT"
+
+[node name="BtnCtrl" type="Button" parent="TopLeftBar/Margin/HBox"]
+custom_minimum_size = Vector2(142, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "CTRL: BTN"
+
+[node name="MinimapFrame" type="PanelContainer" parent="."]
+offset_left = 18.0
+offset_top = 74.0
+offset_right = 212.0
+offset_bottom = 286.0
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="VBox" type="VBoxContainer" parent="MinimapFrame"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Minimap2D" type="Control" parent="MinimapFrame/VBox"]
+custom_minimum_size = Vector2(180, 174)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_map")
+
+[node name="LblZone" type="Label" parent="MinimapFrame/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.72, 0.24, 1)
+theme_override_font_sizes/font_size = 12
+text = "CITY CENTER"
+horizontal_alignment = 1
+clip_text = true
+
+[node name="WantedPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -165.0
+offset_top = 14.0
+offset_right = 165.0
+offset_bottom = 74.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="Margin" type="MarginContainer" parent="WantedPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="WantedPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TopRow" type="HBoxContainer" parent="WantedPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LblWantedStars" type="Label" parent="WantedPanel/Margin/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "POLICE [*][ ][ ]"
+
+[node name="LblWantedState" type="Label" parent="WantedPanel/Margin/VBox/TopRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.82, 0.28, 1)
+theme_override_font_sizes/font_size = 14
+text = "PURSUIT!"
+horizontal_alignment = 2
+
+[node name="WantedBar" type="ProgressBar" parent="WantedPanel/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+show_percentage = false
+
+[node name="MissionPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -215.0
+offset_top = 80.0
+offset_right = 215.0
+offset_bottom = 138.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="Margin" type="MarginContainer" parent="MissionPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="HBox" type="HBoxContainer" parent="MissionPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="VBox" type="VBoxContainer" parent="MissionPanel/Margin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="LblMissionTitle" type="Label" parent="MissionPanel/Margin/HBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.80, 0.20, 1)
+theme_override_font_sizes/font_size = 14
+text = "ACTIVE MISSION"
+
+[node name="LblMissionDetail" type="Label" parent="MissionPanel/Margin/HBox/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "CP 1/2 | 45s"
+
+[node name="BtnCancelMission" type="Button" parent="MissionPanel/Margin/HBox"]
+custom_minimum_size = Vector2(40, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "X"
+
+[node name="TopRightBar" type="PanelContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -654.0
+offset_top = 14.0
+offset_right = -18.0
+offset_bottom = 66.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="Margin" type="MarginContainer" parent="TopRightBar"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="HBox" type="HBoxContainer" parent="TopRightBar/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnMap" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(68, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "MAP"
+
+[node name="BtnMission" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(78, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "MISSION"
+
+[node name="BtnGarage" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(82, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "GARAGE"
+
+[node name="BtnCam" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(114, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "CAM: FAR"
+
+[node name="BtnReset" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(76, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "RESET"
+
+[node name="BtnSettings" type="Button" parent="TopRightBar/Margin/HBox"]
+custom_minimum_size = Vector2(104, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "SETTINGS"
+
+[node name="CenterToast" type="Label" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 144.0
+offset_right = 240.0
+offset_bottom = 190.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.99, 0.78, 0.16, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.07, 0.12, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+text = "CITY CENTER"
+horizontal_alignment = 1
+
+[node name="LeftSteerButtons" type="Control" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -152.0
+offset_right = 336.0
+offset_bottom = -24.0
+grow_vertical = 0
+
+[node name="PadLeft" type="Panel" parent="LeftSteerButtons"]
+offset_left = 0.0
+offset_top = 12.0
+offset_right = 138.0
+offset_bottom = 124.0
+theme_override_styles/panel = SubResource("StyleBox_pad")
+
+[node name="Lbl" type="Label" parent="LeftSteerButtons/PadLeft"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 44
+text = "<"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PadRight" type="Panel" parent="LeftSteerButtons"]
+offset_left = 158.0
+offset_top = 12.0
+offset_right = 296.0
+offset_bottom = 124.0
+theme_override_styles/panel = SubResource("StyleBox_pad")
+
+[node name="Lbl" type="Label" parent="LeftSteerButtons/PadRight"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 44
+text = ">"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="VirtualWheelPad" type="Panel" parent="."]
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 34.0
+offset_top = -224.0
+offset_right = 234.0
+offset_bottom = -24.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_pad")
+
+[node name="WheelVisual" type="Label" parent="VirtualWheelPad"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(100, 100)
+theme_override_font_sizes/font_size = 30
+text = "( + )"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="GyroIndicator" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -104.0
+offset_right = 264.0
+offset_bottom = -28.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="Margin" type="MarginContainer" parent="GyroIndicator"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="GyroIndicator/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Lbl" type="Label" parent="GyroIndicator/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "TILT PHONE (GYRO)"
+horizontal_alignment = 1
+
+[node name="GyroBar" type="ProgressBar" parent="GyroIndicator/Margin/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+value = 50.0
+show_percentage = false
+
+[node name="ClusterPanel" type="PanelContainer" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -318.0
+offset_top = -356.0
+offset_right = -24.0
+offset_bottom = -238.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_dark")
+
+[node name="Margin" type="MarginContainer" parent="ClusterPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="ClusterPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TopRow" type="HBoxContainer" parent="ClusterPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="LblSpeed" type="Label" parent="ClusterPanel/Margin/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 42
+text = "000"
+
+[node name="LblUnit" type="Label" parent="ClusterPanel/Margin/VBox/TopRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+text = "KM/H  "
+vertical_alignment = 2
+
+[node name="LblGear" type="Label" parent="ClusterPanel/Margin/VBox/TopRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
+theme_override_font_sizes/font_size = 42
+text = "1"
+horizontal_alignment = 2
+
+[node name="RpmBar" type="ProgressBar" parent="ClusterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+value = 15.0
+show_percentage = false
+
+[node name="LblStatus" type="Label" parent="ClusterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.90, 1)
+theme_override_font_sizes/font_size = 13
+text = "RPM 900  |  STYLE: 0"
+
+[node name="ManualShiftBox" type="VBoxContainer" parent="."]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -392.0
+offset_top = -356.0
+offset_right = -328.0
+offset_bottom = -226.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="BtnShiftUp" type="Button" parent="ManualShiftBox"]
+custom_minimum_size = Vector2(64, 58)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 28
+text = "+"
+
+[node name="BtnShiftDown" type="Button" parent="ManualShiftBox"]
+custom_minimum_size = Vector2(64, 58)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 28
+text = "-"
+
+[node name="RightPedals" type="Control" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -318.0
+offset_top = -228.0
+offset_right = -24.0
+offset_bottom = -22.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="PadNos" type="Panel" parent="RightPedals"]
+offset_left = 12.0
+offset_top = 0.0
+offset_right = 152.0
+offset_bottom = 66.0
+theme_override_styles/panel = SubResource("StyleBox_nos")
+
+[node name="Lbl" type="Label" parent="RightPedals/PadNos"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 18
+text = "NOS 100%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PadHandbrake" type="Panel" parent="RightPedals"]
+offset_left = -82.0
+offset_top = 104.0
+offset_right = 2.0
+offset_bottom = 196.0
+theme_override_styles/panel = SubResource("StyleBox_hb")
+
+[node name="Lbl" type="Label" parent="RightPedals/PadHandbrake"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 20
+text = "HB"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PadBrake" type="Panel" parent="RightPedals"]
+offset_left = 12.0
+offset_top = 78.0
+offset_right = 152.0
+offset_bottom = 196.0
+theme_override_styles/panel = SubResource("StyleBox_brake")
+
+[node name="Lbl" type="Label" parent="RightPedals/PadBrake"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 24
+text = "BRAKE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PadGas" type="Panel" parent="RightPedals"]
+offset_left = 168.0
+offset_top = 18.0
+offset_right = 294.0
+offset_bottom = 196.0
+theme_override_styles/panel = SubResource("StyleBox_gas")
+
+[node name="Lbl" type="Label" parent="RightPedals/PadGas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 26
+text = "GAS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SettingsOverlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.72)
+
+[node name="CenterBox" type="CenterContainer" parent="SettingsOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SettingsPanel" type="PanelContainer" parent="SettingsOverlay/CenterBox"]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_modal")
+
+[node name="Margin" type="MarginContainer" parent="SettingsOverlay/CenterBox/SettingsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Title" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
+theme_override_font_sizes/font_size = 22
+text = "DRIVING, WEATHER & UPDATE SETTINGS"
+horizontal_alignment = 1
+
+[node name="LangRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/LangRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Language"
+
+[node name="BtnLangEn" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/LangRow"]
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "ENGLISH"
+
+[node name="BtnLangMs" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/LangRow"]
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "BAHASA MELAYU"
+
+[node name="SensRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Steering Sensitivity"
+
+[node name="SldSens" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.3
+max_value = 1.5
+step = 0.05
+value = 0.65
+
+[node name="LblSensVal" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "65%"
+horizontal_alignment = 2
+
+[node name="ReturnRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Steering Auto-Center"
+
+[node name="SldReturn" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 2.0
+step = 0.1
+value = 1.0
+
+[node name="LblReturnVal" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "100%"
+horizontal_alignment = 2
+
+[node name="GfxRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Graphics Quality"
+
+[node name="BtnGfxLow" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "LOW"
+
+[node name="BtnGfxMed" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "MEDIUM"
+
+[node name="BtnGfxHigh" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "HIGH"
+
+[node name="AudioRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Engine Audio"
+
+[node name="BtnAudioToggle" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
+custom_minimum_size = Vector2(126, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "SOUND: ON"
+
+[node name="SldVol" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.2
+step = 0.05
+value = 0.85
+
+[node name="TrafficRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/TrafficRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Traffic, Police & NPCs"
+
+[node name="BtnTrafficToggle" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/TrafficRow"]
+custom_minimum_size = Vector2(210, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "TRAFFIC & POLICE: ON"
+
+[node name="WeatherRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Time / Weather"
+
+[node name="BtnWeatherPrev" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow"]
+custom_minimum_size = Vector2(52, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "<"
+
+[node name="LblWeather" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 15
+text = "3. Afternoon"
+horizontal_alignment = 1
+clip_text = true
+
+[node name="BtnWeatherNext" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow"]
+custom_minimum_size = Vector2(52, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = ">"
+
+[node name="UpdateRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LblVerInfo" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/UpdateRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.78, 0.90, 1)
+theme_override_font_sizes/font_size = 15
+text = "APK v1.0.0 | No Patch"
+
+[node name="BtnCheckUpdate" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/UpdateRow"]
+custom_minimum_size = Vector2(210, 40)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "CHECK UPDATES"
+
+[node name="BtnCloseSettings" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "SAVE & CLOSE"
+
+[node name="UpdateOverlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.78)
+
+[node name="CenterBox" type="CenterContainer" parent="UpdateOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="UpdatePanel" type="PanelContainer" parent="UpdateOverlay/CenterBox"]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_modal")
+
+[node name="Margin" type="MarginContainer" parent="UpdateOverlay/CenterBox/UpdatePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LblUpdTitle" type="Label" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
+theme_override_font_sizes/font_size = 22
+text = "UPDATE AVAILABLE"
+horizontal_alignment = 1
+
+[node name="LblUpdNotes" type="Label" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+custom_minimum_size = Vector2(580, 90)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "- Game improvements."
+autowrap_mode = 3
+
+[node name="UpdProgress" type="ProgressBar" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="LblUpdStatus" type="Label" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.85, 0.72, 1)
+theme_override_font_sizes/font_size = 15
+text = "Ready to download."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnRow" type="HBoxContainer" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="BtnUpdClose" type="Button" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(150, 46)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "LATER"
+
+[node name="BtnUpdAction" type="Button" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 17
+text = "DOWNLOAD"
+
+[node name="WorldMapOverlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.82)
+
+[node name="CenterBox" type="CenterContainer" parent="WorldMapOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MapPanel" type="PanelContainer" parent="WorldMapOverlay/CenterBox"]
+custom_minimum_size = Vector2(620, 560)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_modal")
+
+[node name="Margin" type="MarginContainer" parent="WorldMapOverlay/CenterBox/MapPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="WorldMapOverlay/CenterBox/MapPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TopRow" type="HBoxContainer" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.56, 0.16, 1)
+theme_override_font_sizes/font_size = 20
+text = "ASPHALT OUTLAW ISLAND MAP (16 ZONES)"
+
+[node name="BtnCloseMap" type="Button" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/TopRow"]
+custom_minimum_size = Vector2(96, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "CLOSE"
+
+[node name="MapCanvas" type="Control" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox"]
+custom_minimum_size = Vector2(560, 446)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("3_wmap")
+
+[node name="Legend" type="Label" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.84, 0.92, 1)
+theme_override_font_sizes/font_size = 13
+text = "Green: Pay&Spray  |  Gold Square: Cash Crate  |  Colored Circle: Mission  |  Red: Police"
+horizontal_alignment = 1

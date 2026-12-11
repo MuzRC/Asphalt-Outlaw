@@ -1,0 +1,8 @@
+Model Information:
+* title:	Kenworth W900
+* source:	https://sketchfab.com/3d-models/kenworth-w900-135e64ac64ce44b28422d2a9f50511fc
+* author:	ActsOfDoge (https://sketchfab.com/ActsOfDoge)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

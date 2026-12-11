@@ -1,0 +1,45 @@
+; Engine configuration file.
+; Asphalt Outlaw - Phase 5 Complete (3D Garage, Missions & Save System)
+; Creator: Musa Bin Sarudin
+
+config_version=5
+
+[application]
+
+config/name="Asphalt Outlaw"
+config/description="Lightweight 3D open-world free-roam driving game for Android."
+config/version="1.0.0"
+run/main_scene="res://scenes/main/Boot.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+config/icon="res://assets/icons/icon_app_512.png"
+boot_splash/bg_color=Color(0.08, 0.09, 0.14, 1)
+boot_splash/show_image=true
+boot_splash/fullsize=false
+boot_splash/use_filter=true
+boot_splash/image="res://assets/ui/godot_logo.png"
+
+[autoload]
+
+GameConfig="*res://scripts/autoload/GameConfig.gd"
+UpdateManager="*res://scripts/autoload/UpdateManager.gd"
+GameData="*res://scripts/autoload/GameData.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.08, 0.09, 0.14, 1)

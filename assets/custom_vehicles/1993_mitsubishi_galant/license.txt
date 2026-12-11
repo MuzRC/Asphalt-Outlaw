@@ -1,0 +1,8 @@
+Model Information:
+* title:	1993 Mitsubishi Galant
+* source:	https://sketchfab.com/3d-models/1993-mitsubishi-galant-43ffcb801c56495287a5ba77c71b5ed6
+* author:	ActsOfDoge (https://sketchfab.com/ActsOfDoge)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

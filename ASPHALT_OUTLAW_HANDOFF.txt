@@ -1,0 +1,518 @@
+================================================================================
+ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
+================================================================================
+Tarikh Kemaskini : 2026-12-11
+Fasa Terkini     : PATCH 6.31 TERPASANG (Bengkel Cat, Kemasan & Vinyl 3D Berbayar + Pratonton 360 — 2/5 Kereta PCK Sebelum Full APK)
+Pencipta         : Musa Bin Sarudin
+Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
+Package ID       : my.muzrc.asphaltoutlaw
+Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | Android APK + PCK Patch
+Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
+
+--------------------------------------------------------------------------------
+1. PERATURAN WAJIB UNTUK AI YANG MENYAMBUNG PROJEK INI
+--------------------------------------------------------------------------------
+1. JANGAN jana sebarang fail kod tanpa arahan jelas daripada pengguna (Musa).
+2. JANGAN jana ulang fail dari fasa-fasa sebelumnya KECUALI jika fail tersebut
+   benar-benar perlu diubah suai untuk kemas kini / hotfix baharu.
+3. WAJIB kemaskini fail teks ini (ASPHALT_OUTLAW_HANDOFF.txt) pada setiap fasa
+   atau hotfix baharu dan masukkan ke dalam arkib ZIP tersebut.
+4. ASET KENNEY TELAH DIBUANG SEPENUHNYA mulai Fasa 6.1. Semua kenderaan pemain,
+   NPC trafik, dan polis menggunakan model `.gltf` tersuai di dalam folder
+   `assets/custom_vehicles/<nama_folder>/scene.gltf`.
+5. Audio enjin, gelincir tayar, hon, siren, hentaman & hujan dijana secara
+   prosedural (pre-baked `AudioStreamWAV`) tanpa bergantung pada fail luaran.
+6. PERATURAN KOD GDSCRIPT 4.6 KETAT (WAJIB LULUS STEP 5b CI):
+   - JANGAN guna `var arr := [...]` atau `for x in [...]` untuk tatasusunan tidak
+     bertaip. Sentiasa taip eksplisit: `var arr: Array[T] = [...]`, `for x: T in arr:`.
+   - Guna `maxi()/maxf()/mini()/minf()` (JANGAN guna `max()/min()`).
+   - Untuk fungsi `-> Array[T]`, simpan dalam `var out: Array[T] = [...]` sebelum `return out`.
+   - Elakkan menamakan pemboleh ubah tempatan sama dengan sifat Node3D (`basis`, `size`).
+   - Unit pool tidak aktif disimpan di `(9000, 0, 9000)` dengan `set_physics_process(false)`.
+7. Semua fail ZIP hendaklah berstruktur sedia ekstrak terus ke root repositori
+   GitHub MuzRC/Asphalt-Outlaw (`C:\Projek\Asphalt-Outlaw` di laptop / `~/Asphalt-Outlaw` di Termux).
+8. Fasa 6 (6.1 hingga 6.10) telah dibina sebagai `full_apk` (v1.0.61). Kemas kini
+   skrip GDScript selepas ini dihantar pantas sebagai `pck_patch`.
+9. SAVE SCHEMA v2 (JANGAN PADAM SAVE LAGI): Reset fail `save_data.json` lama
+   HANYA dilakukan sekali pada Patch 6.25 (`SAVE_SCHEMA_VERSION = 2`). JANGAN
+   naikkan `SAVE_SCHEMA_VERSION` atau padam fail save pengguna pada patch akan datang.
+
+--------------------------------------------------------------------------------
+2. PELAN INDUK PETA 8 KM x 2 KM — 16/16 ZON & 4/4 FASA SELESAI PENUH!
+--------------------------------------------------------------------------------
+- Sempadan Pulau : X = -3520m .. +4520m (8,040m), Z = -1520m .. +520m (2,040m).
+- Semua objek 3D setiap zon dibina dengan MultiMesh + 2D 16-Zone Culling untuk FPS stabil.
+- Status 16 Zon (2 Baris x 8 Lajur — SEMUA SIAP):
+  * Baris Utara (`Z: -1520 .. -500`):
+    - Zone_N1 (`-3520..-2500`) : Empangan & Tasik Barat Laut   — [SIAP: Patch 6.20]
+    - Zone_N2 (`-2500..-1500`) : Kuari & Tapak Pembinaan       — [SIAP: Patch 6.20]
+    - Zone_N3 (`-1500.. -500`) : Taman Perindustrian Utara     — [SIAP: Patch 6.20]
+    - Zone_N4 (` -500.. +500`) : Pinggir Bandar & Perumahan    — [SIAP: Patch 6.19]
+    - Zone_N5 (` +500..+1500`) : Ladang & Hutan Simpan         — [SIAP: Patch 6.21]
+    - Zone_N6 (`+1500..+2500`) : Lembah Desa & Sungai          — [SIAP: Patch 6.21]
+    - Zone_N7 (`+2500..+3500`) : Kaki Bukit & Hutan Rimba      — [SIAP: Patch 6.21]
+    - Zone_N8 (`+3500..+4520`) : Puncak Timur Laut (Touge 2)   — [SIAP: Patch 6.21]
+  * Baris Selatan (`Z: -500 .. +520`):
+    - Zone_S1 (`-3520..-2500`) : Tanjung Barat & Rumah Api     — [SIAP: Patch 6.20]
+    - Zone_S2 (`-2500..-1500`) : Depoh Kontena & Loji Minyak   — [SIAP: Patch 6.20]
+    - Zone_S3 (`-1500.. -500`) : Pelabuhan Barat               — [SIAP: Patch 6.19]
+    - Zone_S4 (` -500.. +500`) : Pusat Bandar (0,0) & Touge 1  — [SIAP PENUH]
+    - Zone_S5 (` +500..+1500`) : Landasan Terbang (Airstrip)   — [SIAP: Patch 6.19]
+    - Zone_S6 (`+1500..+2500`) : Desa Timur                    — [SIAP: Patch 6.19]
+    - Zone_S7 (`+2500..+3500`) : Pekan Pantai & Resort         — [SIAP: Patch 6.21]
+    - Zone_S8 (`+3500..+4520`) : Tanjung Timur & Litar Drift   — [SIAP: Patch 6.21]
+
+- Jadual 4 Fasa Pengisian Peta 8 km x 2 km (SEMUA SIAP):
+  * [SIAP] Fasa 1 (Patch 6.19): Pengisian 3D 4 Zon Berhampiran Bandar (S3, S5, S6 & N4).
+  * [SIAP] Fasa 2 (Patch 6.20): Pengisian 3D Kelompok Barat + Variasi Muka Bumi (S1, S2, N1, N2 & N3).
+  * [SIAP] Fasa 3 (Patch 6.21): Pengisian 3D Kelompok Timur + Sungai/Jambatan & Touge 2 (N5, N6, N7, N8, S7 & S8).
+  * [SIAP] Fasa 4 (Patch 6.22): 6 misi baharu jarak jauh/rentas zon (12 misi keseluruhan),
+                                20 peti wang tersembunyi baharu (40 peti keseluruhan) & laluan pejalan kaki zon baharu.
+
+--------------------------------------------------------------------------------
+3. STATUS FASA 6 & PATCH TERKINI
+--------------------------------------------------------------------------------
+[SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
+[SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
+[SIAP] HOTFIX 6.11 — Betulkan arah yaw Mitsubishi Galant 1993 -> 0.0 darjah (`pck_patch`).
+[SIAP] PATCH 6.12 — Baiki kereta berbayar (Pilihan B) & sistem jana pendapatan baharu (`pck_patch`).
+[SIAP] PATCH 6.13 — Baiki sambungan tanjakan Touge & stunt + bangunan bandar hidup (`pck_patch`).
+[SIAP] PATCH 6.14 (v2) — Kaki lima 3D, NPC pejalan kaki terkawal, lintasan zebra, lampu isyarat 3D, bangunan terperinci & NPC trafik 8/12/16 (`pck_patch`).
+[SIAP] PATCH 6.15 — Kerosakan kereta kekal anti-exploit garaj, kunci garaj masa polis & Mod Pembangun tersembunyi (`pck_patch`).
+[SIAP] PATCH 6.16 — Peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat (`pck_patch`).
+[SIAP] PATCH 6.17 — Fasa 1 rangka peta 4 km x 1 km & batas peta terpusat (`pck_patch`).
+[SIAP] PATCH 6.18 — Rangka peta 8 km x 2 km (16 zon), 2D Zone Culling, lebuhraya 8 km & 9 bengkel (`pck_patch`).
+[SIAP] PATCH 6.19 — Fasa 1 pengisian 3D 4 zon (S3, S5, S6 & N4) (`pck_patch`).
+[SIAP] PATCH 6.20 — Fasa 2 pengisian 3D 5 zon Kelompok Barat + variasi muka bumi (S1, S2, N1, N2 & N3) (`pck_patch`).
+[SIAP] PATCH 6.21 — Fasa 3 pengisian 3D 6 zon Kelompok Timur + variasi muka bumi (N5, N6, N7, N8, S7 & S8) (`pck_patch`).
+
+[SIAP] PATCH 6.22: Fasa 4 Misi Jarak Jauh 8 km, 40 Peti Wang Tersembunyi & Pejalan Kaki 16 Zon
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.22.zip — 3 fail; sesuai build `pck_patch`).
+  Perubahan yang dilakukan:
+    1. `scripts/world/MissionManager.gd`:
+       - Mengekalkan semua 6 misi asal Pusat Bandar & menambah **6 misi baharu rentas zon**
+         (jumlah **12 misi** keseluruhan, kesemuanya serasi dengan bonus kenderaan komersial
+         Hiace +20%, F-150 +35%, Kenworth +60%, bonus cuaca & bonus Kargo Selamat +30%):
+         * `trans_island_cargo`: Kargo Rentas Pulau S3 Pelabuhan -> N8 Puncak Touge 2 (RM 6,500, 260s)
+         * `west_fuel_run`: Logistik Barat S2 Loji -> S1 Rumah Api -> N1 Empangan -> N2 Kuari (RM 4,200, 195s)
+         * `airstrip_drag`: Pecutan Landasan S5 -> S7 Pekan Pantai (RM 3,400, 135s)
+         * `east_drift_pro`: Kejohanan Drift Tanjung Timur S8 — 750 mata (RM 2,800, 55s)
+         * `village_resort_courier`: Kurir S6 Desa -> N6 Jambatan -> N7 Kaki Bukit -> S7 Resort (RM 3,800, 175s)
+         * `highway_getaway_pro`: Pelarian Lebuhraya Utara N4 — 3 Bintang Polis (RM 4,500, 135s)
+       - Meninggikan tiang suar checkpoint aktif (`58m`) supaya jelas kelihatan di puncak Touge 2 (`Y = 36m`).
+       - Mengekalkan 20 peti wang asal (`crate_00..crate_19`, RM 400) dan menambah **20 peti wang
+         baharu** (`crate_20..crate_39`, RM 500 setiap satu) di seluruh 15 zon baharu termasuk
+         lokasi beraras tinggi (Tebing Rumah Api, Puncak Empangan, Teres Kuari, Jambatan Lembah,
+         Tinjauan Kaki Bukit & Puncak Touge 2) — jumlah **40 peti wang**.
+       - Menambah tapisan jarak (`320m`) untuk putaran peti supaya CPU telefon kekal ringan.
+    2. `scripts/ai/PedestrianManager.gd`:
+       - Mengekalkan semua laluan kaki lima S4 Pusat Bandar dan menambah laluan pejalan kaki
+         selamat (luar jalan raya) di **N4 Pinggir Bandar** (kedai & taman), **S3 Pelabuhan**
+         (pekerja dermaga), **S6 Desa Timur** (bahu jalan kampung), **S7 Pekan Pantai & Resort**
+         (pelancong pantai), **S8 Litar Drift** (penonton belakang penghadang), **S1 Tanjung Barat**
+         (jeti & tebing rumah api), serta **N6 Lembah Desa** (tetap guna pool ringan 10/16/22 NPC).
+  Fail Dalam Arkib Patch 6.22 (3 fail):
+    - scripts/world/MissionManager.gd     [DIUBAH - 12 misi rentas 8 km + 40 peti wang tersembunyi]
+    - scripts/ai/PedestrianManager.gd     [DIUBAH - laluan pejalan kaki selamat di zon baharu]
+    - ASPHALT_OUTLAW_HANDOFF.txt          [DIKEMASKINI - semua 4 fasa peta 8 km x 2 km selesai]
+
+[SIAP] PATCH 6.23: Ikon Aplikasi Baharu (Android Adaptive Icon) & Skrin Pelancaran 10 Saat (5s Godot + 5s Splash 16:9)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.23.zip — 11 fail; WAJIB bina `full_apk` supaya ikon Android bertukar).
+  Perubahan yang dilakukan:
+    1. Aset Ikon Baharu (`assets/icons/`):
+       - `icon_main_192.png` (192x192 penuh), `icon_app_512.png` (512x512 untuk `project.godot`),
+         `icon_adaptive_fg_432.png` (432x432 dengan zon selamat & tepi pudar licin agar kereta
+         tidak terpotong di semua bentuk launcher telefon & tablet), dan `icon_adaptive_bg_432.png`
+         (latar malam serasi).
+    2. Skrin Pelancaran 2 Peringkat (`assets/ui/`, `scenes/main/Boot.tscn`, `scripts/main/Boot.gd`):
+       - `assets/ui/godot_logo.png` (512x512) & `assets/ui/splash_screen.png` (1600x900 16:9 gaya kartun).
+       - Peringkat 1: Skrin Godot Engine kekal tepat 5.0 saat + transisi pudar halus.
+       - Peringkat 2: Skrin penuh Asphalt Outlaw (dwi-lapisan `SplashBackdrop` + `SplashImage`
+         supaya tiada jalur hitam dan tiada logo terpotong di telefon 20:9 mahupun tablet 4:3)
+         kekal tepat 5.0 saat sebelum masuk ke `MainMenu.tscn`.
+       - Mengekalkan semakan patch `.pck` (`GameConfig.try_load_local_patch()`) dan paparan versi/status.
+    3. Konfigurasi (`project.godot` & `export_presets.cfg`):
+       - Kemas kini `config/icon`, tetapan `boot_splash/*`, dan `launcher_icons/*` bagi kedua-dua
+         preset `Android` serta `AndroidPatch`.
+  Fail Dalam Arkib Patch 6.23 (11 fail):
+    - assets/icons/icon_main_192.png          [BAHARU - ikon utama Android 192x192]
+    - assets/icons/icon_app_512.png           [BAHARU - ikon aplikasi 512x512]
+    - assets/icons/icon_adaptive_fg_432.png   [BAHARU - adaptive foreground 432x432 zon selamat]
+    - assets/icons/icon_adaptive_bg_432.png   [BAHARU - adaptive background 432x432 latar malam]
+    - assets/ui/godot_logo.png                [BAHARU - logo Godot Engine untuk skrin boot 5s]
+    - assets/ui/splash_screen.png             [BAHARU - artwork kartun 16:9 1600x900 untuk skrin 5s]
+    - scenes/main/Boot.tscn                   [DIUBAH - dwi-lapisan skrin Godot + Splash penuh responsif]
+    - scripts/main/Boot.gd                    [DIUBAH - aliran 5s Godot -> 5s Splash -> MainMenu (GDScript 4.6 ketat)]
+    - project.godot                           [DIUBAH - config/icon PNG & boot_splash serasi]
+    - export_presets.cfg                      [DIUBAH - main_192x192 & adaptive icons Android/AndroidPatch]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.23]
+
+[SIAP] HOTFIX 6.24: Kecualikan Ikon & Splash Screen daripada `AndroidPatch` (`pck_patch`)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Hotfix6.24.zip — 2 fail; konfigurasi build).
+  Perubahan yang dilakukan:
+    1. `export_presets.cfg`:
+       - Menambah `assets/icons/*, assets/ui/*` ke dalam `exclude_filter` bagi `[preset.1]`
+         (`AndroidPatch`) supaya binaan `pck_patch` akan datang tidak memasukkan semula ~3.2 MB
+         imej ikon & skrin pelancaran yang sudah dibungkus dalam `full_apk`.
+       - `[preset.0]` (`Android` / `full_apk`) kekal `exclude_filter=""` agar semua aset ikon dan
+         skrin pelancaran tetap terbina penuh ke dalam APK asas.
+       - Nota penting: Jika pada masa hadapan ada imej baharu/perubahan dalam `assets/icons/`
+         atau `assets/ui/`, jalankan binaan `full_apk` (bukan `pck_patch`).
+  Fail Dalam Arkib Hotfix 6.24 (2 fail):
+    - export_presets.cfg                      [DIUBAH - tambah `assets/icons/*, assets/ui/*` pada exclude_filter AndroidPatch]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Hotfix 6.24]
+
+[SIAP] PATCH 6.25: Fasa 1 Sistem Dwibahasa (English Default & Bahasa Melayu Malaysia) + Reset Save Sekali Sahaja
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.25.zip — 10 fail; sesuai build `pck_patch`).
+  Perubahan yang dilakukan:
+    1. `scripts/utils/Loc.gd` [BAHARU]:
+       - Kamus berpusat dwibahasa (`DICT_EN` sebagai default, `DICT_MS` Bahasa Melayu Malaysia).
+       - Tiada `class_name` & tiada autoload baharu (dimuat melalui `preload`) supaya 100%
+         serasi dengan binaan pantas `pck_patch` tanpa sentuh `project.godot`.
+       - Mata wang dikekalkan `RM` untuk kedua-dua bahasa.
+    2. `scripts/autoload/GameData.gd`:
+       - Menambah `SAVE_SCHEMA_VERSION = 2`: memadam `user://save_data.json` lama (< v2)
+         SEKALI SAHAJA pada Patch 6.25 ini dan mencipta save baharu dengan default `"language": "en"`.
+         (Patch seterusnya WAJIB kekalkan `SAVE_SCHEMA_VERSION = 2` supaya save tidak dipadam lagi.)
+       - Menambah `get_language()`, `set_language()`, `toggle_language()` & signal `language_changed`.
+    3. `scripts/autoload/GameConfig.gd` & `scripts/autoload/UpdateManager.gd`:
+       - Menyelaraskan 8 label cuaca (`Loc.weather_label`) & semua mesej status/ralat kemas kini
+         (`.pck` / `.apk`) kepada sistem kamus dwibahasa.
+    4. `scripts/data/CarDatabase.gd`:
+       - Terjemahan dinamik deskripsi 4 kenderaan pemain & 8 nama warna cat.
+    5. `scenes/main/MainMenu.tscn`, `scripts/ui/GarageController.gd`, `scenes/main/Boot.tscn` & `scripts/main/Boot.gd`:
+       - Menambah butang suis pantas bahasa (`LANG: EN` / `BAHASA: MY`) pada `TopBar` Garaj
+         yang menukar keseluruhan teks Garaj secara serta-merta tanpa mula semula game.
+       - Mengemas kini paparan peti wang di Garaj kepada `/40` (selaras Patch 6.22).
+       - Semua teks skrin Boot, Garaj, Naik Taraf, Cat, Toast & Modal Kemas Kini kini dwibahasa.
+    - Nota Fasa 2 (Patch 6.26 seterusnya): HUD pemanduan, suis bahasa di panel Tetapan dalam game,
+      12 misi, 16 nama zon peta, polis/saman & bengkel.
+  Fail Dalam Arkib Patch 6.25 (10 fail):
+    - scripts/utils/Loc.gd                    [BAHARU - kamus berpusat EN/MY & label cuaca]
+    - scripts/autoload/GameData.gd            [DIUBAH - schema v2 reset sekali + simpan/tukar bahasa]
+    - scripts/autoload/GameConfig.gd          [DIUBAH - get_weather_label guna Loc]
+    - scripts/autoload/UpdateManager.gd       [DIUBAH - mesej status & ralat dwibahasa]
+    - scripts/data/CarDatabase.gd             [DIUBAH - deskripsi kereta & nama cat dwibahasa]
+    - scripts/main/Boot.gd                    [DIUBAH - status skrin boot dwibahasa]
+    - scenes/main/Boot.tscn                   [DIUBAH - teks lalai Inggeris]
+    - scripts/ui/GarageController.gd          [DIUBAH - suis bahasa langsung, teks dwibahasa & peti /40]
+    - scenes/main/MainMenu.tscn               [DIUBAH - butang BtnLang & teks lalai Inggeris]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.25 & peraturan schema v2]
+
+[SIAP] PATCH 6.26: Fasa 2 Sistem Dwibahasa Penuh (HUD, Tetapan, 16 Zon, 12 Misi, Polis, Bengkel & Kamera)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.26.zip — 9 fail; sistem dwibahasa 100% lengkap, sedia bina `full_apk` baharu).
+  Perubahan yang dilakukan:
+    1. `scripts/utils/Loc.gd`:
+       - Melengkapkan kamus berpusat EN (default) & MY (Malaysia) dengan semua istilah Fasa 2
+         (HUD, Tetapan, Peta Dunia, 16 zon & sub-zon, 12 misi, Bengkel/Pay&Spray, Polis/Saman,
+         Mod Pembangun & label kamera). Mata wang kekal `RM`.
+    2. `scenes/ui/DrivingHUD.tscn` & `scripts/ui/HUDController.gd`:
+       - Menambah baris suis bahasa `Language: ENGLISH / BAHASA MELAYU` di dalam panel Tetapan
+         permainan dengan kemas kini UI serta-merta (`GameData.language_changed`).
+       - Mengemas kini tajuk Peta Dunia kepada `(16 ZONES)` / `(16 ZON)`.
+       - Semua butang HUD, pedal, kluster, bonus pemanduan (Near Miss, Clean Speed, Drift,
+         Airtime, 5 KM), modal kemas kini, panel polis/saman & Mod Pembangun kini 100% dwibahasa.
+    3. `scripts/world/WorldMapData.gd` & `scripts/ai/WantedSystem.gd`:
+       - Menambah fungsi bebas bahasa `WorldMapData.is_city_center(pos)` supaya pengesan had
+         laju polis di Pusat Bandar kekal berfungsi tepat pada kedua-dua bahasa.
+       - Terjemahan penuh 16 zon & sub-zon peta serta semua mesej amaran polis/saman/sekatan.
+    4. `scripts/world/MissionManager.gd`, `scripts/vehicle/FollowCamera.gd` & `scripts/world/OpenWorldBuilder.gd`:
+       - Terjemahan dinamik 12 misi (termasuk kemas kini tajuk misi aktif secara langsung bila
+         bahasa ditukar), peti wang, Bengkel/Pay&Spray, label kamera (`CAM: FAR/CLOSE/HOOD`) &
+         nama zon minimap secara senyap tanpa toast palsu.
+  Fail Dalam Arkib Patch 6.26 (9 fail):
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - kamus penuh Fasa 1 + Fasa 2 EN/MY]
+    - scenes/ui/DrivingHUD.tscn               [DIUBAH - suis bahasa di Tetapan, tajuk 16 ZON & lalai EN]
+    - scripts/ui/HUDController.gd             [DIUBAH - HUD, Tetapan, Peta, bonus & Mod Pembangun dwibahasa]
+    - scripts/world/WorldMapData.gd           [DIUBAH - 16 zon/sub-zon dwibahasa & is_city_center()]
+    - scripts/world/MissionManager.gd         [DIUBAH - 12 misi, peti wang & Bengkel/Pay&Spray dwibahasa]
+    - scripts/ai/WantedSystem.gd              [DIUBAH - amaran polis/saman dwibahasa & is_city_center()]
+    - scripts/vehicle/FollowCamera.gd         [DIUBAH - label kamera dwibahasa]
+    - scripts/world/OpenWorldBuilder.gd       [DIUBAH - kemas kini zon minimap langsung bila tukar bahasa]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.26]
+
+[SIAP] PATCH 6.27a: Teras Enjin Lumba AI, 5 Laluan (2 Rasmi vs 3 Haram), Kunci Polis/Trafik & 3 Tahap Kesukaran
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.27a.zip — 8 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/ai/RacerAI.gd` [BAHARU]:
+       - AI lawan lumba ringan (tiada `class_name`, dimuat via `preload` supaya 100% serasi `pck_patch`)
+         menggunakan model `.gltf` sedia ada (Galant 1993 & Ford F-150 2015) dengan jalur neon & lampu.
+       - Sokongan 3 tahap kesukaran: Mudah (Amatur ~124 km/j), Sederhana (Pro ~167 km/j) & Susah
+         (Outlaw ~214 km/j), raycast tanah untuk mendaki bukit Touge 2 (36m), brek selekoh & pool
+         tidak aktif di `(9000, 0, 9000)` dengan `set_physics_process(false)`.
+    2. `scripts/ai/WantedSystem.gd` & `scripts/ai/TrafficManager.gd`:
+       - Bendera `in_legal_race` mematikan polis sepanjang Lumba Rasmi (tiada bintang naik walau
+         berlaga) & zon pengecualian trafik mengosongkan trafik awam sekitar litar S8 / Landasan S5.
+    3. `scripts/vehicle/CarPhysics.gd`:
+       - Menambah `place_on_race_grid()` & `set_race_launch_lock()` supaya kereta kekal di garisan
+         mula sambil boleh tekan rev enjin sepanjang kiraan undur `3 - 2 - 1 - GO!`.
+    4. `scripts/world/MissionManager.gd` & `scripts/world/OpenWorldBuilder.gd`:
+       - Menambah 5 perlumbaan AI tanpa bertindih dengan 12 misi sedia ada:
+         * Rasmi 24 Jam (Polis & Trafik Litar Dikosongkan): Drag 400m Landasan S5 (1v1: RM 4.5k/8.5k/15k)
+           & Litar Drift Tanjung Timur S8 (2 Lap, 3 AI: RM 7k/13.5k/24k).
+         * Haram Malam/Hujan Sahaja (Trafik & Risiko Polis Aktif): Litar Pelabuhan Barat S3 (2 AI: RM 11k/20k/35k),
+           Pertarungan Touge 2 N8 (1v1: RM 12.5k/23k/40k) & Pecutan Lebuhraya Timur 2.8 km (2 AI: RM 15k/28k/50k).
+       - Podium 1st 100% / 2nd 40% / 3rd 15% (1v1 Menang Tapau Semua), bonus Jalan Basah (+25%) &
+         Pemanduan Bersih (+15%). Semasa 6.27a sahaja, masuk beacon lumba terus mula tahap Sederhana;
+         isyarat `race_setup_requested` & `race_hud_updated` siap dipasang untuk Patch 6.27b.
+    5. `scripts/utils/Loc.gd`:
+       - Kamus dwibahasa EN (default) & Bahasa Melayu Malaysia (RM) siap lengkap untuk Patch 6.27a & 6.27b.
+  Fail Dalam Arkib Patch 6.27a (8 fail):
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - istilah dwibahasa penuh 6.27a & 6.27b]
+    - scripts/ai/RacerAI.gd                   [BAHARU - AI pelumba 3 tahap kesukaran & raycast bukit]
+    - scripts/ai/WantedSystem.gd              [DIUBAH - kunci polis `in_legal_race` masa Lumba Rasmi]
+    - scripts/ai/TrafficManager.gd            [DIUBAH - zon kosongkan trafik awam masa Lumba Rasmi]
+    - scripts/vehicle/CarPhysics.gd           [DIUBAH - susunan grid & `race_launch_lock` kiraan 3-2-1]
+    - scripts/world/MissionManager.gd         [DIUBAH - 5 lumba AI, syarat Malam/Hujan, podium & bonus]
+    - scripts/world/OpenWorldBuilder.gd       [DIUBAH - sambung `traffic_manager` & hook minimap pelumba]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.27a & perancangan 6.27b]
+
+[SIAP] PATCH 6.27b: UI Pilih Tahap Kesukaran Lumba, Menu Senarai Misi & Penanda Peta AI
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.27b.zip — 4 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/ui/HUDController.gd`:
+       - Modal Pra-Lumba (`RaceSetupOverlay`): Terbuka secara automatik apabila masuk beacon lumba
+         atau pilih MULA TERUS daripada menu; memaparkan kategori Rasmi/Haram, 3 pilihan tahap
+         kesukaran (**MUDAH / SEDERHANA / SUSAH**) lengkap dengan pratonton hadiah **RM & XP**,
+         serta peraturan podium / 1v1 Menang Tapau Semua sebelum mula.
+       - Panel Senarai Penuh Misi & Lumba AI (`MissionMenuOverlay`): Terbuka melalui butang `MISSION`
+         di HUD dengan 4 tab tapisan (**SEMUA / LUMBA RASMI / LUMBA HARAM / KONTRAK MISI**), jarak
+         langsung ke setiap lokasi, status kunci `[MALAM/HUJAN SAHAJA]`, butang **SET GPS** ke
+         minimap & peta dunia, dan butang **MULA TERUS** apabila berada dalam jarak 140m.
+       - Bar Kedudukan Lumba (`POS 1/4 | LAP 1/2 | PRO`) & paparan kiraan undur besar `3 - 2 - 1 - GO!`
+         di tengah skrin yang serasi dwibahasa penuh EN/MY tanpa bertindih dengan panel Polis/Misi.
+    2. `scripts/ui/Minimap2D.gd`:
+       - Menambah penanda titik lawan AI (jingga berbingkai putih) secara langsung di minimap
+         sepanjang perlumbaan serta paparan laluan GPS pratonton dari Menu Misi.
+    3. `scripts/ui/WorldMapOverlay.gd`:
+       - Membezakan penanda Peta Pulau 16 Zon: bentuk berlian **Cyan** untuk Lumba Rasmi,
+         bentuk berlian **Magenta** untuk Lumba Haram, titik lawan AI aktif, dan legenda baharu.
+  Fail Dalam Arkib Patch 6.27b (4 fail):
+    - scripts/ui/HUDController.gd             [DIUBAH - modal kesukaran, menu misi/lumba, GPS & HUD lumba]
+    - scripts/ui/Minimap2D.gd                 [DIUBAH - titik lawan AI di minimap]
+    - scripts/ui/WorldMapOverlay.gd           [DIUBAH - penanda berlian Lumba Rasmi/Haram & lawan AI]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.27b & cadangan Patch 6.28]
+
+[SIAP] PATCH 6.28a: Fix Bug Auto-Reverse Settings, Rumah Pemain Tepi Pantai (Pintasan Garaj) & Balai Polis IPD
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.28a.zip — 9 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. Fix Bug Auto-Reverse (`scripts/vehicle/CarPhysics.gd` & `scripts/ui/HUDController.gd`):
+       - Menambah suis `ui_hold_brake` pada `CarPhysics.gd` supaya setiap kali Settings, Peta,
+         Menu Misi, Modal Lumba atau Panel Rumah dibuka, keempat-empat tayar membrek penuh sehingga
+         berhenti diam tanpa mod Automatik (`AT`) menukar gear ke `R` dan mengundur sendiri.
+    2. Rumah Pemain Tepi Pantai Zon S4 (`scripts/world/OpenWorldBuilder.gd`, `scripts/world/WorldMapData.gd` & `scripts/ui/HUDController.gd`):
+       - Banglo moden 2 tingkat dengan anjung garaj berbumbung tinggi (`5.1m` — muat sehingga
+         Kenworth W900), kolam laman & jalan masuk terus ke Lebuhraya Pesisir `Z = 420` di `(342, 368)`.
+       - Setiap kali masuk game dari Garaj, kereta sentiasa spawn di anjung Rumah Pemain menghadap laut.
+       - Pad bercahaya di garaj rumah membuka panel pintas **MASUK GARAJ** (kekal terkunci bila ada
+         bintang polis) dan butang **REHAT KE MALAM** untuk terus buka Lumba Haram tanpa buka Settings.
+    3. Balai Polis IPD Pusat Bandar (`scripts/world/OpenWorldBuilder.gd` & `scripts/ai/WantedSystem.gd`):
+       - Bangunan IPD putih-biru 2 tingkat lengkap dengan lampu bumbung merah-biru berkelip,
+         pondok pengawal & laman parkir di `(235, 236)` menghadap jalan bandar `Z = 180`.
+       - Apabila ditangkap polis (`BUSTED`), kereta tidak lagi spawn dekat bulatan bandar tetapi
+         dilepaskan di hadapan Balai Polis `(235, 208)` selepas saman ditolak.
+    4. Ikon Peta & Kamus Dwibahasa (`scripts/ui/Minimap2D.gd`, `scripts/ui/WorldMapOverlay.gd` & `scripts/utils/Loc.gd`):
+       - Menambah ikon Rumah Pemain & Balai Polis di Minimap serta Peta 16 Zon, dan melengkapkan
+         istilah dwibahasa EN/MY (`RM`) siap sekali untuk Patch 6.28b.
+  Fail Dalam Arkib Patch 6.28a (9 fail):
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - kamus penuh dwibahasa 6.28a & 6.28b]
+    - scripts/world/WorldMapData.gd           [DIUBAH - koordinat spawn Rumah Pemain, Balai Polis & zon]
+    - scripts/vehicle/CarPhysics.gd           [DIUBAH - suis `ui_hold_brake` elak auto-reverse masa modal]
+    - scripts/ai/WantedSystem.gd              [DIUBAH - respawn ditangkap polis di depan Balai Polis]
+    - scripts/world/OpenWorldBuilder.gd       [DIUBAH - binaan 3D Rumah Tepi Pantai, Balai Polis & spawn]
+    - scripts/ui/HUDController.gd             [DIUBAH - guna `ui_hold_brake`, panel Rumah & toast Balai Polis]
+    - scripts/ui/Minimap2D.gd                 [DIUBAH - ikon Rumah Pemain & Balai Polis di minimap]
+    - scripts/ui/WorldMapOverlay.gd           [DIUBAH - ikon Rumah Pemain & Balai Polis di peta 16 zon]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.28a & skop Patch 6.28b]
+
+[SIAP] PATCH 6.28b: Cabaran Spontan Lumba Haram Lebuhraya (`CABAR LUMBA!`) Semasa Free Roam
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.28b.zip — 4 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/ai/RacerAI.gd`:
+       - Menambah mod rondaan lebuhraya (`activate_highway_roam()`) semasa Free Roam dengan pusingan
+         balik lancar di hujung lebuhraya, elak trafik, serta padanan kelajuan lembut apabila pemain
+         merapat di sebelah untuk mencabar.
+       - Menambah `promote_roam_to_race()` bagi peralihan serta-merta (`rolling start`) tanpa teleport
+         atau skrin loading terus masuk ke perlumbaan haram 1v1.
+    2. `scripts/world/MissionManager.gd`:
+       - Menjana pelumba liar secara rawak di mana-mana 4 lebuhraya Timur-Barat (`Z = -1420, -960, -420, 420`)
+         semasa Free Roam waktu **Malam / Tengah Malam / Hujan** (hanya bila tiada misi aktif & `wanted_level == 0`).
+       - Menggunakan semula slot pool `_racer_pool[0]` (sifar beban tambahan CPU/RAM) & terus terpapar
+         pada Minimap/Peta Dunia melalui `get_active_racer_positions()`.
+       - 3 tahap lawan rawak: **Mudah / Amatur (RM 8,000 / 500 XP)**, **Sederhana / Pro (RM 16,000 / 1,000 XP)**,
+         dan **Susah / Outlaw (RM 30,000 / 1,800 XP)** — menang tapau semua + bonus Jalan Basah (+25%)
+         & Pemanduan Bersih (+15%), dengan trafik awam & risiko polis kekal aktif.
+       - Laluan pecutan lebuhraya ~1.8 km dijana automatik mengikut arah pemanduan (membelok lancar
+         ke lebuhraya selari jika menghampiri hujung pulau supaya sentiasa kekal di jalan berturap).
+    3. `scripts/ui/HUDController.gd`:
+       - Memaparkan butang terapung berkelip `CABAR LUMBA! [TAHAP - RM ...]` di bahagian bawah tengah
+         HUD apabila memandu rapat di sebelah pelumba liar (`<= 26m`, `>= 38 km/j`) serta sokongan
+         pintasan papan kekunci `H`, serasi penuh dwibahasa EN/MY (kamus siap daripada Patch 6.28a).
+  Fail Dalam Arkib Patch 6.28b (4 fail):
+    - scripts/ai/RacerAI.gd                   [DIUBAH - mod rondaan lebuhraya & promosi rolling-start 1v1]
+    - scripts/world/MissionManager.gd         [DIUBAH - pengurus pelumba liar, laluan 1.8km & ganjaran]
+    - scripts/ui/HUDController.gd             [DIUBAH - butang pop-up `CABAR LUMBA!` & pintasan H]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod penuh Patch 6.28a + 6.28b]
+
+
+[SIAP] PATCH 6.29: Kenderaan Pemain Baharu — 2010 Ford F-150 SVT Raptor (RM 110,000 | Bonus Kargo +45%)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.29.zip — 6 fail; dibina sebagai `pck_patch` dulu bersama aset 2.5 MB; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Nota Strategi Build Kenderaan:
+    - Model `assets/custom_vehicles/2010_ford_f-150_raptor_svt/scene.gltf` (~2.5 MB) sengaja BELUM
+      dimasukkan ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) supaya boleh diuji
+      terus melalui `pck_patch`. Selepas cukup 5 kereta baharu, barulah masukkan semua 5 folder ke
+      `exclude_filter` dan bina satu `full_apk` penuh.
+  Perubahan yang dilakukan:
+    1. `scripts/data/CarDatabase.gd`:
+       - Menambah kenderaan ke-5 (`ford_f150_raptor_2010` — **Ford F-150 SVT Raptor 2010**, harga **RM 110,000**)
+         di antara Ford F-150 2015 dan Kenworth W900 dengan `model_yaw_deg = 180.0`, lebar `2.22m`,
+         panjang `5.30m`, tork V8 `540.0`, suspensi lasak `0.50`, cengkaman `6.8/6.9`, dan `preserve_livery = true`.
+       - Tidak dimasukkan ke dalam senarai lawan AI (`RacerAI`) atas permintaan pengguna.
+    2. `scripts/vehicle/CarVisuals.gd` & `scripts/ui/GarageController.gd`:
+       - Menambah kata kunci `"carskin"` pada penapis cat badan kereta supaya penukaran cat di Garaj
+         hanya mewarnakan panel badan (`CARSKIN_SKIN1`) tanpa menjejaskan decal Raptor, carbon fiber,
+         cermin, tayar atau lampu.
+    3. `scripts/world/MissionManager.gd`:
+       - Menambah bonus kargo khas **Raptor +45%** (disemak sebelum F-150 +35%) untuk semua misi.
+    4. `scripts/utils/Loc.gd`:
+       - Menambah deskripsi dwibahasa `car_tagline_raptor` (English default & Bahasa Melayu Malaysia).
+  Fail Dalam Arkib Patch 6.29 (6 fail):
+    - scripts/data/CarDatabase.gd             [DIUBAH - tambah 2010 Ford F-150 SVT Raptor RM 110,000]
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - deskripsi dwibahasa Raptor EN/MY]
+    - scripts/vehicle/CarVisuals.gd           [DIUBAH - sokongan penapis cat `carskin`]
+    - scripts/ui/GarageController.gd          [DIUBAH - sokongan pratonton cat `carskin` di Garaj]
+    - scripts/world/MissionManager.gd         [DIUBAH - bonus misi komersial Raptor +45%]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.29 & nota 1/5 kereta]
+
+[SIAP] PATCH 6.30a: Kereta Sport Eksklusif — Lotus Evora S (RM 250,000) + Raptor AI & Tapisan Cat
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.30a.zip — 6 fail; dibina sebagai `pck_patch` dulu bersama aset 9.8 MB — 2/5 kereta sebelum `full_apk`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/data/CarDatabase.gd`:
+       - Menambah kenderaan ke-6 eksklusif pemain (`lotus_evora_s` — **Lotus Evora S**, harga **RM 250,000**)
+         selepas Kenworth W900: `model_yaw_deg = 180.0`, panjang `4.44m`, lebar `2.01m`, berat ringan `1320 kg`,
+         tork V6 supercharged `445.0`, `max_rpm = 8200`, `redline_rpm = 7700`, `aero_drag = 0.31`,
+         cengkaman sport `7.6 / 7.8`, brek `11500.0`, suspensi rendah `0.34`, `preserve_livery = true`.
+       - Menambah metadata `"sound_profile"` (`jdm_i4`, `diesel_van`, `v8_truck`, `v8_raptor`,
+         `heavy_diesel`, `v6_sport`) ke semua 6 kenderaan sedia untuk enjin audio Patch 6.30b.
+    2. `scripts/vehicle/CarVisuals.gd` & `scripts/ui/GarageController.gd`:
+       - Mengecualikan tag `"rim"` dan `"carpaint_black"` pada penapis cat supaya penukaran warna
+         Lotus Evora S di Garaj hanya menukar cat badan utama (`Carpaint_Main_0`) tanpa menjejaskan
+         trim hitam luar (`Carpaint_Black`) atau rim tayar (`g_RIM_*`).
+    3. `scripts/world/MissionManager.gd`:
+       - Memasukkan **2010 Ford F-150 SVT Raptor** ke slot utama barisan pelumba AI (`RacerAI`)
+         supaya muncul dalam Lumba Rasmi, Lumba Haram & Cabaran Spontan, sementara Lotus Evora S
+         dikekalkan 100% eksklusif pemain.
+    4. `scripts/utils/Loc.gd`:
+       - Menambah deskripsi dwibahasa `car_tagline_lotus` (English default & Bahasa Melayu Malaysia).
+  Fail Dalam Arkib Patch 6.30a (6 fail):
+    - scripts/data/CarDatabase.gd             [DIUBAH - tambah Lotus Evora S RM 250,000 + tag `sound_profile`]
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - deskripsi dwibahasa Lotus Evora S EN/MY]
+    - scripts/vehicle/CarVisuals.gd           [DIUBAH - kecualikan `rim` & `carpaint_black` daripada cat badan]
+    - scripts/ui/GarageController.gd          [DIUBAH - kecualikan `rim` & `carpaint_black` di Garaj]
+    - scripts/world/MissionManager.gd         [DIUBAH - masukkan Ford F-150 SVT Raptor ke barisan AI lumba]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.30a (2/5 kereta) & skop 6.30b]
+
+[SIAP] PATCH 6.30b: Audio Enjin Prosedural 4 Profil (V6 Supercharged / V8 / Diesel / JDM) & Fix Butang NOS 1-Ibu-Jari
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.30b.zip — 4 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/vehicle/CarPhysics.gd`:
+       - Membaiki bug butang NOS pada telefon: menekan butang **NOS** dengan satu ibu jari sahaja
+         (tanpa perlu tahan pedal GAS serentak) kini automatik memberi minyak penuh ke hadapan
+         (kecuali semasa brek/handbrake/modal/kiraan 3-2-1).
+       - Meningkatkan pengganda tork NOS kepada `1.55x` serta menambah tujahan daya hadapan langsung
+         (`mass * 5.2`) supaya pecutan NOS benar-benar terasa padu pada semua kelas kenderaan.
+       - Membaca metadata `sound_profile` daripada `CarDatabase.gd` (`sound_profile_changed`) dan
+         memancarkan isyarat `exhaust_pop_triggered` apabila menukar gear pada RPM tinggi atau
+         melepaskan minyak secara mengejut dari RPM tinggi.
+    2. `scripts/vehicle/CarAudio.gd`:
+       - Enjin bunyi prosedural tanpa fail audio luar dengan 4 profil karakter tersendiri:
+         * `v6_sport` (Lotus Evora S): Harmoni V6 nyaring sehingga 8,200 RPM + lapisan siulan
+           **supercharger whine** yang naik mengikut RPM/minyak + letupan ekzos (*exhaust pop*).
+         * `v8_raptor` / `v8_truck` (Ford F-150 & SVT Raptor): Bunyi bass garau **V8 crossplane rumble**
+           (disertakan letupan ekzos rendah untuk Raptor).
+         * `diesel_van` / `heavy_diesel` (Toyota Hiace & Kenworth W900): Deruman diesel rendah
+           bertork dengan siulan **turbo spool** halus.
+         * `jdm_i4` (Mitsubishi Galant 1993): Bunyi 4-silinder JDM lincah + letupan ekzos & turbo halus.
+       - Menambah pemain audio khas `nos_player` (desiran semburan NOS yang naik mendadak bila aktif)
+         dan `pop_player` (letupan ekzos berganda).
+    3. `scripts/vehicle/FollowCamera.gd`:
+       - Menambah kesan visual NOS: lonjakan FOV lancar (`+11.5°` hingga `+12.5°`), kamera undur
+         sedikit untuk rasa kelajuan tinggi, serta getaran halus sepanjang semburan NOS.
+  Fail Dalam Arkib Patch 6.30b (4 fail):
+    - scripts/vehicle/CarPhysics.gd           [DIUBAH - fix NOS 1-jari, tujahan NOS, `sound_profile` & pop ekzos]
+    - scripts/vehicle/CarAudio.gd             [DIUBAH - 4 profil enjin prosedural, supercharger/turbo, NOS & pop]
+    - scripts/vehicle/FollowCamera.gd         [DIUBAH - FOV zoom-out dinamik & getaran halus masa NOS]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod penuh Patch 6.30a + 6.30b]
+
+
+[SIAP] PATCH 6.31: Sistem Cat, Kemasan & Vinyl Prosedural 3D Berbayar (Cara A + Pratonton 360 Garaj)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.31.zip — 6 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/data/CarDatabase.gd`:
+       - Menambah jadual harga Cara A (bayar setiap kali tukar; semua kereta keluar kedai polos tanpa vinyl):
+         * Cat Badan: Warna Asal STOCK (Percuma), Standard (Biru Marin, Merah Outlaw, Hitam Stealth,
+           Putih Mutiara, Perak Titan — RM 1,500), Khas (Jingga Senja, Hijau Drift, Emas Siber — RM 2,500).
+         * Kemasan (Finish): Gloss (RM 500), Metallic (RM 1,500), Matte (RM 2,500).
+         * Corak Vinyl 3D: Tiada Vinyl (Percuma), Jalur GT (RM 3,500), Jalur Kembar (RM 4,500),
+           Corak Sisi (RM 5,500), Bumbung 2-Tona (RM 6,500), Bonet Karbon (RM 8,000).
+         * Warna Vinyl (Putih, Hitam, Emas, Merah, Cyan, Jingga): RM 1,000 caj asing setiap tukar.
+       - Menambah shader prosedural koordinat 3D kereta (`get_vinyl_shader()` & `apply_paint_and_vinyl_to_meshes()`)
+         yang berfungsi licin pada GL Compatibility untuk semua 6 kereta (termasuk Lotus Evora S
+         dengan UV berulang serta sokongan vinyl di atas warna asal STOCK).
+    2. `scripts/autoload/GameData.gd`:
+       - Mengekalkan `SAVE_SCHEMA_VERSION = 2` (save lama selamat; medan `vinyl_idx = 0` &
+         `vinyl_color_idx = 0` diisi automatik jika belum wujud).
+       - Menambah `purchase_car_cosmetics()` untuk kiraan bil Cara A tepat & penolakan tunai sebelum simpan,
+         serta menyertakan `vinyl_idx` & `vinyl_color` dalam `get_active_visual_config()`.
+    3. `scripts/vehicle/CarVisuals.gd`:
+       - Mengemas kini `apply_garage_config()` & menambah `apply_paint_and_vinyl()` supaya corak vinyl 3D
+         dan kemasan terpapar sama 1:1 di dunia pemanduan.
+    4. `scripts/ui/GarageController.gd`:
+       - Menambah tab **VINYL** di panel kanan Garaj (`CAT / VINYL / NAIK TARAF`), 6 butang corak vinyl,
+         6 warna vinyl, dan bar pembayaran (**BATAL / BELI & PASANG [RM ...]**).
+       - Pratonton 360 darjah secara langsung tanpa membuang/membina semula model 3D (sifar lag) dan
+         duit hanya ditolak bila pengguna menekan `BELI & PASANG`.
+    5. `scripts/utils/Loc.gd`:
+       - Menambah kamus dwibahasa penuh EN (default) & Bahasa Melayu Malaysia (`RM`) untuk semua
+         corak vinyl, warna vinyl, harga & notifikasi bengkel.
+  Fail Dalam Arkib Patch 6.31 (6 fail):
+    - scripts/data/CarDatabase.gd             [DIUBAH - harga cat/kemasan/vinyl & shader vinyl 3D]
+    - scripts/autoload/GameData.gd            [DIUBAH - simpan vinyl dalam schema v2 & `purchase_car_cosmetics()`]
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - istilah dwibahasa bengkel cat & vinyl EN/MY]
+    - scripts/vehicle/CarVisuals.gd           [DIUBAH - papar cat + vinyl 3D pada kereta di dunia]
+    - scripts/ui/GarageController.gd          [DIUBAH - tab Vinyl, pratonton 360 & butang Beli & Pasang]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.31]
+
+--------------------------------------------------------------------------------
+4. REKOD BUILD & LOG PERUBAHAN TERKINI
+--------------------------------------------------------------------------------
+- [2026-12-10] FASA 1..5 & PATCH 5.1..5.4 — Siap.
+- [2026-12-11] HOTFIX 5.5 — Drift handbrake sahaja & anti-roll bar.
+- [2026-12-11] PATCH 5.6..5.13 — Bayar saman, RM 10/KM, preset AndroidPatch, pre-autoload .pck, sistem kerosakan & bahagian tercabut universal.
+- [2026-12-11] FASA 6.1..6.10 — 10 kenderaan tersuai bebas Kenney, 8 suasana/cuaca + hujan licin + kilat 3 minit, kerosakan NPC & polis tercabut (Full APK v1.0.61).
+- [2026-12-11] HOTFIX 6.11 (Asphalt-Outlaw-Hotfix6.11.zip) — 2 fail (betulkan yaw Mitsubishi Galant 1993 -> 0.0).
+- [2026-12-11] PATCH 6.12 (Asphalt-Outlaw-Patch6.12.zip) — 4 fail (baiki kereta berbayar Pilihan B di Bengkel & RESET + Near Miss + Clean Speed Streak + Bonus Cuaca + 5KM + 2 Misi Kargo & Bonus Kenderaan Komersial).
+- [2026-12-11] PATCH 6.13 (Asphalt-Outlaw-Patch6.13.zip) — 3 fail (baiki sambungan tanjakan Touge & tanjakan stunt + bangunan bandar hidup berlapis mengikut tahap grafik).
+- [2026-12-11] PATCH 6.14 (Asphalt-Outlaw-Patch6.14-v2.zip) — 5 fail (ruang pejalan kaki 3D, NPC kekal di atas kaki lima, lintasan zebra, lampu isyarat 3D berfungsi, bangunan lebih terperinci, NPC trafik 8/12/16).
+- [2026-12-11] PATCH 6.15 (Asphalt-Outlaw-Patch6.15.zip) — 6 fail (simpan HP kereta kekal anti-exploit garaj, kunci garaj masa polis & Mod Pembangun tersembunyi).
+- [2026-12-11] PATCH 6.16 (Asphalt-Outlaw-Patch6.16.zip) — 6 fail (peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat).
+- [2026-12-11] PATCH 6.17 (Asphalt-Outlaw-Patch6.17.zip) — 10 fail (Fasa 1 peta 4 km x 1 km memanjang: 4 zon, lebuhraya 4 km, Zone Culling, trafik 4 zon, 4 bengkel & peta 4:1).
+- [2026-12-11] PATCH 6.18 (Asphalt-Outlaw-Patch6.18.zip) — 6 fail (rangka peta 8 km x 2 km: 16 zon, 2D Zone Culling, lebuhraya 8 km, 9 bengkel & peta dunia 16 zon).
+- [2026-12-11] PATCH 6.19 (Asphalt-Outlaw-Patch6.19.zip) — 3 fail (Fasa 1 pengisian 3D 4 zon: S3 Pelabuhan Barat, S5 Landasan Terbang, S6 Desa Timur & N4 Pinggir Bandar + pelan induk 16 zon).
+- [2026-12-11] PATCH 6.20 (Asphalt-Outlaw-Patch6.20.zip) — 3 fail (Fasa 2 pengisian 3D 5 zon Kelompok Barat + variasi muka bumi: S1 Tebing Rumah Api, S2 Loji Minyak, N3 Industri, N2 Kuari 3 Tingkat & N1 Empangan Tinggi).
+- [2026-12-11] PATCH 6.21 (Asphalt-Outlaw-Patch6.21.zip) — 3 fail (Fasa 3 pengisian 3D 6 zon Kelompok Timur + variasi muka bumi: N5 Ladang, N6 Sungai/Jambatan, N7 Kaki Bukit, N8 Touge 2 36m, S7 Resort & S8 Litar Drift — 16/16 zon siap!).
+- [2026-12-11] PATCH 6.22 (Asphalt-Outlaw-Patch6.22.zip) — 3 fail (Fasa 4 misi jarak jauh 8 km [12 misi], 40 peti wang tersembunyi & laluan pejalan kaki tambahan 16 zon — peluasan peta 8 km x 2 km selesai penuh!).
+- [2026-12-11] PATCH 6.23 (Asphalt-Outlaw-Patch6.23.zip) — 11 fail (Ikon aplikasi kartun baharu + Adaptive Icon Android telefon/tablet & skrin pelancaran 5s Godot + 5s Splash 16:9; perlu build `full_apk`).
+- [2026-12-11] HOTFIX 6.24 (Asphalt-Outlaw-Hotfix6.24.zip) — 2 fail (kecualikan `assets/icons/*` & `assets/ui/*` daripada `exclude_filter` preset `AndroidPatch` supaya `pck_patch` kekal ringan).
+- [2026-12-11] PATCH 6.25 (Asphalt-Outlaw-Patch6.25.zip) — 10 fail (Fasa 1 Dwibahasa EN Default / MY Malaysia: kamus Loc.gd, suis bahasa di Garaj, reset save sekali sahaja schema v2, Boot/Garaj/CarDatabase/Updater & peti /40; `pck_patch`).
+- [2026-12-11] PATCH 6.26 (Asphalt-Outlaw-Patch6.26.zip) — 9 fail (Fasa 2 Dwibahasa Selesai Penuh: HUD, suis bahasa di Tetapan, 16 zon, 12 misi, Polis/Saman, Bengkel, Mod Pembangun & kamera; sedia bina `full_apk`).
+- [2026-12-11] NOTA PERANCANGAN — Full APK dwibahasa sudah dipasang; cadangan Misi Perlumbaan AI (Lumba Rasmi bebas polis vs Lumba Haram berisiko polis + 3 kaedah trigger tanpa bertindih) direkodkan dalam handoff sebelum tukar akaun.
+- [2026-12-11] PATCH 6.27a (Asphalt-Outlaw-Patch6.27a.zip) — 8 fail (Teras enjin lumba AI RacerAI.gd, 5 perlumbaan [2 Rasmi 24 jam bebas polis/trafik + 3 Haram Malam/Hujan], 3 tahap kesukaran, hadiah podium/1v1 + bonus hujan/bersih, kunci grid 3-2-1 & kamus dwibahasa 6.27a/b; `pck_patch`).
+- [2026-12-11] PATCH 6.27b (Asphalt-Outlaw-Patch6.27b.zip) — 4 fail (Modal pilih tahap kesukaran Mudah/Sederhana/Susah + pratonton RM/XP, Menu Senarai Misi & Lumba AI dengan 4 tab + SET GPS / MULA TERUS, kiraan undur besar 3-2-1-GO!, bar kedudukan POS/LAP, titik lawan AI di Minimap & penanda berlian Rasmi/Haram di Peta 16 Zon; `pck_patch`).
+- [2026-12-11] PATCH 6.28a (Asphalt-Outlaw-Patch6.28a.zip) — 9 fail (Fix bug auto-reverse masa buka Settings/modal via `ui_hold_brake`, binaan 3D Rumah Pemain Tepi Pantai S4 + spawn tetap + pintasan Garaj & Rehat ke Malam, binaan 3D Balai Polis IPD Pusat Bandar + spawn bila ditangkap polis, ikon Rumah/Balai di Minimap & Peta 16 Zon, serta kamus dwibahasa 6.28a/b; `pck_patch`).
+- [2026-12-11] PATCH 6.28b (Asphalt-Outlaw-Patch6.28b.zip) — 4 fail (Cabaran spontan lumba haram lebuhraya `CABAR LUMBA!` semasa Free Roam Malam/Hujan: pelumba liar meronda di 4 lebuhraya 8km, promosi rolling-start 1v1 sejauh ~1.8km dengan trafik & polis aktif, hadiah RM 8k/16k/30k + bonus Hujan/Bersih & butang pop-up berkelip di HUD; `pck_patch`).
+- [2026-12-11] PATCH 6.29 (Asphalt-Outlaw-Patch6.29.zip) — 6 fail (Tambah kenderaan pemain ke-5: 2010 Ford F-150 SVT Raptor RM 110,000 [yaw 180, tork 540, suspensi 0.50, bukan lawan AI], sokongan cat `carskin` di Garaj & dunia 3D, bonus kargo khas Raptor +45% & deskripsi dwibahasa; `pck_patch` — 1/5 kereta sebelum Full APK).
+- [2026-12-12] PATCH 6.30a (Asphalt-Outlaw-Patch6.30a.zip) — 6 fail (Tambah kereta sport eksklusif pemain ke-6: Lotus Evora S RM 250,000 [yaw 180, 1320kg, tork 445, 8200 RPM, grip 7.6/7.8], tapisan cat `rim`/`carpaint_black`, masukkan Ford F-150 SVT Raptor ke barisan AI lumba, metadata `sound_profile` untuk 6.30b & deskripsi dwibahasa; `pck_patch` — 2/5 kereta sebelum Full APK).
+- [2026-12-12] PATCH 6.30b (Asphalt-Outlaw-Patch6.30b.zip) — 4 fail (Fix butang NOS 1-ibu-jari auto-gas + tujahan daya 1.55x/5.2G, naik taraf `CarAudio.gd` 4 profil enjin prosedural [V6 Supercharged Lotus + whine + pop ekzos, V8 garau Raptor/F-150, Diesel turbo Hiace/Kenworth, JDM i4 Galant] + audio desiran NOS, dan kesan FOV/getaran kamera NOS dalam `FollowCamera.gd`; `pck_patch`).
+- [2026-12-12] PATCH 6.31 (Asphalt-Outlaw-Patch6.31.zip) — 6 fail (Sistem Cat, Kemasan & 5 Corak Vinyl Prosedural 3D Berbayar Cara A [bayar setiap kali tukar + caj asing RM 1,000 warna vinyl, kereta keluar kedai polos], tab VINYL & pratonton 360 tanpa tolak duit sebelum tekan Beli & Pasang di Garaj, shader 3D mesra Lotus/semua kereta, `SAVE_SCHEMA_VERSION = 2` kekal selamat; `pck_patch`).
+================================================================================

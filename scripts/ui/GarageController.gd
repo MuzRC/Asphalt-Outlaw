@@ -1,0 +1,1051 @@
+extends Node3D
+class_name GarageController
+
+const Loc = preload("res://scripts/utils/Loc.gd")
+const WORLD_SCENE_PATH: String = "res://scenes/main/World.tscn"
+
+var _cars: Array[Dictionary] = []
+var _preview_idx: int = 0
+var _active_tab: int = 0 # 0 = Paint/Finish, 1 = Vinyl, 2 = Upgrades
+var _orbit_yaw: float = 0.55
+var _orbit_pitch: float = -0.22
+var _is_dragging: bool = false
+var _last_drag_pos: Vector2 = Vector2.ZERO
+var _idle_spin_delay: float = 0.0
+var _toast_timer: float = 0.0
+var _pending_update_mode: String = ""
+
+var _showcase_model: Node3D
+var _showcase_car_id: String = ""
+var _showcase_dims: Vector3 = Vector3(1.90, 1.40, 4.40)
+var _body_meshes: Array[MeshInstance3D] = []
+var _turntable_ring: MeshInstance3D
+var _turntable_glow: MeshInstance3D
+var _base_cam_pos: Vector3 = Vector3(0.0, 1.5, 6.8)
+var _target_cam_scale: float = 1.0
+var _target_ring_scale: float = 1.0
+
+# Patch 6.31: Unpaid Workshop Preview Draft State (Preview 360 before Buying)
+var _draft_car_id: String = ""
+var _draft_paint: int = -1
+var _draft_finish: int = 1
+var _draft_vinyl: int = 0
+var _draft_vcol: int = 0
+
+@onready var turntable: Node3D = $Turntable
+@onready var cam_pivot: Node3D = $CameraPivot
+@onready var garage_cam: Camera3D = $CameraPivot/Camera3D
+
+@onready var lbl_title: Label = $GarageUI/TopBar/Margin/HBox/LblTitle
+@onready var lbl_cash: Label = $GarageUI/TopBar/Margin/HBox/LblCash
+@onready var lbl_level: Label = $GarageUI/TopBar/Margin/HBox/LblLevel
+@onready var btn_update: Button = $GarageUI/TopBar/Margin/HBox/BtnUpdate
+var btn_lang: Button
+
+@onready var btn_prev_car: Button = $GarageUI/LeftPanel/Margin/VBox/CarNav/BtnPrevCar
+@onready var lbl_car_name: Label = $GarageUI/LeftPanel/Margin/VBox/CarNav/LblCarName
+@onready var btn_next_car: Button = $GarageUI/LeftPanel/Margin/VBox/CarNav/BtnNextCar
+@onready var lbl_car_tagline: Label = $GarageUI/LeftPanel/Margin/VBox/LblCarTagline
+@onready var lbl_stat_pwr: Label = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/LblPwr
+@onready var lbl_stat_spd: Label = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/LblSpd
+@onready var lbl_stat_grp: Label = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/LblGrp
+@onready var lbl_stat_brk: Label = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/LblBrk
+@onready var bar_power: ProgressBar = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/BarPower
+@onready var bar_speed: ProgressBar = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/BarSpeed
+@onready var bar_grip: ProgressBar = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/BarGrip
+@onready var bar_brake: ProgressBar = $GarageUI/LeftPanel/Margin/VBox/StatsGrid/BarBrake
+@onready var btn_buy_select: Button = $GarageUI/LeftPanel/Margin/VBox/BtnBuySelect
+@onready var lbl_progress_info: Label = $GarageUI/LeftPanel/Margin/VBox/LblProgressInfo
+
+@onready var btn_tab_paint: Button = $GarageUI/RightPanel/Margin/VBox/TabRow/BtnTabPaint
+var btn_tab_vinyl: Button
+@onready var btn_tab_upg: Button = $GarageUI/RightPanel/Margin/VBox/TabRow/BtnTabUpg
+@onready var paint_section: VBoxContainer = $GarageUI/RightPanel/Margin/VBox/PaintSection
+@onready var paint_grid: GridContainer = $GarageUI/RightPanel/Margin/VBox/PaintSection/PaintGrid
+var btn_orig_livery: Button
+@onready var btn_fin_gloss: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnGloss
+@onready var btn_fin_metal: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnMetallic
+@onready var btn_fin_matte: Button = $GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow/BtnMatte
+@onready var lbl_paint_name: Label = $GarageUI/RightPanel/Margin/VBox/PaintSection/LblPaintName
+
+# Dynamic Patch 6.31 Vinyl Section & Shared Cosmetic Checkout Row
+var vinyl_section: VBoxContainer
+var lbl_vinyl_status: Label
+var _btn_vinyl_patterns: Array[Button] = []
+var lbl_vinyl_color: Label
+var _btn_vinyl_colors: Array[Button] = []
+var _paint_swatch_btns: Array[Button] = []
+var cosmetic_checkout_row: HBoxContainer
+var btn_cosmetic_reset: Button
+var btn_cosmetic_buy: Button
+
+@onready var upg_section: VBoxContainer = $GarageUI/RightPanel/Margin/VBox/UpgradeSection
+@onready var btn_upg_eng: Button = $GarageUI/RightPanel/Margin/VBox/UpgradeSection/BtnUpgEngine
+@onready var btn_upg_tire: Button = $GarageUI/RightPanel/Margin/VBox/UpgradeSection/BtnUpgTire
+@onready var btn_upg_brake: Button = $GarageUI/RightPanel/Margin/VBox/UpgradeSection/BtnUpgBrake
+@onready var btn_upg_weight: Button = $GarageUI/RightPanel/Margin/VBox/UpgradeSection/BtnUpgWeight
+
+@onready var btn_drive: Button = $GarageUI/BtnDriveNow
+@onready var lbl_toast: Label = $GarageUI/ToastLabel
+@onready var lbl_credit: Label = $GarageUI/CreditLabel
+
+# Update Modal inside Garage
+@onready var update_overlay: Control = $GarageUI/UpdateOverlay
+@onready var lbl_upd_title: Label = $GarageUI/UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/LblUpdTitle
+@onready var lbl_upd_notes: Label = $GarageUI/UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/LblUpdNotes
+@onready var upd_progress: ProgressBar = $GarageUI/UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/UpdProgress
+@onready var lbl_upd_status: Label = $GarageUI/UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/LblUpdStatus
+@onready var btn_upd_action: Button = $GarageUI/UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow/BtnUpdAction
+@onready var btn_upd_close: Button = $GarageUI/UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow/BtnUpdClose
+
+
+func _ready() -> void:
+	Loc.set_lang(GameData.get_language())
+	_cars = CarDatabase.get_all_cars()
+	_preview_idx = 0
+	for i in range(_cars.size()):
+		if str(_cars[i]["id"]) == GameData.selected_car_id:
+			_preview_idx = i
+			break
+
+	if garage_cam != null and garage_cam.position.length() > 1.0:
+		_base_cam_pos = garage_cam.position
+
+	_setup_showroom_environment()
+	_build_paint_buttons()
+	_ensure_orig_livery_button()
+	_ensure_lang_button()
+	_build_vinyl_and_checkout_ui()
+	_connect_ui()
+
+	lbl_toast.visible = false
+	update_overlay.visible = false
+
+	_load_draft_from_saved(_current_car_id())
+	_apply_static_texts()
+	_select_tab(0)
+	_refresh_garage_view()
+
+
+func _setup_showroom_environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.05, 0.07, 0.12)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.68, 0.74, 0.88)
+	env.ambient_light_energy = 0.80
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.06, 0.08, 0.14)
+	env.fog_density = 0.022
+
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+	_turntable_ring = MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 3.25
+	cyl.bottom_radius = 3.40
+	cyl.height = 0.14
+	cyl.radial_segments = 32
+	_turntable_ring.mesh = cyl
+	_turntable_ring.position = Vector3(0.0, -0.07, 0.0)
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(0.14, 0.17, 0.24)
+	rmat.metallic = 0.45
+	rmat.roughness = 0.35
+	_turntable_ring.material_override = rmat
+	turntable.add_child(_turntable_ring)
+
+	_turntable_glow = MeshInstance3D.new()
+	var gcyl := CylinderMesh.new()
+	gcyl.top_radius = 3.44
+	gcyl.bottom_radius = 3.44
+	gcyl.height = 0.05
+	gcyl.radial_segments = 32
+	_turntable_glow.mesh = gcyl
+	_turntable_glow.position = Vector3(0.0, -0.01, 0.0)
+	var gmat := StandardMaterial3D.new()
+	gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gmat.albedo_color = Color(0.98, 0.48, 0.12)
+	_turntable_glow.material_override = gmat
+	turntable.add_child(_turntable_glow)
+
+	var floor_mi := MeshInstance3D.new()
+	var fplane := PlaneMesh.new()
+	fplane.size = Vector2(54.0, 54.0)
+	floor_mi.mesh = fplane
+	floor_mi.position = Vector3(0.0, -0.14, 0.0)
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(0.07, 0.09, 0.13)
+	fmat.roughness = 0.65
+	floor_mi.material_override = fmat
+	add_child(floor_mi)
+
+
+func _make_swatch_style(col: Color, border_col: Color, border_w: int = 2, radius: int = 8) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.border_width_left = border_w
+	sb.border_width_top = border_w
+	sb.border_width_right = border_w
+	sb.border_width_bottom = border_w
+	sb.border_color = border_col
+	sb.corner_radius_top_left = radius
+	sb.corner_radius_top_right = radius
+	sb.corner_radius_bottom_right = radius
+	sb.corner_radius_bottom_left = radius
+	return sb
+
+
+func _build_paint_buttons() -> void:
+	_paint_swatch_btns.clear()
+	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
+	for i in range(swatches.size()):
+		var sw: Dictionary = swatches[i]
+		var col: Color = sw["color"]
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(58, 40)
+		btn.focus_mode = Control.FOCUS_NONE
+		var sb: StyleBoxFlat = _make_swatch_style(col, Color(0.92, 0.95, 1.0, 0.85), 2, 8)
+		btn.add_theme_stylebox_override("normal", sb)
+		btn.add_theme_stylebox_override("hover", sb)
+		btn.add_theme_stylebox_override("pressed", sb)
+		var captured_idx: int = i
+		btn.pressed.connect(func(): _on_pick_paint(captured_idx))
+		paint_grid.add_child(btn)
+		_paint_swatch_btns.append(btn)
+
+
+func _ensure_orig_livery_button() -> void:
+	var finish_row: HBoxContainer = get_node_or_null("GarageUI/RightPanel/Margin/VBox/PaintSection/FinishRow") as HBoxContainer
+	if finish_row == null:
+		return
+	var existing: Button = finish_row.get_node_or_null("BtnOrigLivery") as Button
+	if existing != null:
+		btn_orig_livery = existing
+		return
+	var b := Button.new()
+	b.name = "BtnOrigLivery"
+	b.text = Loc.t("garage_paint_stock_btn")
+	b.custom_minimum_size = Vector2(0, 38)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 12)
+	finish_row.add_child(b)
+	finish_row.move_child(b, 0)
+	btn_orig_livery = b
+
+
+func _ensure_lang_button() -> void:
+	var top_hbox: HBoxContainer = get_node_or_null("GarageUI/TopBar/Margin/HBox") as HBoxContainer
+	if top_hbox == null:
+		return
+	var existing: Button = top_hbox.get_node_or_null("BtnLang") as Button
+	if existing != null:
+		btn_lang = existing
+		return
+	var b := Button.new()
+	b.name = "BtnLang"
+	b.text = Loc.t("lang_btn")
+	b.custom_minimum_size = Vector2(116, 38)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 14)
+	top_hbox.add_child(b)
+	var upd_idx: int = btn_update.get_index()
+	top_hbox.move_child(b, upd_idx)
+	btn_lang = b
+
+
+func _build_vinyl_and_checkout_ui() -> void:
+	var right_vbox: VBoxContainer = get_node_or_null("GarageUI/RightPanel/Margin/VBox") as VBoxContainer
+	var tab_row: HBoxContainer = get_node_or_null("GarageUI/RightPanel/Margin/VBox/TabRow") as HBoxContainer
+	if right_vbox == null or tab_row == null:
+		return
+
+	# 1. Insert VINYL tab button between PAINT and UPGRADES
+	btn_tab_vinyl = Button.new()
+	btn_tab_vinyl.name = "BtnTabVinyl"
+	btn_tab_vinyl.text = Loc.t("garage_tab_vinyl")
+	btn_tab_vinyl.custom_minimum_size = Vector2(0, 38)
+	btn_tab_vinyl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_tab_vinyl.focus_mode = Control.FOCUS_NONE
+	btn_tab_vinyl.add_theme_font_size_override("font_size", 13)
+	tab_row.add_child(btn_tab_vinyl)
+	tab_row.move_child(btn_tab_vinyl, 1)
+
+	btn_tab_paint.add_theme_font_size_override("font_size", 13)
+	btn_tab_upg.add_theme_font_size_override("font_size", 13)
+
+	# 2. Build VinylSection VBoxContainer
+	vinyl_section = VBoxContainer.new()
+	vinyl_section.name = "VinylSection"
+	vinyl_section.visible = false
+	vinyl_section.add_theme_constant_override("separation", 8)
+	right_vbox.add_child(vinyl_section)
+	var upg_idx: int = upg_section.get_index()
+	right_vbox.move_child(vinyl_section, upg_idx)
+
+	var pat_grid := GridContainer.new()
+	pat_grid.columns = 2
+	pat_grid.add_theme_constant_override("h_separation", 6)
+	pat_grid.add_theme_constant_override("v_separation", 6)
+	vinyl_section.add_child(pat_grid)
+
+	_btn_vinyl_patterns.clear()
+	var patterns: Array[Dictionary] = CarDatabase.get_vinyl_patterns()
+	for i in range(patterns.size()):
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 38)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 12)
+		var captured_i: int = i
+		b.pressed.connect(func(): _on_pick_vinyl_pattern(captured_i))
+		pat_grid.add_child(b)
+		_btn_vinyl_patterns.append(b)
+
+	lbl_vinyl_color = Label.new()
+	lbl_vinyl_color.text = Loc.t("garage_vinyl_color_lbl")
+	lbl_vinyl_color.add_theme_font_size_override("font_size", 12)
+	lbl_vinyl_color.add_theme_color_override("font_color", Color(0.82, 0.88, 0.96))
+	vinyl_section.add_child(lbl_vinyl_color)
+
+	var col_row := HBoxContainer.new()
+	col_row.add_theme_constant_override("separation", 6)
+	vinyl_section.add_child(col_row)
+
+	_btn_vinyl_colors.clear()
+	var vcols: Array[Dictionary] = CarDatabase.get_vinyl_colors()
+	for i in range(vcols.size()):
+		var vc: Dictionary = vcols[i]
+		var btn_c := Button.new()
+		btn_c.custom_minimum_size = Vector2(36, 34)
+		btn_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn_c.focus_mode = Control.FOCUS_NONE
+		var sb_c: StyleBoxFlat = _make_swatch_style(vc["color"], Color(0.92, 0.95, 1.0, 0.85), 2, 7)
+		btn_c.add_theme_stylebox_override("normal", sb_c)
+		btn_c.add_theme_stylebox_override("hover", sb_c)
+		btn_c.add_theme_stylebox_override("pressed", sb_c)
+		var cap_c: int = i
+		btn_c.pressed.connect(func(): _on_pick_vinyl_color(cap_c))
+		col_row.add_child(btn_c)
+		_btn_vinyl_colors.append(btn_c)
+
+	lbl_vinyl_status = Label.new()
+	lbl_vinyl_status.text = Loc.t("garage_vinyl_status_none")
+	lbl_vinyl_status.add_theme_font_size_override("font_size", 13)
+	lbl_vinyl_status.add_theme_color_override("font_color", Color(0.96, 0.84, 0.36))
+	vinyl_section.add_child(lbl_vinyl_status)
+
+	# 3. Build Shared Paid Cosmetic Checkout Bar (Reset Preview + Buy & Apply)
+	cosmetic_checkout_row = HBoxContainer.new()
+	cosmetic_checkout_row.name = "CosmeticCheckoutRow"
+	cosmetic_checkout_row.add_theme_constant_override("separation", 8)
+	right_vbox.add_child(cosmetic_checkout_row)
+
+	btn_cosmetic_reset = Button.new()
+	btn_cosmetic_reset.text = Loc.t("garage_btn_reset_preview")
+	btn_cosmetic_reset.custom_minimum_size = Vector2(78, 40)
+	btn_cosmetic_reset.focus_mode = Control.FOCUS_NONE
+	btn_cosmetic_reset.add_theme_font_size_override("font_size", 13)
+	btn_cosmetic_reset.pressed.connect(_on_reset_cosmetic_preview)
+	cosmetic_checkout_row.add_child(btn_cosmetic_reset)
+
+	btn_cosmetic_buy = Button.new()
+	btn_cosmetic_buy.text = Loc.t("garage_btn_installed")
+	btn_cosmetic_buy.custom_minimum_size = Vector2(0, 40)
+	btn_cosmetic_buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_cosmetic_buy.focus_mode = Control.FOCUS_NONE
+	btn_cosmetic_buy.add_theme_font_size_override("font_size", 14)
+	btn_cosmetic_buy.pressed.connect(_on_buy_cosmetics)
+	cosmetic_checkout_row.add_child(btn_cosmetic_buy)
+
+
+func _connect_ui() -> void:
+	btn_prev_car.pressed.connect(func(): _cycle_preview(-1))
+	btn_next_car.pressed.connect(func(): _cycle_preview(1))
+	btn_buy_select.pressed.connect(_on_buy_or_select)
+	btn_tab_paint.pressed.connect(func(): _select_tab(0))
+	if btn_tab_vinyl != null:
+		btn_tab_vinyl.pressed.connect(func(): _select_tab(1))
+	btn_tab_upg.pressed.connect(func(): _select_tab(2))
+
+	if btn_orig_livery != null:
+		btn_orig_livery.pressed.connect(_on_restore_livery)
+	if btn_lang != null:
+		btn_lang.pressed.connect(_on_toggle_language)
+	btn_fin_gloss.pressed.connect(func(): _on_pick_finish(0))
+	btn_fin_metal.pressed.connect(func(): _on_pick_finish(1))
+	btn_fin_matte.pressed.connect(func(): _on_pick_finish(2))
+
+	btn_upg_eng.pressed.connect(func(): _on_buy_upgrade("engine_lvl", "upg_short_engine"))
+	btn_upg_tire.pressed.connect(func(): _on_buy_upgrade("tire_lvl", "upg_short_tire"))
+	btn_upg_brake.pressed.connect(func(): _on_buy_upgrade("brake_lvl", "upg_short_brake"))
+	btn_upg_weight.pressed.connect(func(): _on_buy_upgrade("weight_lvl", "upg_short_weight"))
+
+	btn_drive.pressed.connect(_on_drive_now)
+	btn_update.pressed.connect(_on_check_update)
+	btn_upd_action.pressed.connect(_on_update_action_pressed)
+	btn_upd_close.pressed.connect(func(): update_overlay.visible = false)
+
+	GameData.language_changed.connect(_on_language_changed)
+	UpdateManager.check_completed.connect(_on_update_check_completed)
+	UpdateManager.download_progress.connect(_on_update_download_progress)
+	UpdateManager.download_finished.connect(_on_update_download_finished)
+
+
+func _apply_static_texts() -> void:
+	lbl_title.text = Loc.t("garage_title")
+	if btn_lang != null:
+		btn_lang.text = Loc.t("lang_btn")
+	if not btn_update.disabled:
+		btn_update.text = Loc.t("upd_btn_check")
+	lbl_stat_pwr.text = Loc.t("garage_stat_power")
+	lbl_stat_spd.text = Loc.t("garage_stat_speed")
+	lbl_stat_grp.text = Loc.t("garage_stat_grip")
+	lbl_stat_brk.text = Loc.t("garage_stat_brake")
+	btn_tab_paint.text = Loc.t("garage_tab_paint_short")
+	if btn_tab_vinyl != null:
+		btn_tab_vinyl.text = Loc.t("garage_tab_vinyl")
+	btn_tab_upg.text = Loc.t("garage_tab_upg_short")
+	if btn_orig_livery != null:
+		btn_orig_livery.text = Loc.t("garage_paint_stock_btn")
+	if lbl_vinyl_color != null:
+		lbl_vinyl_color.text = Loc.t("garage_vinyl_color_lbl")
+	if btn_cosmetic_reset != null:
+		btn_cosmetic_reset.text = Loc.t("garage_btn_reset_preview")
+	btn_drive.text = Loc.t("garage_btn_drive")
+	btn_upd_close.text = Loc.t("upd_btn_close")
+	lbl_credit.text = Loc.t("garage_credit") % [
+		GameConfig.app_version,
+		GameConfig.CREATOR_NAME
+	]
+
+
+func _on_toggle_language() -> void:
+	GameData.toggle_language()
+	_show_toast(Loc.t("lang_toast"))
+
+
+func _on_language_changed(_new_lang: String) -> void:
+	if not is_inside_tree():
+		return
+	_cars = CarDatabase.get_all_cars()
+	_apply_static_texts()
+	_refresh_garage_view()
+
+
+func _current_car_id() -> String:
+	return str(_cars[_preview_idx]["id"])
+
+
+func _load_draft_from_saved(car_id: String) -> void:
+	var c: Dictionary = GameData.get_car_custom(car_id)
+	_draft_car_id = car_id
+	_draft_paint = int(c.get("paint_idx", -1))
+	_draft_finish = int(c.get("finish_idx", 1))
+	_draft_vinyl = int(c.get("vinyl_idx", 0))
+	_draft_vcol = int(c.get("vinyl_color_idx", 0))
+
+
+func _has_unsaved_cosmetic_changes(car_id: String) -> bool:
+	var c: Dictionary = GameData.get_car_custom(car_id)
+	var cur_p: int = int(c.get("paint_idx", -1))
+	var cur_f: int = int(c.get("finish_idx", 1))
+	var cur_v: int = int(c.get("vinyl_idx", 0))
+	var cur_vc: int = int(c.get("vinyl_color_idx", 0))
+	if _draft_paint != cur_p:
+		return true
+	if _draft_paint >= 0 and _draft_finish != cur_f:
+		return true
+	if _draft_vinyl != cur_v:
+		return true
+	if _draft_vinyl > 0 and _draft_vcol != cur_vc:
+		return true
+	return false
+
+
+func _get_pending_cosmetic_cost(car_id: String) -> int:
+	var c: Dictionary = GameData.get_car_custom(car_id)
+	return CarDatabase.compute_cosmetic_change_cost(
+		int(c.get("paint_idx", -1)),
+		int(c.get("finish_idx", 1)),
+		int(c.get("vinyl_idx", 0)),
+		int(c.get("vinyl_color_idx", 0)),
+		_draft_paint,
+		_draft_finish,
+		_draft_vinyl,
+		_draft_vcol
+	)
+
+
+func _cycle_preview(step: int) -> void:
+	_preview_idx = posmod(_preview_idx + step, _cars.size())
+	_load_draft_from_saved(_current_car_id())
+	_refresh_garage_view()
+
+
+func _select_tab(tab_idx: int) -> void:
+	_active_tab = clampi(tab_idx, 0, 2)
+	paint_section.visible = (_active_tab == 0)
+	if vinyl_section != null:
+		vinyl_section.visible = (_active_tab == 1)
+	upg_section.visible = (_active_tab == 2)
+	if cosmetic_checkout_row != null:
+		cosmetic_checkout_row.visible = (_active_tab == 0 or _active_tab == 1)
+	btn_tab_paint.modulate = Color(0.98, 0.56, 0.16) if _active_tab == 0 else Color(0.75, 0.80, 0.88)
+	if btn_tab_vinyl != null:
+		btn_tab_vinyl.modulate = Color(0.98, 0.56, 0.16) if _active_tab == 1 else Color(0.75, 0.80, 0.88)
+	btn_tab_upg.modulate = Color(0.98, 0.56, 0.16) if _active_tab == 2 else Color(0.75, 0.80, 0.88)
+
+
+func _refresh_garage_view() -> void:
+	var car_id: String = _current_car_id()
+	if _draft_car_id != car_id:
+		_load_draft_from_saved(car_id)
+
+	var info: Dictionary = _cars[_preview_idx]
+	var custom: Dictionary = GameData.get_car_custom(car_id)
+	var owned: bool = GameData.is_car_owned(car_id)
+	var selected: bool = (GameData.selected_car_id == car_id)
+
+	lbl_cash.text = "RM %d" % GameData.cash
+	lbl_level.text = "LVL %d  (%d/500 XP)" % [GameData.get_level(), GameData.get_xp_into_level()]
+	lbl_car_name.text = str(info["name"])
+	lbl_car_tagline.text = str(info["tagline"])
+
+	var bars: Dictionary = CarDatabase.compute_stat_bars(car_id, custom)
+	bar_power.value = float(bars["power"])
+	bar_speed.value = float(bars["speed"])
+	bar_grip.value = float(bars["grip"])
+	bar_brake.value = float(bars["brake"])
+
+	if selected:
+		btn_buy_select.text = Loc.t("garage_btn_equipped")
+		btn_buy_select.disabled = true
+		btn_buy_select.modulate = Color(0.85, 0.90, 0.96)
+	elif owned:
+		btn_buy_select.text = Loc.t("garage_btn_select")
+		btn_buy_select.disabled = false
+		btn_buy_select.modulate = Color(0.35, 0.85, 1.0)
+	else:
+		var price: int = int(info["price"])
+		btn_buy_select.text = Loc.t("garage_btn_buy") % price
+		btn_buy_select.disabled = false
+		if GameData.cash >= price:
+			btn_buy_select.modulate = Color(0.28, 0.96, 0.52)
+		else:
+			btn_buy_select.modulate = Color(1.0, 0.56, 0.45)
+
+	lbl_progress_info.text = Loc.t("garage_progress") % [
+		GameData.missions_completed,
+		GameData.collected_crates.size()
+	]
+
+	# Paint & Finish Preview Labels & Button Highlights
+	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
+	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
+	var vinyls: Array[Dictionary] = CarDatabase.get_vinyl_patterns()
+	var vcols: Array[Dictionary] = CarDatabase.get_vinyl_colors()
+
+	var use_orig: bool = (_draft_paint < 0)
+	var p_idx: int = 0 if use_orig else posmod(_draft_paint, swatches.size())
+	var f_idx: int = posmod(_draft_finish, finishes.size())
+	var v_idx: int = clampi(_draft_vinyl, 0, vinyls.size() - 1)
+	var vc_idx: int = posmod(_draft_vcol, vcols.size())
+	var has_diff: bool = _has_unsaved_cosmetic_changes(car_id)
+
+	var prev_suffix: String = (" " + Loc.t("garage_preview_tag")) if has_diff else ""
+	if use_orig:
+		lbl_paint_name.text = Loc.t("garage_paint_orig") + prev_suffix
+	else:
+		lbl_paint_name.text = (Loc.t("garage_paint_price_tag") % [
+			str(swatches[p_idx]["name"]),
+			str(finishes[f_idx]["name"]),
+			int(swatches[p_idx]["price"])
+		]) + prev_suffix
+
+	for i in range(mini(_paint_swatch_btns.size(), swatches.size())):
+		var is_sel_p: bool = (not use_orig and i == p_idx)
+		var b_p: Button = _paint_swatch_btns[i]
+		var bd_c: Color = Color(1.0, 0.84, 0.22, 1.0) if is_sel_p else Color(0.85, 0.90, 0.98, 0.65)
+		var sb_p: StyleBoxFlat = _make_swatch_style(swatches[i]["color"], bd_c, 3 if is_sel_p else 1, 8)
+		b_p.add_theme_stylebox_override("normal", sb_p)
+		b_p.add_theme_stylebox_override("hover", sb_p)
+		b_p.add_theme_stylebox_override("pressed", sb_p)
+
+	if btn_orig_livery != null:
+		btn_orig_livery.modulate = Color(0.98, 0.56, 0.16) if use_orig else Color(0.75, 0.80, 0.88)
+	btn_fin_gloss.text = "GLOSS
+RM 500"
+	btn_fin_metal.text = "METAL
+RM 1.5k"
+	btn_fin_matte.text = "MATTE
+RM 2.5k"
+	btn_fin_gloss.add_theme_font_size_override("font_size", 11)
+	btn_fin_metal.add_theme_font_size_override("font_size", 11)
+	btn_fin_matte.add_theme_font_size_override("font_size", 11)
+	btn_fin_gloss.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 0) else Color(0.75, 0.80, 0.88)
+	btn_fin_metal.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 1) else Color(0.75, 0.80, 0.88)
+	btn_fin_matte.modulate = Color(0.98, 0.56, 0.16) if (not use_orig and f_idx == 2) else Color(0.75, 0.80, 0.88)
+
+	# Vinyl Pattern & Color Buttons
+	for i in range(mini(_btn_vinyl_patterns.size(), vinyls.size())):
+		var vp: Dictionary = vinyls[i]
+		var bp: Button = _btn_vinyl_patterns[i]
+		var vp_price: int = int(vp["price"])
+		if vp_price <= 0:
+			bp.text = str(vp["name"])
+		else:
+			bp.text = "%s
+RM %d" % [str(vp["name"]), vp_price]
+		bp.modulate = Color(0.98, 0.58, 0.16) if i == v_idx else Color(0.78, 0.84, 0.92)
+
+	for i in range(mini(_btn_vinyl_colors.size(), vcols.size())):
+		var is_sel_vc: bool = (v_idx > 0 and i == vc_idx)
+		var b_vc: Button = _btn_vinyl_colors[i]
+		var bd_vc: Color = Color(1.0, 0.84, 0.22, 1.0) if is_sel_vc else Color(0.85, 0.90, 0.98, 0.55)
+		var sb_vc: StyleBoxFlat = _make_swatch_style(vcols[i]["color"], bd_vc, 3 if is_sel_vc else 1, 7)
+		b_vc.add_theme_stylebox_override("normal", sb_vc)
+		b_vc.add_theme_stylebox_override("hover", sb_vc)
+		b_vc.add_theme_stylebox_override("pressed", sb_vc)
+		b_vc.modulate.a = 1.0 if v_idx > 0 else 0.40
+
+	if lbl_vinyl_status != null:
+		if v_idx == 0:
+			lbl_vinyl_status.text = Loc.t("garage_vinyl_status_none") + prev_suffix
+		else:
+			lbl_vinyl_status.text = (Loc.t("garage_vinyl_status") % [
+				str(vinyls[v_idx]["name"]),
+				str(vcols[vc_idx]["name"])
+			]) + prev_suffix
+
+	# Cosmetic Checkout Bar (Buy & Apply / Free / Installed)
+	if btn_cosmetic_reset != null and btn_cosmetic_buy != null:
+		btn_cosmetic_reset.disabled = not has_diff
+		if not owned:
+			btn_cosmetic_buy.text = Loc.t("toast_buy_first")
+			btn_cosmetic_buy.disabled = true
+			btn_cosmetic_buy.modulate = Color(0.72, 0.76, 0.84)
+		elif not has_diff:
+			btn_cosmetic_buy.text = Loc.t("garage_btn_installed")
+			btn_cosmetic_buy.disabled = true
+			btn_cosmetic_buy.modulate = Color(0.76, 0.84, 0.92)
+		else:
+			var bill: int = _get_pending_cosmetic_cost(car_id)
+			btn_cosmetic_buy.disabled = false
+			if bill <= 0:
+				btn_cosmetic_buy.text = Loc.t("garage_btn_apply_free")
+				btn_cosmetic_buy.modulate = Color(0.32, 0.88, 1.0)
+			else:
+				btn_cosmetic_buy.text = Loc.t("garage_btn_buy_apply") % bill
+				if GameData.cash >= bill:
+					btn_cosmetic_buy.modulate = Color(0.28, 0.98, 0.54)
+				else:
+					btn_cosmetic_buy.modulate = Color(1.0, 0.52, 0.44)
+
+	# Upgrade Buttons
+	_update_upgrade_btn(btn_upg_eng, Loc.t("upg_engine"), int(custom.get("engine_lvl", 0)), owned)
+	_update_upgrade_btn(btn_upg_tire, Loc.t("upg_tire"), int(custom.get("tire_lvl", 0)), owned)
+	_update_upgrade_btn(btn_upg_brake, Loc.t("upg_brake"), int(custom.get("brake_lvl", 0)), owned)
+	_update_upgrade_btn(btn_upg_weight, Loc.t("upg_weight"), int(custom.get("weight_lvl", 0)), owned)
+
+	# Dynamically frame showroom camera & turntable ring
+	var cam_dist: float = float(info.get("showroom_cam_dist", 6.8))
+	_target_cam_scale = clampf(cam_dist / 6.8, 0.95, 1.68)
+	var t_len: float = float(info.get("target_length", 4.4))
+	_target_ring_scale = clampf(maxf(t_len * 0.58, 3.25) / 3.25, 1.0, 1.48)
+
+	# Only respawn 3D mesh when car_id changes; otherwise update shader/paint instantly!
+	if _showcase_car_id != car_id or _showcase_model == null or not is_instance_valid(_showcase_model):
+		_spawn_showcase_car(car_id)
+
+	_apply_preview_cosmetics(
+		use_orig,
+		swatches[p_idx]["color"],
+		float(finishes[f_idx]["metallic"]),
+		float(finishes[f_idx]["roughness"]),
+		v_idx,
+		vcols[vc_idx]["color"]
+	)
+
+
+func _update_upgrade_btn(btn: Button, title: String, lvl: int, owned: bool) -> void:
+	if lvl >= CarDatabase.MAX_UPGRADE_STAGE:
+		btn.text = Loc.t("upg_btn_max") % title
+		btn.disabled = true
+	else:
+		var cost: int = CarDatabase.get_upgrade_cost(lvl)
+		btn.text = Loc.t("upg_btn_step") % [title, lvl, lvl + 1, cost]
+		btn.disabled = (not owned) or (GameData.cash < cost)
+
+
+func _on_buy_or_select() -> void:
+	var car_id: String = _current_car_id()
+	if GameData.is_car_owned(car_id):
+		GameData.select_car(car_id)
+		_show_toast(Loc.t("toast_car_switched"))
+	else:
+		var info: Dictionary = CarDatabase.get_car_by_id(car_id)
+		var price: int = int(info["price"])
+		if GameData.buy_car(car_id):
+			_load_draft_from_saved(car_id)
+			_show_toast(Loc.t("toast_car_bought") % str(info["name"]))
+		else:
+			var kur: int = maxi(price - GameData.cash, 1)
+			_show_toast(Loc.t("toast_need_cash") % kur)
+	_refresh_garage_view()
+
+
+func _on_restore_livery() -> void:
+	_draft_paint = -1
+	_refresh_garage_view()
+
+
+func _on_pick_paint(paint_idx: int) -> void:
+	_draft_paint = paint_idx
+	_refresh_garage_view()
+
+
+func _on_pick_finish(finish_idx: int) -> void:
+	if _draft_paint < 0:
+		_draft_paint = 0
+	_draft_finish = finish_idx
+	_refresh_garage_view()
+
+
+func _on_pick_vinyl_pattern(vinyl_idx: int) -> void:
+	_draft_vinyl = vinyl_idx
+	_refresh_garage_view()
+
+
+func _on_pick_vinyl_color(color_idx: int) -> void:
+	if _draft_vinyl <= 0:
+		_draft_vinyl = 1
+	_draft_vcol = color_idx
+	_refresh_garage_view()
+
+
+func _on_reset_cosmetic_preview() -> void:
+	_load_draft_from_saved(_current_car_id())
+	_show_toast(Loc.t("toast_preview_reset"))
+	_refresh_garage_view()
+
+
+func _on_buy_cosmetics() -> void:
+	var car_id: String = _current_car_id()
+	if not GameData.is_car_owned(car_id):
+		_show_toast(Loc.t("toast_buy_first"))
+		return
+	var res: Dictionary = GameData.purchase_car_cosmetics(
+		car_id,
+		_draft_paint,
+		_draft_finish,
+		_draft_vinyl,
+		_draft_vcol
+	)
+	if bool(res.get("ok", false)):
+		var paid: int = int(res.get("cost", 0))
+		_load_draft_from_saved(car_id)
+		if paid > 0:
+			_show_toast(Loc.t("toast_cosmetic_bought") % paid)
+		else:
+			_show_toast(Loc.t("toast_cosmetic_free"))
+	else:
+		var short_rm: int = int(res.get("short", 1))
+		_show_toast(Loc.t("toast_cosmetic_short") % short_rm)
+	_refresh_garage_view()
+
+
+func _on_buy_upgrade(stat_key: String, label_key: String) -> void:
+	var car_id: String = _current_car_id()
+	if GameData.buy_upgrade(car_id, stat_key):
+		_show_toast(Loc.t("toast_upg_ok") % Loc.t(label_key))
+	else:
+		_show_toast(Loc.t("toast_upg_fail"))
+	_refresh_garage_view()
+
+
+func _on_drive_now() -> void:
+	var car_id: String = _current_car_id()
+	if GameData.is_car_owned(car_id):
+		GameData.select_car(car_id)
+	get_tree().change_scene_to_file(WORLD_SCENE_PATH)
+
+
+# --- 3D Showcase Model Loader & Live Paint/Vinyl Preview ---
+func _collect_meshes(node: Node, out_list: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D:
+		out_list.append(node as MeshInstance3D)
+	for child: Node in node.get_children():
+		_collect_meshes(child, out_list)
+
+
+func _get_rel_xf(node: Node3D, ancestor: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = node
+	while cur != null and cur != ancestor:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+func _mesh_tag_str(mi: MeshInstance3D, root: Node3D) -> String:
+	var tags: String = mi.name.to_lower()
+	var cur: Node = mi.get_parent()
+	while cur != null and cur != root:
+		tags += " " + cur.name.to_lower()
+		cur = cur.get_parent()
+	if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+		var m: Material = mi.get_active_material(0)
+		if m != null and m.resource_name != "":
+			tags += " " + m.resource_name.to_lower()
+	return tags
+
+
+func _spawn_showcase_car(car_id: String) -> void:
+	if _showcase_model != null and is_instance_valid(_showcase_model):
+		_showcase_model.queue_free()
+	_showcase_model = null
+	_showcase_car_id = car_id
+	_body_meshes.clear()
+
+	var car_info: Dictionary = CarDatabase.get_car_by_id(car_id)
+	var custom_yaw: float = float(car_info.get("model_yaw_deg", 0.0))
+	var custom_tlen: float = float(car_info.get("target_length", 4.35))
+	var custom_twid: float = float(car_info.get("target_width", 1.95))
+	var mpath: String = CarDatabase.resolve_vehicle_model_path(car_id)
+	if mpath != "" and ResourceLoader.exists(mpath):
+		var packed: Resource = ResourceLoader.load(mpath)
+		if packed is PackedScene:
+			var inst: Node3D = (packed as PackedScene).instantiate() as Node3D
+			if inst != null:
+				_showcase_model = inst
+				turntable.add_child(inst)
+				if absf(custom_yaw) > 0.1:
+					inst.rotation.y = deg_to_rad(custom_yaw)
+
+				var meshes: Array[MeshInstance3D] = []
+				_collect_meshes(inst, meshes)
+				var has_b: bool = false
+				var merged := AABB()
+				var steps: Array[float] = [0.0, 1.0]
+				for mi: MeshInstance3D in meshes:
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					if mi.mesh == null:
+						continue
+					var lb: AABB = mi.get_aabb()
+					if lb.size.length_squared() < 0.0001:
+						continue
+					var xf: Transform3D = _get_rel_xf(mi, turntable)
+					for cx: float in steps:
+						for cy: float in steps:
+							for cz: float in steps:
+								var c: Vector3 = lb.position + Vector3(lb.size.x * cx, lb.size.y * cy, lb.size.z * cz)
+								var p: Vector3 = xf * c
+								if not has_b:
+									merged = AABB(p, Vector3.ZERO)
+									has_b = true
+								else:
+									merged = merged.expand(p)
+
+				var rsize: Vector3 = merged.size
+				var sc: float = 1.0
+				if rsize.z > 0.001 and rsize.x > 0.001:
+					sc = clampf(minf(custom_tlen / rsize.z, custom_twid / rsize.x), 0.004, 150.0)
+				inst.scale = Vector3(sc, sc, sc)
+				var cx_off: float = (merged.position.x + rsize.x * 0.5) * sc
+				var cz_off: float = (merged.position.z + rsize.z * 0.5) * sc
+				var by_off: float = merged.position.y * sc
+				inst.position = Vector3(-cx_off, -by_off, -cz_off)
+				_showcase_dims = Vector3(rsize.x * sc, rsize.y * sc, rsize.z * sc)
+
+				var paint_tagged: Array[MeshInstance3D] = []
+				for mi: MeshInstance3D in meshes:
+					var tags: String = _mesh_tag_str(mi, inst)
+					if "paint" in tags or "carpaint" in tags or "carskin" in tags or "color.004" in tags or "material.002" in tags:
+						if not ("glass" in tags or "window" in tags or "tire" in tags or "tyre" in tags or "wheel" in tags or "rim" in tags or "carpaint_black" in tags):
+							paint_tagged.append(mi)
+				if paint_tagged.size() > 0:
+					_body_meshes.append_array(paint_tagged)
+				else:
+					for mi: MeshInstance3D in meshes:
+						var tags: String = _mesh_tag_str(mi, inst)
+						if not ("glass" in tags or "window" in tags or "tyre" in tags or "tire" in tags or "wheel" in tags or "rotor" in tags or "interior" in tags or "light" in tags or "lamp" in tags or "chrome" in tags or "offroad" in tags):
+							_body_meshes.append(mi)
+				return
+
+	# Clean procedural fallback preview vehicle
+	var root := Node3D.new()
+	_showcase_model = root
+	_showcase_dims = Vector3(1.88, 1.32, 4.05)
+	turntable.add_child(root)
+
+	var body := MeshInstance3D.new()
+	var bmesh := BoxMesh.new()
+	bmesh.size = Vector3(1.88, 0.62, 4.05)
+	body.mesh = bmesh
+	body.position = Vector3(0.0, 0.58, 0.0)
+	root.add_child(body)
+	_body_meshes.append(body)
+
+	var cab := MeshInstance3D.new()
+	var cmesh := BoxMesh.new()
+	cmesh.size = Vector3(1.56, 0.48, 2.0)
+	cab.mesh = cmesh
+	cab.position = Vector3(0.0, 1.08, 0.12)
+	var gmat := StandardMaterial3D.new()
+	gmat.albedo_color = Color(0.08, 0.11, 0.18)
+	gmat.roughness = 0.2
+	cab.material_override = gmat
+	root.add_child(cab)
+
+
+func _apply_preview_cosmetics(use_orig: bool, col: Color, metallic: float, roughness: float, vinyl_idx: int, vinyl_col: Color) -> void:
+	CarDatabase.apply_paint_and_vinyl_to_meshes(
+		_body_meshes,
+		turntable,
+		_showcase_dims,
+		use_orig,
+		col,
+		metallic,
+		roughness,
+		vinyl_idx,
+		vinyl_col
+	)
+
+
+# --- 360-Degree Touch & Mouse Orbit Camera ---
+func _unhandled_input(event: InputEvent) -> void:
+	if update_overlay.visible:
+		return
+	if event is InputEventScreenTouch:
+		var ev: InputEventScreenTouch = event as InputEventScreenTouch
+		_is_dragging = ev.pressed
+		_last_drag_pos = ev.position
+		if ev.pressed:
+			_idle_spin_delay = 3.0
+	elif event is InputEventScreenDrag and _is_dragging:
+		var ev: InputEventScreenDrag = event as InputEventScreenDrag
+		_orbit_yaw -= ev.relative.x * 0.0085
+		_orbit_pitch = clampf(_orbit_pitch - ev.relative.y * 0.005, -0.58, -0.08)
+		_idle_spin_delay = 3.0
+	elif event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_is_dragging = mb.pressed
+			_last_drag_pos = mb.position
+			if mb.pressed:
+				_idle_spin_delay = 3.0
+	elif event is InputEventMouseMotion and _is_dragging:
+		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		_orbit_yaw -= mm.relative.x * 0.0085
+		_orbit_pitch = clampf(_orbit_pitch - mm.relative.y * 0.005, -0.58, -0.08)
+		_idle_spin_delay = 3.0
+
+
+func _process(delta: float) -> void:
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0:
+			lbl_toast.visible = false
+
+	if _idle_spin_delay > 0.0:
+		_idle_spin_delay -= delta
+	elif not _is_dragging:
+		_orbit_yaw += delta * 0.28
+
+	cam_pivot.rotation = Vector3(_orbit_pitch, _orbit_yaw, 0.0)
+
+	if garage_cam != null:
+		var target_cam_pos: Vector3 = _base_cam_pos * _target_cam_scale
+		garage_cam.position = garage_cam.position.lerp(target_cam_pos, clampf(delta * 6.0, 0.0, 1.0))
+
+	if _turntable_ring != null and _turntable_glow != null:
+		var cur_s: float = lerpf(_turntable_ring.scale.x, _target_ring_scale, clampf(delta * 6.0, 0.0, 1.0))
+		_turntable_ring.scale = Vector3(cur_s, 1.0, cur_s)
+		_turntable_glow.scale = Vector3(cur_s, 1.0, cur_s)
+
+
+func _show_toast(msg: String) -> void:
+	lbl_toast.text = msg
+	lbl_toast.visible = true
+	_toast_timer = 2.0
+
+
+# --- In-Garage Update Checker Hooks ---
+func _on_check_update() -> void:
+	btn_update.disabled = true
+	btn_update.text = Loc.t("upd_btn_checking")
+	UpdateManager.check_for_updates()
+
+
+func _on_update_check_completed(status: String, info: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	btn_update.disabled = false
+	btn_update.text = Loc.t("upd_btn_check")
+
+	if status == "up_to_date":
+		_show_toast(Loc.t("toast_up_to_date"))
+		return
+	if status == "error":
+		_show_toast(str(info.get("error", Loc.t("toast_upd_fail"))))
+		return
+
+	upd_progress.visible = false
+	upd_progress.value = 0.0
+	btn_upd_action.disabled = false
+	var notes: String = str(info.get("releaseNotes", Loc.t("upd_notes_default")))
+
+	if status == "pck_available":
+		var psize_mb: float = float(info.get("pckSize", 0)) / 1048576.0
+		lbl_upd_title.text = Loc.t("upd_title_pck") % str(info.get("latestVersion", ""))
+		lbl_upd_notes.text = notes
+		lbl_upd_status.text = Loc.t("upd_size_pck") % maxf(psize_mb, 0.01)
+		btn_upd_action.text = Loc.t("upd_btn_dl_pck")
+		_pending_update_mode = "pck"
+		update_overlay.visible = true
+	elif status == "apk_available":
+		var asize_mb: float = float(info.get("size", 0)) / 1048576.0
+		lbl_upd_title.text = Loc.t("upd_title_apk") % str(info.get("apkVersionName", ""))
+		lbl_upd_notes.text = notes
+		lbl_upd_status.text = Loc.t("upd_size_apk") % maxf(asize_mb, 0.1)
+		btn_upd_action.text = Loc.t("upd_btn_dl_apk")
+		_pending_update_mode = "apk"
+		update_overlay.visible = true
+
+
+func _on_update_action_pressed() -> void:
+	if _pending_update_mode == "pck":
+		btn_upd_action.disabled = true
+		upd_progress.visible = true
+		UpdateManager.start_pck_download()
+	elif _pending_update_mode == "apk":
+		UpdateManager.start_apk_download()
+	elif _pending_update_mode == "reload":
+		UpdateManager.apply_downloaded_patch_and_reload()
+
+
+func _on_update_download_progress(percent: float, downloaded_bytes: int, total_bytes: int) -> void:
+	if not is_inside_tree():
+		return
+	upd_progress.visible = true
+	upd_progress.value = percent
+	var got_mb: float = float(downloaded_bytes) / 1048576.0
+	if total_bytes > 0:
+		lbl_upd_status.text = Loc.t("upd_dl_progress") % [got_mb, float(total_bytes) / 1048576.0, int(percent)]
+	else:
+		lbl_upd_status.text = Loc.t("upd_dl_progress_unk") % got_mb
+
+
+func _on_update_download_finished(success: bool, mode: String, message: String) -> void:
+	if not is_inside_tree():
+		return
+	lbl_upd_status.text = message
+	btn_upd_action.disabled = false
+	if success and mode == "pck":
+		_pending_update_mode = "reload"
+		btn_upd_action.text = Loc.t("upd_btn_apply")
