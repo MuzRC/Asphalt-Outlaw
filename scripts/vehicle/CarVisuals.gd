@@ -20,6 +20,7 @@ var custom_model_yaw_deg: float = 0.0
 var custom_target_length: float = 0.0
 var custom_target_width: float = 0.0
 var preserve_original_livery: bool = false
+var _fitted_car_dims: Vector3 = Vector3(1.90, 1.40, 4.40)
 var current_model_name: String = "Kenderaan Tersuai"
 
 var body_mesh_nodes: Array[MeshInstance3D] = []
@@ -131,11 +132,12 @@ func apply_garage_config(cfg: Dictionary) -> void:
 	preserve_original_livery = bool(cfg.get("use_original_livery", false))
 	var mpath: String = str(cfg.get("model_path", ""))
 	load_vehicle_by_path(mpath)
-	if not preserve_original_livery and cfg.has("color"):
-		var col: Color = cfg["color"]
-		var met: float = float(cfg.get("metallic", 0.45))
-		var rgh: float = float(cfg.get("roughness", 0.28))
-		apply_paint(col, met, rgh)
+	var col: Color = cfg.get("color", default_paint_color)
+	var met: float = float(cfg.get("metallic", 0.45))
+	var rgh: float = float(cfg.get("roughness", 0.28))
+	var v_idx: int = int(cfg.get("vinyl_idx", 0))
+	var v_col: Color = cfg.get("vinyl_color", Color(0.95, 0.96, 0.98))
+	apply_paint_and_vinyl(preserve_original_livery, col, met, rgh, v_idx, v_col)
 
 
 func _clear_current_model() -> void:
@@ -246,6 +248,7 @@ func _fit_and_bind_vehicle_model(root: Node3D) -> void:
 	var final_w: float = raw_size.x * model_uniform_scale
 	var final_h: float = raw_size.y * model_uniform_scale
 	var final_l: float = raw_size.z * model_uniform_scale
+	_fitted_car_dims = Vector3(final_w, final_h, final_l)
 	_fit_blob_shadow_to_car(final_w, final_l)
 	_build_flush_tail_lights(final_w, final_h, final_l)
 	_position_head_spot(final_h, final_l)
@@ -892,15 +895,23 @@ func _position_smoke_emitters(car_w: float, car_l: float) -> void:
 
 
 func apply_paint(color: Color, metallic: float = 0.45, roughness: float = 0.28) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.metallic = clampf(metallic, 0.0, 1.0)
-	mat.roughness = clampf(roughness, 0.05, 1.0)
-	if _shard_mat != null:
+	apply_paint_and_vinyl(false, color, metallic, roughness, 0, Color(0.95, 0.96, 0.98))
+
+
+func apply_paint_and_vinyl(use_orig: bool, color: Color, metallic: float, roughness: float, vinyl_idx: int, vinyl_col: Color) -> void:
+	if _shard_mat != null and not use_orig:
 		_shard_mat.albedo_color = color
-	for mesh_node: MeshInstance3D in body_mesh_nodes:
-		if is_instance_valid(mesh_node):
-			mesh_node.material_override = mat
+	CarDatabase.apply_paint_and_vinyl_to_meshes(
+		body_mesh_nodes,
+		self,
+		_fitted_car_dims,
+		use_orig,
+		color,
+		metallic,
+		roughness,
+		vinyl_idx,
+		vinyl_col
+	)
 
 
 func _update_grounded_shadow(delta: float) -> void:

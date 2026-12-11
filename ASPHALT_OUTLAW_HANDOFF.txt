@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.30a + 6.30b LENGKAP (Lotus Evora S RM 250k, Audio Enjin 4 Profil & Fix NOS 1-Jari — 2/5 Kereta PCK Sebelum Full APK)
+Fasa Terkini     : PATCH 6.31 TERPASANG (Bengkel Cat, Kemasan & Vinyl 3D Berbayar + Pratonton 360 — 2/5 Kereta PCK Sebelum Full APK)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -444,6 +444,45 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - scripts/vehicle/FollowCamera.gd         [DIUBAH - FOV zoom-out dinamik & getaran halus masa NOS]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod penuh Patch 6.30a + 6.30b]
 
+
+[SIAP] PATCH 6.31: Sistem Cat, Kemasan & Vinyl Prosedural 3D Berbayar (Cara A + Pratonton 360 Garaj)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.31.zip — 6 fail; sesuai build `pck_patch`, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Perubahan yang dilakukan:
+    1. `scripts/data/CarDatabase.gd`:
+       - Menambah jadual harga Cara A (bayar setiap kali tukar; semua kereta keluar kedai polos tanpa vinyl):
+         * Cat Badan: Warna Asal STOCK (Percuma), Standard (Biru Marin, Merah Outlaw, Hitam Stealth,
+           Putih Mutiara, Perak Titan — RM 1,500), Khas (Jingga Senja, Hijau Drift, Emas Siber — RM 2,500).
+         * Kemasan (Finish): Gloss (RM 500), Metallic (RM 1,500), Matte (RM 2,500).
+         * Corak Vinyl 3D: Tiada Vinyl (Percuma), Jalur GT (RM 3,500), Jalur Kembar (RM 4,500),
+           Corak Sisi (RM 5,500), Bumbung 2-Tona (RM 6,500), Bonet Karbon (RM 8,000).
+         * Warna Vinyl (Putih, Hitam, Emas, Merah, Cyan, Jingga): RM 1,000 caj asing setiap tukar.
+       - Menambah shader prosedural koordinat 3D kereta (`get_vinyl_shader()` & `apply_paint_and_vinyl_to_meshes()`)
+         yang berfungsi licin pada GL Compatibility untuk semua 6 kereta (termasuk Lotus Evora S
+         dengan UV berulang serta sokongan vinyl di atas warna asal STOCK).
+    2. `scripts/autoload/GameData.gd`:
+       - Mengekalkan `SAVE_SCHEMA_VERSION = 2` (save lama selamat; medan `vinyl_idx = 0` &
+         `vinyl_color_idx = 0` diisi automatik jika belum wujud).
+       - Menambah `purchase_car_cosmetics()` untuk kiraan bil Cara A tepat & penolakan tunai sebelum simpan,
+         serta menyertakan `vinyl_idx` & `vinyl_color` dalam `get_active_visual_config()`.
+    3. `scripts/vehicle/CarVisuals.gd`:
+       - Mengemas kini `apply_garage_config()` & menambah `apply_paint_and_vinyl()` supaya corak vinyl 3D
+         dan kemasan terpapar sama 1:1 di dunia pemanduan.
+    4. `scripts/ui/GarageController.gd`:
+       - Menambah tab **VINYL** di panel kanan Garaj (`CAT / VINYL / NAIK TARAF`), 6 butang corak vinyl,
+         6 warna vinyl, dan bar pembayaran (**BATAL / BELI & PASANG [RM ...]**).
+       - Pratonton 360 darjah secara langsung tanpa membuang/membina semula model 3D (sifar lag) dan
+         duit hanya ditolak bila pengguna menekan `BELI & PASANG`.
+    5. `scripts/utils/Loc.gd`:
+       - Menambah kamus dwibahasa penuh EN (default) & Bahasa Melayu Malaysia (`RM`) untuk semua
+         corak vinyl, warna vinyl, harga & notifikasi bengkel.
+  Fail Dalam Arkib Patch 6.31 (6 fail):
+    - scripts/data/CarDatabase.gd             [DIUBAH - harga cat/kemasan/vinyl & shader vinyl 3D]
+    - scripts/autoload/GameData.gd            [DIUBAH - simpan vinyl dalam schema v2 & `purchase_car_cosmetics()`]
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - istilah dwibahasa bengkel cat & vinyl EN/MY]
+    - scripts/vehicle/CarVisuals.gd           [DIUBAH - papar cat + vinyl 3D pada kereta di dunia]
+    - scripts/ui/GarageController.gd          [DIUBAH - tab Vinyl, pratonton 360 & butang Beli & Pasang]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.31]
+
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -475,4 +514,5 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-11] PATCH 6.29 (Asphalt-Outlaw-Patch6.29.zip) — 6 fail (Tambah kenderaan pemain ke-5: 2010 Ford F-150 SVT Raptor RM 110,000 [yaw 180, tork 540, suspensi 0.50, bukan lawan AI], sokongan cat `carskin` di Garaj & dunia 3D, bonus kargo khas Raptor +45% & deskripsi dwibahasa; `pck_patch` — 1/5 kereta sebelum Full APK).
 - [2026-12-12] PATCH 6.30a (Asphalt-Outlaw-Patch6.30a.zip) — 6 fail (Tambah kereta sport eksklusif pemain ke-6: Lotus Evora S RM 250,000 [yaw 180, 1320kg, tork 445, 8200 RPM, grip 7.6/7.8], tapisan cat `rim`/`carpaint_black`, masukkan Ford F-150 SVT Raptor ke barisan AI lumba, metadata `sound_profile` untuk 6.30b & deskripsi dwibahasa; `pck_patch` — 2/5 kereta sebelum Full APK).
 - [2026-12-12] PATCH 6.30b (Asphalt-Outlaw-Patch6.30b.zip) — 4 fail (Fix butang NOS 1-ibu-jari auto-gas + tujahan daya 1.55x/5.2G, naik taraf `CarAudio.gd` 4 profil enjin prosedural [V6 Supercharged Lotus + whine + pop ekzos, V8 garau Raptor/F-150, Diesel turbo Hiace/Kenworth, JDM i4 Galant] + audio desiran NOS, dan kesan FOV/getaran kamera NOS dalam `FollowCamera.gd`; `pck_patch`).
+- [2026-12-12] PATCH 6.31 (Asphalt-Outlaw-Patch6.31.zip) — 6 fail (Sistem Cat, Kemasan & 5 Corak Vinyl Prosedural 3D Berbayar Cara A [bayar setiap kali tukar + caj asing RM 1,000 warna vinyl, kereta keluar kedai polos], tab VINYL & pratonton 360 tanpa tolak duit sebelum tekan Beli & Pasang di Garaj, shader 3D mesra Lotus/semua kereta, `SAVE_SCHEMA_VERSION = 2` kekal selamat; `pck_patch`).
 ================================================================================

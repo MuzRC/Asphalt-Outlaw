@@ -84,6 +84,8 @@ func _default_custom(car_id: String) -> Dictionary:
 	return {
 		"paint_idx": default_paint,
 		"finish_idx": 1, # Metallic default
+		"vinyl_idx": 0, # 0 = No vinyl (always stock clean on purchase)
+		"vinyl_color_idx": 0, # 0 = White
 		"engine_lvl": 0,
 		"tire_lvl": 0,
 		"brake_lvl": 0,
@@ -94,7 +96,12 @@ func _default_custom(car_id: String) -> Dictionary:
 func get_car_custom(car_id: String) -> Dictionary:
 	if not car_customs.has(car_id):
 		car_customs[car_id] = _default_custom(car_id)
-	return car_customs[car_id]
+	var c: Dictionary = car_customs[car_id]
+	if not c.has("vinyl_idx"):
+		c["vinyl_idx"] = 0
+	if not c.has("vinyl_color_idx"):
+		c["vinyl_color_idx"] = 0
+	return c
 
 
 func get_car_health(car_id: String = "") -> float:
@@ -189,6 +196,46 @@ func set_car_paint(car_id: String, paint_idx: int, finish_idx: int) -> void:
 	emit_signal("data_changed")
 
 
+func purchase_car_cosmetics(car_id: String, paint_idx: int, finish_idx: int, vinyl_idx: int, vinyl_color_idx: int) -> Dictionary:
+	if not is_car_owned(car_id):
+		var not_own: Dictionary = {"ok": false, "cost": 0, "reason": "not_owned"}
+		return not_own
+
+	var c: Dictionary = get_car_custom(car_id)
+	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
+	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
+	var vinyls: Array[Dictionary] = CarDatabase.get_vinyl_patterns()
+	var vcols: Array[Dictionary] = CarDatabase.get_vinyl_colors()
+
+	var cur_p: int = int(c.get("paint_idx", -1))
+	var cur_f: int = posmod(int(c.get("finish_idx", 1)), finishes.size())
+	var cur_v: int = clampi(int(c.get("vinyl_idx", 0)), 0, vinyls.size() - 1)
+	var cur_vc: int = posmod(int(c.get("vinyl_color_idx", 0)), vcols.size())
+
+	var clean_p: int = -1 if paint_idx < 0 else posmod(paint_idx, swatches.size())
+	var clean_f: int = cur_f if clean_p < 0 else posmod(finish_idx, finishes.size())
+	var clean_v: int = clampi(vinyl_idx, 0, vinyls.size() - 1)
+	var clean_vc: int = cur_vc if clean_v == 0 else posmod(vinyl_color_idx, vcols.size())
+
+	var cost: int = CarDatabase.compute_cosmetic_change_cost(
+		cur_p, cur_f, cur_v, cur_vc,
+		clean_p, clean_f, clean_v, clean_vc
+	)
+	if cost > 0 and not spend_cash(cost):
+		var lack: Dictionary = {"ok": false, "cost": cost, "short": maxi(cost - cash, 1), "reason": "cash"}
+		return lack
+
+	c["paint_idx"] = clean_p
+	c["finish_idx"] = clean_f
+	c["vinyl_idx"] = clean_v
+	c["vinyl_color_idx"] = clean_vc
+	car_customs[car_id] = c
+	save_game()
+	emit_signal("data_changed")
+	var ok_res: Dictionary = {"ok": true, "cost": cost}
+	return ok_res
+
+
 func buy_upgrade(car_id: String, stat_key: String) -> bool:
 	if not is_car_owned(car_id):
 		return false
@@ -253,12 +300,17 @@ func get_active_visual_config() -> Dictionary:
 	var custom: Dictionary = get_car_custom(selected_car_id)
 	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
 	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
+	var vinyls: Array[Dictionary] = CarDatabase.get_vinyl_patterns()
+	var vcols: Array[Dictionary] = CarDatabase.get_vinyl_colors()
 	var raw_p: int = int(custom.get("paint_idx", -1))
 	var f_idx: int = posmod(int(custom.get("finish_idx", 1)), finishes.size())
 	var finish: Dictionary = finishes[f_idx]
 	var use_orig: bool = (raw_p < 0)
 	var p_idx: int = 0 if use_orig else posmod(raw_p, swatches.size())
 	var swatch: Dictionary = swatches[p_idx]
+	var v_idx: int = clampi(int(custom.get("vinyl_idx", 0)), 0, vinyls.size() - 1)
+	var vc_idx: int = posmod(int(custom.get("vinyl_color_idx", 0)), vcols.size())
+	var vcol_dict: Dictionary = vcols[vc_idx]
 	var out: Dictionary = {
 		"car_id": selected_car_id,
 		"model_path": CarDatabase.resolve_vehicle_model_path(selected_car_id),
@@ -268,7 +320,9 @@ func get_active_visual_config() -> Dictionary:
 		"use_original_livery": use_orig,
 		"color": swatch["color"],
 		"metallic": float(finish["metallic"]),
-		"roughness": float(finish["roughness"])
+		"roughness": float(finish["roughness"]),
+		"vinyl_idx": v_idx,
+		"vinyl_color": vcol_dict["color"]
 	}
 	return out
 

@@ -271,27 +271,271 @@ static func get_car_by_id(car_id: String) -> Dictionary:
 	return cars[0]
 
 
+const VINYL_COLOR_CHANGE_COST := 1000
+static var _cached_vinyl_shader: Shader = null
+
+
 static func get_paint_swatches() -> Array[Dictionary]:
 	var out: Array[Dictionary] = [
-		{"name": Loc.t("paint_marine_blue"),    "color": Color(0.08, 0.22, 0.56)},
-		{"name": Loc.t("paint_outlaw_red"),     "color": Color(0.78, 0.12, 0.14)},
-		{"name": Loc.t("paint_stealth_black"),  "color": Color(0.11, 0.12, 0.15)},
-		{"name": Loc.t("paint_sunset_orange"),  "color": Color(0.92, 0.38, 0.08)},
-		{"name": Loc.t("paint_drift_green"),    "color": Color(0.10, 0.54, 0.32)},
-		{"name": Loc.t("paint_pearl_white"),    "color": Color(0.90, 0.92, 0.95)},
-		{"name": Loc.t("paint_titan_silver"),   "color": Color(0.56, 0.60, 0.66)},
-		{"name": Loc.t("paint_cyber_gold"),     "color": Color(0.86, 0.68, 0.14)}
+		{"name": Loc.t("paint_marine_blue"),    "color": Color(0.08, 0.22, 0.56), "price": 1500},
+		{"name": Loc.t("paint_outlaw_red"),     "color": Color(0.78, 0.12, 0.14), "price": 1500},
+		{"name": Loc.t("paint_stealth_black"),  "color": Color(0.11, 0.12, 0.15), "price": 1500},
+		{"name": Loc.t("paint_sunset_orange"),  "color": Color(0.92, 0.38, 0.08), "price": 2500},
+		{"name": Loc.t("paint_drift_green"),    "color": Color(0.10, 0.54, 0.32), "price": 2500},
+		{"name": Loc.t("paint_pearl_white"),    "color": Color(0.90, 0.92, 0.95), "price": 1500},
+		{"name": Loc.t("paint_titan_silver"),   "color": Color(0.56, 0.60, 0.66), "price": 1500},
+		{"name": Loc.t("paint_cyber_gold"),     "color": Color(0.86, 0.68, 0.14), "price": 2500}
 	]
 	return out
 
 
 static func get_paint_finishes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = [
-		{"name": "GLOSS",    "metallic": 0.22, "roughness": 0.18},
-		{"name": "METALLIC", "metallic": 0.72, "roughness": 0.26},
-		{"name": "MATTE",    "metallic": 0.05, "roughness": 0.84}
+		{"name": "GLOSS",    "metallic": 0.22, "roughness": 0.18, "price": 500},
+		{"name": "METALLIC", "metallic": 0.72, "roughness": 0.26, "price": 1500},
+		{"name": "MATTE",    "metallic": 0.05, "roughness": 0.84, "price": 2500}
 	]
 	return out
+
+
+static func get_vinyl_patterns() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [
+		{"id": 0, "name": Loc.t("vinyl_none"),         "price": 0},
+		{"id": 1, "name": Loc.t("vinyl_gt_stripe"),    "price": 3500},
+		{"id": 2, "name": Loc.t("vinyl_twin_stripes"), "price": 4500},
+		{"id": 3, "name": Loc.t("vinyl_side_slash"),   "price": 5500},
+		{"id": 4, "name": Loc.t("vinyl_two_tone"),     "price": 6500},
+		{"id": 5, "name": Loc.t("vinyl_carbon_hood"),  "price": 8000}
+	]
+	return out
+
+
+static func get_vinyl_colors() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [
+		{"name": Loc.t("vcol_white"),  "color": Color(0.95, 0.96, 0.98), "price": VINYL_COLOR_CHANGE_COST},
+		{"name": Loc.t("vcol_black"),  "color": Color(0.08, 0.09, 0.11), "price": VINYL_COLOR_CHANGE_COST},
+		{"name": Loc.t("vcol_gold"),   "color": Color(0.94, 0.76, 0.18), "price": VINYL_COLOR_CHANGE_COST},
+		{"name": Loc.t("vcol_red"),    "color": Color(0.88, 0.14, 0.14), "price": VINYL_COLOR_CHANGE_COST},
+		{"name": Loc.t("vcol_cyan"),   "color": Color(0.12, 0.86, 0.96), "price": VINYL_COLOR_CHANGE_COST},
+		{"name": Loc.t("vcol_orange"), "color": Color(0.98, 0.44, 0.08), "price": VINYL_COLOR_CHANGE_COST}
+	]
+	return out
+
+
+static func compute_cosmetic_change_cost(
+	cur_paint: int,
+	cur_finish: int,
+	cur_vinyl: int,
+	cur_vcol: int,
+	new_paint: int,
+	new_finish: int,
+	new_vinyl: int,
+	new_vcol: int
+) -> int:
+	var total: int = 0
+	var swatches: Array[Dictionary] = get_paint_swatches()
+	var finishes: Array[Dictionary] = get_paint_finishes()
+	var vinyls: Array[Dictionary] = get_vinyl_patterns()
+
+	var cp: int = -1 if cur_paint < 0 else posmod(cur_paint, swatches.size())
+	var np: int = -1 if new_paint < 0 else posmod(new_paint, swatches.size())
+	var cf: int = posmod(cur_finish, finishes.size())
+	var nf: int = posmod(new_finish, finishes.size())
+	var cv: int = clampi(cur_vinyl, 0, vinyls.size() - 1)
+	var nv: int = clampi(new_vinyl, 0, vinyls.size() - 1)
+	var cvc: int = posmod(cur_vcol, get_vinyl_colors().size())
+	var nvc: int = posmod(new_vcol, get_vinyl_colors().size())
+
+	# 1. Paint charge (Way A: pay each time paint changes; STOCK is free)
+	if np != cp and np >= 0:
+		total += int(swatches[np]["price"])
+
+	# 2. Finish charge (applies when custom paint is active and finish changes)
+	if np >= 0 and nf != cf:
+		total += int(finishes[nf]["price"])
+
+	# 3. Vinyl pattern charge (removing vinyl is free)
+	if nv != cv and nv > 0:
+		total += int(vinyls[nv]["price"])
+
+	# 4. Vinyl color charge (charged separately whenever vinyl color changes on an active vinyl)
+	if nv > 0 and nvc != cvc:
+		total += VINYL_COLOR_CHANGE_COST
+
+	return total
+
+
+static func get_vinyl_shader() -> Shader:
+	if _cached_vinyl_shader != null:
+		return _cached_vinyl_shader
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_disabled;
+
+uniform vec4 base_color : source_color = vec4(0.10, 0.24, 0.56, 1.0);
+uniform float base_metallic = 0.50;
+uniform float base_roughness = 0.26;
+uniform bool use_base_tex = false;
+uniform sampler2D base_tex : source_color;
+
+uniform int vinyl_pattern = 0;
+uniform vec4 vinyl_color : source_color = vec4(0.95, 0.96, 0.98, 1.0);
+uniform mat4 mesh_to_car;
+uniform vec3 car_dims = vec3(1.90, 1.40, 4.40);
+
+varying vec3 v_car_pos;
+varying vec3 v_car_nrm;
+
+void vertex() {
+	vec4 cp = mesh_to_car * vec4(VERTEX, 1.0);
+	v_car_pos = cp.xyz;
+	v_car_nrm = normalize(mat3(mesh_to_car) * NORMAL);
+}
+
+void fragment() {
+	vec3 col = base_color.rgb;
+	if (use_base_tex) {
+		col = texture(base_tex, UV).rgb * base_color.rgb;
+	}
+	float met = base_metallic;
+	float rgh = base_roughness;
+
+	float half_w = max(car_dims.x * 0.5, 0.5);
+	float car_h = max(car_dims.y, 0.8);
+	float half_l = max(car_dims.z * 0.5, 1.0);
+
+	float nx = v_car_pos.x / half_w;
+	float ny = v_car_pos.y / car_h;
+	float nz = v_car_pos.z / half_l;
+	vec3 nrm = normalize(v_car_nrm);
+	float top_mask = smoothstep(0.16, 0.42, nrm.y);
+	float end_mask = smoothstep(0.55, 0.82, abs(nz));
+	float side_mask = smoothstep(0.32, 0.58, abs(nrm.x));
+	float mask = 0.0;
+
+	if (vinyl_pattern == 1) {
+		float ax = abs(nx);
+		float main_band = 1.0 - smoothstep(0.145, 0.162, ax);
+		float pin_band = smoothstep(0.195, 0.208, ax) * (1.0 - smoothstep(0.232, 0.245, ax));
+		mask = max(main_band, pin_band) * max(top_mask, end_mask);
+	} else if (vinyl_pattern == 2) {
+		float ax = abs(nx);
+		float inner_e = smoothstep(0.055, 0.070, ax);
+		float outer_e = 1.0 - smoothstep(0.215, 0.230, ax);
+		mask = inner_e * outer_e * max(top_mask, end_mask);
+	} else if (vinyl_pattern == 3) {
+		float diag1 = (nz * 0.85) + (ny * 1.15);
+		float slash1 = smoothstep(0.22, 0.25, diag1) * (1.0 - smoothstep(0.46, 0.49, diag1));
+		float slash2 = smoothstep(0.56, 0.59, diag1) * (1.0 - smoothstep(0.68, 0.71, diag1));
+		float lower_pin = smoothstep(0.18, 0.20, ny) * (1.0 - smoothstep(0.26, 0.28, ny)) * (1.0 - smoothstep(0.76, 0.84, abs(nz)));
+		mask = max(max(slash1, slash2), lower_pin) * side_mask;
+	} else if (vinyl_pattern == 4) {
+		mask = smoothstep(0.50, 0.55, ny);
+	} else if (vinyl_pattern == 5) {
+		float hood_z = smoothstep(-0.96, -0.88, nz) * (1.0 - smoothstep(-0.20, -0.12, nz));
+		float hood_x = 1.0 - smoothstep(0.64, 0.70, abs(nx));
+		float hood_mask = hood_z * hood_x * smoothstep(0.32, 0.58, nrm.y) * smoothstep(0.28, 0.38, ny);
+		if (hood_mask > 0.01) {
+			float wx = floor(v_car_pos.x * 42.0);
+			float wz = floor(v_car_pos.z * 42.0);
+			float checker = mod(wx + wz, 2.0);
+			vec3 carbon_col = mix(vec3(0.055, 0.060, 0.068), vec3(0.145, 0.155, 0.170), checker);
+			float edge_x = smoothstep(0.58, 0.61, abs(nx)) * (1.0 - smoothstep(0.64, 0.67, abs(nx)));
+			vec3 hood_final = mix(carbon_col, vinyl_color.rgb, edge_x * 0.85);
+			col = mix(col, hood_final, hood_mask);
+			met = mix(met, 0.36, hood_mask);
+			rgh = mix(rgh, 0.28, hood_mask);
+		}
+	}
+
+	if (vinyl_pattern >= 1 && vinyl_pattern <= 4 && mask > 0.005) {
+		col = mix(col, vinyl_color.rgb, mask);
+		met = mix(met, 0.18, mask);
+		rgh = mix(rgh, 0.22, mask);
+	}
+
+	ALBEDO = col;
+	METALLIC = met;
+	ROUGHNESS = rgh;
+}
+"""
+	_cached_vinyl_shader = sh
+	return _cached_vinyl_shader
+
+
+static func apply_paint_and_vinyl_to_meshes(
+	meshes: Array[MeshInstance3D],
+	car_root: Node3D,
+	car_dims: Vector3,
+	use_orig_livery: bool,
+	paint_col: Color,
+	metallic: float,
+	roughness: float,
+	vinyl_idx: int,
+	vinyl_col: Color
+) -> void:
+	var clean_vinyl: int = clampi(vinyl_idx, 0, get_vinyl_patterns().size() - 1)
+	if use_orig_livery and clean_vinyl == 0:
+		for mi: MeshInstance3D in meshes:
+			if is_instance_valid(mi):
+				mi.material_override = null
+		return
+
+	if not use_orig_livery and clean_vinyl == 0:
+		var std_mat := StandardMaterial3D.new()
+		std_mat.albedo_color = paint_col
+		std_mat.metallic = clampf(metallic, 0.0, 1.0)
+		std_mat.roughness = clampf(roughness, 0.05, 1.0)
+		for mi: MeshInstance3D in meshes:
+			if is_instance_valid(mi):
+				mi.material_override = std_mat
+		return
+
+	var sh: Shader = get_vinyl_shader()
+	var safe_dims := Vector3(maxf(car_dims.x, 1.4), maxf(car_dims.y, 1.0), maxf(car_dims.z, 3.2))
+	for mi: MeshInstance3D in meshes:
+		if not is_instance_valid(mi):
+			continue
+		var rel_xf := Transform3D.IDENTITY
+		var cur: Node = mi
+		while cur != null and cur != car_root:
+			if cur is Node3D:
+				rel_xf = (cur as Node3D).transform * rel_xf
+			cur = cur.get_parent()
+
+		var smat := ShaderMaterial.new()
+		smat.shader = sh
+		smat.set_shader_parameter("mesh_to_car", rel_xf)
+		smat.set_shader_parameter("car_dims", safe_dims)
+		smat.set_shader_parameter("vinyl_pattern", clean_vinyl)
+		smat.set_shader_parameter("vinyl_color", vinyl_col)
+
+		if use_orig_livery:
+			var src_mat: Material = mi.get_surface_override_material(0)
+			if src_mat == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+				src_mat = mi.mesh.surface_get_material(0)
+			if src_mat is BaseMaterial3D:
+				var bm: BaseMaterial3D = src_mat as BaseMaterial3D
+				smat.set_shader_parameter("base_color", bm.albedo_color)
+				smat.set_shader_parameter("base_metallic", bm.metallic)
+				smat.set_shader_parameter("base_roughness", bm.roughness)
+				if bm.albedo_texture != null:
+					smat.set_shader_parameter("use_base_tex", true)
+					smat.set_shader_parameter("base_tex", bm.albedo_texture)
+				else:
+					smat.set_shader_parameter("use_base_tex", false)
+			else:
+				smat.set_shader_parameter("base_color", paint_col)
+				smat.set_shader_parameter("base_metallic", clampf(metallic, 0.0, 1.0))
+				smat.set_shader_parameter("base_roughness", clampf(roughness, 0.05, 1.0))
+				smat.set_shader_parameter("use_base_tex", false)
+		else:
+			smat.set_shader_parameter("base_color", paint_col)
+			smat.set_shader_parameter("base_metallic", clampf(metallic, 0.0, 1.0))
+			smat.set_shader_parameter("base_roughness", clampf(roughness, 0.05, 1.0))
+			smat.set_shader_parameter("use_base_tex", false)
+
+		mi.material_override = smat
 
 
 static func get_upgrade_cost(current_stage: int) -> int:
