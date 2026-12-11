@@ -9,6 +9,7 @@ signal wanted_announcement(message: String)
 const MAX_PURSUIT_UNITS := 4
 const ROADBLOCK_UNITS := 2
 const ESCAPE_COOLDOWN_SEC := 12.0
+const ESCAPE_COOLDOWN_MIN_SEC := 6.8
 const BUSTED_HOLD_SEC := 3.0
 const FINE_PER_STAR := 250
 
@@ -70,6 +71,16 @@ func _apply_settings(cfg: Dictionary) -> void:
 		clear_wanted(false)
 	if (not _audio_enabled or wanted_level == 0) and _siren_player != null and _siren_player.playing:
 		_siren_player.stop()
+
+
+func get_escape_cooldown_sec() -> float:
+	var upg: float = GameData.get_active_upgrade_ratio()
+	return lerpf(ESCAPE_COOLDOWN_SEC, ESCAPE_COOLDOWN_MIN_SEC, upg)
+
+
+func get_spotted_radius() -> float:
+	var upg: float = GameData.get_active_upgrade_ratio()
+	return lerpf(65.0, 46.0, upg)
 
 
 func get_fine_amount(stars: int = -1) -> int:
@@ -271,7 +282,7 @@ func add_heat(amount: float, reason: String = "") -> void:
 	if new_stars > wanted_level:
 		wanted_level = new_stars
 		is_evading = false
-		escape_timer = ESCAPE_COOLDOWN_SEC
+		escape_timer = get_escape_cooldown_sec()
 		for unit: PoliceAI in _pursuit_pool:
 			if unit.is_active:
 				unit.aggression_level = wanted_level
@@ -283,7 +294,7 @@ func add_heat(amount: float, reason: String = "") -> void:
 		_manage_roadblock()
 	elif wanted_level > 0:
 		is_evading = false
-		escape_timer = ESCAPE_COOLDOWN_SEC
+		escape_timer = get_escape_cooldown_sec()
 
 
 func clear_wanted(award_escape: bool) -> void:
@@ -408,10 +419,12 @@ func _process(delta: float) -> void:
 				if rb.can_see_player():
 					spotted = true
 
-	var player_staying_put: bool = (player_car.speed_kmh < 22.0 and nearest_police_dist < 140.0)
-	if spotted or nearest_police_dist < 65.0 or player_staying_put or active_units == 0:
+	var spot_r: float = get_spotted_radius()
+	var esc_total: float = get_escape_cooldown_sec()
+	var player_staying_put: bool = (player_car.speed_kmh < 22.0 and nearest_police_dist < 130.0)
+	if spotted or nearest_police_dist < spot_r or player_staying_put:
 		is_evading = false
-		escape_timer = ESCAPE_COOLDOWN_SEC
+		escape_timer = esc_total
 	else:
 		is_evading = true
 		escape_timer = maxf(0.0, escape_timer - delta)
@@ -438,7 +451,7 @@ func _process(delta: float) -> void:
 	elif _siren_player != null and _siren_player.playing:
 		_siren_player.stop()
 
-	var cd_ratio: float = clampf(escape_timer / ESCAPE_COOLDOWN_SEC, 0.0, 1.0)
+	var cd_ratio: float = clampf(escape_timer / maxf(esc_total, 1.0), 0.0, 1.0)
 	var bust_ratio: float = clampf(busted_timer / BUSTED_HOLD_SEC, 0.0, 1.0)
 	emit_signal("wanted_state_changed", wanted_level, is_evading, cd_ratio, bust_ratio)
 
@@ -481,6 +494,14 @@ func _manage_pursuit_units() -> void:
 	if active_count >= desired:
 		return
 
+	# While player is actively evading, do NOT magically teleport fresh police right next to them
+	if is_evading and active_count > 0:
+		return
+
+	var upg_ratio: float = GameData.get_active_upgrade_ratio()
+	var spawn_min_d: float = lerpf(34.0, 48.0, upg_ratio) if not is_evading else 98.0
+	var spawn_max_d: float = lerpf(60.0, 82.0, upg_ratio) if not is_evading else 148.0
+
 	for unit: PoliceAI in _pursuit_pool:
 		if active_count >= desired:
 			break
@@ -491,7 +512,7 @@ func _manage_pursuit_units() -> void:
 		var found_spot: bool = false
 
 		if p3.y < 4.0:
-			var spot: Dictionary = graph.find_police_spawn_near(player_xz, 32.0, 58.0, _rng, active_positions)
+			var spot: Dictionary = graph.find_police_spawn_near(player_xz, spawn_min_d, spawn_max_d, _rng, active_positions)
 			if not spot.is_empty():
 				var s2: Vector2 = spot["pos"]
 				spawn_3d = Vector3(s2.x, 0.05, s2.y)

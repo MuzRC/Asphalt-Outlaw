@@ -186,6 +186,18 @@ func record_mission_complete(reward_cash: int, reward_xp: int) -> void:
 	emit_signal("data_changed")
 
 
+func get_active_upgrade_ratio() -> float:
+	var c: Dictionary = get_car_custom(selected_car_id)
+	var eng: int = clampi(int(c.get("engine_lvl", 0)), 0, CarDatabase.MAX_UPGRADE_STAGE)
+	var tire: int = clampi(int(c.get("tire_lvl", 0)), 0, CarDatabase.MAX_UPGRADE_STAGE)
+	var brk: int = clampi(int(c.get("brake_lvl", 0)), 0, CarDatabase.MAX_UPGRADE_STAGE)
+	var wgt: int = clampi(int(c.get("weight_lvl", 0)), 0, CarDatabase.MAX_UPGRADE_STAGE)
+	var total_max: float = float(CarDatabase.MAX_UPGRADE_STAGE * 4)
+	if total_max <= 0.0:
+		return 0.0
+	return clampf(float(eng + tire + brk + wgt) / total_max, 0.0, 1.0)
+
+
 func get_active_physics_profile() -> Dictionary:
 	var custom: Dictionary = get_car_custom(selected_car_id)
 	return CarDatabase.compute_upgraded_profile(selected_car_id, custom)

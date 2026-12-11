@@ -591,7 +591,8 @@ func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: floa
 		wanted_bar.value = busted_ratio * 100.0
 		wanted_bar.modulate = Color(1.0, 0.22, 0.20)
 	elif is_evading:
-		var rem_sec: float = cooldown_ratio * WantedSystem.ESCAPE_COOLDOWN_SEC
+		var total_esc: float = wanted_sys.get_escape_cooldown_sec() if wanted_sys != null else WantedSystem.ESCAPE_COOLDOWN_SEC
+		var rem_sec: float = cooldown_ratio * total_esc
 		lbl_wanted_state.text = "LARI: %.1fs" % rem_sec
 		wanted_bar.visible = true
 		wanted_bar.value = (1.0 - cooldown_ratio) * 100.0

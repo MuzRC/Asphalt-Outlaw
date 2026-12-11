@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.15 SIAP (Simpan HP Kereta Kekal, Kunci Garaj Masa Polis & Mod Pembangun Tersembunyi)
+Fasa Terkini     : PATCH 6.16 SIAP (Peluang Lari Polis Ikut Tahap Upgrade + Bukit Touge Solid & Bertekstur)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -56,18 +56,14 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
     10. `2003_ford_crown_victoria_interceptor` — Peronda Polis & Roadblock (yaw 180.0 deg)
 - Kepadatan Trafik NPC Mengikut Tahap Grafik (Patch 6.14):
   * Rendah (`0`): 8 kenderaan | Sederhana (`1`): 12 kenderaan | Tinggi (`2`): 16 kenderaan.
-- Sistem Kerosakan Kekal & Baiki Berbayar (Pilihan B + Patch 6.15):
+- Sistem Kerosakan Kekal, Lari Polis Ikut Upgrade & Mod Pembangun (Patch 6.15–6.16):
   * Tahap HP setiap kenderaan disimpan kekal dalam `save_data.json` (`car_healths`).
-    Keluar-masuk Garaj atau tutup/buka semula game TIDAK lagi membaiki kereta secara percuma.
   * Butang GARAJ dikunci semasa dikejar polis (`wanted_level > 0`).
-  * Bengkel Pay&Spray: RM 3 per 1% HP hilang (min RM 30, maks RM 300) + RM 300 padam polis.
-  * Butang RESET (Tunda Kecemasan): Percuma jika sihat (HP >= 99%); 1.5x ganda kos bengkel
-    (min RM 50, maks RM 450) jika rosak. Jika duit tidak cukup, kereta tetap ditegakkan
-    tanpa baiki kerosakan.
-- Mod Pembangun Tersembunyi (Dev Mode — Patch 6.15):
-  * Cara buka: Buka menu TETAPAN dan ketik label versi (`APK v...`) sebanyak 7 kali.
-  * Fungsi cheat (sesi semasa): +RM 1,000,000, God Mode (Kebal), Never Wanted (Tiada Polis),
-    NOS Tanpa Had, dan Baiki Kereta 100% Percuma.
+  * Peluang lolos daripada polis meningkat mengikut jumlah tahap naik taraf kenderaan
+    (0/16 hingga 16/16): masa lolos berkurang daripada 12.0s ke 6.8s, jarak kesan
+    polis berkurang (65m -> 46m), *rubber-banding* polis dikurangkan, dan tiada lagi
+    *respawn* polis jarak dekat semasa pemain sedang melarikan diri (`is_evading`).
+  * Mod Pembangun Tersembunyi: Buka TETAPAN & ketik label versi (`APK v...`) 7 kali.
 
 --------------------------------------------------------------------------------
 3. STATUS FASA 6 & PATCH TERKINI
@@ -78,37 +74,37 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 [SIAP] PATCH 6.12 — Baiki kereta berbayar (Pilihan B) & sistem jana pendapatan baharu (`pck_patch`).
 [SIAP] PATCH 6.13 — Baiki sambungan tanjakan Touge & stunt + bangunan bandar hidup (`pck_patch`).
 [SIAP] PATCH 6.14 (v2) — Kaki lima 3D, NPC pejalan kaki terkawal, lintasan zebra, lampu isyarat 3D, bangunan terperinci & NPC trafik 8/12/16 (`pck_patch`).
+[SIAP] PATCH 6.15 — Kerosakan kereta kekal anti-exploit garaj, kunci garaj masa polis & Mod Pembangun tersembunyi (`pck_patch`).
 
-[SIAP] PATCH 6.15: Kerosakan Kereta Kekal (Anti-Exploit Garaj) & Mod Pembangun Tersembunyi
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.15.zip — 6 fail; sesuai build `pck_patch`).
+[SIAP] PATCH 6.16: Peluang Lari Polis Ikut Tahap Upgrade & Bukit Touge Solid Bertekstur (Pilihan A)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.16.zip — 6 fail; sesuai build `pck_patch`).
   Perubahan yang dilakukan:
     1. `scripts/autoload/GameData.gd`:
-       - Menambah `car_healths` dalam `save_data.json` (`get_car_health` & `set_car_health`)
-         supaya HP setiap kereta kekal apabila keluar-masuk Garaj atau mulakan semula game.
-       - Menambah bendera sesi Mod Pembangun (`dev_mode_unlocked`, `cheat_god_mode`,
-         `cheat_never_wanted`, `cheat_unlimited_nos`).
-    2. `scripts/vehicle/CarPhysics.gd`:
-       - Menambah `set_initial_health(hp)` untuk memulihkan HP sebenar kenderaan semasa spawn.
-       - Menyimpan HP terus ke `GameData` setiap kali berlaku perlanggaran atau pembaikan.
-       - Menyokong `cheat_god_mode` (kebal kerosakan & tiada bahagian tercabut) dan
-         `cheat_unlimited_nos` (NOS kekal 100%).
-    3. `scripts/world/OpenWorldBuilder.gd`:
-       - Memuatkan HP tersimpan daripada `GameData.get_car_health()` ketika memulakan dunia
-         (kereta rosak kekal berasap dan perlahan jika belum dibaiki di bengkel).
-    4. `scripts/ai/WantedSystem.gd`:
-       - Menyokong `cheat_never_wanted` (menyekat semua bintang polis dan memadam kejaran aktif).
-    5. `scripts/ui/HUDController.gd`:
-       - Menyekat butang `GARAJ` apabila sedang dikejar polis (`wanted_level > 0`) dan
-         menyimpan HP kereta semasa sebelum bertukar ke skrin Garaj.
-       - Menambah pencetus rahsia Mod Pembangun (ketik label versi 7 kali dalam TETAPAN)
-         serta panel overlay cheat (+RM 1,000,000, God Mode, Never Wanted, NOS Tanpa Had,
-         Baiki Kereta 100%).
-  Fail Dalam Arkib Patch 6.15 (6 fail):
-    - scripts/autoload/GameData.gd        [DIUBAH - simpan car_healths + flag Dev Mode]
-    - scripts/vehicle/CarPhysics.gd       [DIUBAH - persist HP + God Mode + Unlimited NOS]
-    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - muat HP tersimpan semasa spawn]
-    - scripts/ai/WantedSystem.gd          [DIUBAH - sokongan Never Wanted]
-    - scripts/ui/HUDController.gd         [DIUBAH - kunci Garaj masa polis + panel Dev Mode]
+       - Menambah `get_active_upgrade_ratio()` (0.0..1.0 berdasarkan 0..16 tahap naik taraf
+         Enjin, Tayar, Brek & Ringan Casis daripada `CarDatabase.MAX_UPGRADE_STAGE = 4`).
+    2. `scripts/ai/WantedSystem.gd`:
+       - Menambah `get_escape_cooldown_sec()` (12.0s untuk kereta standard turun sehingga 6.8s
+         untuk kereta *full upgrade*) dan `get_spotted_radius()` (65m -> 46m).
+       - Menghentikan *respawn* peronda polis jarak dekat semasa pemain sedang melarikan diri
+         (`is_evading`) serta menjarakkan jarak *spawn* baharu mengikut tahap naik taraf.
+    3. `scripts/ai/PoliceAI.gd`:
+       - Mengurangkan *rubber-banding* (`catchup_bonus`) dan jarak pengesanan pandangan polis
+         secara berkadar dengan tahap naik taraf kenderaan pemain supaya kereta yang dinaik
+         taraf benar-benar mampu menjarakkan diri daripada kejaran polis.
+    4. `scripts/ui/HUDController.gd`:
+       - Memaparkan baki masa lari (`LARI: X.Xs`) mengikut masa lolos dinamik daripada
+         `wanted_sys.get_escape_cooldown_sec()`.
+    5. `scripts/world/OpenWorldBuilder.gd`:
+       - Menggantikan 3 kon kelabu hiasan yang boleh ditembusi di Bukit Touge kepada
+         3 bukit batu & puncak hijau bertingkat (`StaticBody3D` solid dengan `CylinderShape3D`,
+         tekstur batu prosedural + puncak rumput) yang dilaraskan kedudukannya agar bebas
+         sepenuhnya daripada lebuh raya dan laluan Touge.
+  Fail Dalam Arkib Patch 6.16 (6 fail):
+    - scripts/autoload/GameData.gd        [DIUBAH - get_active_upgrade_ratio()]
+    - scripts/ai/WantedSystem.gd          [DIUBAH - escape cooldown, spotted radius & spawn adil]
+    - scripts/ai/PoliceAI.gd              [DIUBAH - kurangkan rubber-banding & jarak kesan ikut upgrade]
+    - scripts/ui/HUDController.gd         [DIUBAH - paparan pemasa lari dinamik]
+    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - 3 bukit Touge solid bertingkat & bertekstur]
     - ASPHALT_OUTLAW_HANDOFF.txt          [DIKEMASKINI]
 
 --------------------------------------------------------------------------------
@@ -122,5 +118,6 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 - [2026-12-11] PATCH 6.12 (Asphalt-Outlaw-Patch6.12.zip) — 4 fail (baiki kereta berbayar Pilihan B di Bengkel & RESET + Near Miss + Clean Speed Streak + Bonus Cuaca + 5KM + 2 Misi Kargo & Bonus Kenderaan Komersial).
 - [2026-12-11] PATCH 6.13 (Asphalt-Outlaw-Patch6.13.zip) — 3 fail (baiki sambungan tanjakan Touge & tanjakan stunt + bangunan bandar hidup berlapis mengikut tahap grafik).
 - [2026-12-11] PATCH 6.14 (Asphalt-Outlaw-Patch6.14-v2.zip) — 5 fail (ruang pejalan kaki 3D, NPC kekal di atas kaki lima, lintasan zebra, lampu isyarat 3D berfungsi, bangunan lebih terperinci, NPC trafik 8/12/16).
-- [2026-12-11] PATCH 6.15 (Asphalt-Outlaw-Patch6.15.zip) — 6 fail (simpan HP kereta kekal anti-exploit garaj, kunci garaj masa dikejar polis & Mod Pembangun tersembunyi).
+- [2026-12-11] PATCH 6.15 (Asphalt-Outlaw-Patch6.15.zip) — 6 fail (simpan HP kereta kekal anti-exploit garaj, kunci garaj masa polis & Mod Pembangun tersembunyi).
+- [2026-12-11] PATCH 6.16 (Asphalt-Outlaw-Patch6.16.zip) — 6 fail (peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat).
 ================================================================================

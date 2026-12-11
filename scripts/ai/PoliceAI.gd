@@ -937,13 +937,16 @@ func can_see_player() -> bool:
 		return false
 	var diff: Vector3 = player_car.global_position - global_position
 	var dist: float = diff.length()
-	if dist < 58.0:
+	var upg: float = GameData.get_active_upgrade_ratio()
+	var close_r: float = lerpf(56.0, 42.0, upg)
+	var max_r: float = lerpf(116.0, 90.0, upg)
+	if dist < close_r:
 		return true
-	if dist > 118.0:
+	if dist > max_r:
 		return false
 	var fwd: Vector3 = -global_transform.basis.z
 	var dir_to_p: Vector3 = diff / maxf(dist, 0.01)
-	return fwd.dot(dir_to_p) > 0.12
+	return fwd.dot(dir_to_p) > 0.16
 
 
 func _physics_process(delta: float) -> void:
@@ -1032,11 +1035,13 @@ func _physics_process(delta: float) -> void:
 		var steer_cmd: float = clampf(yaw_err * 2.1 + avoid_steer * 1.35, -1.0, 1.0)
 		_current_yaw += steer_cmd * turn_rate * delta
 
-		# Balanced pursuit speed so upgraded cars can genuinely outrun cruisers on highways
-		var base_top: float = 21.5 if aggression_level == 1 else (26.0 if aggression_level == 2 else 30.5)
+		# Balanced pursuit speed scaled by player upgrade level (reduced rubber-banding for upgraded cars)
+		var upg_ratio: float = GameData.get_active_upgrade_ratio()
+		var base_top: float = 21.5 if aggression_level == 1 else (25.5 if aggression_level == 2 else 29.5)
 		var hp_factor: float = 0.82 if (current_hp / maxf(max_hp, 1.0) <= 0.25) else 1.0
-		var catchup_bonus: float = clampf((dist - 48.0) * 0.09, 0.0, 6.0)
-		var corner_factor: float = clampf(1.0 - absf(yaw_err) * 0.45, 0.45, 1.0)
+		var max_catchup: float = lerpf(5.5, 1.5, upg_ratio)
+		var catchup_bonus: float = clampf((dist - 52.0) * lerpf(0.08, 0.03, upg_ratio), 0.0, max_catchup)
+		var corner_factor: float = clampf(1.0 - absf(yaw_err) * 0.48, 0.42, 1.0)
 		var target_spd: float = (base_top + catchup_bonus) * corner_factor * hp_factor
 		var player_mps: float = maxf(player_car.forward_speed, 0.0)
 

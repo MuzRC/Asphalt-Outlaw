@@ -1374,27 +1374,93 @@ func _build_mountain_touge_pass() -> void:
 	_add_solid_box(Vector3(48.0, 1.4, 1.2), Vector3(-320.0, 26.7, -357.0), Vector3.ZERO, _mat_guardrail)
 	_add_solid_box(Vector3(1.2, 1.4, 38.0), Vector3(-146.0, 13.7, -335.0), Vector3.ZERO, _mat_guardrail)
 
-	var peak_mat := StandardMaterial3D.new()
-	peak_mat.albedo_color = Color(0.14, 0.16, 0.19)
-	peak_mat.roughness = 0.95
+	# Solid, terraced Touge mountain hills with procedural rock & mossy cap (clear of highways & ramps)
+	var rock_tex: ImageTexture = _make_speckled_texture(Color(0.24, 0.25, 0.28), 0.06, 0, 1.0, 616)
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_texture = rock_tex
+	rock_mat.uv1_triplanar = true
+	rock_mat.uv1_scale = Vector3(0.10, 0.10, 0.10)
+	rock_mat.roughness = 0.94
+
+	var ridge_mat := StandardMaterial3D.new()
+	ridge_mat.albedo_texture = _mat_grass.albedo_texture
+	ridge_mat.albedo_color = Color(0.74, 0.84, 0.72)
+	ridge_mat.uv1_triplanar = true
+	ridge_mat.uv1_scale = Vector3(0.09, 0.09, 0.09)
+	ridge_mat.roughness = 0.96
+
 	var peaks: Array[Dictionary] = [
-		{"pos": Vector3(-390.0, 22.0, -385.0), "r": 55.0, "h": 62.0},
-		{"pos": Vector3(-245.0, 16.0, -258.0), "r": 46.0, "h": 42.0},
-		{"pos": Vector3(-390.0, 18.0, -265.0), "r": 48.0, "h": 50.0}
+		{"xz": Vector2(-382.0, -384.0), "r": 24.0, "h": 42.0},
+		{"xz": Vector2(-242.0, -256.0), "r": 40.0, "h": 38.0},
+		{"xz": Vector2(-374.0, -258.0), "r": 30.0, "h": 44.0}
 	]
 	for pk: Dictionary in peaks:
-		var mi := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 4.0
-		cone.bottom_radius = float(pk["r"])
-		cone.height = float(pk["h"])
-		cone.radial_segments = 7
-		mi.mesh = cone
-		var pk_pos: Vector3 = pk["pos"]
-		mi.position = pk_pos
-		mi.material_override = peak_mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+		var xz: Vector2 = pk["xz"]
+		var base_r: float = float(pk["r"])
+		var total_h: float = float(pk["h"])
+		var h1: float = total_h * 0.42
+		var h2: float = total_h * 0.36
+		var h3: float = total_h * 0.22
+
+		var hill_body := StaticBody3D.new()
+		hill_body.position = Vector3(xz.x, 0.0, xz.y)
+
+		# Tier 1: Solid rocky mountain base
+		var col1 := CollisionShape3D.new()
+		var sh1 := CylinderShape3D.new()
+		sh1.radius = base_r * 0.88
+		sh1.height = h1
+		col1.shape = sh1
+		col1.position = Vector3(0.0, h1 * 0.5, 0.0)
+		hill_body.add_child(col1)
+
+		var mi1 := MeshInstance3D.new()
+		var m1 := CylinderMesh.new()
+		m1.bottom_radius = base_r
+		m1.top_radius = base_r * 0.72
+		m1.height = h1
+		m1.radial_segments = 10
+		mi1.mesh = m1
+		mi1.position = Vector3(0.0, h1 * 0.5, 0.0)
+		mi1.material_override = rock_mat
+		mi1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hill_body.add_child(mi1)
+
+		# Tier 2: Mid-slope rock cliff (also solid)
+		var col2 := CollisionShape3D.new()
+		var sh2 := CylinderShape3D.new()
+		sh2.radius = base_r * 0.62
+		sh2.height = h2
+		col2.shape = sh2
+		col2.position = Vector3(0.0, h1 + h2 * 0.5, 0.0)
+		hill_body.add_child(col2)
+
+		var mi2 := MeshInstance3D.new()
+		var m2 := CylinderMesh.new()
+		m2.bottom_radius = base_r * 0.74
+		m2.top_radius = base_r * 0.42
+		m2.height = h2
+		m2.radial_segments = 10
+		mi2.mesh = m2
+		mi2.position = Vector3(0.0, h1 + h2 * 0.5, 0.0)
+		mi2.material_override = rock_mat
+		mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hill_body.add_child(mi2)
+
+		# Tier 3: Green mossy ridge summit cap
+		var mi3 := MeshInstance3D.new()
+		var m3 := CylinderMesh.new()
+		m3.bottom_radius = base_r * 0.44
+		m3.top_radius = maxf(base_r * 0.14, 3.2)
+		m3.height = h3
+		m3.radial_segments = 10
+		mi3.mesh = m3
+		mi3.position = Vector3(0.0, h1 + h2 + h3 * 0.5, 0.0)
+		mi3.material_override = ridge_mat
+		mi3.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hill_body.add_child(mi3)
+
+		add_child(hill_body)
 
 
 func _build_industrial_dockyard() -> void:
