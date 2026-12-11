@@ -172,7 +172,7 @@ func get_active_visual_config() -> Dictionary:
 	var custom: Dictionary = get_car_custom(selected_car_id)
 	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
 	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
-	var raw_p: int = int(custom.get("paint_idx", 0))
+	var raw_p: int = int(custom.get("paint_idx", -1))
 	var f_idx: int = posmod(int(custom.get("finish_idx", 1)), finishes.size())
 	var finish: Dictionary = finishes[f_idx]
 	var use_orig: bool = (raw_p < 0)
@@ -180,7 +180,7 @@ func get_active_visual_config() -> Dictionary:
 	var swatch: Dictionary = swatches[p_idx]
 	var out: Dictionary = {
 		"car_id": selected_car_id,
-		"model_path": CarDatabase.resolve_kenney_model_path(selected_car_id),
+		"model_path": CarDatabase.resolve_vehicle_model_path(selected_car_id),
 		"model_yaw_deg": float(base_info.get("model_yaw_deg", 0.0)),
 		"target_length": float(base_info.get("target_length", 0.0)),
 		"target_width": float(base_info.get("target_width", 0.0)),
@@ -235,8 +235,10 @@ func load_save() -> void:
 				owned_cars.append(cid)
 			else:
 				migrated = true
-	if owned_cars.is_empty():
-		owned_cars.append(CarDatabase.DEFAULT_CAR_ID)
+
+	# Always guarantee starter car (1993 Mitsubishi Galant) is owned after migration
+	if not owned_cars.has(CarDatabase.DEFAULT_CAR_ID):
+		owned_cars.insert(0, CarDatabase.DEFAULT_CAR_ID)
 		migrated = true
 
 	var raw_selected: String = str(parsed.get("selected_car_id", owned_cars[0]))
@@ -247,8 +249,14 @@ func load_save() -> void:
 		selected_car_id = raw_selected
 
 	var raw_customs = parsed.get("car_customs", {})
+	car_customs.clear()
 	if typeof(raw_customs) == TYPE_DICTIONARY:
-		car_customs = raw_customs
+		for k in raw_customs.keys():
+			var cid_key: String = str(k)
+			if CarDatabase.has_car_id(cid_key):
+				car_customs[cid_key] = raw_customs[k]
+			else:
+				migrated = true
 	get_car_custom(selected_car_id)
 
 	var raw_crates = parsed.get("collected_crates", [])

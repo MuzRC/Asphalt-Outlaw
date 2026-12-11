@@ -1,12 +1,12 @@
 extends Node3D
 class_name CarVisuals
 
-signal vehicle_model_loaded(model_name: String, index: int, total_count: int)
+signal vehicle_model_loaded(model_name: String)
 
 @export var default_paint_color: Color = Color(0.08, 0.24, 0.62)
 
 const TIRE_PLANT_OFFSET_Y := -0.055
-const MAX_ACTIVE_DEBRIS := 12
+const MAX_ACTIVE_DEBRIS := 10
 
 var car: CarPhysics
 var model_root: Node3D
@@ -20,10 +20,7 @@ var custom_model_yaw_deg: float = 0.0
 var custom_target_length: float = 0.0
 var custom_target_width: float = 0.0
 var preserve_original_livery: bool = false
-
-var available_vehicles: Array[String] = []
-var current_vehicle_idx: int = 0
-var current_model_name: String = "Fallback Sedan"
+var current_model_name: String = "Kenderaan Tersuai"
 
 var body_mesh_nodes: Array[MeshInstance3D] = []
 var tail_light_root: Node3D
@@ -37,8 +34,8 @@ var smoke_enabled: bool = true
 var _shadow_enabled_by_gfx: bool = true
 
 # Universal Detachable Crash Parts & Damage VFX
-var _detachable_parts: Array[Dictionary] = [] # {mesh: MeshInstance3D, tier: int, local_center: Vector3, detached: bool}
-var _active_debris: Array[Dictionary] = []    # {node: RigidBody3D, ttl: float}
+var _detachable_parts: Array[Dictionary] = []
+var _active_debris: Array[Dictionary] = []
 var _spark_emitter: CPUParticles3D
 var _engine_smoke_emitter: CPUParticles3D
 var _engine_smoke_mat: StandardMaterial3D
@@ -51,16 +48,11 @@ var _crash_rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	car = get_parent() as CarPhysics
 	_crash_rng.seed = 20261211
-	available_vehicles = GameConfig.get_kenney_vehicle_paths()
-	current_vehicle_idx = int(GameConfig.get_setting("selected_vehicle_idx", 0))
-	if available_vehicles.size() > 0:
-		current_vehicle_idx = posmod(current_vehicle_idx, available_vehicles.size())
 
 	_setup_blob_shadow()
 	_setup_head_spot()
 	_setup_drift_smoke()
 	_setup_damage_vfx()
-	load_vehicle_by_index(current_vehicle_idx)
 
 	if car != null:
 		car.vehicle_impacted.connect(_on_vehicle_impacted)
@@ -72,12 +64,33 @@ func _ready() -> void:
 
 func _apply_graphics_settings(cfg: Dictionary) -> void:
 	var quality: int = int(cfg.get("graphics_quality", 1))
+	var w_mode: int = int(cfg.get("weather_mode", GameConfig.WeatherMode.PETANG))
 	smoke_enabled = quality >= 1
 	if not smoke_enabled:
 		for p: CPUParticles3D in smoke_emitters:
 			p.emitting = false
+
+	# Auto-activate headlights in night/midnight/fog/rain regardless of graphics tier
 	if head_spot != null:
-		head_spot.visible = (quality >= 2)
+		var need_lights: bool = GameConfig.should_headlights_be_on(w_mode)
+		head_spot.visible = need_lights or (quality >= 2 and w_mode == GameConfig.WeatherMode.PETANG)
+		if w_mode == GameConfig.WeatherMode.TENGAH_MALAM:
+			head_spot.light_energy = 4.6
+			head_spot.spot_range = 68.0
+			head_spot.spot_angle = 44.0
+		elif w_mode == GameConfig.WeatherMode.MALAM:
+			head_spot.light_energy = 3.5
+			head_spot.spot_range = 56.0
+			head_spot.spot_angle = 40.0
+		elif need_lights:
+			head_spot.light_energy = 2.6
+			head_spot.spot_range = 46.0
+			head_spot.spot_angle = 38.0
+		else:
+			head_spot.light_energy = 1.8
+			head_spot.spot_range = 34.0
+			head_spot.spot_angle = 34.0
+
 	_shadow_enabled_by_gfx = true
 	if blob_shadow != null:
 		blob_shadow.visible = _shadow_enabled_by_gfx
@@ -85,19 +98,8 @@ func _apply_graphics_settings(cfg: Dictionary) -> void:
 		blob_shadow_mat.albedo_color.a = 0.92 if quality < 2 else 0.55
 
 
-func cycle_vehicle_model(step: int) -> String:
-	if available_vehicles.is_empty():
-		return current_model_name
-	current_vehicle_idx = posmod(current_vehicle_idx + step, available_vehicles.size())
-	load_vehicle_by_index(current_vehicle_idx)
-	GameConfig.set_setting("selected_vehicle_idx", current_vehicle_idx, true)
-	return current_model_name
-
-
 func get_vehicle_display_label() -> String:
-	if available_vehicles.is_empty():
-		return "Fallback Sedan (Lokal)"
-	return "%d/%d: %s" % [current_vehicle_idx + 1, available_vehicles.size(), current_model_name]
+	return current_model_name
 
 
 func load_vehicle_by_path(path: String) -> void:
@@ -110,25 +112,16 @@ func load_vehicle_by_path(path: String) -> void:
 			if inst != null:
 				model_root = inst
 				add_child(model_root)
-				current_model_name = path.get_file().get_basename()
-				var idx_found: int = available_vehicles.find(path)
-				if idx_found >= 0:
-					current_vehicle_idx = idx_found
-				_fit_and_bind_kenney_model(model_root)
-				emit_signal("vehicle_model_loaded", current_model_name, current_vehicle_idx, maxi(available_vehicles.size(), 1))
+				current_model_name = path.get_base_dir().get_file()
+				if current_model_name == "":
+					current_model_name = path.get_file().get_basename()
+				_fit_and_bind_vehicle_model(model_root)
+				emit_signal("vehicle_model_loaded", current_model_name)
 				return
 
-	current_model_name = "Fallback Sedan"
+	current_model_name = "Sedan Sandaran"
 	_build_fallback_sedan()
-	emit_signal("vehicle_model_loaded", current_model_name, 0, 1)
-
-
-func load_vehicle_by_index(idx: int) -> void:
-	if available_vehicles.size() > 0:
-		current_vehicle_idx = posmod(idx, available_vehicles.size())
-		load_vehicle_by_path(available_vehicles[current_vehicle_idx])
-	else:
-		load_vehicle_by_path("")
+	emit_signal("vehicle_model_loaded", current_model_name)
 
 
 func apply_garage_config(cfg: Dictionary) -> void:
@@ -137,8 +130,7 @@ func apply_garage_config(cfg: Dictionary) -> void:
 	custom_target_width = float(cfg.get("target_width", 0.0))
 	preserve_original_livery = bool(cfg.get("use_original_livery", false))
 	var mpath: String = str(cfg.get("model_path", ""))
-	if mpath != "":
-		load_vehicle_by_path(mpath)
+	load_vehicle_by_path(mpath)
 	if not preserve_original_livery and cfg.has("color"):
 		var col: Color = cfg["color"]
 		var met: float = float(cfg.get("metallic", 0.45))
@@ -204,69 +196,43 @@ func _compute_merged_aabb(root: Node3D) -> AABB:
 	return merged
 
 
-func _is_wheel_pivot_centered(node: Node3D) -> bool:
-	if node == null:
-		return false
-	var meshes: Array[MeshInstance3D] = []
-	_collect_meshes(node, meshes)
-	for mi: MeshInstance3D in meshes:
-		if mi.mesh != null:
-			var c: Vector3 = mi.get_aabb().get_center()
-			if c.length() > 0.30:
-				return false
-	return true
-
-
 func _collect_exterior_paint_meshes(root: Node3D, out_list: Array[MeshInstance3D]) -> void:
 	var all_m: Array[MeshInstance3D] = []
 	_collect_meshes(root, all_m)
-	var has_ext_tag: bool = false
+	var paint_tagged: Array[MeshInstance3D] = []
 	for mi: MeshInstance3D in all_m:
-		var low: String = mi.name.to_lower()
-		if "_mm_ext" in low or "_mm_hood" in low or "_mm_boot" in low or "_mm_frontbumper" in low or "_mm_rearbumper" in low:
-			has_ext_tag = true
-			break
-	if has_ext_tag:
-		for mi: MeshInstance3D in all_m:
-			var low: String = mi.name.to_lower()
-			if "_mm_ext" in low and not ("glass" in low or "mirror" in low or "interior" in low or "exhaust" in low):
-				out_list.append(mi)
+		var tags: String = _get_hierarchy_tags(mi, root)
+		if "paint" in tags or "carpaint" in tags or "color.004" in tags or "material.002" in tags:
+			if not ("glass" in tags or "window" in tags or "tire" in tags or "tyre" in tags or "wheel" in tags):
+				paint_tagged.append(mi)
+	if paint_tagged.size() > 0:
+		out_list.append_array(paint_tagged)
 	else:
-		out_list.append_array(all_m)
+		for mi: MeshInstance3D in all_m:
+			var tags: String = _get_hierarchy_tags(mi, root)
+			if not ("glass" in tags or "window" in tags or "tire" in tags or "tyre" in tags or "wheel" in tags or "rotor" in tags or "interior" in tags or "light" in tags or "lamp" in tags or "chrome" in tags or "offroad" in tags):
+				out_list.append(mi)
 
 
-func _fit_and_bind_kenney_model(root: Node3D) -> void:
+func _fit_and_bind_vehicle_model(root: Node3D) -> void:
 	root.position = Vector3.ZERO
 	root.rotation = Vector3.ZERO
 	root.scale = Vector3.ONE
 
-	var fl: Node3D = _find_node_ci(root, "wheel-front-left")
-	var fr: Node3D = _find_node_ci(root, "wheel-front-right")
-	var rl: Node3D = _find_node_ci(root, "wheel-back-left")
-	var rr: Node3D = _find_node_ci(root, "wheel-back-right")
-
 	if absf(custom_model_yaw_deg) > 0.1:
 		root.rotation.y = deg_to_rad(custom_model_yaw_deg)
 		model_flipped = absf(wrapf(custom_model_yaw_deg, -180.0, 180.0)) > 90.0
-	elif fl != null and rl != null:
-		var fl_pos: Vector3 = _get_relative_transform(fl, root).origin
-		var rl_pos: Vector3 = _get_relative_transform(rl, root).origin
-		if fl_pos.z > rl_pos.z:
-			root.rotation.y = PI
-			model_flipped = true
 
 	var raw_aabb: AABB = _compute_merged_aabb(root)
 	var raw_size: Vector3 = raw_aabb.size
 	if raw_size.z > 0.001 and raw_size.x > 0.001:
-		var default_len: float = 4.12 if absf(custom_model_yaw_deg) > 0.1 else 3.85
-		var default_wid: float = 1.96 if absf(custom_model_yaw_deg) > 0.1 else 1.90
-		var target_len: float = custom_target_length if custom_target_length > 0.1 else default_len
-		var target_wid: float = custom_target_width if custom_target_width > 0.1 else default_wid
+		var target_len: float = custom_target_length if custom_target_length > 0.1 else 4.35
+		var target_wid: float = custom_target_width if custom_target_width > 0.1 else 1.95
 		var scale_len: float = target_len / raw_size.z
 		var scale_wid: float = target_wid / raw_size.x
 		model_uniform_scale = clampf(minf(scale_len, scale_wid), 0.004, 150.0)
 	else:
-		model_uniform_scale = 1.45
+		model_uniform_scale = 1.0
 
 	root.scale = Vector3(model_uniform_scale, model_uniform_scale, model_uniform_scale)
 
@@ -275,40 +241,17 @@ func _fit_and_bind_kenney_model(root: Node3D) -> void:
 	var bottom_y: float = raw_aabb.position.y * model_uniform_scale
 	root.position = Vector3(-center_x, -bottom_y + TIRE_PLANT_OFFSET_Y, -center_z)
 
-	# Only bind wheel nodes that have centered local pivots (prevents world-baked FBX wheels from orbiting)
-	var raw_wheels: Array[Node3D] = [fl, fr, rl, rr]
-	wheel_nodes = [null, null, null, null]
-	for i in range(4):
-		var wn: Node3D = raw_wheels[i]
-		if wn != null and _is_wheel_pivot_centered(wn):
-			wheel_nodes[i] = wn
-			wheel_base_pos[i] = wn.position
-			wheel_base_basis[i] = wn.transform.basis
-
-	var body_node: Node3D = _find_node_ci(root, "body")
-	if body_node != null:
-		_collect_meshes(body_node, body_mesh_nodes)
-	else:
-		_collect_exterior_paint_meshes(root, body_mesh_nodes)
+	_collect_exterior_paint_meshes(root, body_mesh_nodes)
 
 	var final_w: float = raw_size.x * model_uniform_scale
 	var final_h: float = raw_size.y * model_uniform_scale
 	var final_l: float = raw_size.z * model_uniform_scale
 	_fit_blob_shadow_to_car(final_w, final_l)
 	_build_flush_tail_lights(final_w, final_h, final_l)
+	_position_head_spot(final_h, final_l)
 	_position_smoke_emitters(final_w, final_l)
 	_position_engine_smoke(final_h, final_l)
 	_build_detachable_parts_list(root, final_w, final_l)
-
-
-func _find_node_ci(node: Node, target_name: String) -> Node3D:
-	if node.name.to_lower() == target_name.to_lower() and node is Node3D:
-		return node as Node3D
-	for child in node.get_children():
-		var found: Node3D = _find_node_ci(child, target_name)
-		if found != null:
-			return found
-	return null
 
 
 func _collect_meshes(node: Node, out_list: Array[MeshInstance3D]) -> void:
@@ -333,32 +276,27 @@ func _get_hierarchy_tags(mi: MeshInstance3D, root: Node3D) -> String:
 
 
 func _is_protected_mesh(tags: String, local_center: Vector3, car_w: float) -> bool:
-	# Never detach active driving wheels, rotors, brakes, interior, or core chassis
-	if "wheel" in tags or "rim" in tags or "rotor" in tags or "caliper" in tags or "brake" in tags:
+	if "wheel" in tags or "rim" in tags or "rotor" in tags or "caliper" in tags or "brake" in tags or "offroad" in tags:
 		return true
 	if "interior" in tags or "cockpit" in tags or "seat" in tags or "dash" in tags or "steering" in tags:
 		return true
-	if "chassis" in tags or "frame" in tags or "underbody" in tags or "engine" in tags:
+	if "chassis" in tags or "frame" in tags or "underbody" in tags or "engine" in tags or "suspension" in tags:
 		return true
-	# Protect corner road tires, but allow under-chassis centered spare tires (like Isuzu Elf) to detach
-	if "tire" in tags or "tyre" in tags:
+	if "tire" in tags or "tyre" in tags or "tread" in tags:
 		if absf(local_center.x) > car_w * 0.28:
 			return true
 	return false
 
 
 func _classify_part_tier(tags: String, world_vol: float, part_len: float, car_l: float) -> int:
-	# Tier 1: Easily detached on light/medium impacts (bumpers, mirrors, chrome, grille, lights, spoilers)
-	if "bumper" in tags or "mirror" in tags or "spoiler" in tags or "wing" in tags or "grille" in tags or "grill" in tags:
+	if "bumper" in tags or "mirror" in tags or "spoiler" in tags or "wing" in tags or "grille" in tags or "grill" in tags or "mudflap" in tags or "badge" in tags:
 		return 1
 	if "light" in tags or "lamp" in tags or "chrome" in tags or "exhaust" in tags or "splitter" in tags or "diffuser" in tags or "front_" in tags:
 		return 1
-	# Tier 2: Detached on medium/hard impacts (hood, doors, trunk, glass, fenders, spare tire)
-	if "hood" in tags or "bonnet" in tags or "boot" in tags or "trunk" in tags or "door" in tags or "fender" in tags:
+	if "hood" in tags or "bonnet" in tags or "boot" in tags or "trunk" in tags or "door" in tags or "fender" in tags or "rear_" in tags:
 		return 2
 	if "glass" in tags or "window" in tags or "windshield" in tags or "skirt" in tags or "tire" in tags or "tyre" in tags:
 		return 2
-	# Heuristic fallback by size for generically named meshes (e.g. Object_10, Object_26)
 	if part_len < car_l * 0.34 and world_vol < 1.2:
 		return 1
 	if part_len < car_l * 0.58:
@@ -373,7 +311,6 @@ func _build_detachable_parts_list(root: Node3D, car_w: float, car_l: float) -> v
 	if all_meshes.size() <= 1:
 		return
 
-	# Find the largest non-wheel structural mesh to ALWAYS keep attached as the core body
 	var core_mesh: MeshInstance3D = null
 	var core_vol: float = -1.0
 	var candidates: Array[Dictionary] = []
@@ -410,7 +347,6 @@ func _build_detachable_parts_list(root: Node3D, car_w: float, car_l: float) -> v
 			"detached": false
 		})
 
-	# Keep the largest core body mesh protected (and any full-length main frame spanning > 88% of vehicle)
 	for entry: Dictionary in candidates:
 		var mi: MeshInstance3D = entry["mesh"]
 		if mi == core_mesh:
@@ -437,7 +373,6 @@ func _setup_damage_vfx() -> void:
 	_shard_mesh.size = Vector3(0.24, 0.06, 0.32)
 	_shard_mesh.material = _shard_mat
 
-	# Impact Sparks Burst
 	var spark_mat := StandardMaterial3D.new()
 	spark_mat.albedo_color = Color(1.0, 0.80, 0.22)
 	spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -447,7 +382,7 @@ func _setup_damage_vfx() -> void:
 
 	_spark_emitter = CPUParticles3D.new()
 	_spark_emitter.mesh = spark_box
-	_spark_emitter.amount = 16
+	_spark_emitter.amount = 14
 	_spark_emitter.lifetime = 0.42
 	_spark_emitter.one_shot = true
 	_spark_emitter.explosiveness = 0.92
@@ -460,7 +395,6 @@ func _setup_damage_vfx() -> void:
 	_spark_emitter.top_level = true
 	add_child(_spark_emitter)
 
-	# Engine Damage Smoke (White/Grey -> Thick Black when critical)
 	_engine_smoke_mat = StandardMaterial3D.new()
 	_engine_smoke_mat.albedo_color = Color(0.75, 0.78, 0.82, 0.52)
 	_engine_smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -492,8 +426,8 @@ func _setup_damage_vfx() -> void:
 func _position_engine_smoke(car_h: float, car_l: float) -> void:
 	if _engine_smoke_emitter == null:
 		return
-	var ey: float = clampf(car_h * 0.55, 0.85, 1.55)
-	var ez: float = -clampf(car_l * 0.38, 1.25, 2.45)
+	var ey: float = clampf(car_h * 0.55, 0.85, 1.75)
+	var ez: float = -clampf(car_l * 0.38, 1.25, 3.00)
 	_engine_smoke_emitter.position = Vector3(0.0, ey, ez)
 
 
@@ -501,24 +435,22 @@ func _on_vehicle_impacted(impact_kmh: float, impact_dir: Vector3, world_pos: Vec
 	if car == null:
 		return
 
-	# 1. Burst impact sparks at hit point
 	if _spark_emitter != null and smoke_enabled:
 		_spark_emitter.global_position = world_pos
 		_spark_emitter.restart()
 		_spark_emitter.emitting = true
 
-	# 2. Decide max tier & number of detachable real mesh parts to knock off
 	var max_tier: int = 1
 	var parts_to_drop: int = 1
 	var shards_to_spawn: int = 2
 	if impact_kmh >= 68.0 or car.vehicle_health <= 32.0:
 		max_tier = 3
 		parts_to_drop = 2
-		shards_to_spawn = 4
+		shards_to_spawn = 3
 	elif impact_kmh >= 46.0 or car.vehicle_health <= 62.0:
 		max_tier = 2
 		parts_to_drop = 1 if impact_kmh < 58.0 else 2
-		shards_to_spawn = 3
+		shards_to_spawn = 2
 
 	var local_hit_dir: Vector3 = (car.global_transform.basis.inverse() * impact_dir).normalized()
 	var detached_now: int = 0
@@ -534,7 +466,6 @@ func _on_vehicle_impacted(impact_kmh: float, impact_dir: Vector3, world_pos: Vec
 			if tier > max_tier:
 				continue
 			var l_center: Vector3 = entry["local_center"]
-			# Prefer parts on the impacted side of the vehicle & lower tier first
 			var side_align: float = l_center.normalized().dot(local_hit_dir) if l_center.length_squared() > 0.01 else 0.0
 			var score: float = side_align * 2.2 - float(tier) * 0.85 + _crash_rng.randf_range(-0.35, 0.35)
 			if score > best_score:
@@ -549,7 +480,6 @@ func _on_vehicle_impacted(impact_kmh: float, impact_dir: Vector3, world_pos: Vec
 				src_mi.visible = false
 				detached_now += 1
 
-	# 3. Always spawn a few tumbling metallic shards (covers single-mesh cars too)
 	var extra_shards: int = shards_to_spawn if detached_now == 0 else maxi(shards_to_spawn - 1, 1)
 	_spawn_procedural_shards(world_pos, impact_kmh, impact_dir, extra_shards)
 
@@ -619,7 +549,7 @@ func _spawn_detached_mesh_debris(src_mi: MeshInstance3D, impact_kmh: float, impa
 		_crash_rng.randf_range(-7.5, 7.5)
 	)
 
-	_register_debris(rb, 7.5)
+	_register_debris(rb, 6.5)
 
 
 func _spawn_procedural_shards(world_pos: Vector3, impact_kmh: float, impact_dir: Vector3, count: int) -> void:
@@ -664,7 +594,7 @@ func _spawn_procedural_shards(world_pos: Vector3, impact_kmh: float, impact_dir:
 			_crash_rng.randf_range(-12.0, 12.0),
 			_crash_rng.randf_range(-12.0, 12.0)
 		)
-		_register_debris(rb, 4.8)
+		_register_debris(rb, 4.2)
 
 
 func _register_debris(rb: RigidBody3D, ttl: float) -> void:
@@ -798,6 +728,7 @@ func _build_fallback_sedan() -> void:
 	model_root.position.y = TIRE_PLANT_OFFSET_Y
 	_fit_blob_shadow_to_car(1.82, 4.00)
 	_build_flush_tail_lights(1.82, 1.32, 4.00)
+	_position_head_spot(1.32, 4.00)
 	_position_smoke_emitters(1.82, 4.00)
 	_position_engine_smoke(1.32, 4.00)
 
@@ -814,7 +745,7 @@ func _build_flush_tail_lights(car_w: float, car_h: float, car_l: float) -> void:
 	brake_light_mat.emission_energy_multiplier = 0.35
 
 	var rear_z: float = car_l * 0.5 + 0.015
-	var lamp_y: float = clampf(car_h * 0.36, 0.38, 0.80)
+	var lamp_y: float = clampf(car_h * 0.36, 0.38, 0.88)
 	var lamp_x: float = car_w * 0.34
 	var sides: Array[float] = [-1.0, 1.0]
 
@@ -846,14 +777,23 @@ func _build_flush_tail_lights(car_w: float, car_h: float, car_l: float) -> void:
 
 func _setup_head_spot() -> void:
 	head_spot = SpotLight3D.new()
-	head_spot.position = Vector3(0.0, 0.72, -1.95)
-	head_spot.light_color = Color(1.0, 0.95, 0.82)
-	head_spot.light_energy = 1.8
-	head_spot.spot_range = 32.0
-	head_spot.spot_angle = 32.0
+	head_spot.position = Vector3(0.0, 0.82, -2.20)
+	head_spot.rotation_degrees = Vector3(-5.0, 0.0, 0.0)
+	head_spot.light_color = Color(1.0, 0.96, 0.85)
+	head_spot.light_energy = 2.6
+	head_spot.spot_range = 48.0
+	head_spot.spot_angle = 38.0
 	head_spot.shadow_enabled = false
 	head_spot.visible = false
 	add_child(head_spot)
+
+
+func _position_head_spot(car_h: float, car_l: float) -> void:
+	if head_spot == null:
+		return
+	var hy: float = clampf(car_h * 0.42, 0.68, 1.25)
+	var hz: float = -(car_l * 0.5 + 0.08)
+	head_spot.position = Vector3(0.0, hy, hz)
 
 
 func _setup_blob_shadow() -> void:
@@ -945,8 +885,8 @@ func _setup_drift_smoke() -> void:
 func _position_smoke_emitters(car_w: float, car_l: float) -> void:
 	if smoke_emitters.size() < 2:
 		return
-	var sx: float = clampf(car_w * 0.42, 0.55, 0.95)
-	var sz: float = clampf(car_l * 0.32, 0.85, 1.85)
+	var sx: float = clampf(car_w * 0.42, 0.55, 1.05)
+	var sz: float = clampf(car_l * 0.32, 0.85, 2.35)
 	smoke_emitters[0].position = Vector3(-sx, 0.14, sz)
 	smoke_emitters[1].position = Vector3(sx, 0.14, sz)
 

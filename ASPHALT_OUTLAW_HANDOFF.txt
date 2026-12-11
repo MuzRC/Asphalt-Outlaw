@@ -2,11 +2,12 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : FASA 5 + PATCH 5.13 SIAP (Sistem Kerosakan & Bahagian Tercabut Universal)
+Fasa Terkini     : FASA 6.10 / 6.10 SIAP (SELESAI PENUH FASA 6 — SEDIA COMMIT, PUSH & FULL APK BUILD)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
 Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | Android APK + PCK Patch
+Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 
 --------------------------------------------------------------------------------
 1. PERATURAN WAJIB UNTUK AI YANG MENYAMBUNG PROJEK INI
@@ -16,13 +17,12 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
    benar-benar perlu diubah suai untuk kemas kini / hotfix baharu.
 3. WAJIB kemaskini fail teks ini (ASPHALT_OUTLAW_HANDOFF.txt) pada setiap fasa
    atau hotfix baharu dan masukkan ke dalam arkib ZIP tersebut.
-4. Aset 3D/Audio dari https://github.com/KenneyNL/Starter-Kit-Racing dimuat turun
-   SECARA AUTOMATIK oleh GitHub Actions semasa proses build (ke dalam folder
-   assets/kenney/ yang diabaikan oleh .gitignore). Jangan commit fail .glb/.ogg
-   Kenney ke repositori.
-5. Aset model 3D tersuai (custom) disimpan di dalam `assets/custom_vehicles/`
-   (BUKAN dalam `assets/kenney/` supaya tidak dipadam oleh CI).
-6. PERATURAN KOD GDSCRIPT 4.6 KETAT (WAJIB LULUS STEP 6b CI):
+4. ASET KENNEY TELAH DIBUANG SEPENUHNYA mulai Fasa 6.1. Semua kenderaan pemain,
+   NPC trafik, dan polis menggunakan model `.gltf` tersuai di dalam folder
+   `assets/custom_vehicles/<nama_folder>/scene.gltf`.
+5. Audio enjin, gelincir tayar, hon, siren, hentaman & hujan dijana secara
+   prosedural (pre-baked `AudioStreamWAV`) tanpa bergantung pada fail luaran.
+6. PERATURAN KOD GDSCRIPT 4.6 KETAT (WAJIB LULUS STEP 5b CI):
    - JANGAN guna `var arr := [...]` atau `for x in [...]` untuk tatasusunan tidak
      bertaip. Sentiasa taip eksplisit: `var arr: Array[T] = [...]`, `for x: T in arr:`.
    - Guna `maxi()/maxf()/mini()/minf()` (JANGAN guna `max()/min()`).
@@ -30,110 +30,83 @@ Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | An
    - Elakkan menamakan pemboleh ubah tempatan sama dengan sifat Node3D (`basis`, `size`).
    - Unit pool tidak aktif disimpan di `(9000, 0, 9000)` dengan `set_physics_process(false)`.
 7. Semua fail ZIP hendaklah berstruktur sedia ekstrak terus ke root repositori
-   GitHub MuzRC/Asphalt-Outlaw.
+   GitHub MuzRC/Asphalt-Outlaw (`C:\Projek\Asphalt-Outlaw` di laptop).
+8. Fasa 6 (6.1 hingga 6.10) kini SELESAI PENUH. Sedia untuk commit & push SEKALI GUS,
+   diikuti 1x build `full_apk` di GitHub Actions.
 
 --------------------------------------------------------------------------------
-2. KONSEP GAME & KEPUTUSAN SENI BINA YANG SUDAH DIKUNCI
+2. KONSEP GAME & BARISAN 10 KENDERAAN TERSUAI (FASA 6)
 --------------------------------------------------------------------------------
-- Tema: Game memandu bebas 3D (open-world driving seperti GTA versi ringan) dengan
-  suasana senja/malam jalanan (moody dusk/night Outlaw vibe).
-- Aliran Babak Penuh:
-  `GameConfig._init()` (Autoload #1: auto-padam patch lapuk & muat `user://updates/patch.pck`
-     SEBELUM Autoload lain seperti `UpdateManager`, `GameData`, dan `CarDatabase` dimuat)
-  -> `Boot.tscn` (papar status versi/patch & terus ke Garaj)
-  -> `MainMenu.tscn` (Garaj 3D Orbit 360°, kereta tersuai sahaja — Mustang NASCAR #22
-     [RM 0], Ford F-150 Raptor SVT [RM 70,000], Isuzu Elf 2006 Lori [RM 0 Ujian],
-     cat/livery asal, upgrade Stage 0-4, semak update)
-  -> `World.tscn` (Dunia 4 Zon + Trafik Kenney + NPC Pejalan Kaki + Polis Kenney 3 Bintang +
-     Bayar Saman + Ganjaran RM 10/KM + Kerosakan & Bahagian Tercabut Universal + Misi +
-     20 Peti + Pay & Spray)
-  <-> Butang `GARAJ` pada HUD untuk ulang-alik semula ke `MainMenu.tscn`.
-- Aset Kenderaan Tersuai Terbina Dalam Full APK:
-  1. `assets/custom_vehicles/2019_nascar_ford_mustang.glb` (Mustang NASCAR #22)
-  2. `assets/custom_vehicles/2010_ford_f-150_raptor_svt.glb` (Ford F-150 Raptor SVT)
-  3. `assets/custom_vehicles/2006_isuzu_elf/scene.gltf` + `scene.bin` + `textures/` (Isuzu Elf 2006)
-- CI/CD GitHub Actions (.github/workflows/build-apk.yml):
-  * `full_apk`  : Menggunakan preset `"Android"` (`[preset.0]`, eksport semua aset penuh)
-                  -> zipalign -> apksigner -> GitHub Release.
-  * `pck_patch` : Menggunakan preset `"AndroidPatch"` (`[preset.1]`) yang mengecualikan
-                  `assets/kenney/*` serta 3 model kenderaan baseline yang sudah ada dalam
-                  Full APK supaya `patch.pck` kekal ringan (~150-300 KB).
-  * Step 6b: Validator GDScript & Scene automatik dalam Godot 4.6 headless.
-  * Patch 5.13 100% SERASI DENGAN `pck_patch` (hanya mengubah 6 skrip `.gd`).
+- Tema: Game memandu bebas 3D open-world dengan 8 pilihan suasana/cuaca (Pagi,
+  Tengah Hari Panas Terik, Petang, Malam, Tengah Malam, Kabus Tebal, Hujan Renyai,
+  Hujan Lebat — termasuk jalan licin semasa hujan).
+- 10 Kenderaan Tersuai dalam `assets/custom_vehicles/` (Bebas Kenney & Ford/Mustang lama):
+  * Garaj Pemain (4 kenderaan):
+    1. `1993_mitsubishi_galant` (`mitsubishi_galant_1993`) — RM 0 (Default pemain baharu & migrasi save lama)
+    2. `2005_toyota_hiace`      (`toyota_hiace_2005`)      — RM 30,000 (Juga NPC Trafik)
+    3. `2015_ford_f-150`        (`ford_f150_2015`)         — RM 70,000 (Garaj sahaja)
+    4. `kenworth_w900`          (`kenworth_w900`)          — RM 150,000 (Juga NPC Trafik)
+  * NPC Trafik Tambahan (5 kenderaan):
+    5. `2006_isuzu_elf`         — NPC Trafik sahaja (dibuang dari Garaj)
+    6. `ud_quon`                — NPC Trafik
+    7. `toyota_aeroace`         — NPC Trafik
+    8. `hino_selega`            — NPC Trafik
+    9. `hino_dutro`             — NPC Trafik
+  * NPC Polis (1 kenderaan):
+    10. `2003_ford_crown_victoria_interceptor` — Peronda Polis & Roadblock
+- Sistem Kerosakan: Kedua-dua kenderaan pemain DAN kenderaan NPC (Trafik & Polis)
+  boleh rosak dengan bahagian 3D luaran tercabut melayang, percikan api & asap.
+- Prestasi FPS: Had trafik NPC dikawal ikut kualiti grafik (Rendah: 4, Sederhana: 6,
+  Tinggi: 8) dengan *shared PackedScene cache*.
 
 --------------------------------------------------------------------------------
-3. PECAHAN PENUH 5 FASA + PATCH 5.1..5.13 & HOTFIX 5.4, 5.5 & STATUS SEMASA
+3. STATUS FASA 6 (PECAHAN 10 SUB-FASA: 6.1 HINGGA 6.10 — SEMUA SIAP)
 --------------------------------------------------------------------------------
-[SIAP] FASA 1: Tapak Konfigurasi & Pipeline CI/CD (APK + PCK)
-[SIAP] FASA 2 + HOTFIX 2.1: Teras Fizik Kereta 4-Roda, AT/MT, Multi-Touch HUD & Tetapan
-[SIAP] FASA 3 + HOTFIX 2.2 + HOTFIX 3.1: Dunia Open-World 4 Zon, Minimap 2D, Updater & CI Validator
-[SIAP] FASA 4 + HOTFIX 4.1: Trafik AI (Lorong Kiri Malaysia), Polis 3 Bintang, BFS & Roadblock
-[SIAP] FASA 5 + PATCH 5.1: Garaj 3D, Simpanan JSON, Misi, Peti, NPC Pejalan Kaki & Boost Audio
-[SIAP] PATCH 5.2: Mustang NASCAR #22 (RM 1,000), 6-Gear + Upgrade Stage 4, NOS & Baiki Polis/Garaj
-[BATAL] PATCH 5.3: Dibatalkan oleh pengguna (kereta polis kekal guna aset Kenney ringan).
-[SIAP] HOTFIX 5.4: Baiki Paparan Kereta di Garaj 3D & Skala Penuh Mustang NASCAR #22
-[SIAP] HOTFIX 5.5: Kawalan Drift Handbrake Sahaja & Kestabilan Anti-Roll Selekoh
-[SIAP] PATCH 5.6: Sistem Bayar Saman Polis (HUD + Busted) & Ganjaran RM 10/KM Memandu
-[SIAP] PATCH 5.7: Buang Semua Kereta Kenney daripada Garaj Pilihan Pemain
-[SIAP] PATCH 5.8: Tambah Kereta Tersuai Ford F-150 Raptor SVT (RM 70,000)
-[SIAP] PATCH 5.9: Tambah Lori Isuzu Elf 2006 (Fizik Kenderaan Berat, RM 0 Ujian)
-[SIAP] PATCH 5.10: Optimasi Saiz PCK Patch (Preset AndroidPatch Tanpa Bungkus Ulang Aset Lama)
-[SIAP] PATCH 5.11: Baiki Arah Depan (90°) & Saiz Penuh Lori Isuzu Elf 2006 (5.6m x 2.15m)
-[SIAP] PATCH 5.12: Baiki Pemasangan Awal `.pck` (Pre-Autoload Mount) & Auto-Padam Patch Lapuk
+[SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
+[SIAP] FASA 6.1: Buang Kenney dari CI/CD & Kemas Kini Penapis Export `AndroidPatch`
+[SIAP] FASA 6.2: `GameConfig.gd` & `Phase1TestWorld.gd` (Bebas Kenney + 8 Mod Suasana/Cuaca)
+[SIAP] FASA 6.3: `CarDatabase.gd` (4 Kenderaan Garaj + 7 NPC Trafik + 1 Polis Crown Victoria)
+[SIAP] FASA 6.4: `GameData.gd` & `GarageController.gd` (Migrasi Galant & Pentas Garaj Dinamik)
+[SIAP] FASA 6.5: `CarPhysics.gd`, `CarVisuals.gd` & `CarAudio.gd` (Jalan Licin Hujan + Lampu Automatik + Audio Prosedural)
+[SIAP] FASA 6.6: `scripts/ai/TrafficAI.gd` (7 Model GLTF Tersuai + Hitbox Dinamik + Kerosakan NPC Tercabut)
+[SIAP] FASA 6.7: `scripts/ai/TrafficManager.gd` (Shared PackedScene Cache + Had FPS 4/6/8 NPC)
+[SIAP] FASA 6.8: `scripts/ai/PoliceAI.gd` & `scripts/ai/WantedSystem.gd` (Crown Victoria + Siren + Kerosakan Polis Tercabut)
+[SIAP] FASA 6.9: `scripts/world/OpenWorldBuilder.gd` (8 Suasana/Cuaca + Hujan Zarah + Kilat 3 Minit + Audio Hujan/Guruh)
 
-[SIAP] PATCH 5.13: Sistem Kerosakan Realistik & Bahagian Tercabut Universal (Semua Kenderaan)
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch5.13.zip — 7 fail, 100% serasi `pck_patch`).
-  Ciri baharu yang ditambah untuk SEMUA kenderaan pemain (Mustang, Raptor, Isuzu Elf & masa depan):
-    1. Pengesan Perlanggaran & Kerosakan (`CarPhysics.gd`):
-       - `contact_monitor = true` + pengesanan perubahan halaju mendadak (`vehicle_impacted`).
-       - Sistem kesihatan kenderaan (`vehicle_health` 0..100%) dengan mod limp lembut apabila
-         rosak teruk (< 25% HP) supaya masih boleh dipandu ke Bengkel Pay & Spray.
-       - Fungsi `repair_vehicle()` memulihkan 100% HP dan memasang semula semua bahagian tercabut
-         apabila masuk Bengkel Pay & Spray atau tekan butang `RESET`.
-    2. Bahagian 3D Tercabut Secara Fizik (`CarVisuals.gd`):
-       - Pengelas universal mengesan bahagian luaran pada mana-mana model `.glb`/`.gltf`
-         (cermin sisi, bumper, gril, pintu, bonet, tingkap, tayar simpanan, panel kotak kargo)
-         sambil melindungi casis teras & 4 roda pemanduan supaya kenderaan tidak ghaib.
-       - Bahagian yang tercabut bertukar menjadi `RigidBody3D` berpusat tepat pada geometri asal,
-         melayang, berpusing & melantun di atas jalan (maksimum 12 serpihan aktif, auto-padam
-         selepas ~5–7.5 saat untuk mengekalkan FPS lancar).
-       - Tambahan percikan api hentaman, serpihan logam prosedural, serta asap enjin berperingkat
-         (putih pada HP <= 62%, hitam tebal pada HP <= 30%).
-    3. Audio Hentaman, Gegaran Kamera & HUD (`CarAudio.gd`, `FollowCamera.gd`, `HUDController.gd`, `MissionManager.gd`):
-       - Bunyi hentaman besi/dentuman prosedural yang dipra-jana (0% beban CPU per bingkai).
-       - Gegaran kamera (`camera shake`) mengikut kekuatan perlanggaran.
-       - Paparan `HP %` & amaran kerosakan pada HUD + baiki penuh 100% di Bengkel Pay & Spray.
-  Fail Dalam Arkib Patch 5.13 (7 fail):
-    - scripts/vehicle/CarPhysics.gd       [DIUBAH - pengesan impak, HP, limp mode & repair_vehicle]
-    - scripts/vehicle/CarVisuals.gd       [DIUBAH - bahagian tercabut universal, percikan & asap enjin]
-    - scripts/vehicle/CarAudio.gd         [DIUBAH - bunyi hentaman logam prosedural]
-    - scripts/vehicle/FollowCamera.gd     [DIUBAH - gegaran kamera semasa eksiden]
-    - scripts/world/MissionManager.gd     [DIUBAH - Pay & Spray baiki semula kenderaan 100%]
-    - scripts/ui/HUDController.gd         [DIUBAH - paparan HP & notifikasi perlanggaran]
-    - ASPHALT_OUTLAW_HANDOFF.txt          [WAJIB KEMASKINI SETIAP PATCH/HOTFIX]
+[SIAP] FASA 6.10: `scenes/ui/DrivingHUD.tscn` & `scripts/ui/HUDController.gd` (Pemilih 8 Suasana dalam Tetapan + Penutup Fasa 6)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Fasa6.10.zip — 3 fail; SEDIA COMMIT, PUSH & FULL APK BUILD).
+  Perubahan yang dilakukan:
+    1. `scenes/ui/DrivingHUD.tscn`:
+       - Menggantikan baris `CarRow` lama (pemilih model Kenney) dengan baris `WeatherRow`
+         (`Suasana / Cuaca`, butang `<` `BtnWeatherPrev`, paparan `LblWeather`, dan butang `>`
+         `BtnWeatherNext`) dalam panel Tetapan tanpa memanjangkan saiz modal.
+       - Mengemas kini tajuk panel kepada `TETAPAN PEMANDUAN, CUACA & KEMAS KINI`.
+    2. `scripts/ui/HUDController.gd`:
+       - Membuang sepenuhnya rujukan `lbl_car_model` serta panggilan lapuk
+         `car_visuals.cycle_vehicle_model()` agar lulus Step 5b CI GDScript 4.6.
+       - Menyambungkan `BtnWeatherPrev` & `BtnWeatherNext` ke `_cycle_weather_mode()` yang
+         memutar kesemua 8 mod suasana/cuaca (`GameConfig.WeatherMode`), menyimpan tetapan
+         secara automatik, dan mengemas kini warna label + amaran `(Jalan Licin)` untuk mod hujan.
+       - Menambah `_exit_tree()` bagi memutuskan isyarat `GameData` & `UpdateManager` dengan bersih.
+  Fail Dalam Arkib Fasa 6.10 (3 fail):
+    - scenes/ui/DrivingHUD.tscn           [DIUBAH - baris pemilih 8 suasana/cuaca]
+    - scripts/ui/HUDController.gd         [DIUBAH - logik 8 suasana + bebas cycle_vehicle_model lama]
+    - ASPHALT_OUTLAW_HANDOFF.txt          [DIKEMASKINI - Fasa 6.1..6.10 selesai penuh]
 
 --------------------------------------------------------------------------------
-4. REKOD BUILD & LOG PERUBAHAN LENGKAP
+4. REKOD BUILD & LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
-- [2026-12-10] FASA 1 (Asphalt-Outlaw-Fasa1.zip) — 11 fail tapak asas & CI/CD.
-- [2026-12-10] FASA 2 (Asphalt-Outlaw-Fasa2.zip) — 10 fail fizik, audio, kamera, HUD.
-- [2026-12-10] HOTFIX 2.1 (Asphalt-Outlaw-Fasa2-Hotfix2.1.zip) — 10 fail (9 FPS -> 45 FPS, Tetapan).
-- [2026-12-10] FASA 3 + HOTFIX 2.2 (Asphalt-Outlaw-Fasa3.zip) — 11 fail (peta 4 zon, minimap, updater, bayang).
-- [2026-12-10] HOTFIX 3.1 (Asphalt-Outlaw-Fasa3-Hotfix3.1.zip) — 7 fail (type-inference 4.6 + Step 6b CI).
-- [2026-12-10] FASA 4 (Asphalt-Outlaw-Fasa4.zip) — 11 fail (trafik AI, polis 3 bintang, roadblock).
-- [2026-12-10] HOTFIX 4.1 (Asphalt-Outlaw-Fasa4-Hotfix4.1.zip) — 6 fail (polis dekat 32-58m, BFS, tiada free escape).
-- [2026-12-10] FASA 5 (Asphalt-Outlaw-Fasa5.zip) — 13 fail (Garaj 3D, 6 kereta, cat/upgrade, misi, peti, Pay&Spray, save JSON).
-- [2026-12-10] PATCH 5.1 (Asphalt-Outlaw-Patch5.1.zip) — 10 fail (NPC pejalan kaki reaktif & boost audio keseluruhan).
-- [2026-12-10] PATCH 5.2 (Asphalt-Outlaw-Patch5.2.zip) — 11 fail (Mustang NASCAR #22 RM1000, 6-gear + Stage 4, NOS, polis jarak selamat, butang beli Garaj).
-- [2026-12-10] PATCH 5.3 — Dibatalkan (polis kekal guna model Kenney ringan).
-- [2026-12-10] HOTFIX 5.4 (Asphalt-Outlaw-Hotfix5.4.zip) — 3 fail (baiki showroom Garaj 3D kosong + skala 150x Mustang NASCAR).
-- [2026-12-11] HOTFIX 5.5 (Asphalt-Outlaw-Hotfix5.5.zip) — 2 fail (drift handbrake sahaja + anti-roll bar & stabilizer selekoh).
-- [2026-12-11] PATCH 5.6 (Asphalt-Outlaw-Patch5.6.zip) — 3 fail (bayar saman HUD & busted + ganjaran memandu RM 10/KM).
-- [2026-12-11] PATCH 5.7 (Asphalt-Outlaw-Patch5.7.zip) — 3 fail (buang semua kereta Kenney dari garaj pemain + migrasi save).
-- [2026-12-11] PATCH 5.8 (Asphalt-Outlaw-Patch5.8.zip) — 2 fail (tambah Ford F-150 Raptor SVT RM 70,000).
-- [2026-12-11] PATCH 5.9 (Asphalt-Outlaw-Patch5.9.zip) — 2 fail (tambah Isuzu Elf 2006 fizik lori berat RM 0).
-- [2026-12-11] PATCH 5.10 (Asphalt-Outlaw-Patch5.10.zip) — 3 fail (preset AndroidPatch untuk kecilkan saiz patch.pck tanpa bungkus ulang aset lama).
-- [2026-12-11] PATCH 5.11 (Asphalt-Outlaw-Patch5.11.zip) — 5 fail (baiki arah depan 90° & saiz penuh 5.6m x 2.15m lori Isuzu Elf 2006).
-- [2026-12-11] PATCH 5.12 (Asphalt-Outlaw-Patch5.12.zip) — 4 fail (baiki pemuat awal .pck dalam GameConfig._init(), auto-padam patch lapuk & clean quit).
-- [2026-12-11] PATCH 5.13 (Asphalt-Outlaw-Patch5.13.zip) — 7 fail (sistem kerosakan & bahagian tercabut universal, percikan api, asap enjin, bunyi impak & gegaran kamera).
+- [2026-12-10] FASA 1..5 & PATCH 5.1..5.4 — Siap.
+- [2026-12-11] HOTFIX 5.5 — Drift handbrake sahaja & anti-roll bar.
+- [2026-12-11] PATCH 5.6..5.13 — Bayar saman, RM 10/KM, preset AndroidPatch, pre-autoload .pck, sistem kerosakan & bahagian tercabut universal.
+- [2026-12-11] FASA 6.1 (Asphalt-Outlaw-Fasa6.1.zip) — 4 fail (buang Kenney dari CI, export_presets & .gitignore).
+- [2026-12-11] FASA 6.2 (Asphalt-Outlaw-Fasa6.2.zip) — 3 fail (buang fungsi Kenney dari GameConfig & Phase1TestWorld, tambah 8 mod suasana/cuaca & pekali licin hujan).
+- [2026-12-11] FASA 6.3 (Asphalt-Outlaw-Fasa6.3.zip) — 2 fail (CarDatabase 4 Garaj baharu + 7 NPC Trafik + 1 Polis Crown Victoria, bebas Kenney).
+- [2026-12-11] FASA 6.4 (Asphalt-Outlaw-Fasa6.4.zip) — 3 fail (GameData migrasi Galant & GarageController kamera/pentas dinamik bebas Kenney).
+- [2026-12-11] FASA 6.5 (Asphalt-Outlaw-Fasa6.5.zip) — 4 fail (CarPhysics jalan licin hujan & suspensi treler, CarVisuals lampu malam automatik & CarAudio bebas Kenney).
+- [2026-12-11] FASA 6.6 (Asphalt-Outlaw-Fasa6.6.zip) — 2 fail (TrafficAI 7 model GLTF tersuai, hitbox & raycast dinamik, lampu suasana, kerosakan NPC bahagian tercabut & pool 9000).
+- [2026-12-11] FASA 6.7 (Asphalt-Outlaw-Fasa6.7.zip) — 2 fail (TrafficManager shared PackedScene cache, 7 NPC CarDatabase, had FPS 4/6/8 & jarak spawn 22m).
+- [2026-12-11] FASA 6.8 (Asphalt-Outlaw-Fasa6.8.zip) — 3 fail (PoliceAI & WantedSystem Crown Victoria shared cache, lampu suasana, siren + impak prosedural & kerosakan polis bahagian tercabut).
+- [2026-12-11] FASA 6.9 (Asphalt-Outlaw-Fasa6.9.zip) — 2 fail (OpenWorldBuilder 8 suasana/cuaca, langit malam gelap tapi jalan jelas, hujan zarah, kilat setiap 3 minit & audio hujan/guruh prosedural).
+- [2026-12-11] FASA 6.10 (Asphalt-Outlaw-Fasa6.10.zip) — 3 fail (DrivingHUD & HUDController pemilih 8 suasana/cuaca dalam Tetapan, buang cycle_vehicle_model lama & penutup Fasa 6 sedia full_apk).
 ================================================================================

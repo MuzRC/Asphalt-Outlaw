@@ -38,26 +38,6 @@ func _apply_settings(cfg: Dictionary) -> void:
 			skid_player.play()
 
 
-func _find_kenney_audio(keyword: String) -> String:
-	var dir_path: String = "res://assets/kenney/audio"
-	if not DirAccess.dir_exists_absolute(dir_path):
-		return ""
-	var dir: DirAccess = DirAccess.open(dir_path)
-	if dir == null:
-		return ""
-	dir.list_dir_begin()
-	var fn: String = dir.get_next()
-	while fn != "":
-		if not dir.current_is_dir():
-			var low: String = fn.to_lower()
-			if keyword in low and (low.ends_with(".ogg") or low.ends_with(".wav")):
-				dir.list_dir_end()
-				return dir_path + "/" + fn
-		fn = dir.get_next()
-	dir.list_dir_end()
-	return ""
-
-
 func _create_baked_engine_wav() -> AudioStreamWAV:
 	var mix_rate: int = 22050
 	var sample_count: int = 8192
@@ -117,7 +97,6 @@ func _create_baked_skid_wav() -> AudioStreamWAV:
 
 
 func _create_baked_crash_wav() -> AudioStreamWAV:
-	# Punchy low thud + metallic crunch noise burst (~0.36s, pre-baked once)
 	var mix_rate: int = 11025
 	var sample_count: int = 4000
 	var rng := RandomNumberGenerator.new()
@@ -147,38 +126,16 @@ func _create_baked_crash_wav() -> AudioStreamWAV:
 func _setup_engine_audio() -> void:
 	engine_player = AudioStreamPlayer.new()
 	engine_player.volume_db = -2.0
-	add_child(engine_player)
-
-	var kenney_engine: String = _find_kenney_audio("engine")
-	if kenney_engine != "" and ResourceLoader.exists(kenney_engine):
-		var stream: Resource = ResourceLoader.load(kenney_engine)
-		if stream is AudioStream:
-			if stream is AudioStreamOggVorbis:
-				(stream as AudioStreamOggVorbis).loop = true
-			engine_player.stream = stream as AudioStream
-			engine_player.play()
-			return
-
 	engine_player.stream = _create_baked_engine_wav()
+	add_child(engine_player)
 	engine_player.play()
 
 
 func _setup_skid_audio() -> void:
 	skid_player = AudioStreamPlayer.new()
 	skid_player.volume_db = -55.0
-	add_child(skid_player)
-
-	var kenney_skid: String = _find_kenney_audio("skid")
-	if kenney_skid != "" and ResourceLoader.exists(kenney_skid):
-		var stream: Resource = ResourceLoader.load(kenney_skid)
-		if stream is AudioStream:
-			if stream is AudioStreamOggVorbis:
-				(stream as AudioStreamOggVorbis).loop = true
-			skid_player.stream = stream as AudioStream
-			skid_player.play()
-			return
-
 	skid_player.stream = _create_baked_skid_wav()
+	add_child(skid_player)
 	skid_player.play()
 
 

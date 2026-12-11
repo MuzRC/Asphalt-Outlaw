@@ -655,7 +655,7 @@ theme_override_constants/separation = 12
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
 theme_override_font_sizes/font_size = 24
-text = "TETAPAN PEMANDUAN, GRAFIK & KEMAS KINI"
+text = "TETAPAN PEMANDUAN, CUACA & KEMAS KINI"
 horizontal_alignment = 1
 
 [node name="SensRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
@@ -787,32 +787,33 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 15
 text = "TRAFIK & POLIS: ON"
 
-[node name="CarRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+[node name="WeatherRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Model Kereta"
+text = "Suasana / Cuaca"
 
-[node name="BtnCarPrev" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
+[node name="BtnWeatherPrev" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow"]
 custom_minimum_size = Vector2(52, 38)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 18
 text = "<"
 
-[node name="LblCarModel" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
+[node name="LblWeather" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
 theme_override_font_sizes/font_size = 15
-text = "1/1: sedan"
+text = "3. Petang"
 horizontal_alignment = 1
 clip_text = true
 
-[node name="BtnCarNext" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow"]
+[node name="BtnWeatherNext" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow"]
 custom_minimum_size = Vector2(52, 38)
 layout_mode = 2
 focus_mode = 0

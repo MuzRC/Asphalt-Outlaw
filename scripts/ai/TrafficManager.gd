@@ -3,17 +3,19 @@ class_name TrafficManager
 
 signal player_hit_traffic(impact_speed_kmh: float, hit_pos: Vector3)
 
-const MAX_POOL_SIZE := 14
+const MAX_POOL_SIZE := 8
 const SPAWN_MIN_DIST := 95.0
 const SPAWN_MAX_DIST := 215.0
 const DESPAWN_DIST := 250.0
+const MIN_SPAWN_CLEARANCE_SQ := 484.0 # 22m clearance for long buses & trailers
 
 var graph: WaypointGraph
 var player_car: CarPhysics
 var _pool: Array[TrafficAI] = []
+var _scene_cache: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _manage_timer: float = 0.0
-var _target_active_count: int = 11
+var _target_active_count: int = 6
 var _traffic_enabled: bool = true
 
 var _horn_player: AudioStreamPlayer
@@ -28,13 +30,21 @@ func setup(wp_graph: WaypointGraph, target_player: CarPhysics) -> void:
 	_rng.seed = 202644
 
 	_setup_audio()
+	_preload_shared_scene_cache()
 	_build_pool()
 
+	if not GameConfig.settings_changed.is_connected(_apply_settings):
+		GameConfig.settings_changed.connect(_apply_settings)
 	_apply_settings(GameConfig.settings)
-	GameConfig.settings_changed.connect(_apply_settings)
 
 	if _traffic_enabled:
 		_fill_traffic_bubble(true)
+
+
+func _exit_tree() -> void:
+	if GameConfig.settings_changed.is_connected(_apply_settings):
+		GameConfig.settings_changed.disconnect(_apply_settings)
+	_scene_cache.clear()
 
 
 func _apply_settings(cfg: Dictionary) -> void:
@@ -43,16 +53,25 @@ func _apply_settings(cfg: Dictionary) -> void:
 	_master_volume = clampf(float(cfg.get("audio_volume", 0.85)), 0.0, 1.2)
 
 	var quality: int = int(cfg.get("graphics_quality", 1))
-	if quality == 0:
-		_target_active_count = 8
+	if quality <= 0:
+		_target_active_count = 4
 	elif quality == 1:
-		_target_active_count = 11
+		_target_active_count = 6
 	else:
-		_target_active_count = 14
+		_target_active_count = 8
 
 	if not _traffic_enabled:
 		for car: TrafficAI in _pool:
 			car.deactivate()
+		return
+
+	var active_now: int = 0
+	for car: TrafficAI in _pool:
+		if car.is_active:
+			if active_now >= _target_active_count:
+				car.deactivate()
+			else:
+				active_now += 1
 
 
 func _create_shared_shadow_material() -> StandardMaterial3D:
@@ -78,7 +97,7 @@ func _create_shared_shadow_material() -> StandardMaterial3D:
 
 
 func _create_baked_horn_wav() -> AudioStreamWAV:
-	# Loud dual-tone car horn (420 Hz + 525 Hz, 0.30s, ~92% PCM amplitude)
+	# Dual-tone vehicle horn (420 Hz + 525 Hz, 0.30s procedural PCM)
 	var mix_rate: int = 11025
 	var sample_count: int = 3307
 	var data := PackedByteArray()
@@ -106,11 +125,11 @@ func _create_baked_horn_wav() -> AudioStreamWAV:
 
 
 func _create_baked_crash_wav() -> AudioStreamWAV:
-	# Punchy metal-crunch impact thud (0.24s)
+	# Punchy metal-crunch impact thud (0.24s procedural PCM)
 	var mix_rate: int = 11025
 	var sample_count: int = 2646
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8080
+	var noise_rng := RandomNumberGenerator.new()
+	noise_rng.seed = 8080
 	var data := PackedByteArray()
 	data.resize(sample_count * 2)
 
@@ -118,7 +137,7 @@ func _create_baked_crash_wav() -> AudioStreamWAV:
 		var t: float = float(i) / float(sample_count)
 		var env: float = exp(-t * 11.0)
 		var boom: float = sin(t * TAU * 22.0) * 0.55
-		var crunch: float = rng.randf_range(-0.65, 0.65)
+		var crunch: float = noise_rng.randf_range(-0.65, 0.65)
 		var s: float = clampf((boom + crunch) * env, -1.0, 1.0)
 		var pcm: int = clampi(int(round(s * 31000.0)), -32768, 32767)
 		data.encode_s16(i * 2, pcm)
@@ -144,32 +163,55 @@ func _setup_audio() -> void:
 	add_child(_crash_player)
 
 
+func _preload_shared_scene_cache() -> void:
+	_scene_cache.clear()
+	var specs: Array[Dictionary] = CarDatabase.get_npc_traffic_vehicles()
+	for spec: Dictionary in specs:
+		var mpath: String = str(spec.get("model_path", ""))
+		if mpath == "" or _scene_cache.has(mpath):
+			continue
+		if ResourceLoader.exists(mpath):
+			var loaded_res: Resource = ResourceLoader.load(mpath)
+			if loaded_res is PackedScene:
+				_scene_cache[mpath] = loaded_res as PackedScene
+
+
+func _get_cached_scene(model_path: String) -> PackedScene:
+	if model_path == "":
+		return null
+	if _scene_cache.has(model_path):
+		var cached: Variant = _scene_cache[model_path]
+		if cached is PackedScene:
+			return cached as PackedScene
+	return null
+
+
 func _build_pool() -> void:
 	var shared_shadow: StandardMaterial3D = _create_shared_shadow_material()
-	var kenney_paths: Array[String] = GameConfig.get_kenney_vehicle_paths()
-	var civ_paths: Array[String] = []
-	for p: String in kenney_paths:
-		if not ("police" in p.get_file().to_lower()):
-			civ_paths.append(p)
-	if civ_paths.is_empty():
-		civ_paths = kenney_paths
+	var specs: Array[Dictionary] = CarDatabase.get_npc_traffic_vehicles()
+	var fallback_spec: Dictionary = {
+		"id": "npc_fallback",
+		"name": "Kenderaan Trafik",
+		"model_path": "",
+		"model_yaw_deg": 0.0,
+		"target_length": 4.75,
+		"target_width": 1.92,
+		"hitbox_height": 1.85,
+		"speed_mult": 1.0,
+		"max_hp": 85.0,
+		"fallback_color": Color(0.78, 0.80, 0.84)
+	}
 
-	var fallback_colors: Array[Color] = [
-		Color(0.76, 0.22, 0.20),
-		Color(0.84, 0.68, 0.18),
-		Color(0.24, 0.56, 0.36),
-		Color(0.78, 0.80, 0.84),
-		Color(0.32, 0.42, 0.58),
-		Color(0.64, 0.36, 0.18)
-	]
-
+	var spec_count: int = specs.size()
 	for i in range(MAX_POOL_SIZE):
 		var car := TrafficAI.new()
 		car.name = "TrafficCar_%d" % i
 		add_child(car)
-		var mpath: String = civ_paths[i % civ_paths.size()] if civ_paths.size() > 0 else ""
-		var col: Color = fallback_colors[i % fallback_colors.size()]
-		car.setup(graph, player_car, mpath, shared_shadow, col, i)
+
+		var spec: Dictionary = specs[i % spec_count] if spec_count > 0 else fallback_spec
+		var mpath: String = str(spec.get("model_path", ""))
+		var packed_scene: PackedScene = _get_cached_scene(mpath)
+		car.setup(graph, player_car, spec, shared_shadow, i, packed_scene)
 		car.hit_by_player.connect(_on_traffic_hit)
 		car.horn_requested.connect(_on_horn_requested)
 		_pool.append(car)
@@ -187,10 +229,10 @@ func _on_horn_requested(world_pos: Vector3) -> void:
 	if not _audio_enabled or _master_volume <= 0.01 or _horn_player == null or player_car == null:
 		return
 	var d: float = player_car.global_position.distance_to(world_pos)
-	if d > 60.0:
+	if d > 65.0:
 		return
 	if not _horn_player.playing:
-		_horn_player.pitch_scale = _rng.randf_range(0.92, 1.12)
+		_horn_player.pitch_scale = _rng.randf_range(0.82, 1.10)
 		_horn_player.volume_db = 1.5 + linear_to_db(maxf(_master_volume, 0.02))
 		_horn_player.play()
 
@@ -201,6 +243,10 @@ func get_active_positions() -> Array[Vector2]:
 		if car.is_active:
 			out.append(Vector2(car.global_position.x, car.global_position.z))
 	return out
+
+
+func get_cached_model_count() -> int:
+	return _scene_cache.size()
 
 
 func _process(delta: float) -> void:
@@ -216,9 +262,17 @@ func _is_spot_clear(pos2d: Vector2) -> bool:
 	for car: TrafficAI in _pool:
 		if car.is_active:
 			var cp := Vector2(car.global_position.x, car.global_position.z)
-			if cp.distance_squared_to(pos2d) < 324.0:
+			if cp.distance_squared_to(pos2d) < MIN_SPAWN_CLEARANCE_SQ:
 				return false
 	return true
+
+
+func _collect_inactive_pool() -> Array[TrafficAI]:
+	var out: Array[TrafficAI] = []
+	for car: TrafficAI in _pool:
+		if not car.is_active:
+			out.append(car)
+	return out
 
 
 func _fill_traffic_bubble(initial_burst: bool) -> void:
@@ -236,15 +290,28 @@ func _fill_traffic_bubble(initial_burst: bool) -> void:
 			else:
 				active_count += 1
 
+	if active_count >= _target_active_count:
+		return
+
+	var inactive_cars: Array[TrafficAI] = _collect_inactive_pool()
+	if inactive_cars.is_empty():
+		return
+
+	# Randomize selection order so all 7 custom NPC models appear across Low/Med/High tiers
+	var n_inact: int = inactive_cars.size()
+	for idx in range(n_inact - 1, 0, -1):
+		var swap_idx: int = _rng.randi_range(0, idx)
+		var tmp: TrafficAI = inactive_cars[idx]
+		inactive_cars[idx] = inactive_cars[swap_idx]
+		inactive_cars[swap_idx] = tmp
+
 	var spawn_budget: int = _target_active_count if initial_burst else 2
 	var spawned: int = 0
 	var min_d: float = 55.0 if initial_burst else SPAWN_MIN_DIST
 
-	for car: TrafficAI in _pool:
+	for car: TrafficAI in inactive_cars:
 		if active_count >= _target_active_count or spawned >= spawn_budget:
 			break
-		if car.is_active:
-			continue
 		var spot: Dictionary = graph.find_spawn_on_road(player_xz, min_d, SPAWN_MAX_DIST, _rng, fwd_xz)
 		if spot.is_empty():
 			continue

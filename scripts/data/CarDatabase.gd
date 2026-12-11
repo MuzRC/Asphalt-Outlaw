@@ -2,77 +2,204 @@ extends RefCounted
 class_name CarDatabase
 
 const MAX_UPGRADE_STAGE := 4
-const DEFAULT_CAR_ID := "nascar_mustang"
+const DEFAULT_CAR_ID := "mitsubishi_galant_1993"
 
 
 static func get_all_cars() -> Array[Dictionary]:
 	var out: Array[Dictionary] = [
 		{
-			"id": "nascar_mustang",
-			"name": "Mustang NASCAR #22",
-			"tagline": "Jentera V8 NASCAR 2019 dengan kelajuan puncak & aerodinamik litar.",
+			"id": "mitsubishi_galant_1993",
+			"name": "Mitsubishi Galant 1993",
+			"tagline": "Sedan JDM klasik lincah yang seimbang untuk pemanduan bandar & selekoh.",
 			"price": 0,
-			"custom_model_path": "res://assets/custom_vehicles/2019_nascar_ford_mustang.glb",
+			"custom_model_path": "res://assets/custom_vehicles/1993_mitsubishi_galant/scene.gltf",
 			"model_yaw_deg": 180.0,
+			"target_length": 4.45,
+			"target_width": 1.88,
+			"showroom_cam_dist": 6.8,
 			"preserve_livery": true,
-			"model_hints": [],
-			"fallback_idx": 0,
-			"mass": 1120.0,
-			"peak_engine_torque": 355.0,
-			"final_drive": 3.95,
-			"max_rpm": 7800.0,
-			"redline_rpm": 7300.0,
-			"aero_drag_coeff": 0.37,
-			"front_lateral_grip": 7.3,
-			"rear_lateral_grip": 7.2,
-			"brake_force_max": 9000.0,
-			"suspension_rest_dist": 0.39
+			"mass": 1240.0,
+			"peak_engine_torque": 255.0,
+			"final_drive": 4.25,
+			"max_rpm": 7400.0,
+			"redline_rpm": 6900.0,
+			"aero_drag_coeff": 0.39,
+			"front_lateral_grip": 6.5,
+			"rear_lateral_grip": 6.6,
+			"brake_force_max": 7800.0,
+			"suspension_rest_dist": 0.40
 		},
 		{
-			"id": "ford_raptor_svt",
-			"name": "Ford F-150 Raptor SVT",
-			"tagline": "Trak prestasi V8 SVT 2010 dengan kelajuan & cengkaman setara jentera litar.",
-			"price": 70000,
-			"custom_model_path": "res://assets/custom_vehicles/2010_ford_f-150_raptor_svt.glb",
-			"model_yaw_deg": 180.0,
-			"preserve_livery": true,
-			"model_hints": [],
-			"fallback_idx": 0,
-			"mass": 1120.0,
-			"peak_engine_torque": 355.0,
-			"final_drive": 3.95,
-			"max_rpm": 7800.0,
-			"redline_rpm": 7300.0,
-			"aero_drag_coeff": 0.37,
-			"front_lateral_grip": 7.3,
-			"rear_lateral_grip": 7.2,
-			"brake_force_max": 9000.0,
-			"suspension_rest_dist": 0.39
-		},
-		{
-			"id": "isuzu_elf_2006",
-			"name": "Isuzu Elf 2006 (Lori)",
-			"tagline": "Lori diesel komersial berat dengan tork mendaki padu & casis lasak.",
-			"price": 0,
-			"custom_model_path": "res://assets/custom_vehicles/2006_isuzu_elf/scene.gltf",
+			"id": "toyota_hiace_2005",
+			"name": "Toyota Hiace 2005",
+			"tagline": "Van komersial serba boleh dengan tork diesel stabil dan pengendalian mudah.",
+			"price": 30000,
+			"custom_model_path": "res://assets/custom_vehicles/2005_toyota_hiace/scene.gltf",
 			"model_yaw_deg": 90.0,
-			"target_length": 5.6,
-			"target_width": 2.15,
+			"target_length": 4.75,
+			"target_width": 1.92,
+			"showroom_cam_dist": 7.4,
 			"preserve_livery": true,
-			"model_hints": [],
-			"fallback_idx": 0,
-			"mass": 2650.0,
-			"peak_engine_torque": 420.0,
-			"final_drive": 4.85,
-			"max_rpm": 4800.0,
-			"redline_rpm": 4300.0,
-			"aero_drag_coeff": 0.78,
-			"front_lateral_grip": 5.0,
-			"rear_lateral_grip": 5.6,
-			"brake_force_max": 11800.0,
-			"suspension_rest_dist": 0.50
+			"mass": 1850.0,
+			"peak_engine_torque": 325.0,
+			"final_drive": 4.30,
+			"max_rpm": 5600.0,
+			"redline_rpm": 5100.0,
+			"aero_drag_coeff": 0.54,
+			"front_lateral_grip": 5.8,
+			"rear_lateral_grip": 6.1,
+			"brake_force_max": 9400.0,
+			"suspension_rest_dist": 0.44
+		},
+		{
+			"id": "ford_f150_2015",
+			"name": "Ford F-150 2015",
+			"tagline": "Trak pikap lasak bertenaga tinggi dengan pecutan padu di bandar & lebuh raya.",
+			"price": 70000,
+			"custom_model_path": "res://assets/custom_vehicles/2015_ford_f-150/scene.gltf",
+			"model_yaw_deg": 90.0,
+			"target_length": 5.15,
+			"target_width": 2.08,
+			"showroom_cam_dist": 8.0,
+			"preserve_livery": true,
+			"mass": 2050.0,
+			"peak_engine_torque": 450.0,
+			"final_drive": 3.90,
+			"max_rpm": 6600.0,
+			"redline_rpm": 6100.0,
+			"aero_drag_coeff": 0.48,
+			"front_lateral_grip": 6.4,
+			"rear_lateral_grip": 6.6,
+			"brake_force_max": 11000.0,
+			"suspension_rest_dist": 0.46
+		},
+		{
+			"id": "kenworth_w900",
+			"name": "Kenworth W900",
+			"tagline": "Kepala treler berat klasik bertork raksasa dan casis kebal di lebuh raya.",
+			"price": 150000,
+			"custom_model_path": "res://assets/custom_vehicles/kenworth_w900/scene.gltf",
+			"model_yaw_deg": 90.0,
+			"target_length": 7.40,
+			"target_width": 2.38,
+			"showroom_cam_dist": 10.6,
+			"preserve_livery": true,
+			"mass": 4200.0,
+			"peak_engine_torque": 740.0,
+			"final_drive": 4.65,
+			"max_rpm": 4400.0,
+			"redline_rpm": 3950.0,
+			"aero_drag_coeff": 0.85,
+			"front_lateral_grip": 5.3,
+			"rear_lateral_grip": 5.9,
+			"brake_force_max": 16800.0,
+			"suspension_rest_dist": 0.52
 		}
 	]
+	return out
+
+
+static func get_npc_traffic_vehicles() -> Array[Dictionary]:
+	var out: Array[Dictionary] = [
+		{
+			"id": "npc_toyota_hiace",
+			"name": "Toyota Hiace 2005",
+			"model_path": "res://assets/custom_vehicles/2005_toyota_hiace/scene.gltf",
+			"model_yaw_deg": 90.0,
+			"target_length": 4.75,
+			"target_width": 1.92,
+			"hitbox_height": 1.85,
+			"speed_mult": 1.00,
+			"max_hp": 75.0,
+			"fallback_color": Color(0.84, 0.86, 0.90)
+		},
+		{
+			"id": "npc_isuzu_elf",
+			"name": "Isuzu Elf 2006",
+			"model_path": "res://assets/custom_vehicles/2006_isuzu_elf/scene.gltf",
+			"model_yaw_deg": 90.0,
+			"target_length": 5.80,
+			"target_width": 2.15,
+			"hitbox_height": 2.45,
+			"speed_mult": 0.86,
+			"max_hp": 105.0,
+			"fallback_color": Color(0.76, 0.78, 0.82)
+		},
+		{
+			"id": "npc_hino_dutro",
+			"name": "Hino Dutro",
+			"model_path": "res://assets/custom_vehicles/hino_dutro/scene.gltf",
+			"model_yaw_deg": 90.0,
+			"target_length": 5.10,
+			"target_width": 2.05,
+			"hitbox_height": 2.35,
+			"speed_mult": 0.90,
+			"max_hp": 95.0,
+			"fallback_color": Color(0.24, 0.56, 0.36)
+		},
+		{
+			"id": "npc_ud_quon",
+			"name": "UD Quon",
+			"model_path": "res://assets/custom_vehicles/ud_quon/scene.gltf",
+			"model_yaw_deg": 90.0,
+			"target_length": 6.90,
+			"target_width": 2.35,
+			"hitbox_height": 2.75,
+			"speed_mult": 0.78,
+			"max_hp": 135.0,
+			"fallback_color": Color(0.82, 0.52, 0.16)
+		},
+		{
+			"id": "npc_kenworth_w900",
+			"name": "Kenworth W900",
+			"model_path": "res://assets/custom_vehicles/kenworth_w900/scene.gltf",
+			"model_yaw_deg": 90.0,
+			"target_length": 7.40,
+			"target_width": 2.38,
+			"hitbox_height": 2.95,
+			"speed_mult": 0.84,
+			"max_hp": 150.0,
+			"fallback_color": Color(0.68, 0.18, 0.18)
+		},
+		{
+			"id": "npc_toyota_aeroace",
+			"name": "Toyota AeroAce",
+			"model_path": "res://assets/custom_vehicles/toyota_aeroace/scene.gltf",
+			"model_yaw_deg": 90.0,
+			"target_length": 9.20,
+			"target_width": 2.40,
+			"hitbox_height": 2.85,
+			"speed_mult": 0.82,
+			"max_hp": 140.0,
+			"fallback_color": Color(0.26, 0.44, 0.72)
+		},
+		{
+			"id": "npc_hino_selega",
+			"name": "Hino Selega",
+			"model_path": "res://assets/custom_vehicles/hino_selega/scene.gltf",
+			"model_yaw_deg": 90.0,
+			"target_length": 9.20,
+			"target_width": 2.40,
+			"hitbox_height": 2.80,
+			"speed_mult": 0.82,
+			"max_hp": 140.0,
+			"fallback_color": Color(0.82, 0.68, 0.20)
+		}
+	]
+	return out
+
+
+static func get_police_vehicle_spec() -> Dictionary:
+	var out: Dictionary = {
+		"id": "crown_vic_police_2003",
+		"name": "Ford Crown Victoria Interceptor 2003",
+		"model_path": "res://assets/custom_vehicles/2003_ford_crown_victoria_interceptor/scene.gltf",
+		"model_yaw_deg": 180.0,
+		"target_length": 4.85,
+		"target_width": 1.94,
+		"hitbox_height": 1.45,
+		"max_hp": 120.0
+	}
 	return out
 
 
@@ -155,21 +282,22 @@ static func compute_stat_bars(car_id: String, custom: Dictionary) -> Dictionary:
 	var prof: Dictionary = compute_upgraded_profile(car_id, custom)
 	var torque: float = float(prof["peak_engine_torque"])
 	var mass_v: float = float(prof["mass"])
+	var max_rpm_v: float = float(prof["max_rpm"])
 	var grip: float = (float(prof["front_lateral_grip"]) + float(prof["rear_lateral_grip"])) * 0.5
 	var brk: float = float(prof["brake_force_max"])
 
 	var pwr_ratio: float = torque / maxf(mass_v * 0.001, 0.5)
+	var speed_score: float = (pwr_ratio / 390.0) * 62.0 + (max_rpm_v / 8800.0) * 38.0
 	var out: Dictionary = {
-		"power": int(clampf((torque / 760.0) * 100.0, 20.0, 100.0)),
-		"speed": int(clampf((pwr_ratio / 860.0) * 100.0, 24.0, 100.0)),
-		"grip": int(clampf((grip / 9.8) * 100.0, 25.0, 100.0)),
-		"brake": int(clampf((brk / 16500.0) * 100.0, 25.0, 100.0))
+		"power": int(clampf((torque / 920.0) * 100.0, 22.0, 100.0)),
+		"speed": int(clampf(speed_score, 26.0, 100.0)),
+		"grip": int(clampf((grip / 9.2) * 100.0, 25.0, 100.0)),
+		"brake": int(clampf((brk / 20500.0) * 100.0, 25.0, 100.0))
 	}
 	return out
 
 
-# Player garage uses custom vehicles only (no Kenney vehicles in player garage)
-static func resolve_kenney_model_path(car_id: String) -> String:
+static func resolve_vehicle_model_path(car_id: String) -> String:
 	var car: Dictionary = get_car_by_id(car_id)
 	var custom_path: String = str(car.get("custom_model_path", ""))
 	if custom_path != "" and ResourceLoader.exists(custom_path):

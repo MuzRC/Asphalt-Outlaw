@@ -127,7 +127,7 @@ jobs:
                   mode_label = "kemas kini kecil (.pck)" if build_mode == "pck_patch" else "keluaran APK penuh"
                   prompt = (
                       f"Tukarkan perubahan berikut kepada nota kemas kini game memandu 3D open-world Asphalt Outlaw v{app_ver} ({mode_label}) "
-                      "dalam Bahasa Melayu yang ringkas, mesra pemain, dan tepat.\n"
+                      "dalam Bahasa Melayu Malaysia yang ringkas, mesra pemain, dan tepat.\n"
                       "Syarat wajib:\n"
                       "- Guna bullet point (- ).\n"
                       "- Jangan sebut nombor versi lama atau nombor build.\n"
@@ -167,53 +167,13 @@ jobs:
               f.write(f"{ai_summary}\n")
           PYEOF
 
-      - name: 3. Muat Turun Automatik Aset Kenney Starter-Kit-Racing
-        run: |
-          set -euo pipefail
-          rm -rf /tmp/kenney-kit assets/kenney
-          git clone --depth 1 https://github.com/KenneyNL/Starter-Kit-Racing.git /tmp/kenney-kit
-          mkdir -p assets/kenney
-          for folder in models audio sprites; do
-            if [ -d "/tmp/kenney-kit/$folder" ]; then
-              cp -r "/tmp/kenney-kit/$folder" "assets/kenney/$folder"
-            fi
-          done
-          rm -rf /tmp/kenney-kit
-
-          python3 - << 'PYEOF'
-          import json, os
-
-          vehicles = []
-          all_models = []
-          root = "assets/kenney/models"
-          if os.path.isdir(root):
-              for dirpath, _, filenames in os.walk(root):
-                  for fn in sorted(filenames):
-                      if fn.lower().endswith(".glb"):
-                          rel = os.path.join(dirpath, fn).replace("\\", "/")
-                          res_path = f"res://{rel}"
-                          all_models.append(res_path)
-                          low = fn.lower()
-                          if ("vehicle" in low or "car" in low or "sedan" in low or "truck" in low or "racer" in low) and "wheel" not in low and "motorcycle" not in low:
-                              vehicles.append(res_path)
-
-          manifest = {
-              "vehicles": vehicles,
-              "models": all_models
-          }
-          os.makedirs("assets", exist_ok=True)
-          with open("assets/kenney_manifest.json", "w", encoding="utf-8") as f:
-              json.dump(manifest, f, indent=2)
-          print(f"Manifest Kenney dijana: {len(vehicles)} kenderaan, {len(all_models)} jumlah model.")
-          PYEOF
-
-      - name: 4. Setup Java JDK 17
+      - name: 3. Setup Java JDK 17
         uses: actions/setup-java@v5
         with:
           distribution: 'zulu'
           java-version: '17'
 
-      - name: 5. Pasang Godot Engine & Export Templates (Dinamik)
+      - name: 4. Pasang Godot Engine & Export Templates (Dinamik)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -292,7 +252,7 @@ jobs:
           cp -r /tmp/godot_tpz/templates/* "$HOME/.local/share/godot/export_templates/$TEMPLATE_VER/"
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/godot_tpz
 
-      - name: 6. Kemas Kini Versi & Tetapan Editor Android Godot
+      - name: 5. Kemas Kini Versi & Tetapan Editor Android Godot
         run: |
           set -euo pipefail
           sed -i 's|^config/version="[^"]*"|config/version="'"${APP_VERSION}"'"|g' project.godot
@@ -337,7 +297,7 @@ jobs:
           echo "Mengimport aset projek dalam mod headless..."
           godot --headless --path . --import || true
 
-      - name: 6b. Semak Sintaks & Kompilasi GDScript (Amaran Awal)
+      - name: 5b. Semak Sintaks & Kompilasi GDScript (Amaran Awal)
         run: |
           set -euo pipefail
           cat > /tmp/ci_validate_gdscript.gd << 'GDEOF'
@@ -416,7 +376,7 @@ jobs:
             exit 1
           fi
 
-      - name: 7. Semak Secret Keystore (Untuk Full APK)
+      - name: 6. Semak Secret Keystore (Untuk Full APK)
         if: env.BUILD_MODE == 'full_apk'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -426,7 +386,7 @@ jobs:
             exit 1
           fi
 
-      - name: 8. Export & Sign Release APK (Mod full_apk)
+      - name: 7. Export & Sign Release APK (Mod full_apk)
         if: env.BUILD_MODE == 'full_apk'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -469,7 +429,7 @@ jobs:
           echo "RELEASE_TITLE=Asphalt Outlaw Release v${APP_VERSION}" >> "$GITHUB_ENV"
           rm -f release.keystore "build/aligned.apk" "build/asphalt-outlaw-unsigned.apk"
 
-      - name: 8b. Export Kemas Kini Kecil .pck (Mod pck_patch)
+      - name: 7b. Export Kemas Kini Kecil .pck (Mod pck_patch)
         if: env.BUILD_MODE == 'pck_patch'
         run: |
           set -euo pipefail
@@ -491,7 +451,7 @@ jobs:
           echo "RELEASE_TAG=patch-v${APP_VERSION}" >> "$GITHUB_ENV"
           echo "RELEASE_TITLE=Asphalt Outlaw Patch v${APP_VERSION}" >> "$GITHUB_ENV"
 
-      - name: 9. Cipta GitHub Release
+      - name: 8. Cipta GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: "${{ env.RELEASE_TAG }}"
@@ -502,7 +462,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: 10. Kemaskini version.json di GitHub
+      - name: 9. Kemaskini version.json di GitHub
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -604,7 +564,7 @@ jobs:
             echo "version.json tidak berubah, langkau commit."
           fi
 
-      - name: 11. Simpan ke Artifacts
+      - name: 10. Simpan ke Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: AsphaltOutlaw-${{ env.RELEASE_TAG }}

@@ -2,6 +2,17 @@ extends Node
 
 signal settings_changed(new_settings: Dictionary)
 
+enum WeatherMode {
+	PAGI,
+	TENGAH_HARI,
+	PETANG,
+	MALAM,
+	TENGAH_MALAM,
+	KABUS_TEBAL,
+	HUJAN_RENYAI,
+	HUJAN_LEBAT
+}
+
 const APP_NAME := "Asphalt Outlaw"
 const CREATOR_NAME := "Musa Bin Sarudin"
 const GITHUB_REPO := "MuzRC/Asphalt-Outlaw"
@@ -10,7 +21,7 @@ const PATCH_DIR := "user://updates"
 const PATCH_FILE_PATH := "user://updates/patch.pck"
 const PATCH_META_PATH := "user://updates/patch_meta.json"
 const SETTINGS_FILE_PATH := "user://settings.json"
-const KENNEY_MANIFEST_PATH := "res://assets/kenney_manifest.json"
+const WEATHER_COUNT := 8
 
 var apk_version: String = "1.0.0"
 var app_version: String = "1.0.0"
@@ -18,7 +29,7 @@ var loaded_patch: bool = false
 var loaded_patch_version: int = 0
 var cleaned_stale_patch: bool = false
 
-# Default settings tuned for smooth 50-60 FPS & gentle steering on Android
+# Default settings tuned for smooth FPS & gentle steering on Android
 var settings: Dictionary = {
 	"steer_sensitivity": 0.65,
 	"steer_return": 1.0,
@@ -27,8 +38,8 @@ var settings: Dictionary = {
 	"audio_volume": 0.85,
 	"steer_mode": 0,       # 0 = Butang, 1 = Stereng Virtual, 2 = Gyro
 	"transmission_mode": 0,# 0 = Auto, 1 = Manual
-	"selected_vehicle_idx": 0,
-	"traffic_enabled": true
+	"traffic_enabled": true,
+	"weather_mode": WeatherMode.PETANG
 }
 
 
@@ -61,6 +72,46 @@ static func parse_version_to_code(ver_str: String) -> int:
 			return maxi(patch, 1)
 		return maxi(major * 100 + minor * 10 + patch, 1)
 	return 1
+
+
+static func get_weather_label(mode: int) -> String:
+	var m: int = posmod(mode, WEATHER_COUNT)
+	match m:
+		WeatherMode.PAGI:
+			return "1. Pagi"
+		WeatherMode.TENGAH_HARI:
+			return "2. Tengah Hari Panas Terik"
+		WeatherMode.PETANG:
+			return "3. Petang"
+		WeatherMode.MALAM:
+			return "4. Malam"
+		WeatherMode.TENGAH_MALAM:
+			return "5. Tengah Malam"
+		WeatherMode.KABUS_TEBAL:
+			return "6. Kabus Tebal"
+		WeatherMode.HUJAN_RENYAI:
+			return "7. Hujan Renyai"
+		WeatherMode.HUJAN_LEBAT:
+			return "8. Hujan Lebat"
+	return "3. Petang"
+
+
+static func get_weather_grip_multiplier(mode: int) -> float:
+	var m: int = posmod(mode, WEATHER_COUNT)
+	if m == WeatherMode.HUJAN_LEBAT:
+		return 0.72
+	if m == WeatherMode.HUJAN_RENYAI:
+		return 0.86
+	return 1.0
+
+
+static func should_headlights_be_on(mode: int) -> bool:
+	var m: int = posmod(mode, WEATHER_COUNT)
+	return m == WeatherMode.MALAM or m == WeatherMode.TENGAH_MALAM or m == WeatherMode.KABUS_TEBAL or m == WeatherMode.HUJAN_RENYAI or m == WeatherMode.HUJAN_LEBAT
+
+
+func get_weather_mode() -> int:
+	return posmod(int(settings.get("weather_mode", WeatherMode.PETANG)), WEATHER_COUNT)
 
 
 func _read_patch_meta() -> Dictionary:
@@ -132,6 +183,7 @@ func load_settings() -> void:
 		for key in settings.keys():
 			if parsed.has(key):
 				settings[key] = parsed[key]
+	settings["weather_mode"] = posmod(int(settings.get("weather_mode", WeatherMode.PETANG)), WEATHER_COUNT)
 
 
 func save_settings() -> void:
@@ -143,7 +195,10 @@ func save_settings() -> void:
 
 
 func set_setting(key: String, value: Variant, persist: bool = true) -> void:
-	settings[key] = value
+	if key == "weather_mode":
+		settings[key] = posmod(int(value), WEATHER_COUNT)
+	else:
+		settings[key] = value
 	if persist:
 		save_settings()
 	emit_signal("settings_changed", settings)
@@ -151,59 +206,3 @@ func set_setting(key: String, value: Variant, persist: bool = true) -> void:
 
 func get_setting(key: String, default_val: Variant = null) -> Variant:
 	return settings.get(key, default_val)
-
-
-func _vehicle_priority(path: String) -> int:
-	var low: String = path.get_file().to_lower()
-	if "sedan-sports" in low or "racer" in low or "sport" in low:
-		return 0
-	if "sedan" in low or "hatchback" in low or "coupe" in low:
-		return 1
-	if "suv" in low or "taxi" in low or "police" in low:
-		return 2
-	if "van" in low or "delivery" in low or "pickup" in low:
-		return 3
-	if "truck" in low or "garbage" in low or "tractor" in low or "bulldozer" in low:
-		return 5
-	return 4
-
-
-func get_kenney_vehicle_paths() -> Array[String]:
-	var result: Array[String] = []
-	if not FileAccess.file_exists(KENNEY_MANIFEST_PATH):
-		return result
-	var f: FileAccess = FileAccess.open(KENNEY_MANIFEST_PATH, FileAccess.READ)
-	if f == null:
-		return result
-	var parsed = JSON.parse_string(f.get_as_text())
-	f.close()
-	if typeof(parsed) == TYPE_DICTIONARY and parsed.has("vehicles"):
-		for item in parsed["vehicles"]:
-			var p: String = str(item)
-			var low: String = p.get_file().to_lower()
-			if "trailer" in low or "debris" in low:
-				continue
-			result.append(p)
-	result.sort_custom(func(a: String, b: String) -> bool:
-		var pa: int = _vehicle_priority(a)
-		var pb: int = _vehicle_priority(b)
-		if pa != pb:
-			return pa < pb
-		return a < b
-	)
-	return result
-
-
-func get_kenney_police_vehicle_path() -> String:
-	var paths: Array[String] = get_kenney_vehicle_paths()
-	for p: String in paths:
-		var low: String = p.get_file().to_lower()
-		if "police" in low:
-			return p
-	for p: String in paths:
-		var low: String = p.get_file().to_lower()
-		if "sedan" in low or "suv" in low:
-			return p
-	if paths.size() > 0:
-		return paths[0]
-	return ""

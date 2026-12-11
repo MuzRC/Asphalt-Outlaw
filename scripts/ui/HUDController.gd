@@ -99,9 +99,9 @@ var btn_pay_fine: Button
 @onready var btn_audio_toggle: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow/BtnAudioToggle
 @onready var sld_vol: HSlider = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow/SldVol
 @onready var btn_traffic_toggle: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/TrafficRow/BtnTrafficToggle
-@onready var btn_car_prev: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/BtnCarPrev
-@onready var lbl_car_model: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/LblCarModel
-@onready var btn_car_next: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/CarRow/BtnCarNext
+@onready var btn_weather_prev: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow/BtnWeatherPrev
+@onready var lbl_weather: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow/LblWeather
+@onready var btn_weather_next: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow/BtnWeatherNext
 @onready var lbl_ver_info: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/UpdateRow/LblVerInfo
 @onready var btn_check_update: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/UpdateRow/BtnCheckUpdate
 @onready var btn_close_settings: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/BtnCloseSettings
@@ -132,8 +132,6 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 		_refresh_transmission_ui()
 		if follow_cam != null:
 			btn_cam.text = follow_cam.get_mode_label()
-		if car_visuals != null:
-			lbl_car_model.text = car_visuals.get_vehicle_display_label()
 
 
 func bind_wanted_system(target_wanted: WantedSystem) -> void:
@@ -227,7 +225,6 @@ func _ready() -> void:
 	btn_cam.pressed.connect(_on_cycle_camera)
 	btn_reset.pressed.connect(_on_reset_car)
 	btn_settings.pressed.connect(_on_open_settings)
-	GameData.data_changed.connect(_refresh_cash_label)
 	btn_close_settings.pressed.connect(_on_close_settings)
 	btn_shift_up.pressed.connect(func(): if car != null: car.shift_up())
 	btn_shift_down.pressed.connect(func(): if car != null: car.shift_down())
@@ -240,16 +237,21 @@ func _ready() -> void:
 	btn_audio_toggle.pressed.connect(_on_toggle_audio)
 	sld_vol.value_changed.connect(_on_vol_changed)
 	btn_traffic_toggle.pressed.connect(_on_toggle_traffic)
-	btn_car_prev.pressed.connect(func(): _cycle_car_model(-1))
-	btn_car_next.pressed.connect(func(): _cycle_car_model(1))
+	btn_weather_prev.pressed.connect(func(): _cycle_weather_mode(-1))
+	btn_weather_next.pressed.connect(func(): _cycle_weather_mode(1))
 	btn_check_update.pressed.connect(_on_manual_check_update)
 
 	btn_upd_action.pressed.connect(_on_update_action_pressed)
 	btn_upd_close.pressed.connect(func(): update_overlay.visible = false)
 
-	UpdateManager.check_completed.connect(_on_update_check_completed)
-	UpdateManager.download_progress.connect(_on_update_download_progress)
-	UpdateManager.download_finished.connect(_on_update_download_finished)
+	if not GameData.data_changed.is_connected(_refresh_cash_label):
+		GameData.data_changed.connect(_refresh_cash_label)
+	if not UpdateManager.check_completed.is_connected(_on_update_check_completed):
+		UpdateManager.check_completed.connect(_on_update_check_completed)
+	if not UpdateManager.download_progress.is_connected(_on_update_download_progress):
+		UpdateManager.download_progress.connect(_on_update_download_progress)
+	if not UpdateManager.download_finished.is_connected(_on_update_download_finished):
+		UpdateManager.download_finished.connect(_on_update_download_finished)
 
 	lbl_toast.visible = false
 	wanted_panel.visible = false
@@ -263,6 +265,17 @@ func _ready() -> void:
 	_sync_settings_ui()
 
 	_schedule_silent_update_check()
+
+
+func _exit_tree() -> void:
+	if GameData.data_changed.is_connected(_refresh_cash_label):
+		GameData.data_changed.disconnect(_refresh_cash_label)
+	if UpdateManager.check_completed.is_connected(_on_update_check_completed):
+		UpdateManager.check_completed.disconnect(_on_update_check_completed)
+	if UpdateManager.download_progress.is_connected(_on_update_download_progress):
+		UpdateManager.download_progress.disconnect(_on_update_download_progress)
+	if UpdateManager.download_finished.is_connected(_on_update_download_finished):
+		UpdateManager.download_finished.disconnect(_on_update_download_finished)
 
 
 func _refresh_pay_fine_button() -> void:
@@ -497,14 +510,31 @@ func _clear_inputs() -> void:
 	_wheel_steer_val = 0.0
 
 
+func _refresh_weather_label(mode: int) -> void:
+	if lbl_weather == null:
+		return
+	var clean_mode: int = posmod(mode, GameConfig.WEATHER_COUNT)
+	var label_txt: String = GameConfig.get_weather_label(clean_mode)
+	if clean_mode == GameConfig.WeatherMode.HUJAN_RENYAI or clean_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
+		lbl_weather.text = "%s (Jalan Licin)" % label_txt
+		lbl_weather.add_theme_color_override("font_color", Color(0.48, 0.84, 1.0))
+	elif clean_mode == GameConfig.WeatherMode.MALAM or clean_mode == GameConfig.WeatherMode.TENGAH_MALAM:
+		lbl_weather.text = label_txt
+		lbl_weather.add_theme_color_override("font_color", Color(0.76, 0.82, 1.0))
+	else:
+		lbl_weather.text = label_txt
+		lbl_weather.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42))
+
+
 func _sync_settings_ui() -> void:
 	_syncing_ui = true
 	var sens: float = float(GameConfig.get_setting("steer_sensitivity", 0.65))
 	var ret: float = float(GameConfig.get_setting("steer_return", 1.0))
 	var gfx: int = int(GameConfig.get_setting("graphics_quality", 1))
 	var aud: bool = bool(GameConfig.get_setting("audio_enabled", true))
-	var vol: float = float(GameConfig.get_setting("audio_volume", 0.70))
+	var vol: float = float(GameConfig.get_setting("audio_volume", 0.85))
 	var traf: bool = bool(GameConfig.get_setting("traffic_enabled", true))
+	var w_mode: int = GameConfig.get_weather_mode()
 
 	sld_sens.value = sens
 	lbl_sens_val.text = "%d%%" % int(round(sens * 100.0))
@@ -518,8 +548,7 @@ func _sync_settings_ui() -> void:
 	btn_gfx_med.modulate = Color(0.98, 0.58, 0.16) if gfx == 1 else Color(0.75, 0.80, 0.88)
 	btn_gfx_high.modulate = Color(0.98, 0.58, 0.16) if gfx == 2 else Color(0.75, 0.80, 0.88)
 
-	if car_visuals != null:
-		lbl_car_model.text = car_visuals.get_vehicle_display_label()
+	_refresh_weather_label(w_mode)
 	lbl_ver_info.text = UpdateManager.get_version_summary()
 	_syncing_ui = false
 
@@ -573,11 +602,16 @@ func _on_vol_changed(val: float) -> void:
 	GameConfig.set_setting("audio_volume", val, false)
 
 
-func _cycle_car_model(step: int) -> void:
-	if car_visuals == null:
-		return
-	car_visuals.cycle_vehicle_model(step)
-	lbl_car_model.text = car_visuals.get_vehicle_display_label()
+func _cycle_weather_mode(step: int) -> void:
+	var cur_mode: int = GameConfig.get_weather_mode()
+	var next_mode: int = posmod(cur_mode + step, GameConfig.WEATHER_COUNT)
+	GameConfig.set_setting("weather_mode", next_mode, true)
+	_refresh_weather_label(next_mode)
+	var w_label: String = GameConfig.get_weather_label(next_mode)
+	if next_mode == GameConfig.WeatherMode.HUJAN_RENYAI or next_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
+		_show_toast("Cuaca: %s (Jalan Licin!)" % w_label)
+	else:
+		_show_toast("Suasana: %s" % w_label)
 
 
 func _on_toggle_trans() -> void:
@@ -765,8 +799,8 @@ func _update_wheel_from_pos(pos: Vector2) -> void:
 func _has_action(act: String) -> bool:
 	if _mouse_action == act:
 		return true
-	for k in _active_touches:
-		if _active_touches[k] == act:
+	for k: Variant in _active_touches.keys():
+		if str(_active_touches[k]) == act:
 			return true
 	return false
 

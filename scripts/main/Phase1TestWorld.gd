@@ -5,16 +5,17 @@ extends Node3D
 @onready var info_label: Label = $HUD/TopLeftPanel/MarginContainer/VBoxContainer/InfoLabel
 @onready var asset_label: Label = $HUD/TopLeftPanel/MarginContainer/VBoxContainer/AssetLabel
 
-var speed: float = 0.0
-var steer_input: float = 0.0
-var throttle_input: float = 0.0
-var brake_input: float = 0.0
-
+const TEST_VEHICLE_PATH := "res://assets/custom_vehicles/1993_mitsubishi_galant/scene.gltf"
 const MAX_SPEED := 28.0
 const ACCEL := 18.0
 const BRAKE_DECEL := 28.0
 const DRAG := 6.0
 const TURN_RATE := 2.1
+
+var speed: float = 0.0
+var steer_input: float = 0.0
+var throttle_input: float = 0.0
+var brake_input: float = 0.0
 
 
 func _ready() -> void:
@@ -65,29 +66,29 @@ func _build_test_ground() -> void:
 
 	var pillar_mat := StandardMaterial3D.new()
 	pillar_mat.albedo_color = Color(0.92, 0.32, 0.16)
-	for x in [-30.0, 30.0]:
-		for z in range(-60, 61, 20):
+	var pillar_xs: Array[float] = [-30.0, 30.0]
+	for x_pos: float in pillar_xs:
+		for z_idx in range(-60, 61, 20):
 			var pillar := MeshInstance3D.new()
 			var pbox := BoxMesh.new()
 			pbox.size = Vector3(1.5, 3.0, 1.5)
 			pillar.mesh = pbox
 			pillar.material_override = pillar_mat
-			pillar.position = Vector3(x, 1.5, float(z))
+			pillar.position = Vector3(x_pos, 1.5, float(z_idx))
 			add_child(pillar)
 
 
 func _spawn_vehicle_model() -> void:
-	var vehicles := GameConfig.get_kenney_vehicle_paths()
-	for path in vehicles:
-		if ResourceLoader.exists(path):
-			var packed = ResourceLoader.load(path)
-			if packed is PackedScene:
-				var inst = packed.instantiate()
+	if ResourceLoader.exists(TEST_VEHICLE_PATH):
+		var packed: Resource = ResourceLoader.load(TEST_VEHICLE_PATH)
+		if packed is PackedScene:
+			var inst: Node3D = (packed as PackedScene).instantiate() as Node3D
+			if inst != null:
 				vehicle_pivot.add_child(inst)
-				asset_label.text = "Aset 3D: Kenney (%s)" % path.get_file()
+				asset_label.text = "Aset 3D: 1993 Mitsubishi Galant (Tersuai)"
 				return
 
-	# Fallback low-poly sedan if Kenney assets aren't present locally
+	# Fallback low-poly sedan if custom model is unavailable
 	var body := MeshInstance3D.new()
 	var body_mesh := BoxMesh.new()
 	body_mesh.size = Vector3(1.9, 0.65, 4.2)
@@ -110,7 +111,7 @@ func _spawn_vehicle_model() -> void:
 	cabin.material_override = cabin_mat
 	vehicle_pivot.add_child(cabin)
 
-	asset_label.text = "Aset 3D: Fallback Low-Poly (Tiada Manifest Kenney)"
+	asset_label.text = "Aset 3D: Sedan Sandaran (Lokal)"
 
 
 func _connect_touch_buttons() -> void:
@@ -131,17 +132,17 @@ func _connect_touch_buttons() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var key_throttle := 1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0
-	var key_brake := 1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0
-	var key_steer := 0.0
+	var key_throttle: float = 1.0 if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) else 0.0
+	var key_brake: float = 1.0 if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) else 0.0
+	var key_steer: float = 0.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		key_steer += 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		key_steer -= 1.0
 
-	var active_throttle := maxf(throttle_input, key_throttle)
-	var active_brake := maxf(brake_input, key_brake)
-	var active_steer := clampf(steer_input + key_steer, -1.0, 1.0)
+	var active_throttle: float = maxf(throttle_input, key_throttle)
+	var active_brake: float = maxf(brake_input, key_brake)
+	var active_steer: float = clampf(steer_input + key_steer, -1.0, 1.0)
 
 	if active_throttle > 0.0:
 		speed = move_toward(speed, MAX_SPEED, ACCEL * delta)
@@ -151,23 +152,23 @@ func _physics_process(delta: float) -> void:
 		speed = move_toward(speed, 0.0, DRAG * delta)
 
 	if absf(speed) > 0.2:
-		var dir_sign := 1.0 if speed >= 0.0 else -1.0
-		var speed_factor := clampf(absf(speed) / 8.0, 0.25, 1.0)
+		var dir_sign: float = 1.0 if speed >= 0.0 else -1.0
+		var speed_factor: float = clampf(absf(speed) / 8.0, 0.25, 1.0)
 		vehicle_pivot.rotate_y(active_steer * TURN_RATE * speed_factor * dir_sign * delta)
 
-	var forward := -vehicle_pivot.global_transform.basis.z
+	var forward: Vector3 = -vehicle_pivot.global_transform.basis.z
 	vehicle_pivot.global_position += forward * speed * delta
 	vehicle_pivot.global_position.x = clampf(vehicle_pivot.global_position.x, -110.0, 110.0)
 	vehicle_pivot.global_position.z = clampf(vehicle_pivot.global_position.z, -110.0, 110.0)
 
-	var target_pos := vehicle_pivot.global_position
+	var target_pos: Vector3 = vehicle_pivot.global_position
 	camera_rig.global_position = camera_rig.global_position.lerp(target_pos, clampf(delta * 8.0, 0.0, 1.0))
-	var target_yaw := vehicle_pivot.rotation.y
+	var target_yaw: float = vehicle_pivot.rotation.y
 	camera_rig.rotation.y = lerp_angle(camera_rig.rotation.y, target_yaw, clampf(delta * 5.0, 0.0, 1.0))
 
-	var kmh := int(absf(speed) * 4.5)
-	var fps := Engine.get_frames_per_second()
-	info_label.text = "ASPHALT OUTLAW v%s | Fasa 1 Smoke Test\nKelajuan: %d KM/J | FPS: %d | Patch: %s" % [
+	var kmh: int = int(absf(speed) * 4.5)
+	var fps: int = Engine.get_frames_per_second()
+	info_label.text = "ASPHALT OUTLAW v%s | Ujian Asas\nKelajuan: %d KM/J | FPS: %d | Patch: %s" % [
 		GameConfig.app_version,
 		kmh,
 		fps,

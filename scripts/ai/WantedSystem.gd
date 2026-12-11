@@ -31,11 +31,13 @@ var _roadblock_active: bool = false
 var _roadblock_pos: Vector2 = Vector2.ZERO
 var _roadblock_cooldown: float = 0.0
 
+var _police_scene_cache: PackedScene = null
 var _pursuit_pool: Array[PoliceAI] = []
 var _roadblock_pool: Array[PoliceAI] = []
 var _roadblock_barriers: Array[StaticBody3D] = []
 
 var _siren_player: AudioStreamPlayer
+var _crash_player: AudioStreamPlayer
 var _audio_enabled: bool = true
 var _master_volume: float = 0.85
 var _system_enabled: bool = true
@@ -46,11 +48,18 @@ func setup(wp_graph: WaypointGraph, target_player: CarPhysics) -> void:
 	player_car = target_player
 	_rng.seed = 99881
 
-	_setup_siren_audio()
+	_setup_audio()
 	_build_police_pools()
 
+	if not GameConfig.settings_changed.is_connected(_apply_settings):
+		GameConfig.settings_changed.connect(_apply_settings)
 	_apply_settings(GameConfig.settings)
-	GameConfig.settings_changed.connect(_apply_settings)
+
+
+func _exit_tree() -> void:
+	if GameConfig.settings_changed.is_connected(_apply_settings):
+		GameConfig.settings_changed.disconnect(_apply_settings)
+	_police_scene_cache = null
 
 
 func _apply_settings(cfg: Dictionary) -> void:
@@ -129,22 +138,65 @@ func _create_baked_siren_wav() -> AudioStreamWAV:
 	return wav
 
 
-func _setup_siren_audio() -> void:
+func _create_baked_crash_wav() -> AudioStreamWAV:
+	var mix_rate: int = 11025
+	var sample_count: int = 2646
+	var noise_rng := RandomNumberGenerator.new()
+	noise_rng.seed = 9091
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+
+	for i in range(sample_count):
+		var t: float = float(i) / float(sample_count)
+		var env: float = exp(-t * 10.5)
+		var boom: float = sin(t * TAU * 24.0) * 0.56
+		var crunch: float = noise_rng.randf_range(-0.65, 0.65)
+		var s: float = clampf((boom + crunch) * env, -1.0, 1.0)
+		var pcm: int = clampi(int(round(s * 31000.0)), -32768, 32767)
+		data.encode_s16(i * 2, pcm)
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = mix_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	wav.data = data
+	return wav
+
+
+func _setup_audio() -> void:
 	_siren_player = AudioStreamPlayer.new()
 	_siren_player.stream = _create_baked_siren_wav()
 	_siren_player.volume_db = -6.0
 	add_child(_siren_player)
 
+	_crash_player = AudioStreamPlayer.new()
+	_crash_player.stream = _create_baked_crash_wav()
+	_crash_player.volume_db = 2.0
+	add_child(_crash_player)
+
+
+func _load_shared_police_scene(model_path: String) -> PackedScene:
+	if _police_scene_cache != null:
+		return _police_scene_cache
+	if model_path != "" and ResourceLoader.exists(model_path):
+		var loaded_res: Resource = ResourceLoader.load(model_path)
+		if loaded_res is PackedScene:
+			_police_scene_cache = loaded_res as PackedScene
+	return _police_scene_cache
+
 
 func _build_police_pools() -> void:
 	var shared_shadow: StandardMaterial3D = _create_shared_shadow_material()
-	var police_model: String = GameConfig.get_kenney_police_vehicle_path()
+	var police_spec: Dictionary = CarDatabase.get_police_vehicle_spec()
+	var police_model_path: String = str(police_spec.get("model_path", ""))
+	var shared_scene: PackedScene = _load_shared_police_scene(police_model_path)
 
 	for i in range(MAX_PURSUIT_UNITS):
 		var unit := PoliceAI.new()
 		unit.name = "PolicePursuit_%d" % i
 		add_child(unit)
-		unit.setup(graph, player_car, police_model, shared_shadow, i)
+		unit.setup(graph, player_car, police_spec, shared_shadow, i, shared_scene)
 		unit.rammed_player.connect(_on_police_rammed)
 		_pursuit_pool.append(unit)
 
@@ -152,7 +204,7 @@ func _build_police_pools() -> void:
 		var rb := PoliceAI.new()
 		rb.name = "PoliceRoadblock_%d" % i
 		add_child(rb)
-		rb.setup(graph, player_car, police_model, shared_shadow, 10 + i)
+		rb.setup(graph, player_car, police_spec, shared_shadow, 10 + i, shared_scene)
 		rb.rammed_player.connect(_on_police_rammed)
 		_roadblock_pool.append(rb)
 
@@ -195,6 +247,10 @@ func report_pedestrian_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> 
 
 
 func _on_police_rammed(_impact_speed_kmh: float) -> void:
+	if _audio_enabled and _master_volume > 0.01 and _crash_player != null:
+		_crash_player.pitch_scale = _rng.randf_range(0.88, 1.12)
+		_crash_player.volume_db = 2.0 + linear_to_db(maxf(_master_volume, 0.02))
+		_crash_player.play()
 	if not _system_enabled or _immunity_timer > 0.0:
 		return
 	add_heat(45.0, "LANGGAR PERONDA POLIS!")
@@ -365,7 +421,7 @@ func _process(delta: float) -> void:
 	else:
 		busted_timer = maxf(0.0, busted_timer - delta * 2.0)
 
-	# 4. Dynamic Siren Audio (ONLY plays when real active police units are within 160m!)
+	# 4. Dynamic Siren Audio (ONLY plays when real active police units are within 160m)
 	if _audio_enabled and _master_volume > 0.01 and _siren_player != null and active_units > 0 and nearest_police_dist < 160.0:
 		if not _siren_player.playing:
 			_siren_player.play()

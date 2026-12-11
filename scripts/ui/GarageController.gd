@@ -5,7 +5,7 @@ const WORLD_SCENE_PATH := "res://scenes/main/World.tscn"
 
 var _cars: Array[Dictionary] = []
 var _preview_idx: int = 0
-var _active_tab: int = 0 # 0 = Paint/Finish, 1 = Upgrades
+var _active_tab: int = 0 # 0 = Cat/Kemasan, 1 = Naik Taraf
 var _orbit_yaw: float = 0.55
 var _orbit_pitch: float = -0.22
 var _is_dragging: bool = false
@@ -16,6 +16,11 @@ var _pending_update_mode: String = ""
 
 var _showcase_model: Node3D
 var _body_meshes: Array[MeshInstance3D] = []
+var _turntable_ring: MeshInstance3D
+var _turntable_glow: MeshInstance3D
+var _base_cam_pos: Vector3 = Vector3(0.0, 1.5, 6.8)
+var _target_cam_scale: float = 1.0
+var _target_ring_scale: float = 1.0
 
 @onready var turntable: Node3D = $Turntable
 @onready var cam_pivot: Node3D = $CameraPivot
@@ -74,6 +79,9 @@ func _ready() -> void:
 			_preview_idx = i
 			break
 
+	if garage_cam != null and garage_cam.position.length() > 1.0:
+		_base_cam_pos = garage_cam.position
+
 	_setup_showroom_environment()
 	_build_paint_buttons()
 	_ensure_orig_livery_button()
@@ -96,49 +104,49 @@ func _setup_showroom_environment() -> void:
 	env.background_color = Color(0.05, 0.07, 0.12)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.68, 0.74, 0.88)
-	env.ambient_light_energy = 0.78
+	env.ambient_light_energy = 0.80
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.06, 0.08, 0.14)
-	env.fog_density = 0.025
+	env.fog_density = 0.022
 
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
-	# Sleek glowing neon showroom ring around turntable
-	var ring := MeshInstance3D.new()
+	# Sleek glowing neon showroom ring around turntable (auto-scales for trucks like Kenworth W900)
+	_turntable_ring = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 3.25
 	cyl.bottom_radius = 3.40
 	cyl.height = 0.14
 	cyl.radial_segments = 32
-	ring.mesh = cyl
-	ring.position = Vector3(0.0, -0.07, 0.0)
+	_turntable_ring.mesh = cyl
+	_turntable_ring.position = Vector3(0.0, -0.07, 0.0)
 	var rmat := StandardMaterial3D.new()
 	rmat.albedo_color = Color(0.14, 0.17, 0.24)
 	rmat.metallic = 0.45
 	rmat.roughness = 0.35
-	ring.material_override = rmat
-	turntable.add_child(ring)
+	_turntable_ring.material_override = rmat
+	turntable.add_child(_turntable_ring)
 
-	var glow_rim := MeshInstance3D.new()
+	_turntable_glow = MeshInstance3D.new()
 	var gcyl := CylinderMesh.new()
 	gcyl.top_radius = 3.44
 	gcyl.bottom_radius = 3.44
 	gcyl.height = 0.05
 	gcyl.radial_segments = 32
-	glow_rim.mesh = gcyl
-	glow_rim.position = Vector3(0.0, -0.01, 0.0)
+	_turntable_glow.mesh = gcyl
+	_turntable_glow.position = Vector3(0.0, -0.01, 0.0)
 	var gmat := StandardMaterial3D.new()
 	gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gmat.albedo_color = Color(0.98, 0.48, 0.12)
-	glow_rim.material_override = gmat
-	turntable.add_child(glow_rim)
+	_turntable_glow.material_override = gmat
+	turntable.add_child(_turntable_glow)
 
 	# Dark reflective garage floor
 	var floor_mi := MeshInstance3D.new()
 	var fplane := PlaneMesh.new()
-	fplane.size = Vector2(46.0, 46.0)
+	fplane.size = Vector2(54.0, 54.0)
 	floor_mi.mesh = fplane
 	floor_mi.position = Vector3(0.0, -0.14, 0.0)
 	var fmat := StandardMaterial3D.new()
@@ -259,11 +267,11 @@ func _refresh_garage_view() -> void:
 	bar_brake.value = float(bars["brake"])
 
 	if selected:
-		btn_buy_select.text = "KERETA DIPILIH"
+		btn_buy_select.text = "KENDERAAN DIPILIH"
 		btn_buy_select.disabled = true
 		btn_buy_select.modulate = Color(0.85, 0.90, 0.96)
 	elif owned:
-		btn_buy_select.text = "GUNA KERETA INI"
+		btn_buy_select.text = "GUNA KENDERAAN INI"
 		btn_buy_select.disabled = false
 		btn_buy_select.modulate = Color(0.35, 0.85, 1.0)
 	else:
@@ -283,12 +291,12 @@ func _refresh_garage_view() -> void:
 	# Paint & Finish Labels
 	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
 	var finishes: Array[Dictionary] = CarDatabase.get_paint_finishes()
-	var raw_p: int = int(custom.get("paint_idx", 0))
+	var raw_p: int = int(custom.get("paint_idx", -1))
 	var use_orig: bool = (raw_p < 0)
 	var p_idx: int = 0 if use_orig else posmod(raw_p, swatches.size())
 	var f_idx: int = posmod(int(custom.get("finish_idx", 1)), finishes.size())
 	if use_orig:
-		lbl_paint_name.text = "Cat: Livery Asal (Stiker)"
+		lbl_paint_name.text = "Cat: Warna Asal"
 	else:
 		lbl_paint_name.text = "Cat: %s (%s)" % [str(swatches[p_idx]["name"]), str(finishes[f_idx]["name"])]
 	if btn_orig_livery != null:
@@ -303,7 +311,13 @@ func _refresh_garage_view() -> void:
 	_update_upgrade_btn(btn_upg_brake, "Sistem Brek", int(custom.get("brake_lvl", 0)), owned)
 	_update_upgrade_btn(btn_upg_weight, "Ringan Casis", int(custom.get("weight_lvl", 0)), owned)
 
-	# Rebuild 3D car preview on turntable
+	# Dynamically frame showroom camera & turntable ring for compact sedans up to heavy Kenworth W900
+	var cam_dist: float = float(info.get("showroom_cam_dist", 6.8))
+	_target_cam_scale = clampf(cam_dist / 6.8, 0.95, 1.68)
+	var t_len: float = float(info.get("target_length", 4.4))
+	_target_ring_scale = clampf(maxf(t_len * 0.58, 3.25) / 3.25, 1.0, 1.48)
+
+	# Rebuild 3D vehicle preview on turntable
 	_spawn_showcase_car(car_id, use_orig, swatches[p_idx]["color"], float(finishes[f_idx]["metallic"]), float(finishes[f_idx]["roughness"]))
 
 
@@ -321,7 +335,7 @@ func _on_buy_or_select() -> void:
 	var car_id: String = _current_car_id()
 	if GameData.is_car_owned(car_id):
 		GameData.select_car(car_id)
-		_show_toast("Kereta aktif ditukar!")
+		_show_toast("Kenderaan aktif ditukar!")
 	else:
 		var info: Dictionary = CarDatabase.get_car_by_id(car_id)
 		var price: int = int(info["price"])
@@ -329,14 +343,14 @@ func _on_buy_or_select() -> void:
 			_show_toast("Tahniah! %s berjaya dibeli!" % str(info["name"]))
 		else:
 			var kur: int = maxi(price - GameData.cash, 1)
-			_show_toast("Duit kurang! Perlukan RM %d lagi." % kur)
+			_show_toast("Duit tidak cukup! Perlukan RM %d lagi." % kur)
 	_refresh_garage_view()
 
 
 func _on_restore_livery() -> void:
 	var car_id: String = _current_car_id()
 	if not GameData.is_car_owned(car_id):
-		_show_toast("Beli kereta ini dulu.")
+		_show_toast("Beli kenderaan ini dahulu.")
 		return
 	var custom: Dictionary = GameData.get_car_custom(car_id)
 	GameData.set_car_paint(car_id, -1, int(custom.get("finish_idx", 1)))
@@ -346,7 +360,7 @@ func _on_restore_livery() -> void:
 func _on_pick_paint(paint_idx: int) -> void:
 	var car_id: String = _current_car_id()
 	if not GameData.is_car_owned(car_id):
-		_show_toast("Beli kereta ini dulu untuk tukar cat.")
+		_show_toast("Beli kenderaan ini dahulu untuk tukar cat.")
 		return
 	var custom: Dictionary = GameData.get_car_custom(car_id)
 	var f_idx: int = int(custom.get("finish_idx", 1))
@@ -357,7 +371,7 @@ func _on_pick_paint(paint_idx: int) -> void:
 func _on_pick_finish(finish_idx: int) -> void:
 	var car_id: String = _current_car_id()
 	if not GameData.is_car_owned(car_id):
-		_show_toast("Beli kereta ini dulu untuk tukar kemasan.")
+		_show_toast("Beli kenderaan ini dahulu untuk tukar kemasan.")
 		return
 	var custom: Dictionary = GameData.get_car_custom(car_id)
 	var p_idx: int = int(custom.get("paint_idx", 0))
@@ -382,16 +396,6 @@ func _on_drive_now() -> void:
 
 
 # --- 3D Showcase Model Loader & Live Paint Preview ---
-func _find_node_ci(node: Node, target_name: String) -> Node3D:
-	if node.name.to_lower() == target_name.to_lower() and node is Node3D:
-		return node as Node3D
-	for child in node.get_children():
-		var found: Node3D = _find_node_ci(child, target_name)
-		if found != null:
-			return found
-	return null
-
-
 func _collect_meshes(node: Node, out_list: Array[MeshInstance3D]) -> void:
 	if node is MeshInstance3D:
 		out_list.append(node as MeshInstance3D)
@@ -409,6 +413,19 @@ func _get_rel_xf(node: Node3D, ancestor: Node3D) -> Transform3D:
 	return xf
 
 
+func _mesh_tag_str(mi: MeshInstance3D, root: Node3D) -> String:
+	var tags: String = mi.name.to_lower()
+	var cur: Node = mi.get_parent()
+	while cur != null and cur != root:
+		tags += " " + cur.name.to_lower()
+		cur = cur.get_parent()
+	if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+		var m: Material = mi.get_active_material(0)
+		if m != null and m.resource_name != "":
+			tags += " " + m.resource_name.to_lower()
+	return tags
+
+
 func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color, metallic: float, roughness: float) -> void:
 	if _showcase_model != null and is_instance_valid(_showcase_model):
 		_showcase_model.queue_free()
@@ -417,9 +434,9 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 
 	var car_info: Dictionary = CarDatabase.get_car_by_id(car_id)
 	var custom_yaw: float = float(car_info.get("model_yaw_deg", 0.0))
-	var custom_tlen: float = float(car_info.get("target_length", 0.0))
-	var custom_twid: float = float(car_info.get("target_width", 0.0))
-	var mpath: String = CarDatabase.resolve_kenney_model_path(car_id)
+	var custom_tlen: float = float(car_info.get("target_length", 4.35))
+	var custom_twid: float = float(car_info.get("target_width", 1.95))
+	var mpath: String = CarDatabase.resolve_vehicle_model_path(car_id)
 	if mpath != "" and ResourceLoader.exists(mpath):
 		var packed: Resource = ResourceLoader.load(mpath)
 		if packed is PackedScene:
@@ -427,13 +444,8 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 			if inst != null:
 				_showcase_model = inst
 				turntable.add_child(inst)
-				var fl: Node3D = _find_node_ci(inst, "wheel-front-left")
-				var rl: Node3D = _find_node_ci(inst, "wheel-back-left")
 				if absf(custom_yaw) > 0.1:
 					inst.rotation.y = deg_to_rad(custom_yaw)
-				elif fl != null and rl != null:
-					if _get_rel_xf(fl, inst).origin.z > _get_rel_xf(rl, inst).origin.z:
-						inst.rotation.y = PI
 
 				var meshes: Array[MeshInstance3D] = []
 				_collect_meshes(inst, meshes)
@@ -445,6 +457,8 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 					if mi.mesh == null:
 						continue
 					var lb: AABB = mi.get_aabb()
+					if lb.size.length_squared() < 0.0001:
+						continue
 					var xf: Transform3D = _get_rel_xf(mi, turntable)
 					for cx: float in steps:
 						for cy: float in steps:
@@ -456,12 +470,11 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 									has_b = true
 								else:
 									merged = merged.expand(p)
+
 				var rsize: Vector3 = merged.size
-				var sc: float = 1.55
+				var sc: float = 1.0
 				if rsize.z > 0.001 and rsize.x > 0.001:
-					var tlen: float = custom_tlen if custom_tlen > 0.1 else 4.20
-					var twid: float = custom_twid if custom_twid > 0.1 else 2.05
-					sc = clampf(minf(tlen / rsize.z, twid / rsize.x), 0.004, 150.0)
+					sc = clampf(minf(custom_tlen / rsize.z, custom_twid / rsize.x), 0.004, 150.0)
 				inst.scale = Vector3(sc, sc, sc)
 				var cx_off: float = (merged.position.x + rsize.x * 0.5) * sc
 				var cz_off: float = (merged.position.z + rsize.z * 0.5) * sc
@@ -469,18 +482,23 @@ func _spawn_showcase_car(car_id: String, use_orig_livery: bool, paint_col: Color
 				inst.position = Vector3(-cx_off, -by_off, -cz_off)
 
 				if not use_orig_livery:
-					var body_n: Node3D = _find_node_ci(inst, "body")
-					if body_n != null:
-						_collect_meshes(body_n, _body_meshes)
+					var paint_tagged: Array[MeshInstance3D] = []
+					for mi: MeshInstance3D in meshes:
+						var tags: String = _mesh_tag_str(mi, inst)
+						if "paint" in tags or "carpaint" in tags or "color.004" in tags or "material.002" in tags:
+							if not ("glass" in tags or "window" in tags or "tire" in tags or "tyre" in tags or "wheel" in tags):
+								paint_tagged.append(mi)
+					if paint_tagged.size() > 0:
+						_body_meshes.append_array(paint_tagged)
 					else:
 						for mi: MeshInstance3D in meshes:
-							var low: String = mi.name.to_lower()
-							if not ("glass" in low or "window" in low or "tyre" in low or "wheel" in low or "rotor" in low or "interior" in low):
+							var tags: String = _mesh_tag_str(mi, inst)
+							if not ("glass" in tags or "window" in tags or "tyre" in tags or "tire" in tags or "wheel" in tags or "rotor" in tags or "interior" in tags or "light" in tags or "lamp" in tags or "chrome" in tags or "offroad" in tags):
 								_body_meshes.append(mi)
 					_apply_preview_paint(paint_col, metallic, roughness)
 				return
 
-	# Clean procedural fallback preview car
+	# Clean procedural fallback preview vehicle
 	var root := Node3D.new()
 	_showcase_model = root
 	turntable.add_child(root)
@@ -558,6 +576,15 @@ func _process(delta: float) -> void:
 		_orbit_yaw += delta * 0.28
 
 	cam_pivot.rotation = Vector3(_orbit_pitch, _orbit_yaw, 0.0)
+
+	if garage_cam != null:
+		var target_cam_pos: Vector3 = _base_cam_pos * _target_cam_scale
+		garage_cam.position = garage_cam.position.lerp(target_cam_pos, clampf(delta * 6.0, 0.0, 1.0))
+
+	if _turntable_ring != null and _turntable_glow != null:
+		var cur_s: float = lerpf(_turntable_ring.scale.x, _target_ring_scale, clampf(delta * 6.0, 0.0, 1.0))
+		_turntable_ring.scale = Vector3(cur_s, 1.0, cur_s)
+		_turntable_glow.scale = Vector3(cur_s, 1.0, cur_s)
 
 
 func _show_toast(msg: String) -> void:
@@ -639,4 +666,4 @@ func _on_update_download_finished(success: bool, mode: String, message: String) 
 	btn_upd_action.disabled = false
 	if success and mode == "pck":
 		_pending_update_mode = "reload"
-		btn_upd_action.text = "MUAT SEMULA SEKARANG"
+		btn_upd_action.text = "TUTUP GAME & AKTIFKAN"

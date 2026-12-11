@@ -10,14 +10,14 @@ signal vehicle_repaired
 
 enum TransmissionMode { AUTO, MANUAL }
 
-# --- Vehicle Profile Parameters (Ready for Phase 5 Garage Upgrades) ---
-@export var peak_engine_torque: float = 215.0
-@export var final_drive: float = 4.35
+# --- Vehicle Profile Parameters (Configured by Garage & Upgrades) ---
+@export var peak_engine_torque: float = 255.0
+@export var final_drive: float = 4.25
 @export var max_rpm: float = 7400.0
 @export var idle_rpm: float = 900.0
 @export var redline_rpm: float = 6900.0
-@export var brake_force_max: float = 6800.0
-@export var handbrake_force: float = 4200.0
+@export var brake_force_max: float = 7800.0
+@export var handbrake_force: float = 4400.0
 
 # --- Suspension & Anti-Roll Tuning (Firm, Planted, Minimal Body Roll) ---
 @export var suspension_rest_dist: float = 0.42
@@ -27,20 +27,22 @@ enum TransmissionMode { AUTO, MANUAL }
 @export var anti_roll_stiffness: float = 14000.0
 
 # --- Tire Grip & Progressive Steering (Grip-First, Handbrake-Only Drift) ---
-@export var front_lateral_grip: float = 5.8
-@export var rear_lateral_grip: float = 6.2
+@export var front_lateral_grip: float = 6.2
+@export var rear_lateral_grip: float = 6.4
 @export var handbrake_rear_grip: float = 2.25
 @export var drift_rear_grip: float = 3.1
 @export var low_speed_steer_deg: float = 28.0
 @export var high_speed_steer_deg: float = 9.0
 @export var counter_steer_assist_strength: float = 0.22
 
-# Runtime configurable via GameConfig Settings
+# Runtime configurable via GameConfig Settings (including Rain Slipperiness)
 var steering_sensitivity: float = 0.65
 var steering_return_speed: float = 1.0
+var weather_grip_mult: float = 1.0
+var weather_brake_mult: float = 1.0
 
 # --- Aerodynamics ---
-@export var aero_drag_coeff: float = 0.44
+@export var aero_drag_coeff: float = 0.42
 @export var downforce_coeff: float = 0.95
 
 # 6-Speed Gearbox: index 0 = R, 1 = N, 2..7 = Gears 1..6
@@ -101,7 +103,7 @@ var _ignore_impact_timer: float = 0.9
 
 
 func _ready() -> void:
-	mass = 1150.0
+	mass = 1240.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, -0.32, 0.0)
 	linear_damp = 0.015
@@ -135,6 +137,9 @@ func _apply_settings(cfg: Dictionary) -> void:
 	var saved_trans: int = int(cfg.get("transmission_mode", TransmissionMode.AUTO))
 	if saved_trans != transmission_mode:
 		set_transmission_mode(saved_trans)
+	var w_mode: int = int(cfg.get("weather_mode", GameConfig.WeatherMode.PETANG))
+	weather_grip_mult = GameConfig.get_weather_grip_multiplier(w_mode)
+	weather_brake_mult = lerpf(0.76, 1.0, clampf((weather_grip_mult - 0.70) / 0.30, 0.0, 1.0))
 
 
 func get_gear_label() -> String:
@@ -215,7 +220,6 @@ func recover_vehicle() -> void:
 	_ignore_impact_timer = 0.8
 	_has_prev_motion = false
 	var pos: Vector3 = global_position
-	# Open-world island bounds check (+-510m) or fell into ocean (y < -1.0)
 	if pos.y < -1.0 or absf(pos.x) > 510.0 or absf(pos.z) > 510.0:
 		global_transform = _spawn_transform
 	else:
@@ -227,10 +231,14 @@ func recover_vehicle() -> void:
 	repair_vehicle()
 
 
-# Hook for Phase 5 Garage Upgrades / Car Profiles
 func apply_car_profile(profile: Dictionary) -> void:
 	if profile.has("mass"):
 		mass = float(profile["mass"])
+		# Scale suspension springs & anti-roll proportionally for heavy trucks like Kenworth W900
+		var mass_scale: float = clampf(mass / 1200.0, 0.90, 3.60)
+		spring_stiffness = 31000.0 * mass_scale
+		spring_damping = 4800.0 * sqrt(mass_scale)
+		anti_roll_stiffness = 14000.0 * mass_scale
 	if profile.has("peak_engine_torque"):
 		peak_engine_torque = float(profile["peak_engine_torque"])
 	if profile.has("final_drive"):
@@ -260,7 +268,6 @@ func _check_collision_impact(car_basis: Basis) -> void:
 		_has_prev_motion = true
 		return
 
-	# Skip frame if vehicle was teleported (e.g., busted or reset)
 	if global_position.distance_squared_to(_prev_pos) > 16.0:
 		_prev_velocity = linear_velocity
 		_prev_pos = global_position
@@ -276,7 +283,6 @@ func _check_collision_impact(car_basis: Basis) -> void:
 
 		var touching: bool = get_contact_count() > 0
 		if impact_kmh >= 24.0 and (touching or impact_kmh >= 30.0):
-			# Direction of obstacle relative to car is opposite to impulse dv
 			var impact_dir: Vector3 = Vector3(-dv.x, 0.0, -dv.z)
 			if impact_dir.length_squared() < 0.01:
 				impact_dir = -car_basis.z
@@ -301,7 +307,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		_handbrake_drift_window = maxf(0.0, _handbrake_drift_window - delta)
 
-	# Auto-recover if car plunges deep into ocean
 	if global_position.y < -6.0:
 		recover_vehicle()
 		return
@@ -317,7 +322,7 @@ func _physics_process(delta: float) -> void:
 	var lateral_speed: float = linear_velocity.dot(right_dir)
 	speed_kmh = absf(forward_speed) * 3.6
 
-	# --- 1. Progressive Speed-Sensitive Steering (Smooth & Tunable via Settings) ---
+	# --- 1. Progressive Speed-Sensitive Steering ---
 	var raw_steer: float = clampf(input_steer, -1.0, 1.0)
 	var sens_t: float = clampf((steering_sensitivity - 0.30) / 1.20, 0.0, 1.0)
 	var ramp_rate: float = lerpf(1.35, 4.40, sens_t)
@@ -336,8 +341,7 @@ func _physics_process(delta: float) -> void:
 	var max_steer_rad: float = deg_to_rad(max_steer_deg * lerpf(0.82, 1.12, sens_t))
 	var target_steer: float = curved_axis * max_steer_rad
 
-	# Counter-steer assist only engages during intentional handbrake drift
-	if _handbrake_drift_window > 0.0 and absf(lateral_speed) > 2.8 and forward_speed > 5.0 and grounded_wheels >= 2:
+	if (_handbrake_drift_window > 0.0 or weather_grip_mult < 0.80) and absf(lateral_speed) > 2.8 and forward_speed > 5.0 and grounded_wheels >= 2:
 		var assist: float = clampf(-lateral_speed * 0.028 * counter_steer_assist_strength, -0.16, 0.16)
 		if signf(target_steer) == 0.0 or signf(target_steer) == signf(assist):
 			target_steer = clampf(target_steer + assist, -max_steer_rad, max_steer_rad)
@@ -411,7 +415,7 @@ func _physics_process(delta: float) -> void:
 		if current_rpm >= max_rpm - 80.0 and eff_throttle > 0.1:
 			_rev_cut_timer = 0.085
 
-	# --- 4. Torque Curve Calculation (Gentle Limp Mode When Severely Damaged) ---
+	# --- 4. Torque Curve Calculation ---
 	var rpm_norm: float = clampf((current_rpm - idle_rpm) / (max_rpm - idle_rpm), 0.0, 1.0)
 	var torque_curve: float = 0.55 + 0.45 * sin(rpm_norm * PI * 0.85)
 	if input_nos and nos_charge > 2.0 and eff_throttle > 0.1 and current_gear_idx >= 2:
@@ -434,16 +438,16 @@ func _physics_process(delta: float) -> void:
 			var taper: float = clampf(1.0 - (current_rpm - redline_rpm) / (max_rpm - redline_rpm), 0.0, 1.0)
 			engine_torque *= taper
 
-	var total_drive_force: float = (engine_torque * absf(gear_ratio) * final_drive) / wheel_radius
+	var wet_traction: float = lerpf(0.86, 1.0, clampf((weather_grip_mult - 0.70) / 0.30, 0.0, 1.0))
+	var total_drive_force: float = ((engine_torque * absf(gear_ratio) * final_drive) / wheel_radius) * wet_traction
 
-	# --- 5. Per-Wheel Raycast Suspension, Anti-Roll Bar & Tire Forces ---
+	# --- 5. Per-Wheel Raycast Suspension, Anti-Roll Bar & Wet/Dry Tire Forces ---
 	grounded_wheels = 0
 	var rear_slip_active: bool = false
 	var comp_dists: Array[float] = [0.0, 0.0, 0.0, 0.0]
 	var wheel_offsets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 	var susp_forces: Array[float] = [0.0, 0.0, 0.0, 0.0]
 
-	# Pass 5a: Raycast & Spring-Damper Forces
 	for i in range(4):
 		var ray: RayCast3D = wheel_rays[i]
 		ray.force_raycast_update()
@@ -472,7 +476,6 @@ func _physics_process(delta: float) -> void:
 		var s_force: float = compression_dist * spring_stiffness - spring_vel * spring_damping
 		susp_forces[i] = clampf(s_force, 0.0, mass * 26.0)
 
-	# Pass 5b: Anti-Roll Bar (Sway Bar) across Front (0,1) and Rear (2,3) Axles
 	if wheel_grounded[0] and wheel_grounded[1]:
 		var arb_front: float = (comp_dists[0] - comp_dists[1]) * anti_roll_stiffness
 		susp_forces[0] = clampf(susp_forces[0] + arb_front, 0.0, mass * 28.0)
@@ -482,7 +485,6 @@ func _physics_process(delta: float) -> void:
 		susp_forces[2] = clampf(susp_forces[2] + arb_rear, 0.0, mass * 28.0)
 		susp_forces[3] = clampf(susp_forces[3] - arb_rear, 0.0, mass * 28.0)
 
-	# Pass 5c: Apply Suspension + CoM-Aligned Tire Forces
 	for i in range(4):
 		if not wheel_grounded[i]:
 			continue
@@ -502,25 +504,25 @@ func _physics_process(delta: float) -> void:
 			w_fwd = (steer_rot * fwd_dir).normalized()
 			w_right = (steer_rot * right_dir).normalized()
 
-		# Apply lateral & longitudinal tire forces near CoM height to eliminate violent roll wobble
 		var local_force_pt: Vector3 = Vector3(ray.position.x, center_of_mass.y - 0.05, ray.position.z)
 		var horiz_offset: Vector3 = car_basis * local_force_pt
 
 		var w_lat_speed: float = wheel_vel.dot(w_right)
-		var grip: float = front_lateral_grip
+		var grip: float = front_lateral_grip * weather_grip_mult
 		if not is_front:
 			if input_handbrake:
-				grip = handbrake_rear_grip
+				grip = handbrake_rear_grip * weather_grip_mult
 			else:
-				grip = rear_lateral_grip
+				grip = rear_lateral_grip * weather_grip_mult
 
 		var desired_lat_force: float = -w_lat_speed * (mass * 0.25) * grip
-		var lat_mult: float = 1.22 if is_front else (0.58 if input_handbrake else 1.32)
+		var lat_mult: float = (1.22 if is_front else (0.58 if input_handbrake else 1.32)) * weather_grip_mult
 		var max_lat_grip: float = maxf(susp_force_mag, mass * 2.5) * lat_mult
 		var lat_force: float = clampf(desired_lat_force, -max_lat_grip, max_lat_grip)
 		apply_force(w_right * lat_force, horiz_offset)
 
-		if not is_front and _handbrake_drift_window > 0.0 and absf(w_lat_speed) > 2.6 and speed_kmh > 22.0:
+		var wet_slide: bool = (weather_grip_mult < 0.80 and absf(w_lat_speed) > 4.2 and speed_kmh > 38.0)
+		if not is_front and ((_handbrake_drift_window > 0.0 and absf(w_lat_speed) > 2.6 and speed_kmh > 22.0) or wet_slide):
 			rear_slip_active = true
 
 		var drive_share: float = 0.22 if is_front else 0.28
@@ -531,10 +533,10 @@ func _physics_process(delta: float) -> void:
 		var w_fwd_speed: float = wheel_vel.dot(w_fwd)
 		if eff_brake > 0.05 and absf(w_fwd_speed) > 0.15:
 			var brake_share: float = 0.30 if is_front else 0.20
-			var b_force: float = -signf(w_fwd_speed) * brake_force_max * eff_brake * brake_share
+			var b_force: float = -signf(w_fwd_speed) * brake_force_max * weather_brake_mult * eff_brake * brake_share
 			apply_force(w_fwd * b_force, horiz_offset)
 		elif input_handbrake and not is_front and absf(w_fwd_speed) > 0.2:
-			var hb_force: float = -signf(w_fwd_speed) * handbrake_force * 0.5
+			var hb_force: float = -signf(w_fwd_speed) * handbrake_force * weather_brake_mult * 0.5
 			apply_force(w_fwd * hb_force, horiz_offset)
 		elif eff_throttle < 0.05 and absf(w_fwd_speed) > 0.1:
 			var roll_drag: float = -w_fwd_speed * 26.0
@@ -558,8 +560,9 @@ func _physics_process(delta: float) -> void:
 	if grounded_wheels >= 2 and speed_kmh > 40.0:
 		apply_central_force(-up_dir * (forward_speed * forward_speed) * downforce_coeff)
 
-	# --- 7. Handbrake-Only Drift Detection & Airtime Tracker ---
-	if _handbrake_drift_window > 0.0 and grounded_wheels >= 2 and speed_kmh > 24.0 and rear_slip_active:
+	# --- 7. Drift Detection (Handbrake or Wet Heavy Rain Slide) & Airtime Tracker ---
+	var allow_drift: bool = (_handbrake_drift_window > 0.0) or (weather_grip_mult < 0.80)
+	if allow_drift and grounded_wheels >= 2 and speed_kmh > 24.0 and rear_slip_active:
 		var vel_flat: Vector2 = Vector2(lateral_speed, forward_speed)
 		drift_angle_deg = absf(rad_to_deg(atan2(absf(vel_flat.x), maxf(absf(vel_flat.y), 0.1))))
 		if drift_angle_deg > 13.0:

@@ -4,10 +4,6 @@
 export.cfg
 *.translation
 
-# Auto-fetched Kenney assets (downloaded automatically during CI build)
-assets/kenney/
-assets/kenney_manifest.json
-
 # Build outputs & signing keys
 build/
 *.apk

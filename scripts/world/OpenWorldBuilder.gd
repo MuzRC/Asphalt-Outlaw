@@ -4,15 +4,37 @@ extends Node3D
 @onready var player_car: CarPhysics = $PlayerCar
 @onready var hud: HUDController = $DrivingHUD
 
+const LIGHTNING_INTERVAL_SEC := 180.0
+const LIGHTNING_DURATION_SEC := 0.30
+
 var world_env: WorldEnvironment
+var _sky_mat: ProceduralSkyMaterial
 var waypoint_graph: WaypointGraph
 var traffic_manager: TrafficManager
 var pedestrian_manager: PedestrianManager
 var wanted_system: WantedSystem
 var mission_manager: MissionManager
+
 var _current_zone: String = ""
 var _zone_check_timer: float = 0.0
 var _map_marker_timer: float = 0.0
+
+var _weather_mode: int = GameConfig.WeatherMode.PETANG
+var _graphics_quality: int = 1
+var _audio_enabled: bool = true
+var _master_volume: float = 0.85
+
+var _rain_emitter: CPUParticles3D
+var _rain_mat: StandardMaterial3D
+var _rain_player: AudioStreamPlayer
+var _thunder_player: AudioStreamPlayer
+
+var _base_sun_energy: float = 1.0
+var _base_sun_color: Color = Color(1.0, 0.85, 0.68)
+var _base_ambient_energy: float = 0.78
+var _lightning_timer: float = LIGHTNING_INTERVAL_SEC
+var _lightning_flash_timer: float = 0.0
+var _thunder_delay_timer: float = -1.0
 
 var _mat_asphalt: StandardMaterial3D
 var _mat_touge: StandardMaterial3D
@@ -24,6 +46,7 @@ var _mat_stripe_yellow: StandardMaterial3D
 var _mat_stripe_white: StandardMaterial3D
 var _mat_guardrail: StandardMaterial3D
 var _mat_ramp: StandardMaterial3D
+var _mat_obelisk: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -38,6 +61,7 @@ func _ready() -> void:
 	_build_trees_and_coastal_scenery_multimesh()
 	_build_repair_stations()
 	_build_outer_guardrails()
+	_setup_weather_rain_and_audio()
 
 	player_car.set_spawn_transform(player_car.global_transform)
 	_apply_garage_vehicle_build()
@@ -46,11 +70,17 @@ func _ready() -> void:
 	_setup_phase4_ai()
 	_setup_phase5_missions()
 
+	if not GameConfig.settings_changed.is_connected(_apply_graphics_settings):
+		GameConfig.settings_changed.connect(_apply_graphics_settings)
 	_apply_graphics_settings(GameConfig.settings)
-	GameConfig.settings_changed.connect(_apply_graphics_settings)
 
 	_current_zone = WorldMapData.get_zone_name(player_car.global_position)
 	hud.set_zone_name(_current_zone, false)
+
+
+func _exit_tree() -> void:
+	if GameConfig.settings_changed.is_connected(_apply_graphics_settings):
+		GameConfig.settings_changed.disconnect(_apply_graphics_settings)
 
 
 func _setup_phase4_ai() -> void:
@@ -111,47 +141,42 @@ func _process(delta: float) -> void:
 		if mission_manager != null:
 			hud.update_world_map_extras(mission_manager.get_mission_start_markers(), mission_manager.get_remaining_crate_xz())
 
+	_update_weather_effects(delta)
+
 
 func _apply_graphics_settings(cfg: Dictionary) -> void:
-	var quality: int = int(cfg.get("graphics_quality", 1))
-	var vp: Viewport = get_viewport()
-	var cam: Camera3D = player_car.get_node_or_null("CameraPivot/Camera3D") as Camera3D
+	_graphics_quality = clampi(int(cfg.get("graphics_quality", 1)), 0, 2)
+	_audio_enabled = bool(cfg.get("audio_enabled", true))
+	_master_volume = clampf(float(cfg.get("audio_volume", 0.85)), 0.0, 1.2)
+	var new_weather: int = posmod(int(cfg.get("weather_mode", GameConfig.WeatherMode.PETANG)), GameConfig.WEATHER_COUNT)
 
-	if quality == 0:
+	var vp: Viewport = get_viewport()
+	var cam: Camera3D = player_car.get_node_or_null("CameraPivot/Camera3D") as Camera3D if player_car != null else null
+
+	if _graphics_quality == 0:
 		vp.scaling_3d_scale = 0.65
-		if sun_light != null:
-			sun_light.shadow_enabled = false
-		if world_env != null and world_env.environment != null:
-			world_env.environment.fog_density = 0.0048
 		if cam != null:
 			cam.far = 240.0
-	elif quality == 1:
+	elif _graphics_quality == 1:
 		vp.scaling_3d_scale = 0.80
-		if sun_light != null:
-			sun_light.shadow_enabled = false
-		if world_env != null and world_env.environment != null:
-			world_env.environment.fog_density = 0.0032
 		if cam != null:
 			cam.far = 360.0
 	else:
 		vp.scaling_3d_scale = 1.0
-		if sun_light != null:
-			sun_light.shadow_enabled = true
-			sun_light.directional_shadow_max_distance = 75.0
-		if world_env != null and world_env.environment != null:
-			world_env.environment.fog_density = 0.0024
 		if cam != null:
 			cam.far = 480.0
+
+	_apply_weather_mode(new_weather)
 
 
 func _setup_outlaw_atmosphere() -> void:
 	var sky := Sky.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.06, 0.10, 0.22)
-	sky_mat.sky_horizon_color = Color(0.58, 0.30, 0.20)
-	sky_mat.ground_bottom_color = Color(0.05, 0.08, 0.14)
-	sky_mat.ground_horizon_color = Color(0.24, 0.18, 0.18)
-	sky.sky_material = sky_mat
+	_sky_mat = ProceduralSkyMaterial.new()
+	_sky_mat.sky_top_color = Color(0.06, 0.10, 0.22)
+	_sky_mat.sky_horizon_color = Color(0.58, 0.30, 0.20)
+	_sky_mat.ground_bottom_color = Color(0.05, 0.08, 0.14)
+	_sky_mat.ground_horizon_color = Color(0.24, 0.18, 0.18)
+	sky.sky_material = _sky_mat
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -165,6 +190,388 @@ func _setup_outlaw_atmosphere() -> void:
 	world_env = WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
+
+
+func _create_baked_rain_wav() -> AudioStreamWAV:
+	# Seamless looping procedural rain ambience (2.5s @ 11025 Hz, zero external files)
+	var mix_rate: int = 11025
+	var sample_count: int = 27562
+	var crossfade_len: int = 1200
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6901
+
+	var raw_samples: PackedFloat32Array = PackedFloat32Array()
+	raw_samples.resize(sample_count + crossfade_len)
+	var lp1: float = 0.0
+	var lp2: float = 0.0
+	for i in range(sample_count + crossfade_len):
+		var white: float = rng.randf_range(-1.0, 1.0)
+		lp1 = lp1 * 0.72 + white * 0.28
+		lp2 = lp2 * 0.90 + lp1 * 0.10
+		var patter: float = white * 0.16 if rng.randf() > 0.985 else 0.0
+		raw_samples[i] = clampf((lp1 * 0.62 + lp2 * 0.45 + patter) * 1.15, -1.0, 1.0)
+
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+	for i in range(sample_count):
+		var s: float = raw_samples[i]
+		if i < crossfade_len:
+			var t: float = float(i) / float(crossfade_len)
+			var tail_s: float = raw_samples[sample_count + i]
+			s = lerpf(tail_s, s, t)
+		var pcm: int = clampi(int(round(s * 26500.0)), -32768, 32767)
+		data.encode_s16(i * 2, pcm)
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = mix_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = sample_count
+	wav.data = data
+	return wav
+
+
+func _create_baked_thunder_wav() -> AudioStreamWAV:
+	# Deep rolling procedural thunder rumble (2.8s @ 11025 Hz)
+	var mix_rate: int = 11025
+	var sample_count: int = 30870
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6902
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+
+	var lp: float = 0.0
+	for i in range(sample_count):
+		var t_norm: float = float(i) / float(sample_count)
+		var t_sec: float = float(i) / float(mix_rate)
+		var attack: float = clampf(t_sec / 0.08, 0.0, 1.0)
+		var decay: float = exp(-t_norm * 3.1)
+		var roll_mod: float = 0.72 + 0.28 * sin(t_sec * TAU * 2.4)
+		var noise_v: float = rng.randf_range(-1.0, 1.0)
+		lp = lp * 0.94 + noise_v * 0.06
+		var sub_boom: float = sin(t_sec * TAU * 42.0) * 0.35 + sin(t_sec * TAU * 68.0) * 0.20
+		var crack: float = noise_v * 0.45 * exp(-t_sec * 16.0)
+		var s: float = clampf((lp * 2.1 + sub_boom + crack) * attack * decay * roll_mod, -1.0, 1.0)
+		var pcm: int = clampi(int(round(s * 30500.0)), -32768, 32767)
+		data.encode_s16(i * 2, pcm)
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = mix_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	wav.data = data
+	return wav
+
+
+func _setup_weather_rain_and_audio() -> void:
+	_rain_mat = StandardMaterial3D.new()
+	_rain_mat.albedo_color = Color(0.76, 0.84, 0.96, 0.46)
+	_rain_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_rain_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_rain_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var drop_mesh := BoxMesh.new()
+	drop_mesh.size = Vector3(0.028, 0.95, 0.028)
+	drop_mesh.material = _rain_mat
+
+	_rain_emitter = CPUParticles3D.new()
+	_rain_emitter.name = "WeatherRainParticles"
+	_rain_emitter.mesh = drop_mesh
+	_rain_emitter.amount = 80
+	_rain_emitter.lifetime = 0.78
+	_rain_emitter.preprocess = 0.5
+	_rain_emitter.emitting = false
+	_rain_emitter.visible = false
+	_rain_emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rain_emitter.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_rain_emitter.emission_box_extents = Vector3(22.0, 2.0, 26.0)
+	_rain_emitter.direction = Vector3(0.06, -1.0, 0.04)
+	_rain_emitter.spread = 4.0
+	_rain_emitter.gravity = Vector3(0.0, -12.0, 0.0)
+	_rain_emitter.initial_velocity_min = 24.0
+	_rain_emitter.initial_velocity_max = 32.0
+	add_child(_rain_emitter)
+
+	_rain_player = AudioStreamPlayer.new()
+	_rain_player.stream = _create_baked_rain_wav()
+	_rain_player.volume_db = -12.0
+	add_child(_rain_player)
+
+	_thunder_player = AudioStreamPlayer.new()
+	_thunder_player.stream = _create_baked_thunder_wav()
+	_thunder_player.volume_db = -2.0
+	add_child(_thunder_player)
+
+
+func _apply_weather_mode(mode: int) -> void:
+	var prev_mode: int = _weather_mode
+	_weather_mode = posmod(mode, GameConfig.WEATHER_COUNT)
+
+	if world_env == null or world_env.environment == null or _sky_mat == null:
+		return
+
+	var env: Environment = world_env.environment
+	var q_fog_mult: float = 1.25 if _graphics_quality == 0 else (1.0 if _graphics_quality == 1 else 0.85)
+
+	var sun_rot_deg := Vector3(-28.0, -35.0, 0.0)
+	var sun_col := Color(1.0, 0.88, 0.72)
+	var sun_energy: float = 1.10
+	var allow_sun_shadows: bool = true
+
+	var sky_top := Color(0.06, 0.10, 0.22)
+	var sky_hor := Color(0.58, 0.30, 0.20)
+	var gnd_bot := Color(0.05, 0.08, 0.14)
+	var gnd_hor := Color(0.24, 0.18, 0.18)
+
+	var amb_source: Environment.AmbientSource = Environment.AMBIENT_SOURCE_SKY
+	var amb_col := Color(0.65, 0.72, 0.85)
+	var amb_energy: float = 0.78
+	var fog_col := Color(0.26, 0.20, 0.24)
+	var fog_dens: float = 0.0032
+	var obelisk_glow: float = 0.75
+	var wet_level: float = 0.0
+
+	match _weather_mode:
+		GameConfig.WeatherMode.PAGI:
+			sun_rot_deg = Vector3(-24.0, 52.0, 0.0)
+			sun_col = Color(1.0, 0.94, 0.82)
+			sun_energy = 1.18
+			sky_top = Color(0.22, 0.50, 0.84)
+			sky_hor = Color(0.84, 0.88, 0.86)
+			gnd_bot = Color(0.14, 0.20, 0.24)
+			gnd_hor = Color(0.54, 0.60, 0.62)
+			amb_energy = 0.88
+			fog_col = Color(0.76, 0.84, 0.88)
+			fog_dens = 0.0022
+			obelisk_glow = 0.45
+		GameConfig.WeatherMode.TENGAH_HARI:
+			sun_rot_deg = Vector3(-72.0, -20.0, 0.0)
+			sun_col = Color(1.0, 0.98, 0.92)
+			sun_energy = 1.48
+			sky_top = Color(0.14, 0.46, 0.90)
+			sky_hor = Color(0.68, 0.84, 0.98)
+			gnd_bot = Color(0.18, 0.24, 0.28)
+			gnd_hor = Color(0.56, 0.66, 0.74)
+			amb_energy = 1.00
+			fog_col = Color(0.74, 0.85, 0.95)
+			fog_dens = 0.0014
+			obelisk_glow = 0.35
+		GameConfig.WeatherMode.PETANG:
+			sun_rot_deg = Vector3(-18.0, -48.0, 0.0)
+			sun_col = Color(1.0, 0.68, 0.42)
+			sun_energy = 1.12
+			sky_top = Color(0.08, 0.12, 0.28)
+			sky_hor = Color(0.66, 0.32, 0.20)
+			gnd_bot = Color(0.06, 0.08, 0.14)
+			gnd_hor = Color(0.28, 0.18, 0.18)
+			amb_energy = 0.78
+			fog_col = Color(0.32, 0.22, 0.24)
+			fog_dens = 0.0030
+			obelisk_glow = 0.85
+		GameConfig.WeatherMode.MALAM:
+			# Langit gelap malam, tetapi jalan & selekoh kekal jelas kelihatan
+			sun_rot_deg = Vector3(-42.0, 32.0, 0.0)
+			sun_col = Color(0.66, 0.76, 0.96)
+			sun_energy = 0.56
+			allow_sun_shadows = false
+			sky_top = Color(0.015, 0.025, 0.065)
+			sky_hor = Color(0.045, 0.065, 0.130)
+			gnd_bot = Color(0.020, 0.028, 0.050)
+			gnd_hor = Color(0.045, 0.060, 0.105)
+			amb_source = Environment.AMBIENT_SOURCE_COLOR
+			amb_col = Color(0.56, 0.64, 0.80)
+			amb_energy = 0.72
+			fog_col = Color(0.05, 0.07, 0.13)
+			fog_dens = 0.0022
+			obelisk_glow = 1.55
+		GameConfig.WeatherMode.TENGAH_MALAM:
+			# Langit pekat tengah malam, pencahayaan jalan tetap selamat & jelas dipandu
+			sun_rot_deg = Vector3(-56.0, 18.0, 0.0)
+			sun_col = Color(0.58, 0.68, 0.88)
+			sun_energy = 0.48
+			allow_sun_shadows = false
+			sky_top = Color(0.004, 0.008, 0.022)
+			sky_hor = Color(0.018, 0.028, 0.058)
+			gnd_bot = Color(0.008, 0.012, 0.024)
+			gnd_hor = Color(0.020, 0.028, 0.050)
+			amb_source = Environment.AMBIENT_SOURCE_COLOR
+			amb_col = Color(0.50, 0.58, 0.72)
+			amb_energy = 0.62
+			fog_col = Color(0.025, 0.035, 0.065)
+			fog_dens = 0.0025
+			obelisk_glow = 1.85
+		GameConfig.WeatherMode.KABUS_TEBAL:
+			sun_rot_deg = Vector3(-40.0, -15.0, 0.0)
+			sun_col = Color(0.86, 0.90, 0.92)
+			sun_energy = 0.72
+			allow_sun_shadows = false
+			sky_top = Color(0.46, 0.52, 0.56)
+			sky_hor = Color(0.68, 0.72, 0.75)
+			gnd_bot = Color(0.32, 0.36, 0.38)
+			gnd_hor = Color(0.62, 0.66, 0.70)
+			amb_energy = 0.92
+			fog_col = Color(0.66, 0.70, 0.74)
+			fog_dens = 0.0145
+			obelisk_glow = 1.25
+		GameConfig.WeatherMode.HUJAN_RENYAI:
+			sun_rot_deg = Vector3(-45.0, -30.0, 0.0)
+			sun_col = Color(0.76, 0.82, 0.90)
+			sun_energy = 0.68
+			allow_sun_shadows = false
+			sky_top = Color(0.18, 0.23, 0.30)
+			sky_hor = Color(0.38, 0.43, 0.50)
+			gnd_bot = Color(0.10, 0.13, 0.18)
+			gnd_hor = Color(0.28, 0.32, 0.38)
+			amb_energy = 0.84
+			fog_col = Color(0.36, 0.41, 0.48)
+			fog_dens = 0.0052
+			obelisk_glow = 1.15
+			wet_level = 0.55
+		GameConfig.WeatherMode.HUJAN_LEBAT:
+			sun_rot_deg = Vector3(-50.0, -25.0, 0.0)
+			sun_col = Color(0.62, 0.69, 0.80)
+			sun_energy = 0.54
+			allow_sun_shadows = false
+			sky_top = Color(0.08, 0.11, 0.17)
+			sky_hor = Color(0.22, 0.26, 0.33)
+			gnd_bot = Color(0.06, 0.08, 0.12)
+			gnd_hor = Color(0.18, 0.22, 0.28)
+			amb_source = Environment.AMBIENT_SOURCE_COLOR
+			amb_col = Color(0.54, 0.60, 0.70)
+			amb_energy = 0.74
+			fog_col = Color(0.22, 0.26, 0.33)
+			fog_dens = 0.0078
+			obelisk_glow = 1.45
+			wet_level = 1.00
+
+	_sky_mat.sky_top_color = sky_top
+	_sky_mat.sky_horizon_color = sky_hor
+	_sky_mat.ground_bottom_color = gnd_bot
+	_sky_mat.ground_horizon_color = gnd_hor
+
+	env.ambient_light_source = amb_source
+	env.ambient_light_color = amb_col
+	env.ambient_light_energy = amb_energy
+	env.fog_light_color = fog_col
+	env.fog_density = fog_dens * q_fog_mult
+
+	_base_sun_energy = sun_energy
+	_base_sun_color = sun_col
+	_base_ambient_energy = amb_energy
+
+	if sun_light != null:
+		sun_light.rotation_degrees = sun_rot_deg
+		sun_light.light_color = sun_col
+		sun_light.light_energy = sun_energy
+		sun_light.shadow_enabled = (_graphics_quality >= 2) and allow_sun_shadows
+		if sun_light.shadow_enabled:
+			sun_light.directional_shadow_max_distance = 75.0
+
+	if _mat_obelisk != null:
+		_mat_obelisk.emission_energy_multiplier = obelisk_glow
+
+	_apply_wet_surface_materials(wet_level)
+	_apply_rain_emitter_and_audio()
+
+	if _weather_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
+		if prev_mode != GameConfig.WeatherMode.HUJAN_LEBAT:
+			_lightning_timer = LIGHTNING_INTERVAL_SEC
+			_lightning_flash_timer = 0.0
+			_thunder_delay_timer = -1.0
+	else:
+		_lightning_timer = LIGHTNING_INTERVAL_SEC
+		_lightning_flash_timer = 0.0
+		_thunder_delay_timer = -1.0
+
+
+func _apply_wet_surface_materials(wet_level: float) -> void:
+	if _mat_asphalt != null:
+		_mat_asphalt.roughness = lerpf(0.92, 0.24, wet_level)
+		_mat_asphalt.metallic = lerpf(0.0, 0.18, wet_level)
+	if _mat_touge != null:
+		_mat_touge.roughness = lerpf(0.90, 0.26, wet_level)
+		_mat_touge.metallic = lerpf(0.0, 0.16, wet_level)
+	if _mat_concrete != null:
+		_mat_concrete.roughness = lerpf(0.88, 0.34, wet_level)
+
+
+func _apply_rain_emitter_and_audio() -> void:
+	var is_light_rain: bool = (_weather_mode == GameConfig.WeatherMode.HUJAN_RENYAI)
+	var is_heavy_rain: bool = (_weather_mode == GameConfig.WeatherMode.HUJAN_LEBAT)
+	var is_raining: bool = is_light_rain or is_heavy_rain
+
+	if _rain_emitter != null:
+		if is_raining:
+			var target_amt: int = 80
+			if is_heavy_rain:
+				target_amt = 85 if _graphics_quality == 0 else (150 if _graphics_quality == 1 else 210)
+			else:
+				target_amt = 42 if _graphics_quality == 0 else (76 if _graphics_quality == 1 else 115)
+			if _rain_emitter.amount != target_amt:
+				_rain_emitter.amount = target_amt
+			_rain_emitter.initial_velocity_min = 28.0 if is_heavy_rain else 20.0
+			_rain_emitter.initial_velocity_max = 36.0 if is_heavy_rain else 26.0
+			if _rain_mat != null:
+				_rain_mat.albedo_color = Color(0.80, 0.87, 0.96, 0.56) if is_heavy_rain else Color(0.74, 0.82, 0.94, 0.36)
+			_rain_emitter.visible = true
+			_rain_emitter.emitting = true
+		else:
+			_rain_emitter.emitting = false
+			_rain_emitter.visible = false
+
+	if _rain_player != null:
+		if is_raining and _audio_enabled and _master_volume > 0.01:
+			var base_db: float = -6.5 if is_heavy_rain else -12.5
+			_rain_player.volume_db = base_db + linear_to_db(maxf(_master_volume, 0.02))
+			_rain_player.pitch_scale = 1.06 if is_heavy_rain else 0.94
+			if not _rain_player.playing:
+				_rain_player.play()
+		elif _rain_player.playing:
+			_rain_player.stop()
+
+
+func _update_weather_effects(delta: float) -> void:
+	var is_raining: bool = (_weather_mode == GameConfig.WeatherMode.HUJAN_RENYAI) or (_weather_mode == GameConfig.WeatherMode.HUJAN_LEBAT)
+	if is_raining and _rain_emitter != null and player_car != null:
+		var ahead: Vector3 = -player_car.global_transform.basis.z * clampf(player_car.forward_speed * 0.45, 0.0, 14.0)
+		_rain_emitter.global_position = player_car.global_position + ahead + Vector3(0.0, 14.5, 0.0)
+
+	if _weather_mode != GameConfig.WeatherMode.HUJAN_LEBAT:
+		return
+
+	# Kilat tepat setiap 3 minit (180 saat) semasa Hujan Lebat
+	_lightning_timer -= delta
+	if _lightning_timer <= 0.0:
+		_lightning_timer = LIGHTNING_INTERVAL_SEC
+		_lightning_flash_timer = LIGHTNING_DURATION_SEC
+		_thunder_delay_timer = 0.65
+
+	if _lightning_flash_timer > 0.0:
+		_lightning_flash_timer = maxf(0.0, _lightning_flash_timer - delta)
+		var norm: float = _lightning_flash_timer / LIGHTNING_DURATION_SEC
+		var pulse: float = 1.0 if (norm > 0.72 or (norm > 0.22 and norm < 0.48)) else 0.25
+		if sun_light != null:
+			sun_light.light_color = _base_sun_color.lerp(Color(0.92, 0.96, 1.0), pulse)
+			sun_light.light_energy = _base_sun_energy + pulse * 2.1
+		if world_env != null and world_env.environment != null:
+			world_env.environment.ambient_light_energy = _base_ambient_energy + pulse * 0.85
+		if _lightning_flash_timer <= 0.0:
+			if sun_light != null:
+				sun_light.light_color = _base_sun_color
+				sun_light.light_energy = _base_sun_energy
+			if world_env != null and world_env.environment != null:
+				world_env.environment.ambient_light_energy = _base_ambient_energy
+
+	if _thunder_delay_timer >= 0.0:
+		_thunder_delay_timer -= delta
+		if _thunder_delay_timer <= 0.0:
+			_thunder_delay_timer = -1.0
+			if _audio_enabled and _master_volume > 0.01 and _thunder_player != null:
+				_thunder_player.volume_db = -1.5 + linear_to_db(maxf(_master_volume, 0.02))
+				_thunder_player.play()
 
 
 # --- Procedural Tiled Textures (Generated ONCE at startup -> Eliminates floating illusion!) ---
@@ -307,7 +714,7 @@ func _build_flat_road_network() -> void:
 	for seg: Dictionary in WorldMapData.get_road_segments():
 		var kind_str: String = str(seg["kind"])
 		if kind_str == "touge":
-			continue # Elevated mountain pass built separately with exact 3D ramps
+			continue
 
 		var a: Vector2 = seg["a"]
 		var b: Vector2 = seg["b"]
@@ -388,12 +795,12 @@ func _build_central_roundabout() -> void:
 	obox.size = Vector3(3.2, 16.0, 3.2)
 	obelisk.mesh = obox
 	obelisk.position = Vector3(0.0, 8.5, 0.0)
-	var omat := StandardMaterial3D.new()
-	omat.albedo_color = Color(0.14, 0.18, 0.26)
-	omat.emission_enabled = true
-	omat.emission = Color(0.98, 0.48, 0.14)
-	omat.emission_energy_multiplier = 0.75
-	obelisk.material_override = omat
+	_mat_obelisk = StandardMaterial3D.new()
+	_mat_obelisk.albedo_color = Color(0.14, 0.18, 0.26)
+	_mat_obelisk.emission_enabled = true
+	_mat_obelisk.emission = Color(0.98, 0.48, 0.14)
+	_mat_obelisk.emission_energy_multiplier = 0.75
+	obelisk.material_override = _mat_obelisk
 	add_child(obelisk)
 
 
