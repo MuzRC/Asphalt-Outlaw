@@ -10,8 +10,15 @@ var xp: int = 0
 var owned_cars: Array[String] = [CarDatabase.DEFAULT_CAR_ID]
 var selected_car_id: String = CarDatabase.DEFAULT_CAR_ID
 var car_customs: Dictionary = {} # car_id -> {paint_idx, finish_idx, engine_lvl, tire_lvl, brake_lvl, weight_lvl}
+var car_healths: Dictionary = {} # car_id -> float (0.0..100.0) persisted across Garage & restarts
 var collected_crates: Array[String] = []
 var missions_completed: int = 0
+
+# Hidden Dev Mode session-only cheat flags (not saved to save_data.json)
+var dev_mode_unlocked: bool = false
+var cheat_god_mode: bool = false
+var cheat_never_wanted: bool = false
+var cheat_unlimited_nos: bool = false
 
 
 func _ready() -> void:
@@ -43,6 +50,22 @@ func get_car_custom(car_id: String) -> Dictionary:
 	if not car_customs.has(car_id):
 		car_customs[car_id] = _default_custom(car_id)
 	return car_customs[car_id]
+
+
+func get_car_health(car_id: String = "") -> float:
+	var cid: String = selected_car_id if car_id == "" else car_id
+	if not car_healths.has(cid):
+		car_healths[cid] = 100.0
+	return clampf(float(car_healths[cid]), 0.0, 100.0)
+
+
+func set_car_health(car_id: String, hp: float, persist: bool = true) -> void:
+	var cid: String = selected_car_id if car_id == "" else car_id
+	if cid == "":
+		return
+	car_healths[cid] = clampf(hp, 0.0, 100.0)
+	if persist:
+		save_game()
 
 
 func is_car_owned(car_id: String) -> bool:
@@ -91,6 +114,7 @@ func buy_car(car_id: String) -> bool:
 	owned_cars.append(car_id)
 	selected_car_id = car_id
 	get_car_custom(car_id)
+	car_healths[car_id] = 100.0
 	save_game()
 	emit_signal("data_changed")
 	return true
@@ -199,19 +223,21 @@ func save_game() -> void:
 		"owned_cars": owned_cars,
 		"selected_car_id": selected_car_id,
 		"car_customs": car_customs,
+		"car_healths": car_healths,
 		"collected_crates": collected_crates,
 		"missions_completed": missions_completed
 	}
 	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify(payload, "\t"))
+	f.store_string(JSON.stringify(payload, "	"))
 	f.close()
 
 
 func load_save() -> void:
 	if not FileAccess.file_exists(SAVE_FILE_PATH):
 		get_car_custom(CarDatabase.DEFAULT_CAR_ID)
+		car_healths[CarDatabase.DEFAULT_CAR_ID] = 100.0
 		return
 	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.READ)
 	if f == null:
@@ -258,6 +284,16 @@ func load_save() -> void:
 			else:
 				migrated = true
 	get_car_custom(selected_car_id)
+
+	var raw_healths = parsed.get("car_healths", {})
+	car_healths.clear()
+	if typeof(raw_healths) == TYPE_DICTIONARY:
+		for hk in raw_healths.keys():
+			var h_cid: String = str(hk)
+			if CarDatabase.has_car_id(h_cid):
+				car_healths[h_cid] = clampf(float(raw_healths[hk]), 0.0, 100.0)
+	if not car_healths.has(selected_car_id):
+		car_healths[selected_car_id] = 100.0
 
 	var raw_crates = parsed.get("collected_crates", [])
 	collected_crates.clear()

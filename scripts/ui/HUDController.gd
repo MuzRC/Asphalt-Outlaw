@@ -9,6 +9,7 @@ const MILESTONE_5KM_BONUS := 250
 const NEAR_MISS_BASE_CASH := 45
 const CLEAN_STREAK_BASE_CASH := 120
 const CLEAN_STREAK_INTERVAL := 15.0
+const DEV_UNLOCK_TAPS := 7
 
 var car: CarPhysics
 var car_visuals: CarVisuals
@@ -43,6 +44,16 @@ var _near_miss_combo_timer: float = 0.0
 var _recent_crash_timer: float = 0.0
 var _clean_drive_timer: float = 0.0
 var _clean_streak_tier: int = 0
+
+# Hidden Dev Mode UI & Secret 7-Tap Trigger on Version Label
+var _dev_tap_count: int = 0
+var _dev_tap_reset_timer: float = 0.0
+var _dev_tap_debounce: float = 0.0
+var _dev_overlay: ColorRect
+var _btn_dev_god: Button
+var _btn_dev_wanted: Button
+var _btn_dev_nos: Button
+var _lbl_dev_status: Label
 
 var btn_pay_fine: Button
 
@@ -242,12 +253,209 @@ func _ensure_pay_fine_button() -> void:
 	btn_pay_fine = b
 
 
+func _build_dev_mode_overlay() -> void:
+	_dev_overlay = ColorRect.new()
+	_dev_overlay.name = "DevModeOverlay"
+	_dev_overlay.visible = false
+	_dev_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dev_overlay.color = Color(0.02, 0.03, 0.06, 0.80)
+	add_child(_dev_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dev_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(540, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.08, 0.14, 0.97)
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 2
+	sb.border_color = Color(0.24, 0.92, 0.62, 0.90)
+	sb.corner_radius_top_left = 16
+	sb.corner_radius_top_right = 16
+	sb.corner_radius_bottom_right = 16
+	sb.corner_radius_bottom_left = 16
+	panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	margin.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "MOD PEMBANGUN (DEV CHEAT)"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.28, 0.96, 0.64))
+	vbox.add_child(title)
+
+	var btn_cash := Button.new()
+	btn_cash.text = "+RM 1,000,000 (WANG TUNAI)"
+	btn_cash.custom_minimum_size = Vector2(0, 44)
+	btn_cash.focus_mode = Control.FOCUS_NONE
+	btn_cash.add_theme_font_size_override("font_size", 16)
+	btn_cash.pressed.connect(_on_dev_add_cash)
+	vbox.add_child(btn_cash)
+
+	_btn_dev_god = Button.new()
+	_btn_dev_god.custom_minimum_size = Vector2(0, 44)
+	_btn_dev_god.focus_mode = Control.FOCUS_NONE
+	_btn_dev_god.add_theme_font_size_override("font_size", 16)
+	_btn_dev_god.pressed.connect(_on_dev_toggle_god)
+	vbox.add_child(_btn_dev_god)
+
+	_btn_dev_wanted = Button.new()
+	_btn_dev_wanted.custom_minimum_size = Vector2(0, 44)
+	_btn_dev_wanted.focus_mode = Control.FOCUS_NONE
+	_btn_dev_wanted.add_theme_font_size_override("font_size", 16)
+	_btn_dev_wanted.pressed.connect(_on_dev_toggle_never_wanted)
+	vbox.add_child(_btn_dev_wanted)
+
+	_btn_dev_nos = Button.new()
+	_btn_dev_nos.custom_minimum_size = Vector2(0, 44)
+	_btn_dev_nos.focus_mode = Control.FOCUS_NONE
+	_btn_dev_nos.add_theme_font_size_override("font_size", 16)
+	_btn_dev_nos.pressed.connect(_on_dev_toggle_nos)
+	vbox.add_child(_btn_dev_nos)
+
+	var btn_repair := Button.new()
+	btn_repair.text = "BAIKI KERETA 100% (PERCUMA)"
+	btn_repair.custom_minimum_size = Vector2(0, 44)
+	btn_repair.focus_mode = Control.FOCUS_NONE
+	btn_repair.add_theme_font_size_override("font_size", 16)
+	btn_repair.pressed.connect(_on_dev_repair_now)
+	vbox.add_child(btn_repair)
+
+	_lbl_dev_status = Label.new()
+	_lbl_dev_status.text = "Aktif untuk sesi semasa sahaja."
+	_lbl_dev_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_dev_status.add_theme_font_size_override("font_size", 14)
+	_lbl_dev_status.add_theme_color_override("font_color", Color(0.74, 0.84, 0.94))
+	vbox.add_child(_lbl_dev_status)
+
+	var btn_close := Button.new()
+	btn_close.text = "TUTUP MOD PEMBANGUN"
+	btn_close.custom_minimum_size = Vector2(0, 44)
+	btn_close.focus_mode = Control.FOCUS_NONE
+	btn_close.add_theme_font_size_override("font_size", 16)
+	btn_close.pressed.connect(func(): _dev_overlay.visible = false)
+	vbox.add_child(btn_close)
+
+	_refresh_dev_mode_ui()
+
+
+func _refresh_dev_mode_ui() -> void:
+	if _btn_dev_god != null:
+		_btn_dev_god.text = "GOD MODE (KEBAL): ON" if GameData.cheat_god_mode else "GOD MODE (KEBAL): OFF"
+		_btn_dev_god.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_god_mode else Color(0.84, 0.88, 0.94)
+	if _btn_dev_wanted != null:
+		_btn_dev_wanted.text = "NEVER WANTED (TIADA POLIS): ON" if GameData.cheat_never_wanted else "NEVER WANTED (TIADA POLIS): OFF"
+		_btn_dev_wanted.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_never_wanted else Color(0.84, 0.88, 0.94)
+	if _btn_dev_nos != null:
+		_btn_dev_nos.text = "NOS TANPA HAD: ON" if GameData.cheat_unlimited_nos else "NOS TANPA HAD: OFF"
+		_btn_dev_nos.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_unlimited_nos else Color(0.84, 0.88, 0.94)
+
+
+func _on_ver_info_gui_input(event: InputEvent) -> void:
+	var pressed_now: bool = false
+	if event is InputEventScreenTouch:
+		pressed_now = (event as InputEventScreenTouch).pressed
+	elif event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		pressed_now = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	if not pressed_now or _dev_tap_debounce > 0.0:
+		return
+
+	_dev_tap_debounce = 0.14
+	_dev_tap_reset_timer = 2.5
+
+	if GameData.dev_mode_unlocked:
+		_open_dev_mode_panel()
+		return
+
+	_dev_tap_count += 1
+	if _dev_tap_count >= DEV_UNLOCK_TAPS:
+		_dev_tap_count = 0
+		GameData.dev_mode_unlocked = true
+		_open_dev_mode_panel()
+		_show_toast("MOD PEMBANGUN DIAKTIFKAN!")
+	elif _dev_tap_count >= 4:
+		var rem: int = DEV_UNLOCK_TAPS - _dev_tap_count
+		_show_toast("Ketik %d kali lagi untuk Mod Pembangun..." % rem)
+
+
+func _open_dev_mode_panel() -> void:
+	if _dev_overlay == null:
+		return
+	settings_overlay.visible = false
+	_clear_inputs()
+	_refresh_dev_mode_ui()
+	_dev_overlay.visible = true
+
+
+func _on_dev_add_cash() -> void:
+	GameData.add_cash(1000000)
+	if _lbl_dev_status != null:
+		_lbl_dev_status.text = "Ditambah +RM 1,000,000! Baki: RM %d" % GameData.cash
+	_show_toast("DEV: +RM 1,000,000!")
+
+
+func _on_dev_toggle_god() -> void:
+	GameData.cheat_god_mode = not GameData.cheat_god_mode
+	if GameData.cheat_god_mode and car != null:
+		car.repair_vehicle()
+	_refresh_dev_mode_ui()
+	if _lbl_dev_status != null:
+		_lbl_dev_status.text = "God Mode %s." % ("DIAKTIFKAN" if GameData.cheat_god_mode else "DIMATIKAN")
+
+
+func _on_dev_toggle_never_wanted() -> void:
+	GameData.cheat_never_wanted = not GameData.cheat_never_wanted
+	if GameData.cheat_never_wanted and wanted_sys != null and wanted_sys.wanted_level > 0:
+		wanted_sys.clear_wanted(false)
+	_refresh_dev_mode_ui()
+	if _lbl_dev_status != null:
+		_lbl_dev_status.text = "Never Wanted %s." % ("DIAKTIFKAN" if GameData.cheat_never_wanted else "DIMATIKAN")
+
+
+func _on_dev_toggle_nos() -> void:
+	GameData.cheat_unlimited_nos = not GameData.cheat_unlimited_nos
+	if GameData.cheat_unlimited_nos and car != null:
+		car.nos_charge = 100.0
+	_refresh_dev_mode_ui()
+	if _lbl_dev_status != null:
+		_lbl_dev_status.text = "NOS Tanpa Had %s." % ("DIAKTIFKAN" if GameData.cheat_unlimited_nos else "DIMATIKAN")
+
+
+func _on_dev_repair_now() -> void:
+	if car != null:
+		car.repair_vehicle()
+	if _lbl_dev_status != null:
+		_lbl_dev_status.text = "Kereta dibaiki ke 100%!"
+	_show_toast("DEV: Kereta dibaiki 100%!")
+
+
 func _ready() -> void:
 	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 2)
 	_ensure_pay_fine_button()
+	_build_dev_mode_overlay()
 
 	if btn_pay_fine != null:
 		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
+
+	if lbl_ver_info != null:
+		lbl_ver_info.mouse_filter = Control.MOUSE_FILTER_STOP
+		lbl_ver_info.gui_input.connect(_on_ver_info_gui_input)
 
 	btn_trans.pressed.connect(_on_toggle_trans)
 	btn_ctrl.pressed.connect(_on_cycle_steer_mode)
@@ -421,6 +629,11 @@ func _on_quick_mission() -> void:
 
 
 func _on_go_garage() -> void:
+	if wanted_sys != null and wanted_sys.wanted_level > 0 and not GameData.cheat_never_wanted:
+		_show_toast("TIDAK BOLEH MASUK GARAJ! Lari atau bayar saman polis dahulu.")
+		return
+	if car != null:
+		GameData.set_car_health(GameData.selected_car_id, car.vehicle_health, false)
 	GameData.save_game()
 	get_tree().change_scene_to_file("res://scenes/main/MainMenu.tscn")
 
@@ -761,13 +974,16 @@ func _show_toast(msg: String) -> void:
 
 
 func _modal_open() -> bool:
-	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible
+	var dev_open: bool = (_dev_overlay != null and _dev_overlay.visible)
+	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or dev_open
 
 
 func _input(event: InputEvent) -> void:
 	if _modal_open():
 		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
-			if update_overlay.visible:
+			if _dev_overlay != null and _dev_overlay.visible:
+				_dev_overlay.visible = false
+			elif update_overlay.visible:
 				update_overlay.visible = false
 			elif world_map_overlay.visible:
 				world_map_overlay.visible = false
@@ -944,6 +1160,13 @@ func _update_bonus_income_trackers(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _dev_tap_debounce > 0.0:
+		_dev_tap_debounce = maxf(0.0, _dev_tap_debounce - delta)
+	if _dev_tap_reset_timer > 0.0:
+		_dev_tap_reset_timer -= delta
+		if _dev_tap_reset_timer <= 0.0:
+			_dev_tap_count = 0
+
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:

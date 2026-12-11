@@ -233,14 +233,14 @@ func _build_police_pools() -> void:
 
 
 func report_traffic_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> void:
-	if not _system_enabled or _immunity_timer > 0.0:
+	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
 		return
 	var added: float = 36.0 if impact_speed_kmh > 35.0 else 30.0
 	add_heat(added, "LANGGAR TRAFIK!")
 
 
 func report_pedestrian_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> void:
-	if not _system_enabled or _immunity_timer > 0.0:
+	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
 		return
 	var added: float = 48.0 if impact_speed_kmh > 35.0 else 40.0
 	add_heat(added, "LANGGAR PEJALAN KAKI!")
@@ -251,13 +251,13 @@ func _on_police_rammed(_impact_speed_kmh: float) -> void:
 		_crash_player.pitch_scale = _rng.randf_range(0.88, 1.12)
 		_crash_player.volume_db = 2.0 + linear_to_db(maxf(_master_volume, 0.02))
 		_crash_player.play()
-	if not _system_enabled or _immunity_timer > 0.0:
+	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
 		return
 	add_heat(45.0, "LANGGAR PERONDA POLIS!")
 
 
 func add_heat(amount: float, reason: String = "") -> void:
-	if not _system_enabled or _immunity_timer > 0.0:
+	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
 		return
 	heat_points = clampf(heat_points + amount, 0.0, 260.0)
 	var new_stars: int = 0
@@ -349,6 +349,13 @@ func _desired_pursuit_count() -> int:
 
 
 func _process(delta: float) -> void:
+	if GameData.cheat_never_wanted:
+		if wanted_level > 0:
+			clear_wanted(false)
+		heat_points = 0.0
+		_speeding_timer = 0.0
+		return
+
 	if not _system_enabled or player_car == null or graph == null:
 		return
 

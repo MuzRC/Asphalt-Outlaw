@@ -144,6 +144,8 @@ func _apply_garage_vehicle_build() -> void:
 	var visuals: CarVisuals = player_car.get_node_or_null("VisualRoot") as CarVisuals
 	if visuals != null:
 		visuals.apply_garage_config(GameData.get_active_visual_config())
+	var saved_hp: float = GameData.get_car_health(GameData.selected_car_id)
+	player_car.set_initial_health(100.0 if GameData.cheat_god_mode else saved_hp)
 
 
 func _setup_phase5_missions() -> void:

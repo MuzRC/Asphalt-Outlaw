@@ -137,6 +137,11 @@ func set_spawn_transform(xf: Transform3D) -> void:
 	_spawn_transform = xf
 
 
+func set_initial_health(hp: float) -> void:
+	vehicle_health = clampf(hp, 0.0, 100.0)
+	emit_signal("vehicle_health_changed", vehicle_health)
+
+
 func _apply_settings(cfg: Dictionary) -> void:
 	steering_sensitivity = clampf(float(cfg.get("steer_sensitivity", 0.65)), 0.30, 1.50)
 	steering_return_speed = clampf(float(cfg.get("steer_return", 1.0)), 0.50, 2.00)
@@ -203,11 +208,14 @@ func get_repair_cost(is_emergency_reset: bool = false) -> int:
 func repair_vehicle() -> void:
 	vehicle_health = 100.0
 	_ignore_impact_timer = 0.5
+	GameData.set_car_health(GameData.selected_car_id, 100.0, true)
 	emit_signal("vehicle_health_changed", vehicle_health)
 	emit_signal("vehicle_repaired")
 
 
 func trigger_external_impact(impact_kmh: float, world_hit_pos: Vector3) -> void:
+	if GameData.cheat_god_mode:
+		return
 	if _ignore_impact_timer > 0.0 or _impact_cooldown > 0.0 or impact_kmh < 24.0:
 		return
 	var dir_to_hit: Vector3 = world_hit_pos - global_position
@@ -220,9 +228,12 @@ func trigger_external_impact(impact_kmh: float, world_hit_pos: Vector3) -> void:
 
 
 func _process_crash_event(impact_kmh: float, impact_dir: Vector3, world_pos: Vector3) -> void:
+	if GameData.cheat_god_mode:
+		return
 	_impact_cooldown = 0.35
 	var dmg: float = clampf((impact_kmh - 18.0) * 0.42, 4.0, 38.0)
 	vehicle_health = maxf(0.0, vehicle_health - dmg)
+	GameData.set_car_health(GameData.selected_car_id, vehicle_health, true)
 	emit_signal("vehicle_health_changed", vehicle_health)
 	emit_signal("vehicle_impacted", impact_kmh, impact_dir, world_pos)
 
@@ -251,7 +262,6 @@ func recover_vehicle(with_repair: bool = true) -> void:
 func apply_car_profile(profile: Dictionary) -> void:
 	if profile.has("mass"):
 		mass = float(profile["mass"])
-		# Scale suspension springs & anti-roll proportionally for heavy trucks like Kenworth W900
 		var mass_scale: float = clampf(mass / 1200.0, 0.90, 3.60)
 		spring_stiffness = 31000.0 * mass_scale
 		spring_damping = 4800.0 * sqrt(mass_scale)
@@ -290,7 +300,7 @@ func _check_collision_impact(car_basis: Basis) -> void:
 		_prev_pos = global_position
 		return
 
-	if _ignore_impact_timer <= 0.0 and _impact_cooldown <= 0.0:
+	if (not GameData.cheat_god_mode) and _ignore_impact_timer <= 0.0 and _impact_cooldown <= 0.0:
 		var dv: Vector3 = linear_velocity - _prev_velocity
 		var horiz_dv_ms: float = Vector2(dv.x, dv.z).length()
 		var vert_dv_ms: float = absf(dv.y)
@@ -436,7 +446,10 @@ func _physics_process(delta: float) -> void:
 	# --- 4. Torque Curve Calculation ---
 	var rpm_norm: float = clampf((current_rpm - idle_rpm) / (max_rpm - idle_rpm), 0.0, 1.0)
 	var torque_curve: float = 0.55 + 0.45 * sin(rpm_norm * PI * 0.85)
-	if input_nos and nos_charge > 2.0 and eff_throttle > 0.1 and current_gear_idx >= 2:
+	if GameData.cheat_unlimited_nos:
+		nos_charge = 100.0
+		is_nos_active = input_nos and eff_throttle > 0.1 and current_gear_idx >= 2
+	elif input_nos and nos_charge > 2.0 and eff_throttle > 0.1 and current_gear_idx >= 2:
 		is_nos_active = true
 		nos_charge = maxf(0.0, nos_charge - delta * 26.0)
 	else:

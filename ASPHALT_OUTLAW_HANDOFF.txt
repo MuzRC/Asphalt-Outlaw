@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.14 SIAP (Kaki Lima 3D, NPC Pejalan Kaki Terkawal, Lintasan Zebra, Lampu Isyarat 3D, Bangunan Lebih Terperinci & Trafik NPC 8/12/16)
+Fasa Terkini     : PATCH 6.15 SIAP (Simpan HP Kereta Kekal, Kunci Garaj Masa Polis & Mod Pembangun Tersembunyi)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -56,18 +56,18 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
     10. `2003_ford_crown_victoria_interceptor` — Peronda Polis & Roadblock (yaw 180.0 deg)
 - Kepadatan Trafik NPC Mengikut Tahap Grafik (Patch 6.14):
   * Rendah (`0`): 8 kenderaan | Sederhana (`1`): 12 kenderaan | Tinggi (`2`): 16 kenderaan.
-- Sistem Kerosakan & Baiki Berbayar (Pilihan B):
+- Sistem Kerosakan Kekal & Baiki Berbayar (Pilihan B + Patch 6.15):
+  * Tahap HP setiap kenderaan disimpan kekal dalam `save_data.json` (`car_healths`).
+    Keluar-masuk Garaj atau tutup/buka semula game TIDAK lagi membaiki kereta secara percuma.
+  * Butang GARAJ dikunci semasa dikejar polis (`wanted_level > 0`).
   * Bengkel Pay&Spray: RM 3 per 1% HP hilang (min RM 30, maks RM 300) + RM 300 padam polis.
   * Butang RESET (Tunda Kecemasan): Percuma jika sihat (HP >= 99%); 1.5x ganda kos bengkel
     (min RM 50, maks RM 450) jika rosak. Jika duit tidak cukup, kereta tetap ditegakkan
     tanpa baiki kerosakan.
-- Sistem Jana Pendapatan:
-  * Potong Rapat (Near Miss >= 70 km/j): +RM 45 sehingga kombo x4 (+RM 180).
-  * Pemanduan Bersih (Clean Streak >= 90 km/j selama 15s): +RM 120 -> +RM 240 -> +RM 360.
-  * Bonus Risiko Cuaca: +20% (Malam, Tengah Malam, Kabus Tebal) & +35% (Hujan Renyai/Lebat).
-  * Bonus Pencapaian 5 KM: +RM 250 setiap genap 5 KM di samping RM 10/KM.
-  * 6 Misi (termasuk Hantar Kargo Puncak Touge & Kurir Pantai & Bandar) dengan Bonus
-    Kargo Selamat (+30% jika hilang HP < 10%) & Bonus Kenderaan Komersial (+20%/+35%/+60%).
+- Mod Pembangun Tersembunyi (Dev Mode — Patch 6.15):
+  * Cara buka: Buka menu TETAPAN dan ketik label versi (`APK v...`) sebanyak 7 kali.
+  * Fungsi cheat (sesi semasa): +RM 1,000,000, God Mode (Kebal), Never Wanted (Tiada Polis),
+    NOS Tanpa Had, dan Baiki Kereta 100% Percuma.
 
 --------------------------------------------------------------------------------
 3. STATUS FASA 6 & PATCH TERKINI
@@ -77,49 +77,38 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 [SIAP] HOTFIX 6.11 — Betulkan arah yaw Mitsubishi Galant 1993 -> 0.0 darjah (`pck_patch`).
 [SIAP] PATCH 6.12 — Baiki kereta berbayar (Pilihan B) & sistem jana pendapatan baharu (`pck_patch`).
 [SIAP] PATCH 6.13 — Baiki sambungan tanjakan Touge & stunt + bangunan bandar hidup (`pck_patch`).
+[SIAP] PATCH 6.14 (v2) — Kaki lima 3D, NPC pejalan kaki terkawal, lintasan zebra, lampu isyarat 3D, bangunan terperinci & NPC trafik 8/12/16 (`pck_patch`).
 
-[SIAP] PATCH 6.14 (v2): Kaki Lima 3D, NPC Pejalan Kaki Terkawal, Lintasan Zebra, Lampu Isyarat 3D, Bangunan Lebih Terperinci & Trafik NPC 8/12/16
-  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.14-v2.zip — 5 fail; sesuai build `pck_patch`).
+[SIAP] PATCH 6.15: Kerosakan Kereta Kekal (Anti-Exploit Garaj) & Mod Pembangun Tersembunyi
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.15.zip — 6 fail; sesuai build `pck_patch`).
   Perubahan yang dilakukan:
-    1. `scripts/ai/TrafficManager.gd`:
-       - Menaikkan `MAX_POOL_SIZE` kepada `16` kenderaan NPC.
-       - Menetapkan sasaran kenderaan NPC aktif mengikut tahap grafik:
-         Rendah = 8, Sederhana = 12, Tinggi = 16.
-       - Melaraskan bajet spawn (`3` setiap kitaran) dan jarak kelegaan (`19m`) supaya
-         trafik lebih padat dan lancar diisi.
-    2. `scripts/ai/PedestrianManager.gd`:
-       - Memisahkan laluan pejalan kaki di simpang utama (`X=0`, `Z=0`, `Z=+/-180`) dan
-         menggantikan laluan bulatan tengah kepada koridor luar (`jejari ~40.5m`, di luar
-         bulatan jalan `36m`) supaya pejalan kaki kekal di atas kaki lima.
-       - Menghantar ketinggian permukaan (`y = 0.11` untuk kaki lima 3D bandar, `0.035`
-         pantai, `0.05` pelabuhan) serta arah menjauhi jalan (`away`) kepada `PedestrianAI`.
-    3. `scripts/ai/PedestrianAI.gd`:
-       - Menyelaraskan ketinggian tapak kaki dan bayang NPC mengikut permukaan kaki lima 3D
-         (`_ground_y` dan bayang `+0.018m`) supaya tidak tenggelam dalam lantai konkrit.
-       - Mengekang pergerakan `WALK` dan `PANIC_RUN` di dalam koridor kaki lima (lari
-         sepanjang kaki lima/ke arah bangunan, bukan melintas ke tengah jalan raya), serta
-         mengetatkan syarat panik supaya NPC tidak lari apabila pemain memandu biasa di jalan.
-       - Jika dilanggar dan terpelanting ke jalan raya, NPC akan segera berlari balik ke
-         kaki lima terdekat selepas bangun.
-    4. `scripts/world/OpenWorldBuilder.gd`:
-       - Menambah ruang pejalan kaki konkrit 3D bertingkat bersama bebendul jalan (*curb*)
-         yang selari 1:1 dengan laluan `PedestrianManager.gd`.
-       - Menambah lintasan zebra (*zebra crossing*) dan garisan berhenti putih di semua
-         8 simpang utama pusat bandar serta 4 pintu masuk bulatan tengah.
-       - Menambah lampu isyarat 3D berlengan julur (*cantilever traffic lights*) di 8 simpang
-         utama dengan kitaran Merah/Kuning/Hijau 14 saat yang disegerakkan 1:1 dengan AI trafik.
-       - Menambah perincian seni bina bangunan mengikut tahap grafik:
-         * Semua Tahap: Podium batu/lobi tingkat bawah, bingkai bumbung (*cornice*), fasad
-           tingkap berbingkai baharu, mahkota bumbung & kanopi kedai.
-         * Sederhana & Tinggi (`>= 1`): Kaca kedai bercahaya, tebing tingkat tengah, 2 unit
-           HVAC/tangki bumbung, menara antena dengan lampu merah penerbangan & tiang lampu jalan.
-         * Tinggi (`== 2`): Sirip menegak fasad, papan iklan bumbung, jalur neon bumbung &
-           tanda helipad (`H`) di puncak pencakar langit tertinggi (`>= 36m`).
-  Fail Dalam Arkib Patch 6.14 v2 (5 fail):
-    - scripts/ai/TrafficManager.gd        [DIUBAH - NPC trafik Rendah 8 / Sederhana 12 / Tinggi 16]
-    - scripts/ai/PedestrianManager.gd     [DIUBAH - laluan kaki lima ketat + ground_y & away_dir]
-    - scripts/ai/PedestrianAI.gd          [DIUBAH - ketinggian tapak kaki lima 3D + kekangan lari]
-    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - kaki lima 3D, zebra, trafik light, bangunan terperinci]
+    1. `scripts/autoload/GameData.gd`:
+       - Menambah `car_healths` dalam `save_data.json` (`get_car_health` & `set_car_health`)
+         supaya HP setiap kereta kekal apabila keluar-masuk Garaj atau mulakan semula game.
+       - Menambah bendera sesi Mod Pembangun (`dev_mode_unlocked`, `cheat_god_mode`,
+         `cheat_never_wanted`, `cheat_unlimited_nos`).
+    2. `scripts/vehicle/CarPhysics.gd`:
+       - Menambah `set_initial_health(hp)` untuk memulihkan HP sebenar kenderaan semasa spawn.
+       - Menyimpan HP terus ke `GameData` setiap kali berlaku perlanggaran atau pembaikan.
+       - Menyokong `cheat_god_mode` (kebal kerosakan & tiada bahagian tercabut) dan
+         `cheat_unlimited_nos` (NOS kekal 100%).
+    3. `scripts/world/OpenWorldBuilder.gd`:
+       - Memuatkan HP tersimpan daripada `GameData.get_car_health()` ketika memulakan dunia
+         (kereta rosak kekal berasap dan perlahan jika belum dibaiki di bengkel).
+    4. `scripts/ai/WantedSystem.gd`:
+       - Menyokong `cheat_never_wanted` (menyekat semua bintang polis dan memadam kejaran aktif).
+    5. `scripts/ui/HUDController.gd`:
+       - Menyekat butang `GARAJ` apabila sedang dikejar polis (`wanted_level > 0`) dan
+         menyimpan HP kereta semasa sebelum bertukar ke skrin Garaj.
+       - Menambah pencetus rahsia Mod Pembangun (ketik label versi 7 kali dalam TETAPAN)
+         serta panel overlay cheat (+RM 1,000,000, God Mode, Never Wanted, NOS Tanpa Had,
+         Baiki Kereta 100%).
+  Fail Dalam Arkib Patch 6.15 (6 fail):
+    - scripts/autoload/GameData.gd        [DIUBAH - simpan car_healths + flag Dev Mode]
+    - scripts/vehicle/CarPhysics.gd       [DIUBAH - persist HP + God Mode + Unlimited NOS]
+    - scripts/world/OpenWorldBuilder.gd   [DIUBAH - muat HP tersimpan semasa spawn]
+    - scripts/ai/WantedSystem.gd          [DIUBAH - sokongan Never Wanted]
+    - scripts/ui/HUDController.gd         [DIUBAH - kunci Garaj masa polis + panel Dev Mode]
     - ASPHALT_OUTLAW_HANDOFF.txt          [DIKEMASKINI]
 
 --------------------------------------------------------------------------------
@@ -133,4 +122,5 @@ Bahasa Utama     : Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 - [2026-12-11] PATCH 6.12 (Asphalt-Outlaw-Patch6.12.zip) — 4 fail (baiki kereta berbayar Pilihan B di Bengkel & RESET + Near Miss + Clean Speed Streak + Bonus Cuaca + 5KM + 2 Misi Kargo & Bonus Kenderaan Komersial).
 - [2026-12-11] PATCH 6.13 (Asphalt-Outlaw-Patch6.13.zip) — 3 fail (baiki sambungan tanjakan Touge & tanjakan stunt + bangunan bandar hidup berlapis mengikut tahap grafik).
 - [2026-12-11] PATCH 6.14 (Asphalt-Outlaw-Patch6.14-v2.zip) — 5 fail (ruang pejalan kaki 3D, NPC kekal di atas kaki lima, lintasan zebra, lampu isyarat 3D berfungsi, bangunan lebih terperinci, NPC trafik 8/12/16).
+- [2026-12-11] PATCH 6.15 (Asphalt-Outlaw-Patch6.15.zip) — 6 fail (simpan HP kereta kekal anti-exploit garaj, kunci garaj masa dikejar polis & Mod Pembangun tersembunyi).
 ================================================================================
