@@ -1,15 +1,15 @@
 {
   "versionCode": 61,
   "versionName": "1.0.61",
-  "latestVersion": "1.0.69",
+  "latestVersion": "1.0.71",
   "apkVersionCode": 61,
   "apkVersionName": "1.0.61",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "size": 71292442,
-  "patchVersion": 69,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.69/AsphaltOutlaw-patch-v1.0.69.pck",
-  "pckSize": 404308,
-  "releaseNotes": "- Patch 6.14: Kaki lima 3D, NPC terkawal, zebra, trafik light, bangunan terperinci & NPC 8/12/16",
+  "patchVersion": 71,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.71/AsphaltOutlaw-patch-v1.0.71.pck",
+  "pckSize": 412388,
+  "releaseNotes": "- Patch 6.15: Kerosakan kereta kekal, kunci garaj masa polis & Mod Pembangun",
   "updatedAt": "2026-12-11"
 }
