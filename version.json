@@ -1,15 +1,15 @@
 {
   "versionCode": 61,
   "versionName": "1.0.61",
-  "latestVersion": "1.0.63",
+  "latestVersion": "1.0.65",
   "apkVersionCode": 61,
   "apkVersionName": "1.0.61",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.0.61/AsphaltOutlaw-v1.0.61-signed.apk",
   "size": 71292442,
-  "patchVersion": 63,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.63/AsphaltOutlaw-patch-v1.0.63.pck",
-  "pckSize": 381092,
-  "releaseNotes": "- Hotfix 6.11: betulkan arah yaw Mitsubishi Galant 1993 (0.0 deg)",
+  "patchVersion": 65,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.0.65/AsphaltOutlaw-patch-v1.0.65.pck",
+  "pckSize": 388836,
+  "releaseNotes": "- Patch 6.12: baiki kereta berbayar Pilihan B & sistem jana pendapatan baharu",
   "updatedAt": "2026-12-11"
 }
