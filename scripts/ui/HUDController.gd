@@ -1,15 +1,17 @@
 extends CanvasLayer
 class_name HUDController
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 enum SteerMode { BUTTONS, WHEEL, GYRO }
 
-const DRIVE_EARN_METERS := 1000.0
-const DRIVE_EARN_CASH := 10
-const MILESTONE_5KM_BONUS := 250
-const NEAR_MISS_BASE_CASH := 45
-const CLEAN_STREAK_BASE_CASH := 120
-const CLEAN_STREAK_INTERVAL := 15.0
-const DEV_UNLOCK_TAPS := 7
+const DRIVE_EARN_METERS: float = 1000.0
+const DRIVE_EARN_CASH: int = 10
+const MILESTONE_5KM_BONUS: int = 250
+const NEAR_MISS_BASE_CASH: int = 45
+const CLEAN_STREAK_BASE_CASH: int = 120
+const CLEAN_STREAK_INTERVAL: float = 15.0
+const DEV_UNLOCK_TAPS: int = 7
 
 var car: CarPhysics
 var car_visuals: CarVisuals
@@ -29,6 +31,8 @@ var _silent_update_check: bool = false
 var _pending_update_mode: String = "" # "pck", "apk", or "reload"
 var _wanted_stars: int = 0
 var _wanted_evading: bool = false
+var _wanted_cd_ratio: float = 0.0
+var _wanted_bust_ratio: float = 0.0
 var _wanted_flash_t: float = 0.0
 
 var _has_prev_car_pos: bool = false
@@ -50,12 +54,19 @@ var _dev_tap_count: int = 0
 var _dev_tap_reset_timer: float = 0.0
 var _dev_tap_debounce: float = 0.0
 var _dev_overlay: ColorRect
+var _lbl_dev_title: Label
+var _btn_dev_cash: Button
 var _btn_dev_god: Button
 var _btn_dev_wanted: Button
 var _btn_dev_nos: Button
+var _btn_dev_repair: Button
+var _btn_dev_close: Button
 var _lbl_dev_status: Label
 
 var btn_pay_fine: Button
+var lbl_lang_row: Label
+var btn_lang_en: Button
+var btn_lang_ms: Button
 
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
@@ -83,6 +94,8 @@ var btn_pay_fine: Button
 @onready var btn_settings: Button = $TopRightBar/Margin/HBox/BtnSettings
 
 @onready var world_map_overlay: Control = $WorldMapOverlay
+@onready var lbl_map_title: Label = $WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/TopRow/Title
+@onready var lbl_map_legend: Label = $WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/Legend
 @onready var world_map_canvas: WorldMapOverlay = $WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/MapCanvas
 @onready var btn_close_map: Button = $WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/TopRow/BtnCloseMap
 
@@ -94,9 +107,11 @@ var btn_pay_fine: Button
 @onready var wheel_pad: Control = $VirtualWheelPad
 @onready var wheel_visual: Label = $VirtualWheelPad/WheelVisual
 @onready var gyro_panel: PanelContainer = $GyroIndicator
+@onready var lbl_gyro_title: Label = $GyroIndicator/Margin/VBox/Lbl
 @onready var gyro_bar: ProgressBar = $GyroIndicator/Margin/VBox/GyroBar
 
 @onready var lbl_speed: Label = $ClusterPanel/Margin/VBox/TopRow/LblSpeed
+@onready var lbl_unit: Label = $ClusterPanel/Margin/VBox/TopRow/LblUnit
 @onready var lbl_gear: Label = $ClusterPanel/Margin/VBox/TopRow/LblGear
 @onready var rpm_bar: ProgressBar = $ClusterPanel/Margin/VBox/RpmBar
 @onready var lbl_status: Label = $ClusterPanel/Margin/VBox/LblStatus
@@ -109,20 +124,29 @@ var btn_pay_fine: Button
 @onready var lbl_nos: Label = $RightPedals/PadNos/Lbl
 @onready var pad_handbrake: Panel = $RightPedals/PadHandbrake
 @onready var pad_brake: Panel = $RightPedals/PadBrake
+@onready var lbl_brake: Label = $RightPedals/PadBrake/Lbl
 @onready var pad_gas: Panel = $RightPedals/PadGas
+@onready var lbl_gas: Label = $RightPedals/PadGas/Lbl
 
 # Settings Modal Controls
 @onready var settings_overlay: Control = $SettingsOverlay
+@onready var lbl_set_title: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/Title
+@onready var lbl_set_sens: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow/Lbl
 @onready var sld_sens: HSlider = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow/SldSens
 @onready var lbl_sens_val: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow/LblSensVal
+@onready var lbl_set_return: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow/Lbl
 @onready var sld_return: HSlider = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow/SldReturn
 @onready var lbl_return_val: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow/LblReturnVal
+@onready var lbl_set_gfx: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow/Lbl
 @onready var btn_gfx_low: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow/BtnGfxLow
 @onready var btn_gfx_med: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow/BtnGfxMed
 @onready var btn_gfx_high: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow/BtnGfxHigh
+@onready var lbl_set_audio: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow/Lbl
 @onready var btn_audio_toggle: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow/BtnAudioToggle
 @onready var sld_vol: HSlider = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow/SldVol
+@onready var lbl_set_traffic: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/TrafficRow/Lbl
 @onready var btn_traffic_toggle: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/TrafficRow/BtnTrafficToggle
+@onready var lbl_set_weather: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow/Lbl
 @onready var btn_weather_prev: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow/BtnWeatherPrev
 @onready var lbl_weather: Label = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow/LblWeather
 @onready var btn_weather_next: Button = $SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow/BtnWeatherNext
@@ -214,10 +238,53 @@ func _get_weather_bonus_mult() -> float:
 
 func _get_weather_bonus_suffix(mult: float) -> String:
 	if mult > 1.30:
-		return " [Hujan +35%]"
+		return Loc.t("bonus_rain_tag")
 	if mult > 1.15:
-		return " [Malam/Kabus +20%]"
+		return Loc.t("bonus_night_tag")
 	return ""
+
+
+func _ensure_lang_row() -> void:
+	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var existing_row: HBoxContainer = vbox.get_node_or_null("LangRow") as HBoxContainer
+	if existing_row != null:
+		lbl_lang_row = existing_row.get_node_or_null("Lbl") as Label
+		btn_lang_en = existing_row.get_node_or_null("BtnLangEn") as Button
+		btn_lang_ms = existing_row.get_node_or_null("BtnLangMs") as Button
+		return
+
+	var row := HBoxContainer.new()
+	row.name = "LangRow"
+	row.add_theme_constant_override("separation", 10)
+	vbox.add_child(row)
+	vbox.move_child(row, 1)
+
+	lbl_lang_row = Label.new()
+	lbl_lang_row.name = "Lbl"
+	lbl_lang_row.custom_minimum_size = Vector2(200, 0)
+	lbl_lang_row.add_theme_font_size_override("font_size", 17)
+	lbl_lang_row.text = Loc.t("set_lang_label")
+	row.add_child(lbl_lang_row)
+
+	btn_lang_en = Button.new()
+	btn_lang_en.name = "BtnLangEn"
+	btn_lang_en.custom_minimum_size = Vector2(150, 36)
+	btn_lang_en.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_lang_en.focus_mode = Control.FOCUS_NONE
+	btn_lang_en.add_theme_font_size_override("font_size", 15)
+	btn_lang_en.text = Loc.t("set_lang_en")
+	row.add_child(btn_lang_en)
+
+	btn_lang_ms = Button.new()
+	btn_lang_ms.name = "BtnLangMs"
+	btn_lang_ms.custom_minimum_size = Vector2(150, 36)
+	btn_lang_ms.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_lang_ms.focus_mode = Control.FOCUS_NONE
+	btn_lang_ms.add_theme_font_size_override("font_size", 15)
+	btn_lang_ms.text = Loc.t("set_lang_ms")
+	row.add_child(btn_lang_ms)
 
 
 func _ensure_pay_fine_button() -> void:
@@ -230,7 +297,7 @@ func _ensure_pay_fine_button() -> void:
 		return
 	var b := Button.new()
 	b.name = "BtnPayFine"
-	b.text = "BAYAR SAMAN (RM 250)"
+	b.text = Loc.t("pol_btn_pay_fine") % 250
 	b.custom_minimum_size = Vector2(0, 34)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_NONE
@@ -292,20 +359,20 @@ func _build_dev_mode_overlay() -> void:
 	vbox.add_theme_constant_override("separation", 10)
 	margin.add_child(vbox)
 
-	var title := Label.new()
-	title.text = "MOD PEMBANGUN (DEV CHEAT)"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(0.28, 0.96, 0.64))
-	vbox.add_child(title)
+	_lbl_dev_title = Label.new()
+	_lbl_dev_title.text = Loc.t("dev_title")
+	_lbl_dev_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_dev_title.add_theme_font_size_override("font_size", 22)
+	_lbl_dev_title.add_theme_color_override("font_color", Color(0.28, 0.96, 0.64))
+	vbox.add_child(_lbl_dev_title)
 
-	var btn_cash := Button.new()
-	btn_cash.text = "+RM 1,000,000 (WANG TUNAI)"
-	btn_cash.custom_minimum_size = Vector2(0, 44)
-	btn_cash.focus_mode = Control.FOCUS_NONE
-	btn_cash.add_theme_font_size_override("font_size", 16)
-	btn_cash.pressed.connect(_on_dev_add_cash)
-	vbox.add_child(btn_cash)
+	_btn_dev_cash = Button.new()
+	_btn_dev_cash.text = Loc.t("dev_btn_cash")
+	_btn_dev_cash.custom_minimum_size = Vector2(0, 44)
+	_btn_dev_cash.focus_mode = Control.FOCUS_NONE
+	_btn_dev_cash.add_theme_font_size_override("font_size", 16)
+	_btn_dev_cash.pressed.connect(_on_dev_add_cash)
+	vbox.add_child(_btn_dev_cash)
 
 	_btn_dev_god = Button.new()
 	_btn_dev_god.custom_minimum_size = Vector2(0, 44)
@@ -328,42 +395,50 @@ func _build_dev_mode_overlay() -> void:
 	_btn_dev_nos.pressed.connect(_on_dev_toggle_nos)
 	vbox.add_child(_btn_dev_nos)
 
-	var btn_repair := Button.new()
-	btn_repair.text = "BAIKI KERETA 100% (PERCUMA)"
-	btn_repair.custom_minimum_size = Vector2(0, 44)
-	btn_repair.focus_mode = Control.FOCUS_NONE
-	btn_repair.add_theme_font_size_override("font_size", 16)
-	btn_repair.pressed.connect(_on_dev_repair_now)
-	vbox.add_child(btn_repair)
+	_btn_dev_repair = Button.new()
+	_btn_dev_repair.text = Loc.t("dev_btn_repair")
+	_btn_dev_repair.custom_minimum_size = Vector2(0, 44)
+	_btn_dev_repair.focus_mode = Control.FOCUS_NONE
+	_btn_dev_repair.add_theme_font_size_override("font_size", 16)
+	_btn_dev_repair.pressed.connect(_on_dev_repair_now)
+	vbox.add_child(_btn_dev_repair)
 
 	_lbl_dev_status = Label.new()
-	_lbl_dev_status.text = "Aktif untuk sesi semasa sahaja."
+	_lbl_dev_status.text = Loc.t("dev_status_session")
 	_lbl_dev_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_dev_status.add_theme_font_size_override("font_size", 14)
 	_lbl_dev_status.add_theme_color_override("font_color", Color(0.74, 0.84, 0.94))
 	vbox.add_child(_lbl_dev_status)
 
-	var btn_close := Button.new()
-	btn_close.text = "TUTUP MOD PEMBANGUN"
-	btn_close.custom_minimum_size = Vector2(0, 44)
-	btn_close.focus_mode = Control.FOCUS_NONE
-	btn_close.add_theme_font_size_override("font_size", 16)
-	btn_close.pressed.connect(func(): _dev_overlay.visible = false)
-	vbox.add_child(btn_close)
+	_btn_dev_close = Button.new()
+	_btn_dev_close.text = Loc.t("dev_btn_close")
+	_btn_dev_close.custom_minimum_size = Vector2(0, 44)
+	_btn_dev_close.focus_mode = Control.FOCUS_NONE
+	_btn_dev_close.add_theme_font_size_override("font_size", 16)
+	_btn_dev_close.pressed.connect(func(): _dev_overlay.visible = false)
+	vbox.add_child(_btn_dev_close)
 
 	_refresh_dev_mode_ui()
 
 
 func _refresh_dev_mode_ui() -> void:
+	if _lbl_dev_title != null:
+		_lbl_dev_title.text = Loc.t("dev_title")
+	if _btn_dev_cash != null:
+		_btn_dev_cash.text = Loc.t("dev_btn_cash")
 	if _btn_dev_god != null:
-		_btn_dev_god.text = "GOD MODE (KEBAL): ON" if GameData.cheat_god_mode else "GOD MODE (KEBAL): OFF"
+		_btn_dev_god.text = Loc.t("dev_btn_god_on") if GameData.cheat_god_mode else Loc.t("dev_btn_god_off")
 		_btn_dev_god.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_god_mode else Color(0.84, 0.88, 0.94)
 	if _btn_dev_wanted != null:
-		_btn_dev_wanted.text = "NEVER WANTED (TIADA POLIS): ON" if GameData.cheat_never_wanted else "NEVER WANTED (TIADA POLIS): OFF"
+		_btn_dev_wanted.text = Loc.t("dev_btn_wanted_on") if GameData.cheat_never_wanted else Loc.t("dev_btn_wanted_off")
 		_btn_dev_wanted.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_never_wanted else Color(0.84, 0.88, 0.94)
 	if _btn_dev_nos != null:
-		_btn_dev_nos.text = "NOS TANPA HAD: ON" if GameData.cheat_unlimited_nos else "NOS TANPA HAD: OFF"
+		_btn_dev_nos.text = Loc.t("dev_btn_nos_on") if GameData.cheat_unlimited_nos else Loc.t("dev_btn_nos_off")
 		_btn_dev_nos.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_unlimited_nos else Color(0.84, 0.88, 0.94)
+	if _btn_dev_repair != null:
+		_btn_dev_repair.text = Loc.t("dev_btn_repair")
+	if _btn_dev_close != null:
+		_btn_dev_close.text = Loc.t("dev_btn_close")
 
 
 func _on_ver_info_gui_input(event: InputEvent) -> void:
@@ -388,10 +463,10 @@ func _on_ver_info_gui_input(event: InputEvent) -> void:
 		_dev_tap_count = 0
 		GameData.dev_mode_unlocked = true
 		_open_dev_mode_panel()
-		_show_toast("MOD PEMBANGUN DIAKTIFKAN!")
+		_show_toast(Loc.t("dev_unlocked"))
 	elif _dev_tap_count >= 4:
 		var rem: int = DEV_UNLOCK_TAPS - _dev_tap_count
-		_show_toast("Ketik %d kali lagi untuk Mod Pembangun..." % rem)
+		_show_toast(Loc.t("dev_tap_more") % rem)
 
 
 func _open_dev_mode_panel() -> void:
@@ -399,6 +474,8 @@ func _open_dev_mode_panel() -> void:
 		return
 	settings_overlay.visible = false
 	_clear_inputs()
+	if _lbl_dev_status != null:
+		_lbl_dev_status.text = Loc.t("dev_status_session")
 	_refresh_dev_mode_ui()
 	_dev_overlay.visible = true
 
@@ -406,8 +483,8 @@ func _open_dev_mode_panel() -> void:
 func _on_dev_add_cash() -> void:
 	GameData.add_cash(1000000)
 	if _lbl_dev_status != null:
-		_lbl_dev_status.text = "Ditambah +RM 1,000,000! Baki: RM %d" % GameData.cash
-	_show_toast("DEV: +RM 1,000,000!")
+		_lbl_dev_status.text = Loc.t("dev_cash_added") % GameData.cash
+	_show_toast(Loc.t("dev_toast_cash"))
 
 
 func _on_dev_toggle_god() -> void:
@@ -416,7 +493,8 @@ func _on_dev_toggle_god() -> void:
 		car.repair_vehicle()
 	_refresh_dev_mode_ui()
 	if _lbl_dev_status != null:
-		_lbl_dev_status.text = "God Mode %s." % ("DIAKTIFKAN" if GameData.cheat_god_mode else "DIMATIKAN")
+		var st: String = Loc.t("dev_state_on") if GameData.cheat_god_mode else Loc.t("dev_state_off")
+		_lbl_dev_status.text = Loc.t("dev_status_god") % st
 
 
 func _on_dev_toggle_never_wanted() -> void:
@@ -425,7 +503,8 @@ func _on_dev_toggle_never_wanted() -> void:
 		wanted_sys.clear_wanted(false)
 	_refresh_dev_mode_ui()
 	if _lbl_dev_status != null:
-		_lbl_dev_status.text = "Never Wanted %s." % ("DIAKTIFKAN" if GameData.cheat_never_wanted else "DIMATIKAN")
+		var st: String = Loc.t("dev_state_on") if GameData.cheat_never_wanted else Loc.t("dev_state_off")
+		_lbl_dev_status.text = Loc.t("dev_status_wanted") % st
 
 
 func _on_dev_toggle_nos() -> void:
@@ -434,24 +513,31 @@ func _on_dev_toggle_nos() -> void:
 		car.nos_charge = 100.0
 	_refresh_dev_mode_ui()
 	if _lbl_dev_status != null:
-		_lbl_dev_status.text = "NOS Tanpa Had %s." % ("DIAKTIFKAN" if GameData.cheat_unlimited_nos else "DIMATIKAN")
+		var st: String = Loc.t("dev_state_on") if GameData.cheat_unlimited_nos else Loc.t("dev_state_off")
+		_lbl_dev_status.text = Loc.t("dev_status_nos") % st
 
 
 func _on_dev_repair_now() -> void:
 	if car != null:
 		car.repair_vehicle()
 	if _lbl_dev_status != null:
-		_lbl_dev_status.text = "Kereta dibaiki ke 100%!"
-	_show_toast("DEV: Kereta dibaiki 100%!")
+		_lbl_dev_status.text = Loc.t("dev_status_repaired")
+	_show_toast(Loc.t("dev_toast_repaired"))
 
 
 func _ready() -> void:
+	Loc.set_lang(GameData.get_language())
 	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 2)
+	_ensure_lang_row()
 	_ensure_pay_fine_button()
 	_build_dev_mode_overlay()
 
 	if btn_pay_fine != null:
 		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
+	if btn_lang_en != null:
+		btn_lang_en.pressed.connect(func(): _on_select_language("en"))
+	if btn_lang_ms != null:
+		btn_lang_ms.pressed.connect(func(): _on_select_language("ms"))
 
 	if lbl_ver_info != null:
 		lbl_ver_info.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -488,6 +574,8 @@ func _ready() -> void:
 
 	if not GameData.data_changed.is_connected(_refresh_cash_label):
 		GameData.data_changed.connect(_refresh_cash_label)
+	if not GameData.language_changed.is_connected(_on_language_changed):
+		GameData.language_changed.connect(_on_language_changed)
 	if not UpdateManager.check_completed.is_connected(_on_update_check_completed):
 		UpdateManager.check_completed.connect(_on_update_check_completed)
 	if not UpdateManager.download_progress.is_connected(_on_update_download_progress):
@@ -501,6 +589,8 @@ func _ready() -> void:
 	world_map_overlay.visible = false
 	settings_overlay.visible = false
 	update_overlay.visible = false
+
+	_apply_static_texts()
 	_refresh_cash_label()
 	_apply_steer_mode_ui()
 	_refresh_transmission_ui()
@@ -512,12 +602,75 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if GameData.data_changed.is_connected(_refresh_cash_label):
 		GameData.data_changed.disconnect(_refresh_cash_label)
+	if GameData.language_changed.is_connected(_on_language_changed):
+		GameData.language_changed.disconnect(_on_language_changed)
 	if UpdateManager.check_completed.is_connected(_on_update_check_completed):
 		UpdateManager.check_completed.disconnect(_on_update_check_completed)
 	if UpdateManager.download_progress.is_connected(_on_update_download_progress):
 		UpdateManager.download_progress.disconnect(_on_update_download_progress)
 	if UpdateManager.download_finished.is_connected(_on_update_download_finished):
 		UpdateManager.download_finished.disconnect(_on_update_download_finished)
+
+
+func _apply_static_texts() -> void:
+	btn_map.text = Loc.t("hud_btn_map")
+	btn_mission_quick.text = Loc.t("hud_btn_mission")
+	btn_garage.text = Loc.t("hud_btn_garage")
+	btn_reset.text = Loc.t("hud_btn_reset")
+	btn_settings.text = Loc.t("hud_btn_settings")
+	if follow_cam != null:
+		btn_cam.text = follow_cam.get_mode_label()
+	else:
+		btn_cam.text = Loc.t("cam_far")
+
+	lbl_gyro_title.text = Loc.t("hud_gyro_label")
+	lbl_unit.text = Loc.t("hud_unit_kmh")
+	lbl_brake.text = Loc.t("hud_pedal_brake")
+	lbl_gas.text = Loc.t("hud_pedal_gas")
+
+	lbl_set_title.text = Loc.t("set_title")
+	if lbl_lang_row != null:
+		lbl_lang_row.text = Loc.t("set_lang_label")
+	if btn_lang_en != null:
+		btn_lang_en.text = Loc.t("set_lang_en")
+	if btn_lang_ms != null:
+		btn_lang_ms.text = Loc.t("set_lang_ms")
+	lbl_set_sens.text = Loc.t("set_sens_label")
+	lbl_set_return.text = Loc.t("set_return_label")
+	lbl_set_gfx.text = Loc.t("set_gfx_label")
+	btn_gfx_low.text = Loc.t("set_gfx_low")
+	btn_gfx_med.text = Loc.t("set_gfx_med")
+	btn_gfx_high.text = Loc.t("set_gfx_high")
+	lbl_set_audio.text = Loc.t("set_audio_label")
+	lbl_set_traffic.text = Loc.t("set_traffic_label")
+	lbl_set_weather.text = Loc.t("set_weather_label")
+	if not btn_check_update.disabled:
+		btn_check_update.text = Loc.t("set_btn_check_upd")
+	btn_close_settings.text = Loc.t("set_btn_save_close")
+
+	btn_upd_close.text = Loc.t("upd_btn_later")
+	lbl_map_title.text = Loc.t("map_title")
+	btn_close_map.text = Loc.t("map_btn_close")
+	lbl_map_legend.text = Loc.t("map_legend")
+
+
+func _on_select_language(lang_code: String) -> void:
+	if GameData.get_language() == lang_code:
+		return
+	GameData.set_language(lang_code, true)
+	_show_toast(Loc.t("lang_toast"))
+
+
+func _on_language_changed(_new_lang: String) -> void:
+	if not is_inside_tree():
+		return
+	_apply_static_texts()
+	_apply_steer_mode_ui()
+	_sync_settings_ui()
+	_refresh_dev_mode_ui()
+	_refresh_pay_fine_button()
+	if _wanted_stars > 0:
+		_on_wanted_state_changed(_wanted_stars, _wanted_evading, _wanted_cd_ratio, _wanted_bust_ratio)
 
 
 func _refresh_pay_fine_button() -> void:
@@ -528,7 +681,7 @@ func _refresh_pay_fine_button() -> void:
 		return
 	var cost: int = wanted_sys.get_fine_amount(_wanted_stars) if wanted_sys != null else (_wanted_stars * 250)
 	btn_pay_fine.visible = true
-	btn_pay_fine.text = "BAYAR SAMAN (RM %d)" % cost
+	btn_pay_fine.text = Loc.t("pol_btn_pay_fine") % cost
 	if GameData.cash >= cost:
 		btn_pay_fine.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	else:
@@ -565,14 +718,16 @@ func _on_vehicle_impacted(impact_kmh: float, _impact_dir: Vector3, _world_pos: V
 		return
 	if car.vehicle_health <= 25.0:
 		var shop_cost: int = car.get_repair_cost(false)
-		_show_toast("ROSAK TERUK (%d%%)! Ke Bengkel (RM %d)" % [int(round(car.vehicle_health)), shop_cost])
+		_show_toast(Loc.t("hud_dmg_heavy") % [int(round(car.vehicle_health)), shop_cost])
 	elif impact_kmh >= 42.0:
-		_show_toast("PERLANGGARAN KUAT! (HP %d%%)" % int(round(car.vehicle_health)))
+		_show_toast(Loc.t("hud_dmg_impact") % int(round(car.vehicle_health)))
 
 
 func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: float, busted_ratio: float) -> void:
 	_wanted_stars = stars
 	_wanted_evading = is_evading
+	_wanted_cd_ratio = cooldown_ratio
+	_wanted_bust_ratio = busted_ratio
 	if stars <= 0:
 		wanted_panel.visible = false
 		_refresh_pay_fine_button()
@@ -583,26 +738,26 @@ func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: floa
 	var star_str: String = ""
 	for i in range(3):
 		star_str += "[*]" if i < stars else "[ ]"
-	lbl_wanted_stars.text = "POLIS " + star_str
+	lbl_wanted_stars.text = Loc.t("pol_prefix") + star_str
 
 	if busted_ratio > 0.05:
-		lbl_wanted_state.text = "DITANGKAP %d%%!" % int(busted_ratio * 100.0)
+		lbl_wanted_state.text = Loc.t("pol_state_busted") % int(busted_ratio * 100.0)
 		wanted_bar.visible = true
 		wanted_bar.value = busted_ratio * 100.0
 		wanted_bar.modulate = Color(1.0, 0.22, 0.20)
 	elif is_evading:
 		var total_esc: float = wanted_sys.get_escape_cooldown_sec() if wanted_sys != null else WantedSystem.ESCAPE_COOLDOWN_SEC
 		var rem_sec: float = cooldown_ratio * total_esc
-		lbl_wanted_state.text = "LARI: %.1fs" % rem_sec
+		lbl_wanted_state.text = Loc.t("pol_state_evading") % rem_sec
 		wanted_bar.visible = true
 		wanted_bar.value = (1.0 - cooldown_ratio) * 100.0
 		wanted_bar.modulate = Color(0.24, 0.88, 0.52)
 	else:
 		var p_dist: int = int(round(wanted_sys.nearest_police_dist)) if wanted_sys != null else 0
 		if p_dist > 0 and p_dist < 500:
-			lbl_wanted_state.text = "DIKEJAR! (%dm)" % p_dist
+			lbl_wanted_state.text = Loc.t("pol_state_pursuit_dist") % p_dist
 		else:
-			lbl_wanted_state.text = "DIKEJAR!"
+			lbl_wanted_state.text = Loc.t("pol_state_pursuit")
 		wanted_bar.visible = false
 
 	_refresh_pay_fine_button()
@@ -624,14 +779,14 @@ func _on_quick_mission() -> void:
 	if mission_mgr == null:
 		return
 	if mission_mgr.active_mission_id != "":
-		_show_toast("Selesaikan atau batalkan misi semasa dulu.")
+		_show_toast(Loc.t("hud_mission_busy"))
 	else:
 		mission_mgr.start_nearest_mission()
 
 
 func _on_go_garage() -> void:
 	if wanted_sys != null and wanted_sys.wanted_level > 0 and not GameData.cheat_never_wanted:
-		_show_toast("TIDAK BOLEH MASUK GARAJ! Lari atau bayar saman polis dahulu.")
+		_show_toast(Loc.t("hud_garage_locked"))
 		return
 	if car != null:
 		GameData.set_car_health(GameData.selected_car_id, car.vehicle_health, false)
@@ -657,7 +812,7 @@ func _on_pursuit_escaped(stars_cleared: int, bonus_points: int) -> void:
 	var cash_bonus: int = int(round(float(stars_cleared * 250) * w_mult))
 	GameData.add_cash(cash_bonus)
 	GameData.add_xp(stars_cleared * 60)
-	_show_toast("TERLEPAS POLIS (%d BINTANG)! +RM %d%s" % [stars_cleared, cash_bonus, _get_weather_bonus_suffix(w_mult)])
+	_show_toast(Loc.t("pol_escaped_toast") % [stars_cleared, cash_bonus, _get_weather_bonus_suffix(w_mult)])
 
 
 func _on_player_busted(_stars_cleared: int) -> void:
@@ -666,9 +821,9 @@ func _on_player_busted(_stars_cleared: int) -> void:
 	_near_miss_combo = 0
 	var fine_paid: int = wanted_sys.last_busted_fine_paid if wanted_sys != null else 0
 	if fine_paid > 0:
-		_show_toast("DITANGKAP POLIS! SAMAN -RM %d" % fine_paid)
+		_show_toast(Loc.t("pol_busted_fine") % fine_paid)
 	else:
-		_show_toast("DITANGKAP POLIS! KERETA DIPULIHKAN.")
+		_show_toast(Loc.t("pol_busted_recover"))
 
 
 func _schedule_silent_update_check() -> void:
@@ -681,22 +836,22 @@ func _schedule_silent_update_check() -> void:
 func _on_manual_check_update() -> void:
 	_silent_update_check = false
 	btn_check_update.disabled = true
-	btn_check_update.text = "MENYEMAK..."
+	btn_check_update.text = Loc.t("upd_btn_checking")
 	UpdateManager.check_for_updates()
 
 
 func _on_update_check_completed(status: String, info: Dictionary) -> void:
 	btn_check_update.disabled = false
-	btn_check_update.text = "SEMAK KEMAS KINI"
+	btn_check_update.text = Loc.t("set_btn_check_upd")
 	lbl_ver_info.text = UpdateManager.get_version_summary()
 
 	if status == "up_to_date":
 		if not _silent_update_check:
-			_show_toast("Game sudah versi terkini!")
+			_show_toast(Loc.t("toast_up_to_date"))
 		return
 	if status == "error":
 		if not _silent_update_check:
-			_show_toast(str(info.get("error", "Gagal semak kemas kini.")))
+			_show_toast(str(info.get("error", Loc.t("toast_upd_fail"))))
 		return
 
 	settings_overlay.visible = false
@@ -704,24 +859,24 @@ func _on_update_check_completed(status: String, info: Dictionary) -> void:
 	upd_progress.visible = false
 	upd_progress.value = 0.0
 	btn_upd_action.disabled = false
-	var notes: String = str(info.get("releaseNotes", "- Penambahbaikan kestabilan permainan."))
+	var notes: String = str(info.get("releaseNotes", Loc.t("upd_notes_default")))
 
 	if status == "pck_available":
 		var psize_mb: float = float(info.get("pckSize", 0)) / 1048576.0
 		var ver_txt: String = str(info.get("latestVersion", ""))
-		lbl_upd_title.text = "PATCH KECIL TERSEDIA (v%s)" % ver_txt
+		lbl_upd_title.text = Loc.t("upd_title_pck") % ver_txt
 		lbl_upd_notes.text = notes
-		lbl_upd_status.text = "Saiz patch .pck: %.2f MB (Pantas, tanpa pasang semula APK)" % maxf(psize_mb, 0.01)
-		btn_upd_action.text = "MUAT TURUN PATCH (.PCK)"
+		lbl_upd_status.text = Loc.t("upd_status_pck_fast") % maxf(psize_mb, 0.01)
+		btn_upd_action.text = Loc.t("upd_btn_dl_pck")
 		_pending_update_mode = "pck"
 		update_overlay.visible = true
 	elif status == "apk_available":
 		var asize_mb: float = float(info.get("size", 0)) / 1048576.0
 		var aver_txt: String = str(info.get("apkVersionName", info.get("versionName", "")))
-		lbl_upd_title.text = "KEMAS KINI APK TERSEDIA (v%s)" % aver_txt
+		lbl_upd_title.text = Loc.t("upd_title_apk") % aver_txt
 		lbl_upd_notes.text = notes
-		lbl_upd_status.text = "Saiz APK: %.1f MB (Muat turun latar belakang melalui Android)" % maxf(asize_mb, 0.1)
-		btn_upd_action.text = "MUAT TURUN APK"
+		lbl_upd_status.text = Loc.t("upd_status_apk_bg") % maxf(asize_mb, 0.1)
+		btn_upd_action.text = Loc.t("upd_btn_dl_apk")
 		_pending_update_mode = "apk"
 		update_overlay.visible = true
 
@@ -731,7 +886,7 @@ func _on_update_action_pressed() -> void:
 		btn_upd_action.disabled = true
 		upd_progress.visible = true
 		upd_progress.value = 0.0
-		lbl_upd_status.text = "Memuat turun patch kecil..."
+		lbl_upd_status.text = Loc.t("upd_status_dl_pck")
 		UpdateManager.start_pck_download()
 	elif _pending_update_mode == "apk":
 		UpdateManager.start_apk_download()
@@ -745,9 +900,9 @@ func _on_update_download_progress(percent: float, downloaded_bytes: int, total_b
 	var got_mb: float = float(downloaded_bytes) / 1048576.0
 	if total_bytes > 0:
 		var tot_mb: float = float(total_bytes) / 1048576.0
-		lbl_upd_status.text = "Memuat turun: %.2f / %.2f MB (%d%%)" % [got_mb, tot_mb, int(percent)]
+		lbl_upd_status.text = Loc.t("upd_dl_progress") % [got_mb, tot_mb, int(percent)]
 	else:
-		lbl_upd_status.text = "Memuat turun: %.2f MB..." % got_mb
+		lbl_upd_status.text = Loc.t("upd_dl_progress_unk") % got_mb
 
 
 func _on_update_download_finished(success: bool, mode: String, message: String) -> void:
@@ -755,10 +910,10 @@ func _on_update_download_finished(success: bool, mode: String, message: String) 
 	btn_upd_action.disabled = false
 	if success and mode == "pck":
 		_pending_update_mode = "reload"
-		btn_upd_action.text = "TUTUP GAME & AKTIFKAN"
+		btn_upd_action.text = Loc.t("upd_btn_apply")
 		lbl_ver_info.text = UpdateManager.get_version_summary()
 	elif success and mode == "apk":
-		btn_upd_action.text = "BUKA LAGI PAUTAN APK"
+		btn_upd_action.text = Loc.t("upd_btn_reopen_apk")
 
 
 func _clear_inputs() -> void:
@@ -774,10 +929,10 @@ func _refresh_weather_label(mode: int) -> void:
 	var clean_mode: int = posmod(mode, GameConfig.WEATHER_COUNT)
 	var label_txt: String = GameConfig.get_weather_label(clean_mode)
 	if clean_mode == GameConfig.WeatherMode.HUJAN_RENYAI or clean_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
-		lbl_weather.text = "%s (Licin | +35%% RM)" % label_txt
+		lbl_weather.text = Loc.t("set_weather_rain_tag") % label_txt
 		lbl_weather.add_theme_color_override("font_color", Color(0.48, 0.84, 1.0))
 	elif clean_mode == GameConfig.WeatherMode.MALAM or clean_mode == GameConfig.WeatherMode.TENGAH_MALAM or clean_mode == GameConfig.WeatherMode.KABUS_TEBAL:
-		lbl_weather.text = "%s (+20%% RM)" % label_txt
+		lbl_weather.text = Loc.t("set_weather_night_tag") % label_txt
 		lbl_weather.add_theme_color_override("font_color", Color(0.76, 0.82, 1.0))
 	else:
 		lbl_weather.text = label_txt
@@ -793,14 +948,20 @@ func _sync_settings_ui() -> void:
 	var vol: float = float(GameConfig.get_setting("audio_volume", 0.85))
 	var traf: bool = bool(GameConfig.get_setting("traffic_enabled", true))
 	var w_mode: int = GameConfig.get_weather_mode()
+	var cur_lang: String = GameData.get_language()
+
+	if btn_lang_en != null:
+		btn_lang_en.modulate = Color(0.98, 0.58, 0.16) if cur_lang == "en" else Color(0.75, 0.80, 0.88)
+	if btn_lang_ms != null:
+		btn_lang_ms.modulate = Color(0.98, 0.58, 0.16) if cur_lang == "ms" else Color(0.75, 0.80, 0.88)
 
 	sld_sens.value = sens
 	lbl_sens_val.text = "%d%%" % int(round(sens * 100.0))
 	sld_return.value = ret
 	lbl_return_val.text = "%d%%" % int(round(ret * 100.0))
 	sld_vol.value = vol
-	btn_audio_toggle.text = "BUNYI: ON" if aud else "BUNYI: OFF"
-	btn_traffic_toggle.text = "TRAFIK & POLIS: ON" if traf else "TRAFIK & POLIS: OFF"
+	btn_audio_toggle.text = Loc.t("set_audio_on") if aud else Loc.t("set_audio_off")
+	btn_traffic_toggle.text = Loc.t("set_traffic_on") if traf else Loc.t("set_traffic_off")
 
 	btn_gfx_low.modulate = Color(0.98, 0.58, 0.16) if gfx == 0 else Color(0.75, 0.80, 0.88)
 	btn_gfx_med.modulate = Color(0.98, 0.58, 0.16) if gfx == 1 else Color(0.75, 0.80, 0.88)
@@ -820,7 +981,7 @@ func _on_open_settings() -> void:
 func _on_close_settings() -> void:
 	GameConfig.save_settings()
 	settings_overlay.visible = false
-	_show_toast("Tetapan disimpan")
+	_show_toast(Loc.t("set_toast_saved"))
 
 
 func _on_sens_changed(val: float) -> void:
@@ -867,11 +1028,11 @@ func _cycle_weather_mode(step: int) -> void:
 	_refresh_weather_label(next_mode)
 	var w_label: String = GameConfig.get_weather_label(next_mode)
 	if next_mode == GameConfig.WeatherMode.HUJAN_RENYAI or next_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
-		_show_toast("Cuaca: %s (Licin | Bonus +35%% RM)" % w_label)
+		_show_toast(Loc.t("set_toast_weather_rain") % w_label)
 	elif next_mode == GameConfig.WeatherMode.MALAM or next_mode == GameConfig.WeatherMode.TENGAH_MALAM or next_mode == GameConfig.WeatherMode.KABUS_TEBAL:
-		_show_toast("Suasana: %s (Bonus +20%% RM)" % w_label)
+		_show_toast(Loc.t("set_toast_weather_night") % w_label)
 	else:
-		_show_toast("Suasana: %s" % w_label)
+		_show_toast(Loc.t("set_toast_weather_plain") % w_label)
 
 
 func _on_toggle_trans() -> void:
@@ -879,8 +1040,8 @@ func _on_toggle_trans() -> void:
 		return
 	car.toggle_transmission_mode()
 	_refresh_transmission_ui()
-	var mode_txt: String = "AUTOMATIK (AT)" if car.transmission_mode == CarPhysics.TransmissionMode.AUTO else "MANUAL (MT)"
-	_show_toast("Transmisi: %s" % mode_txt)
+	var mode_txt: String = Loc.t("hud_trans_auto") if car.transmission_mode == CarPhysics.TransmissionMode.AUTO else Loc.t("hud_trans_manual")
+	_show_toast(Loc.t("hud_toast_trans") % mode_txt)
 
 
 func _refresh_transmission_ui() -> void:
@@ -906,11 +1067,11 @@ func _apply_steer_mode_ui() -> void:
 	gyro_panel.visible = (steer_mode == SteerMode.GYRO)
 	match steer_mode:
 		SteerMode.BUTTONS:
-			btn_ctrl.text = "KAWAL: BTN"
+			btn_ctrl.text = Loc.t("hud_ctrl_btn")
 		SteerMode.WHEEL:
-			btn_ctrl.text = "KAWAL: STERENG"
+			btn_ctrl.text = Loc.t("hud_ctrl_wheel")
 		SteerMode.GYRO:
-			btn_ctrl.text = "KAWAL: GYRO"
+			btn_ctrl.text = Loc.t("hud_ctrl_gyro")
 
 
 func _on_cycle_camera() -> void:
@@ -925,16 +1086,16 @@ func _on_reset_car() -> void:
 	var emerg_cost: int = car.get_repair_cost(true)
 	if emerg_cost <= 0:
 		car.recover_vehicle(false)
-		_show_toast("Kereta ditegakkan semula (Percuma)")
+		_show_toast(Loc.t("hud_reset_free"))
 		return
 
 	if GameData.spend_cash(emerg_cost):
 		car.recover_vehicle(true)
-		_show_toast("TUNDA & BAIKI 100%! (-RM %d)" % emerg_cost)
+		_show_toast(Loc.t("hud_reset_tow") % emerg_cost)
 	else:
 		var shop_cost: int = car.get_repair_cost(false)
 		car.recover_vehicle(false)
-		_show_toast("Ditegakkan! Duit kurang RM %d — pandu ke Bengkel (RM %d)" % [emerg_cost, shop_cost])
+		_show_toast(Loc.t("hud_reset_short") % [emerg_cost, shop_cost])
 
 
 func _on_gear_changed(label: String, _idx: int) -> void:
@@ -944,7 +1105,7 @@ func _on_gear_changed(label: String, _idx: int) -> void:
 func _on_drift_updated(active: bool, angle_deg: float, points: int) -> void:
 	if active:
 		lbl_toast.visible = true
-		lbl_toast.text = "DRIFT  +%d  (%d deg)" % [points, int(angle_deg)]
+		lbl_toast.text = Loc.t("hud_drift_live") % [points, int(angle_deg)]
 		_toast_timer = 0.8
 	elif points > 25:
 		_total_style_points += points
@@ -953,7 +1114,7 @@ func _on_drift_updated(active: bool, angle_deg: float, points: int) -> void:
 		var drift_rm: int = int(round(float(base_rm) * w_mult))
 		GameData.add_cash(drift_rm)
 		GameData.add_xp(maxi(int(points / 10), 5))
-		_show_toast("KOMBO DRIFT +%d! (+RM %d)%s" % [points, drift_rm, _get_weather_bonus_suffix(w_mult)])
+		_show_toast(Loc.t("hud_drift_combo") % [points, drift_rm, _get_weather_bonus_suffix(w_mult)])
 
 
 func _on_airtime_landed(air_sec: float, bonus: int) -> void:
@@ -963,7 +1124,7 @@ func _on_airtime_landed(air_sec: float, bonus: int) -> void:
 	var jump_rm: int = int(round(float(base_rm) * w_mult))
 	GameData.add_cash(jump_rm)
 	GameData.add_xp(30)
-	_show_toast("LOMPATAN %.1fs! (+RM %d)%s" % [air_sec, jump_rm, _get_weather_bonus_suffix(w_mult)])
+	_show_toast(Loc.t("hud_airtime") % [air_sec, jump_rm, _get_weather_bonus_suffix(w_mult)])
 
 
 func _show_toast(msg: String) -> void:
@@ -1107,10 +1268,10 @@ func _update_drive_distance_earnings() -> void:
 					var total_rm: int = earn_rm + bonus_rm
 					GameData.add_cash(total_rm)
 					GameData.add_xp(50 * milestone_count)
-					_show_toast("PENCAPAIAN %d KM! +RM %d%s" % [_session_km, total_rm, _get_weather_bonus_suffix(w_mult)])
+					_show_toast(Loc.t("hud_milestone_km") % [_session_km, total_rm, _get_weather_bonus_suffix(w_mult)])
 				else:
 					GameData.add_cash(earn_rm)
-					_show_toast("MEMANDU +%d KM! (+RM %d)%s" % [km_gained, earn_rm, _get_weather_bonus_suffix(w_mult)])
+					_show_toast(Loc.t("hud_drive_km") % [km_gained, earn_rm, _get_weather_bonus_suffix(w_mult)])
 	_prev_car_pos = cur_pos
 	_has_prev_car_pos = true
 
@@ -1127,7 +1288,7 @@ func _update_bonus_income_trackers(delta: float) -> void:
 		if _near_miss_combo_timer <= 0.0:
 			_near_miss_combo = 0
 
-	# 1. Near Miss Bonus (Memotong Rapat trafik pada >= 70 km/j tanpa pelanggaran)
+	# 1. Near Miss Bonus (>= 70 km/h close overtake without collision)
 	if car.speed_kmh >= 70.0 and car.grounded_wheels >= 2 and _recent_crash_timer <= 0.0 and _near_miss_cooldown <= 0.0 and car.get_contact_count() == 0:
 		var car_xz := Vector2(car.global_position.x, car.global_position.z)
 		for tp: Vector2 in _latest_traffic_positions:
@@ -1141,10 +1302,10 @@ func _update_bonus_income_trackers(delta: float) -> void:
 				_total_style_points += 35 * _near_miss_combo
 				GameData.add_cash(nm_cash)
 				GameData.add_xp(15 * _near_miss_combo)
-				_show_toast("POTONG RAPAT x%d! (+RM %d)%s" % [_near_miss_combo, nm_cash, _get_weather_bonus_suffix(w_mult)])
+				_show_toast(Loc.t("hud_near_miss") % [_near_miss_combo, nm_cash, _get_weather_bonus_suffix(w_mult)])
 				break
 
-	# 2. Clean Speed Streak (Pemanduan Bersih >= 90 km/j selama 15s tanpa langgar)
+	# 2. Clean Speed Streak (>= 90 km/h for 15s without crashing)
 	if car.speed_kmh >= 90.0 and car.grounded_wheels >= 2 and _recent_crash_timer <= 0.0:
 		_clean_drive_timer += delta
 		if _clean_drive_timer >= CLEAN_STREAK_INTERVAL:
@@ -1155,7 +1316,7 @@ func _update_bonus_income_trackers(delta: float) -> void:
 			_total_style_points += 80 * _clean_streak_tier
 			GameData.add_cash(clean_cash)
 			GameData.add_xp(35 * _clean_streak_tier)
-			_show_toast("PEMANDUAN BERSIH x%d! (+RM %d)%s" % [_clean_streak_tier, clean_cash, _get_weather_bonus_suffix(w_mult)])
+			_show_toast(Loc.t("hud_clean_speed") % [_clean_streak_tier, clean_cash, _get_weather_bonus_suffix(w_mult)])
 	elif car.speed_kmh < 45.0:
 		_clean_drive_timer = maxf(0.0, _clean_drive_timer - delta * 2.0)
 
@@ -1255,8 +1416,8 @@ func _process(delta: float) -> void:
 	var state_tag: String = "NOS!" if car.is_nos_active else ("DRIFT" if car.is_drifting else ("HB" if hb else ("LIMITER" if car.rev_limiter_active else "RPM %d" % int(car.current_rpm))))
 	var total_km_f: float = float(_session_km) + (_drive_dist_m / DRIVE_EARN_METERS)
 	if car.vehicle_health < 99.5:
-		lbl_status.text = "%s | HP %d%% | %.1f KM" % [state_tag, int(round(car.vehicle_health)), total_km_f]
+		lbl_status.text = Loc.t("hud_status_hp") % [state_tag, int(round(car.vehicle_health)), total_km_f]
 	else:
-		lbl_status.text = "%s | %.1f KM | GAYA: %d" % [state_tag, total_km_f, _total_style_points]
+		lbl_status.text = Loc.t("hud_status_style") % [state_tag, total_km_f, _total_style_points]
 
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]

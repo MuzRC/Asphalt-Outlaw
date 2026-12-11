@@ -1,6 +1,8 @@
 extends RefCounted
 class_name WorldMapData
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 # 8 km x 2 km Elongated Island Bounds (2 Rows x 8 Columns = 16 Zones of 1 km x 1 km):
 #   X columns:
 #     0: [-3520 .. -2500]  Barat 3
@@ -147,7 +149,24 @@ static func get_stunt_ramps() -> Array[Vector2]:
 	return out
 
 
-# Determine current driving zone name from player's 3D position (16 Zones)
+# Language-independent check for downtown speeding enforcement (WantedSystem)
+static func is_city_center(pos: Vector3) -> bool:
+	var x: float = pos.x
+	var z: float = pos.z
+	if z < -500.0:
+		return false
+	if x < -500.0 or x >= 500.0:
+		return false
+	if x <= -155.0 and z <= -155.0:
+		return false
+	if x >= 165.0 and z <= -170.0:
+		return false
+	if z >= 350.0 or z <= -350.0:
+		return false
+	return true
+
+
+# Determine current driving zone name from player's 3D position (16 Zones, Bilingual)
 static func get_zone_name(pos: Vector3) -> String:
 	var x: float = pos.x
 	var z: float = pos.z
@@ -156,57 +175,57 @@ static func get_zone_name(pos: Vector3) -> String:
 	if z < -500.0:
 		if x < -2500.0:
 			if pos.y > 10.0:
-				return "PUNCAK EMPANGAN BARAT LAUT"
-			return "ZON EMPANGAN & TASIK"
+				return Loc.t("zone_n1_summit")
+			return Loc.t("zone_n1")
 		if x < -1500.0:
 			if pos.y > 10.0:
-				return "TERES ATAS KUARI"
-			return "ZON KUARI & PEMBINAAN"
+				return Loc.t("zone_n2_upper")
+			return Loc.t("zone_n2")
 		if x < -500.0:
-			return "ZON TAMAN PERINDUSTRIAN"
+			return Loc.t("zone_n3")
 		if x < 500.0:
-			return "ZON PINGGIR BANDAR"
+			return Loc.t("zone_n4")
 		if x < 1500.0:
-			return "ZON LADANG & HUTAN SIMPAN"
+			return Loc.t("zone_n5")
 		if x < 2500.0:
 			if pos.y > 4.5:
-				return "JAMBATAN LEMBAH DESA"
-			return "ZON LEMBAH DESA & SUNGAI"
+				return Loc.t("zone_n6_bridge")
+			return Loc.t("zone_n6")
 		if x < 3500.0:
 			if pos.y > 8.0:
-				return "TINJAUAN KAKI BUKIT"
-			return "ZON KAKI BUKIT & RIMBA"
+				return Loc.t("zone_n7_overlook")
+			return Loc.t("zone_n7")
 		if pos.y > 26.0:
-			return "PUNCAK TOUGE TIMUR LAUT"
+			return Loc.t("zone_n8_summit")
 		if pos.y > 8.0:
-			return "LALUAN GUNUNG TOUGE 2"
-		return "ZON PUNCAK TIMUR LAUT"
+			return Loc.t("zone_n8_pass")
+		return Loc.t("zone_n8")
 
 	# South Row (Z >= -500): 8 Zones
 	if x < -2500.0:
 		if pos.y > 8.0:
-			return "TEBING RUMAH API BARAT"
-		return "ZON TANJUNG BARAT & RUMAH API"
+			return Loc.t("zone_s1_cliff")
+		return Loc.t("zone_s1")
 	if x < -1500.0:
-		return "ZON DEPOH & LOJI MINYAK"
+		return Loc.t("zone_s2")
 	if x < -500.0:
-		return "ZON PELABUHAN BARAT"
+		return Loc.t("zone_s3")
 	if x < 500.0:
 		if x <= -155.0 and z <= -155.0:
 			if pos.y > 18.0:
-				return "PUNCAK BUKIT TOUGE"
-			return "ZON BUKIT TOUGE"
+				return Loc.t("zone_s4_touge_summit")
+			return Loc.t("zone_s4_touge")
 		if x >= 165.0 and z <= -170.0:
-			return "PELABUHAN & ARENA DRIFT"
+			return Loc.t("zone_s4_dock")
 		if z >= 350.0:
-			return "LEBUHRAYA PESISIR"
+			return Loc.t("zone_s4_coastal")
 		if z <= -350.0:
-			return "LEBUHRAYA LINGKARAN"
-		return "PUSAT BANDAR"
+			return Loc.t("zone_s4_ring")
+		return Loc.t("zone_s4_city")
 	if x < 1500.0:
-		return "ZON KAWASAN LAPANG"
+		return Loc.t("zone_s5")
 	if x < 2500.0:
-		return "ZON DESA TIMUR"
+		return Loc.t("zone_s6")
 	if x < 3500.0:
-		return "ZON PEKAN PANTAI & RESORT"
-	return "ZON TANJUNG TIMUR & LITAR DRIFT"
+		return Loc.t("zone_s7")
+	return Loc.t("zone_s8")

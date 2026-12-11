@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.25 SIAP (Fasa 1 Sistem Dwibahasa EN Default / MY Malaysia + Reset Save Sekali Sahaja Schema v2 — `pck_patch`)
+Fasa Terkini     : PATCH 6.26 SIAP (Fasa 2 Dwibahasa Selesai Penuh: HUD, Tetapan, 16 Zon, 12 Misi, Polis, Bengkel & Kamera — SEDIA BINA FULL APK!)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -199,6 +199,38 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - scenes/main/MainMenu.tscn               [DIUBAH - butang BtnLang & teks lalai Inggeris]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.25 & peraturan schema v2]
 
+[SIAP] PATCH 6.26: Fasa 2 Sistem Dwibahasa Penuh (HUD, Tetapan, 16 Zon, 12 Misi, Polis, Bengkel & Kamera)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.26.zip — 9 fail; sistem dwibahasa 100% lengkap, sedia bina `full_apk` baharu).
+  Perubahan yang dilakukan:
+    1. `scripts/utils/Loc.gd`:
+       - Melengkapkan kamus berpusat EN (default) & MY (Malaysia) dengan semua istilah Fasa 2
+         (HUD, Tetapan, Peta Dunia, 16 zon & sub-zon, 12 misi, Bengkel/Pay&Spray, Polis/Saman,
+         Mod Pembangun & label kamera). Mata wang kekal `RM`.
+    2. `scenes/ui/DrivingHUD.tscn` & `scripts/ui/HUDController.gd`:
+       - Menambah baris suis bahasa `Language: ENGLISH / BAHASA MELAYU` di dalam panel Tetapan
+         permainan dengan kemas kini UI serta-merta (`GameData.language_changed`).
+       - Mengemas kini tajuk Peta Dunia kepada `(16 ZONES)` / `(16 ZON)`.
+       - Semua butang HUD, pedal, kluster, bonus pemanduan (Near Miss, Clean Speed, Drift,
+         Airtime, 5 KM), modal kemas kini, panel polis/saman & Mod Pembangun kini 100% dwibahasa.
+    3. `scripts/world/WorldMapData.gd` & `scripts/ai/WantedSystem.gd`:
+       - Menambah fungsi bebas bahasa `WorldMapData.is_city_center(pos)` supaya pengesan had
+         laju polis di Pusat Bandar kekal berfungsi tepat pada kedua-dua bahasa.
+       - Terjemahan penuh 16 zon & sub-zon peta serta semua mesej amaran polis/saman/sekatan.
+    4. `scripts/world/MissionManager.gd`, `scripts/vehicle/FollowCamera.gd` & `scripts/world/OpenWorldBuilder.gd`:
+       - Terjemahan dinamik 12 misi (termasuk kemas kini tajuk misi aktif secara langsung bila
+         bahasa ditukar), peti wang, Bengkel/Pay&Spray, label kamera (`CAM: FAR/CLOSE/HOOD`) &
+         nama zon minimap secara senyap tanpa toast palsu.
+  Fail Dalam Arkib Patch 6.26 (9 fail):
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - kamus penuh Fasa 1 + Fasa 2 EN/MY]
+    - scenes/ui/DrivingHUD.tscn               [DIUBAH - suis bahasa di Tetapan, tajuk 16 ZON & lalai EN]
+    - scripts/ui/HUDController.gd             [DIUBAH - HUD, Tetapan, Peta, bonus & Mod Pembangun dwibahasa]
+    - scripts/world/WorldMapData.gd           [DIUBAH - 16 zon/sub-zon dwibahasa & is_city_center()]
+    - scripts/world/MissionManager.gd         [DIUBAH - 12 misi, peti wang & Bengkel/Pay&Spray dwibahasa]
+    - scripts/ai/WantedSystem.gd              [DIUBAH - amaran polis/saman dwibahasa & is_city_center()]
+    - scripts/vehicle/FollowCamera.gd         [DIUBAH - label kamera dwibahasa]
+    - scripts/world/OpenWorldBuilder.gd       [DIUBAH - kemas kini zon minimap langsung bila tukar bahasa]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.26]
+
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -221,4 +253,5 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-11] PATCH 6.23 (Asphalt-Outlaw-Patch6.23.zip) — 11 fail (Ikon aplikasi kartun baharu + Adaptive Icon Android telefon/tablet & skrin pelancaran 5s Godot + 5s Splash 16:9; perlu build `full_apk`).
 - [2026-12-11] HOTFIX 6.24 (Asphalt-Outlaw-Hotfix6.24.zip) — 2 fail (kecualikan `assets/icons/*` & `assets/ui/*` daripada `exclude_filter` preset `AndroidPatch` supaya `pck_patch` kekal ringan).
 - [2026-12-11] PATCH 6.25 (Asphalt-Outlaw-Patch6.25.zip) — 10 fail (Fasa 1 Dwibahasa EN Default / MY Malaysia: kamus Loc.gd, suis bahasa di Garaj, reset save sekali sahaja schema v2, Boot/Garaj/CarDatabase/Updater & peti /40; `pck_patch`).
+- [2026-12-11] PATCH 6.26 (Asphalt-Outlaw-Patch6.26.zip) — 9 fail (Fasa 2 Dwibahasa Selesai Penuh: HUD, suis bahasa di Tetapan, 16 zon, 12 misi, Polis/Saman, Bengkel, Mod Pembangun & kamera; sedia bina `full_apk`).
 ================================================================================

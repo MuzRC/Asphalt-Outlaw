@@ -1,6 +1,8 @@
 extends Node3D
 class_name FollowCamera
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 enum ViewMode { CHASE_FAR, CHASE_CLOSE, HOOD }
 
 var current_mode: int = ViewMode.CHASE_FAR
@@ -37,11 +39,11 @@ func cycle_view_mode() -> String:
 func get_mode_label() -> String:
 	match current_mode:
 		ViewMode.CHASE_FAR:
-			return "CAM: JAUH"
+			return Loc.t("cam_far")
 		ViewMode.CHASE_CLOSE:
-			return "CAM: DEKAT"
+			return Loc.t("cam_close")
 		ViewMode.HOOD:
-			return "CAM: BONET"
+			return Loc.t("cam_hood")
 	return "CAM"
 
 

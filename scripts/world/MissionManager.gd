@@ -1,6 +1,8 @@
 extends Node3D
 class_name MissionManager
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 signal mission_state_changed(active: bool, title: String, detail: String, target_xz: Vector2)
 signal mission_announcement(message: String)
 
@@ -13,6 +15,7 @@ var wanted_sys: WantedSystem
 var active_mission_id: String = ""
 var active_mission_type: String = "" # "delivery", "sprint", "drift", "getaway"
 var active_mission_title: String = ""
+var active_mission_title_key: String = ""
 var active_reward_cash: int = 0
 var active_reward_xp: int = 0
 var mission_timer: float = 0.0
@@ -55,6 +58,8 @@ func setup(target_player: CarPhysics, target_wanted: WantedSystem) -> void:
 	_apply_audio_settings(GameConfig.settings)
 	if not GameConfig.settings_changed.is_connected(_apply_audio_settings):
 		GameConfig.settings_changed.connect(_apply_audio_settings)
+	if not GameData.language_changed.is_connected(_on_language_changed):
+		GameData.language_changed.connect(_on_language_changed)
 
 	_define_missions()
 	_spawn_mission_beacons()
@@ -65,6 +70,13 @@ func setup(target_player: CarPhysics, target_wanted: WantedSystem) -> void:
 func _exit_tree() -> void:
 	if GameConfig.settings_changed.is_connected(_apply_audio_settings):
 		GameConfig.settings_changed.disconnect(_apply_audio_settings)
+	if GameData.language_changed.is_connected(_on_language_changed):
+		GameData.language_changed.disconnect(_on_language_changed)
+
+
+func _on_language_changed(_new_lang: String) -> void:
+	if active_mission_id != "" and active_mission_title_key != "":
+		active_mission_title = Loc.t(active_mission_title_key)
 
 
 func _apply_audio_settings(cfg: Dictionary) -> void:
@@ -154,7 +166,7 @@ func _define_missions() -> void:
 		{
 			"id": "express_dock",
 			"type": "delivery",
-			"title": "HANTAR EXPRESS PELABUHAN",
+			"title_key": "mis_express_dock",
 			"start": Vector2(0.0, 128.0),
 			"points": pts_express,
 			"time": 58.0,
@@ -165,7 +177,7 @@ func _define_missions() -> void:
 		{
 			"id": "coastal_sprint",
 			"type": "sprint",
-			"title": "LUMBA LEBUHRAYA PESISIR",
+			"title_key": "mis_coastal_sprint",
 			"start": Vector2(160.0, 412.0),
 			"points": pts_coastal,
 			"time": 75.0,
@@ -176,7 +188,7 @@ func _define_missions() -> void:
 		{
 			"id": "dock_drift",
 			"type": "drift",
-			"title": "CABARAN DRIFT PELABUHAN",
+			"title_key": "mis_dock_drift",
 			"start": Vector2(285.0, -250.0),
 			"points": pts_drift,
 			"target_drift": 480,
@@ -188,7 +200,7 @@ func _define_missions() -> void:
 		{
 			"id": "getaway_contract",
 			"type": "getaway",
-			"title": "KONTRAK LARI POLIS",
+			"title_key": "mis_getaway_contract",
 			"start": Vector2(-160.0, 0.0),
 			"points": pts_getaway,
 			"heat": 85.0,
@@ -201,7 +213,7 @@ func _define_missions() -> void:
 		{
 			"id": "touge_cargo",
 			"type": "delivery",
-			"title": "HANTAR KARGO PUNCAK TOUGE",
+			"title_key": "mis_touge_cargo",
 			"start": Vector2(-160.0, -160.0),
 			"points": pts_touge,
 			"time": 78.0,
@@ -212,7 +224,7 @@ func _define_missions() -> void:
 		{
 			"id": "coastal_courier",
 			"type": "delivery",
-			"title": "KURIR PANTAI & BANDAR",
+			"title_key": "mis_coastal_courier",
 			"start": Vector2(0.0, 412.0),
 			"points": pts_courier,
 			"time": 68.0,
@@ -223,7 +235,7 @@ func _define_missions() -> void:
 		{
 			"id": "trans_island_cargo",
 			"type": "delivery",
-			"title": "KARGO RENTAS PULAU (S3 -> TOUGE 2)",
+			"title_key": "mis_trans_island_cargo",
 			"start": Vector2(-1040.0, -180.0),
 			"points": pts_trans_island,
 			"time": 260.0,
@@ -234,7 +246,7 @@ func _define_missions() -> void:
 		{
 			"id": "west_fuel_run",
 			"type": "delivery",
-			"title": "LOGISTIK BARAT (LOJI -> EMPANGAN & KUARI)",
+			"title_key": "mis_west_fuel_run",
 			"start": Vector2(-1920.0, 0.0),
 			"points": pts_west_fuel,
 			"time": 195.0,
@@ -245,7 +257,7 @@ func _define_missions() -> void:
 		{
 			"id": "airstrip_drag",
 			"type": "sprint",
-			"title": "PECUTAN LANDASAN -> PEKAN PANTAI",
+			"title_key": "mis_airstrip_drag",
 			"start": Vector2(815.0, -210.0),
 			"points": pts_airstrip_drag,
 			"time": 135.0,
@@ -256,7 +268,7 @@ func _define_missions() -> void:
 		{
 			"id": "east_drift_pro",
 			"type": "drift",
-			"title": "KEJOHANAN DRIFT TANJUNG TIMUR",
+			"title_key": "mis_east_drift_pro",
 			"start": Vector2(3940.0, -120.0),
 			"points": pts_east_drift,
 			"target_drift": 750,
@@ -268,7 +280,7 @@ func _define_missions() -> void:
 		{
 			"id": "village_resort_courier",
 			"type": "delivery",
-			"title": "KURIR LEMBAH DESA -> RESORT PANTAI",
+			"title_key": "mis_village_resort_courier",
 			"start": Vector2(1820.0, 0.0),
 			"points": pts_village_resort,
 			"time": 175.0,
@@ -279,7 +291,7 @@ func _define_missions() -> void:
 		{
 			"id": "highway_getaway_pro",
 			"type": "getaway",
-			"title": "PELARIAN LEBUHRAYA UTARA (3 BINTANG)",
+			"title_key": "mis_highway_getaway_pro",
 			"start": Vector2(0.0, -960.0),
 			"points": pts_highway_getaway,
 			"heat": 165.0,
@@ -431,7 +443,7 @@ func get_mission_start_markers() -> Array[Dictionary]:
 		out.append({
 			"pos": m["start"],
 			"color": m["color"],
-			"title": str(m["title"])
+			"title": Loc.t(str(m["title_key"]))
 		})
 	return out
 
@@ -465,11 +477,12 @@ func cancel_active_mission() -> void:
 		return
 	active_mission_id = ""
 	active_mission_type = ""
+	active_mission_title_key = ""
 	_active_beacon.visible = false
 	_set_start_beacons_visible(true)
 	_start_cooldown = 4.0
 	emit_signal("mission_state_changed", false, "", "", Vector2.INF)
-	emit_signal("mission_announcement", "Misi dibatalkan.")
+	emit_signal("mission_announcement", Loc.t("mis_cancelled"))
 
 
 func _set_start_beacons_visible(vis: bool) -> void:
@@ -480,7 +493,8 @@ func _set_start_beacons_visible(vis: bool) -> void:
 func _begin_mission(def: Dictionary) -> void:
 	active_mission_id = str(def["id"])
 	active_mission_type = str(def["type"])
-	active_mission_title = str(def["title"])
+	active_mission_title_key = str(def["title_key"])
+	active_mission_title = Loc.t(active_mission_title_key)
 	active_reward_cash = int(def["cash"])
 	active_reward_xp = int(def["xp"])
 	mission_timer = float(def["time"])
@@ -504,20 +518,20 @@ func _begin_mission(def: Dictionary) -> void:
 		var stars_lbl: int = int(def.get("stars_label", 2))
 		if wanted_sys != null:
 			wanted_sys.add_heat(heat_amt, active_mission_title + "!")
-		emit_signal("mission_announcement", "MISI MULA: LARI DARI POLIS %d BINTANG!" % stars_lbl)
-		emit_signal("mission_state_changed", true, active_mission_title, "Loloskan diri dari polis!", Vector2.INF)
+		emit_signal("mission_announcement", Loc.t("mis_start_getaway") % stars_lbl)
+		emit_signal("mission_state_changed", true, active_mission_title, Loc.t("mis_detail_getaway_init"), Vector2.INF)
 	elif active_mission_type == "drift":
 		var spot: Vector2 = mission_checkpoints[0]
 		_active_beacon.position = Vector3(spot.x, 28.0, spot.y)
 		_active_beacon.visible = true
-		emit_signal("mission_announcement", "MISI DRIFT: Kumpul %d mata drift!" % drift_target_points)
-		emit_signal("mission_state_changed", true, active_mission_title, "Drift: 0/%d  |  %.0fs" % [drift_target_points, mission_timer], spot)
+		emit_signal("mission_announcement", Loc.t("mis_start_drift") % drift_target_points)
+		emit_signal("mission_state_changed", true, active_mission_title, Loc.t("mis_detail_drift_init") % [drift_target_points, mission_timer], spot)
 	else:
 		var cp: Vector2 = mission_checkpoints[0]
 		_active_beacon.position = Vector3(cp.x, 28.0, cp.y)
 		_active_beacon.visible = true
-		emit_signal("mission_announcement", "MISI MULA: %s!" % active_mission_title)
-		emit_signal("mission_state_changed", true, active_mission_title, "Checkpoint 1/%d  |  %.0fs" % [mission_checkpoints.size(), mission_timer], cp)
+		emit_signal("mission_announcement", Loc.t("mis_start_cp") % active_mission_title)
+		emit_signal("mission_state_changed", true, active_mission_title, Loc.t("mis_detail_cp_init") % [mission_checkpoints.size(), mission_timer], cp)
 
 
 func _complete_active_mission() -> void:
@@ -527,6 +541,7 @@ func _complete_active_mission() -> void:
 	var r_xp: int = active_reward_xp
 	active_mission_id = ""
 	active_mission_type = ""
+	active_mission_title_key = ""
 	_active_beacon.visible = false
 	_set_start_beacons_visible(true)
 	_start_cooldown = 5.0
@@ -540,16 +555,16 @@ func _complete_active_mission() -> void:
 
 	var w_mult: float = _get_weather_reward_mult()
 	if w_mult > 1.30:
-		bonus_tags.append("Hujan +35%")
+		bonus_tags.append(Loc.t("bonus_rain_plain"))
 	elif w_mult > 1.15:
-		bonus_tags.append("Malam/Kabus +20%")
+		bonus_tags.append(Loc.t("bonus_night_plain"))
 
 	var safe_cargo: bool = false
 	if (m_type == "delivery" or m_type == "sprint") and player_car != null:
 		var hp_lost: float = maxf(0.0, _mission_start_hp - player_car.vehicle_health)
 		if hp_lost < 10.0:
 			safe_cargo = true
-			bonus_tags.append("Kargo Selamat +30%")
+			bonus_tags.append(Loc.t("bonus_safe_cargo"))
 
 	var total_mult: float = (veh_mult * w_mult) + (0.30 if safe_cargo else 0.0)
 	var final_cash: int = int(round(float(base_cash) * total_mult))
@@ -561,17 +576,18 @@ func _complete_active_mission() -> void:
 	var tag_suffix: String = ""
 	if not bonus_tags.is_empty():
 		tag_suffix = " [" + ", ".join(bonus_tags) + "]"
-	emit_signal("mission_announcement", "MISI BERJAYA: %s! +RM %d%s" % [title, final_cash, tag_suffix])
+	emit_signal("mission_announcement", Loc.t("mis_complete") % [title, final_cash, tag_suffix])
 
 
 func _fail_active_mission(reason: String) -> void:
 	active_mission_id = ""
 	active_mission_type = ""
+	active_mission_title_key = ""
 	_active_beacon.visible = false
 	_set_start_beacons_visible(true)
 	_start_cooldown = 4.0
 	emit_signal("mission_state_changed", false, "", "", Vector2.INF)
-	emit_signal("mission_announcement", "MISI GAGAL: %s" % reason)
+	emit_signal("mission_announcement", Loc.t("mis_failed") % reason)
 
 
 func _on_player_drift_updated(active: bool, _angle: float, points: int) -> void:
@@ -594,7 +610,7 @@ func _on_pursuit_escaped(_stars: int, _bonus: int) -> void:
 
 func _on_player_busted(_stars: int) -> void:
 	if active_mission_id != "":
-		_fail_active_mission("Ditangkap polis!")
+		_fail_active_mission(Loc.t("mis_fail_busted"))
 
 
 func _process(delta: float) -> void:
@@ -629,7 +645,7 @@ func _process(delta: float) -> void:
 		_crate_rewards.erase(cid)
 		if GameData.mark_crate_collected(cid, reward_rm, 80):
 			_play_sfx(_wav_chime, 1.05)
-			emit_signal("mission_announcement", "PETI TERSEMBUNYI (%d/%d)! +RM %d" % [GameData.collected_crates.size(), _total_crates_count, reward_rm])
+			emit_signal("mission_announcement", Loc.t("mis_crate_found") % [GameData.collected_crates.size(), _total_crates_count, reward_rm])
 
 	# 2. Check Paid Repair / Pay-and-Spray Stations
 	if _repair_cooldown <= 0.0:
@@ -651,7 +667,7 @@ func _process(delta: float) -> void:
 	# 4. Update Active Mission
 	mission_timer -= delta
 	if mission_timer <= 0.0:
-		_fail_active_mission("Masa tamat!")
+		_fail_active_mission(Loc.t("mis_fail_timeout"))
 		return
 
 	if active_mission_type == "delivery" or active_mission_type == "sprint":
@@ -665,18 +681,18 @@ func _process(delta: float) -> void:
 			var next_cp: Vector2 = mission_checkpoints[checkpoint_idx]
 			_active_beacon.position = Vector3(next_cp.x, 28.0, next_cp.y)
 			_play_sfx(_wav_chime, 1.12)
-			emit_signal("mission_announcement", "Checkpoint %d/%d!" % [checkpoint_idx, mission_checkpoints.size()])
+			emit_signal("mission_announcement", Loc.t("mis_cp_reached") % [checkpoint_idx, mission_checkpoints.size()])
 		var cur_cp: Vector2 = mission_checkpoints[checkpoint_idx]
-		emit_signal("mission_state_changed", true, active_mission_title, "CP %d/%d (%dm) | %.0fs" % [
+		emit_signal("mission_state_changed", true, active_mission_title, Loc.t("mis_detail_cp_run") % [
 			checkpoint_idx + 1, mission_checkpoints.size(), int(p2.distance_to(cur_cp)), mission_timer
 		], cur_cp)
 	elif active_mission_type == "drift":
 		var spot: Vector2 = mission_checkpoints[0]
-		emit_signal("mission_state_changed", true, active_mission_title, "Drift: %d/%d | %.0fs" % [
+		emit_signal("mission_state_changed", true, active_mission_title, Loc.t("mis_detail_drift_run") % [
 			drift_accum_points, drift_target_points, mission_timer
 		], spot)
 	elif active_mission_type == "getaway":
-		emit_signal("mission_state_changed", true, active_mission_title, "Lari dari polis! | %.0fs" % mission_timer, Vector2.INF)
+		emit_signal("mission_state_changed", true, active_mission_title, Loc.t("mis_detail_getaway_run") % mission_timer, Vector2.INF)
 
 
 func _trigger_repair_station() -> void:
@@ -688,7 +704,7 @@ func _trigger_repair_station() -> void:
 
 	if repair_cost <= 0 and not has_wanted:
 		_repair_cooldown = 3.5
-		emit_signal("mission_announcement", "BENGKEL: Kenderaan dalam keadaan baik (100%).")
+		emit_signal("mission_announcement", Loc.t("shop_good"))
 		return
 
 	if has_wanted and repair_cost > 0:
@@ -698,15 +714,15 @@ func _trigger_repair_station() -> void:
 			player_car.repair_vehicle()
 			wanted_sys.clear_wanted(false)
 			_play_sfx(_wav_chime, 0.85)
-			emit_signal("mission_announcement", "PAY & SPRAY: Baiki & padam polis! (-RM %d)" % total_cost)
+			emit_signal("mission_announcement", Loc.t("shop_pns_both") % total_cost)
 		elif GameData.spend_cash(repair_cost):
 			_repair_cooldown = 6.0
 			player_car.repair_vehicle()
 			_play_sfx(_wav_chime, 1.0)
-			emit_signal("mission_announcement", "BENGKEL: Dibaiki (-RM %d). Perlukan RM %d lagi untuk padam polis." % [repair_cost, PAY_AND_SPRAY_WANTED_COST])
+			emit_signal("mission_announcement", Loc.t("shop_rep_need_wanted") % [repair_cost, PAY_AND_SPRAY_WANTED_COST])
 		else:
 			_repair_cooldown = 4.0
-			emit_signal("mission_announcement", "Duit tidak cukup! Bengkel perlukan RM %d (RM %d + padam polis)." % [repair_cost, total_cost])
+			emit_signal("mission_announcement", Loc.t("shop_short_both") % [repair_cost, total_cost])
 		return
 
 	if has_wanted:
@@ -714,10 +730,10 @@ func _trigger_repair_station() -> void:
 			_repair_cooldown = 8.0
 			wanted_sys.clear_wanted(false)
 			_play_sfx(_wav_chime, 0.85)
-			emit_signal("mission_announcement", "PAY & SPRAY: Jejak polis dipadam! (-RM %d)" % PAY_AND_SPRAY_WANTED_COST)
+			emit_signal("mission_announcement", Loc.t("shop_pns_wanted") % PAY_AND_SPRAY_WANTED_COST)
 		else:
 			_repair_cooldown = 4.0
-			emit_signal("mission_announcement", "Duit tidak cukup! Perlukan RM %d untuk padam polis." % PAY_AND_SPRAY_WANTED_COST)
+			emit_signal("mission_announcement", Loc.t("shop_short_wanted") % PAY_AND_SPRAY_WANTED_COST)
 		return
 
 	# Repair only (not wanted)
@@ -725,7 +741,7 @@ func _trigger_repair_station() -> void:
 		_repair_cooldown = 8.0
 		player_car.repair_vehicle()
 		_play_sfx(_wav_chime, 1.0)
-		emit_signal("mission_announcement", "BENGKEL: Kenderaan dibaiki 100%! (-RM %d)" % repair_cost)
+		emit_signal("mission_announcement", Loc.t("shop_repaired") % repair_cost)
 	else:
 		_repair_cooldown = 4.0
-		emit_signal("mission_announcement", "Duit tidak cukup! Bengkel perlukan RM %d." % repair_cost)
+		emit_signal("mission_announcement", Loc.t("shop_short_rep") % repair_cost)

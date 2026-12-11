@@ -132,7 +132,7 @@ custom_minimum_size = Vector2(142, 36)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "KAWAL: BTN"
+text = "CTRL: BTN"
 
 [node name="MinimapFrame" type="PanelContainer" parent="."]
 offset_left = 18.0
@@ -155,7 +155,7 @@ script = ExtResource("2_map")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.72, 0.24, 1)
 theme_override_font_sizes/font_size = 12
-text = "PUSAT BANDAR"
+text = "CITY CENTER"
 horizontal_alignment = 1
 clip_text = true
 
@@ -190,13 +190,13 @@ theme_override_constants/separation = 10
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 17
-text = "POLIS [*][ ][ ]"
+text = "POLICE [*][ ][ ]"
 
 [node name="LblWantedState" type="Label" parent="WantedPanel/Margin/VBox/TopRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.82, 0.28, 1)
 theme_override_font_sizes/font_size = 14
-text = "DIKEJAR!"
+text = "PURSUIT!"
 horizontal_alignment = 2
 
 [node name="WantedBar" type="ProgressBar" parent="WantedPanel/Margin/VBox"]
@@ -237,7 +237,7 @@ theme_override_constants/separation = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.99, 0.80, 0.20, 1)
 theme_override_font_sizes/font_size = 14
-text = "MISI AKTIF"
+text = "ACTIVE MISSION"
 
 [node name="LblMissionDetail" type="Label" parent="MissionPanel/Margin/HBox/VBox"]
 layout_mode = 2
@@ -255,7 +255,7 @@ text = "X"
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -636.0
+offset_left = -654.0
 offset_top = 14.0
 offset_right = -18.0
 offset_bottom = 66.0
@@ -278,28 +278,28 @@ custom_minimum_size = Vector2(68, 36)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-text = "PETA"
+text = "MAP"
 
 [node name="BtnMission" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(68, 36)
+custom_minimum_size = Vector2(78, 36)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-text = "MISI"
+text = "MISSION"
 
 [node name="BtnGarage" type="Button" parent="TopRightBar/Margin/HBox"]
 custom_minimum_size = Vector2(82, 36)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-text = "GARAJ"
+text = "GARAGE"
 
 [node name="BtnCam" type="Button" parent="TopRightBar/Margin/HBox"]
 custom_minimum_size = Vector2(114, 36)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-text = "CAM: JAUH"
+text = "CAM: FAR"
 
 [node name="BtnReset" type="Button" parent="TopRightBar/Margin/HBox"]
 custom_minimum_size = Vector2(76, 36)
@@ -309,11 +309,11 @@ theme_override_font_sizes/font_size = 13
 text = "RESET"
 
 [node name="BtnSettings" type="Button" parent="TopRightBar/Margin/HBox"]
-custom_minimum_size = Vector2(96, 36)
+custom_minimum_size = Vector2(104, 36)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-text = "TETAPAN"
+text = "SETTINGS"
 
 [node name="CenterToast" type="Label" parent="."]
 anchors_preset = 5
@@ -328,7 +328,7 @@ theme_override_colors/font_color = Color(0.99, 0.78, 0.16, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.07, 0.12, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 26
-text = "PUSAT BANDAR"
+text = "CITY CENTER"
 horizontal_alignment = 1
 
 [node name="LeftSteerButtons" type="Control" parent="."]
@@ -430,7 +430,7 @@ theme_override_constants/separation = 6
 [node name="Lbl" type="Label" parent="GyroIndicator/Margin/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "SENGET TELEFON (GYRO)"
+text = "TILT PHONE (GYRO)"
 horizontal_alignment = 1
 
 [node name="GyroBar" type="ProgressBar" parent="GyroIndicator/Margin/VBox"]
@@ -477,7 +477,7 @@ text = "000"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
 theme_override_font_sizes/font_size = 14
-text = "KM/J  "
+text = "KM/H  "
 vertical_alignment = 2
 
 [node name="LblGear" type="Label" parent="ClusterPanel/Margin/VBox/TopRow"]
@@ -498,7 +498,7 @@ show_percentage = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.82, 0.90, 1)
 theme_override_font_sizes/font_size = 13
-text = "RPM 900  |  GAYA: 0"
+text = "RPM 900  |  STYLE: 0"
 
 [node name="ManualShiftBox" type="VBoxContainer" parent="."]
 visible = false
@@ -595,7 +595,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_font_sizes/font_size = 24
-text = "BREK"
+text = "BRAKE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -649,14 +649,40 @@ theme_override_constants/margin_bottom = 18
 
 [node name="VBox" type="VBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 9
 
 [node name="Title" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
-theme_override_font_sizes/font_size = 24
-text = "TETAPAN PEMANDUAN, CUACA & KEMAS KINI"
+theme_override_font_sizes/font_size = 22
+text = "DRIVING, WEATHER & UPDATE SETTINGS"
 horizontal_alignment = 1
+
+[node name="LangRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/LangRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Language"
+
+[node name="BtnLangEn" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/LangRow"]
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "ENGLISH"
+
+[node name="BtnLangMs" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/LangRow"]
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "BAHASA MELAYU"
 
 [node name="SensRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
 layout_mode = 2
@@ -666,7 +692,7 @@ theme_override_constants/separation = 12
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Sensitiviti Stereng"
+text = "Steering Sensitivity"
 
 [node name="SldSens" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/SensRow"]
 layout_mode = 2
@@ -692,7 +718,7 @@ theme_override_constants/separation = 12
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Auto-Lurus Stereng"
+text = "Steering Auto-Center"
 
 [node name="SldReturn" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/ReturnRow"]
 layout_mode = 2
@@ -718,7 +744,7 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Kualiti Grafik"
+text = "Graphics Quality"
 
 [node name="BtnGfxLow" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
 custom_minimum_size = Vector2(110, 38)
@@ -726,7 +752,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
-text = "RENDAH"
+text = "LOW"
 
 [node name="BtnGfxMed" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
 custom_minimum_size = Vector2(110, 38)
@@ -734,7 +760,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
-text = "SEDERHANA"
+text = "MEDIUM"
 
 [node name="BtnGfxHigh" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/GfxRow"]
 custom_minimum_size = Vector2(110, 38)
@@ -742,7 +768,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
-text = "TINGGI"
+text = "HIGH"
 
 [node name="AudioRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
 layout_mode = 2
@@ -752,14 +778,14 @@ theme_override_constants/separation = 12
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Audio Enjin"
+text = "Engine Audio"
 
 [node name="BtnAudioToggle" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
 custom_minimum_size = Vector2(126, 38)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
-text = "BUNYI: ON"
+text = "SOUND: ON"
 
 [node name="SldVol" type="HSlider" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/AudioRow"]
 layout_mode = 2
@@ -777,7 +803,7 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Trafik, Polis & NPC"
+text = "Traffic, Police & NPCs"
 
 [node name="BtnTrafficToggle" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/TrafficRow"]
 custom_minimum_size = Vector2(210, 38)
@@ -785,7 +811,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
-text = "TRAFIK & POLIS: ON"
+text = "TRAFFIC & POLICE: ON"
 
 [node name="WeatherRow" type="HBoxContainer" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
 layout_mode = 2
@@ -795,7 +821,7 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Suasana / Cuaca"
+text = "Time / Weather"
 
 [node name="BtnWeatherPrev" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/WeatherRow"]
 custom_minimum_size = Vector2(52, 38)
@@ -809,7 +835,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
 theme_override_font_sizes/font_size = 15
-text = "3. Petang"
+text = "3. Afternoon"
 horizontal_alignment = 1
 clip_text = true
 
@@ -829,21 +855,21 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.68, 0.78, 0.90, 1)
 theme_override_font_sizes/font_size = 15
-text = "APK v1.0.0 | Tiada Patch"
+text = "APK v1.0.0 | No Patch"
 
 [node name="BtnCheckUpdate" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox/UpdateRow"]
 custom_minimum_size = Vector2(210, 40)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
-text = "SEMAK KEMAS KINI"
+text = "CHECK UPDATES"
 
 [node name="BtnCloseSettings" type="Button" parent="SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 18
-text = "SIMPAN & TUTUP"
+text = "SAVE & CLOSE"
 
 [node name="UpdateOverlay" type="ColorRect" parent="."]
 visible = false
@@ -882,7 +908,7 @@ theme_override_constants/separation = 12
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.52, 0.14, 1)
 theme_override_font_sizes/font_size = 22
-text = "KEMAS KINI TERSEDIA"
+text = "UPDATE AVAILABLE"
 horizontal_alignment = 1
 
 [node name="LblUpdNotes" type="Label" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
@@ -890,7 +916,7 @@ custom_minimum_size = Vector2(580, 90)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.88, 0.92, 0.96, 1)
 theme_override_font_sizes/font_size = 16
-text = "- Penambahbaikan permainan."
+text = "- Game improvements."
 autowrap_mode = 3
 
 [node name="UpdProgress" type="ProgressBar" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox"]
@@ -902,7 +928,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.85, 0.72, 1)
 theme_override_font_sizes/font_size = 15
-text = "Sedia untuk dimuat turun."
+text = "Ready to download."
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -915,7 +941,7 @@ custom_minimum_size = Vector2(150, 46)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 16
-text = "NANTI DULU"
+text = "LATER"
 
 [node name="BtnUpdAction" type="Button" parent="UpdateOverlay/CenterBox/UpdatePanel/Margin/VBox/BtnRow"]
 custom_minimum_size = Vector2(0, 46)
@@ -923,7 +949,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 17
-text = "MUAT TURUN"
+text = "DOWNLOAD"
 
 [node name="WorldMapOverlay" type="ColorRect" parent="."]
 visible = false
@@ -966,14 +992,14 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.56, 0.16, 1)
 theme_override_font_sizes/font_size = 20
-text = "PETA PULAU ASPHALT OUTLAW (4 ZON)"
+text = "ASPHALT OUTLAW ISLAND MAP (16 ZONES)"
 
 [node name="BtnCloseMap" type="Button" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox/TopRow"]
 custom_minimum_size = Vector2(96, 38)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
-text = "TUTUP"
+text = "CLOSE"
 
 [node name="MapCanvas" type="Control" parent="WorldMapOverlay/CenterBox/MapPanel/Margin/VBox"]
 custom_minimum_size = Vector2(560, 446)
@@ -985,5 +1011,5 @@ script = ExtResource("3_wmap")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.84, 0.92, 1)
 theme_override_font_sizes/font_size = 13
-text = "Hijau: Bengkel Pay&Spray  |  Petak Emas: Peti Wang  |  Bulatan Berwarna: Misi  |  Merah: Polis"
+text = "Green: Pay&Spray  |  Gold Square: Cash Crate  |  Colored Circle: Mission  |  Red: Police"
 horizontal_alignment = 1

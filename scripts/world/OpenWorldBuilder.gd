@@ -140,6 +140,8 @@ func _ready() -> void:
 
 	if not GameConfig.settings_changed.is_connected(_apply_graphics_settings):
 		GameConfig.settings_changed.connect(_apply_graphics_settings)
+	if not GameData.language_changed.is_connected(_on_language_changed):
+		GameData.language_changed.connect(_on_language_changed)
 	_apply_graphics_settings(GameConfig.settings)
 
 	_current_zone = WorldMapData.get_zone_name(player_car.global_position)
@@ -151,6 +153,14 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if GameConfig.settings_changed.is_connected(_apply_graphics_settings):
 		GameConfig.settings_changed.disconnect(_apply_graphics_settings)
+	if GameData.language_changed.is_connected(_on_language_changed):
+		GameData.language_changed.disconnect(_on_language_changed)
+
+
+func _on_language_changed(_new_lang: String) -> void:
+	if player_car != null and hud != null:
+		_current_zone = WorldMapData.get_zone_name(player_car.global_position)
+		hud.set_zone_name(_current_zone, false)
 
 
 func _setup_phase4_ai() -> void:

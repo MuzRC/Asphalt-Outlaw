@@ -1,6 +1,8 @@
 extends Node3D
 class_name WantedSystem
 
+const Loc = preload("res://scripts/utils/Loc.gd")
+
 signal wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: float, busted_ratio: float)
 signal pursuit_escaped(stars_cleared: int, bonus_points: int)
 signal player_busted(stars_cleared: int)
@@ -90,15 +92,15 @@ func get_fine_amount(stars: int = -1) -> int:
 
 func pay_fine_now() -> Dictionary:
 	if wanted_level <= 0:
-		var empty_res: Dictionary = {"ok": false, "cost": 0, "message": "Tiada saman aktif."}
+		var empty_res: Dictionary = {"ok": false, "cost": 0, "message": Loc.t("pol_no_fine")}
 		return empty_res
 	var cost: int = get_fine_amount(wanted_level)
 	if not GameData.spend_cash(cost):
-		var lack_res: Dictionary = {"ok": false, "cost": cost, "message": "Duit tidak cukup! Perlukan RM %d." % cost}
+		var lack_res: Dictionary = {"ok": false, "cost": cost, "message": Loc.t("pol_fine_short") % cost}
 		return lack_res
 	clear_wanted(false)
 	_immunity_timer = 4.5
-	var ok_res: Dictionary = {"ok": true, "cost": cost, "message": "SAMAN DIBAYAR (-RM %d)! Polis berhenti mengejar." % cost}
+	var ok_res: Dictionary = {"ok": true, "cost": cost, "message": Loc.t("pol_fine_paid") % cost}
 	return ok_res
 
 
@@ -247,14 +249,14 @@ func report_traffic_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> voi
 	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
 		return
 	var added: float = 36.0 if impact_speed_kmh > 35.0 else 30.0
-	add_heat(added, "LANGGAR TRAFIK!")
+	add_heat(added, Loc.t("pol_reason_traffic"))
 
 
 func report_pedestrian_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> void:
 	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
 		return
 	var added: float = 48.0 if impact_speed_kmh > 35.0 else 40.0
-	add_heat(added, "LANGGAR PEJALAN KAKI!")
+	add_heat(added, Loc.t("pol_reason_ped"))
 
 
 func _on_police_rammed(_impact_speed_kmh: float) -> void:
@@ -264,7 +266,7 @@ func _on_police_rammed(_impact_speed_kmh: float) -> void:
 		_crash_player.play()
 	if GameData.cheat_never_wanted or not _system_enabled or _immunity_timer > 0.0:
 		return
-	add_heat(45.0, "LANGGAR PERONDA POLIS!")
+	add_heat(45.0, Loc.t("pol_reason_cruiser"))
 
 
 func add_heat(amount: float, reason: String = "") -> void:
@@ -286,9 +288,9 @@ func add_heat(amount: float, reason: String = "") -> void:
 		for unit: PoliceAI in _pursuit_pool:
 			if unit.is_active:
 				unit.aggression_level = wanted_level
-		var msg: String = "TAHAP POLIS %d BINTANG!" % wanted_level
+		var msg: String = Loc.t("pol_level_up") % wanted_level
 		if reason != "":
-			msg = "%s  (%d BINTANG)" % [reason, wanted_level]
+			msg = Loc.t("pol_level_reason") % [reason, wanted_level]
 		emit_signal("wanted_announcement", msg)
 		_manage_pursuit_units()
 		_manage_roadblock()
@@ -375,12 +377,11 @@ func _process(delta: float) -> void:
 
 	# 1. Reckless speeding detector inside Pusat Bandar (> 128 km/h for 3.5s -> 1 Star)
 	if wanted_level == 0 and _immunity_timer <= 0.0:
-		var zone: String = WorldMapData.get_zone_name(player_car.global_position)
-		if zone == "PUSAT BANDAR" and player_car.speed_kmh > 128.0:
+		if WorldMapData.is_city_center(player_car.global_position) and player_car.speed_kmh > 128.0:
 			_speeding_timer += delta
 			if _speeding_timer >= 3.5:
 				_speeding_timer = 0.0
-				add_heat(35.0, "MEMANDU TERLALU LAJU!")
+				add_heat(35.0, Loc.t("pol_reason_speed"))
 		else:
 			_speeding_timer = maxf(0.0, _speeding_timer - delta * 1.5)
 			heat_points = maxf(0.0, heat_points - delta * 2.5)
@@ -583,4 +584,4 @@ func _manage_roadblock() -> void:
 
 	_roadblock_active = true
 	_roadblock_pos = pos2
-	emit_signal("wanted_announcement", "AMARAN: SEKATAN JALAN RAYA DI HADAPAN!")
+	emit_signal("wanted_announcement", Loc.t("pol_roadblock"))
