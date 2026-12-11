@@ -37,7 +37,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BUILD_MODE: ${{ inputs.build_mode || 'full_apk' }}
         run: |
-          TOTAL_COMMITS=$(git rev-list --count HEAD)
+          VERSION_OFFSET=110
+          RAW_COMMITS=$(git rev-list --count HEAD)
+          TOTAL_COMMITS=$((RAW_COMMITS + VERSION_OFFSET))
 
           if [ "$TOTAL_COMMITS" -ge 100 ]; then
             MAJOR=$((TOTAL_COMMITS / 100))

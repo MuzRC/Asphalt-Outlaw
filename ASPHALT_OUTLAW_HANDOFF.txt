@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : FULL APK PASCA-6.32 DIBINA (Baseline PCK Patch Baharu Bermula 6.33; Kiraan Kereta Baharu 0/5)
+Fasa Terkini     : HOTFIX WORKFLOW VERSION_OFFSET=110 SIAP DIJANA (Baiki Pengesan Update > v1.1.3; Sedia Bina Full APK Pasca-6.32 Baharu)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -512,6 +512,23 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - export_presets.cfg                      [DIUBAH DI TERMUX - kecualikan Raptor 2010 & Lotus Evora S dalam AndroidPatch]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.32, push `pck_patch` & kiraan kereta 0/5]
 
+[SIAP] HOTFIX CI (PASCA-6.32): Penyelarasan `VERSION_OFFSET=110` Dalam Workflow GitHub Actions
+  Status: SIAP DIJANA (Asphalt-Outlaw-Hotfix-WorkflowOffset.zip — 2 fail; konfigurasi CI sebelum bina `full_apk` baharu, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Punca Masalah:
+    - Telefon pemain berada pada APK `v1.1.1` (`local_apk_code = 111`) & Patch `v1.1.3` (`#113`),
+      sedangkan kiraan `git rev-list --count HEAD` pada sejarah repo baharu hanya menghasilkan kod
+      `5` (`v1.0.5`), menyebabkan `UpdateManager.gd` menganggap telefon sudah lebih baharu dan
+      Android menghalang pemasangan downgrade.
+  Perubahan yang dilakukan:
+    1. `.github/workflows/build-apk.yml`:
+       - Menambah `VERSION_OFFSET=110` pada Langkah 2 (`TOTAL_COMMITS=$((RAW_COMMITS + VERSION_OFFSET))`)
+         supaya binaan `full_apk` dan `pck_patch` seterusnya menyambung nombor versi melebihi `#113`
+         (contoh: `v1.1.6+` / kod `116+`), terus dikesan oleh `UpdateManager.gd`, boleh dipasang tindih
+         tanpa uninstall (save kekal selamat), dan membersihkan `patch.pck` lama (`#113`) secara automatik.
+  Fail Dalam Arkib Hotfix CI (2 fail):
+    - .github/workflows/build-apk.yml         [DIUBAH - tambah `VERSION_OFFSET=110` pada kiraan versi]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Hotfix CI `VERSION_OFFSET=110`]
+
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -544,6 +561,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-12] PATCH 6.31 (Asphalt-Outlaw-Patch6.31.zip) — 6 fail (Sistem Cat, Kemasan & 5 Corak Vinyl Prosedural 3D Berbayar Cara A [bayar setiap kali tukar + caj asing RM 1,000 warna vinyl, kereta keluar kedai polos], tab VINYL & pratonton 360 tanpa tolak duit sebelum tekan Beli & Pasang di Garaj, shader 3D mesra Lotus/semua kereta, `SAVE_SCHEMA_VERSION = 2` kekal selamat; `pck_patch`).
 - [2026-12-12] PATCH 6.32 (Asphalt-Outlaw-Patch6.32.zip + `export_presets.cfg` di Termux) — 4 fail di-push & workflow `pck_patch` dijalankan (Pintu masuk senyap 7 ketikan tanpa toast petunjuk, pengesahan digest SHA-256 64-pusingan [`salt: AO_632_K9x#7mQ2`], had 3 cubaan + kunci sementara 60 saat statik, status sesi aktif sahaja tanpa sentuh `SAVE_SCHEMA_VERSION = 2`, label diagnostik neutral EN/MY pada `HUDController.gd` & `Loc.gd`, serta kecualikan folder Raptor 2010 & Lotus Evora S daripada `AndroidPatch` — jimat ~12.3 MB & kiraan kereta baharu diset semula ke 0/5).
 - [2026-12-12] FULL APK PASCA-6.32 — Binaan `full_apk` baharu merangkumi semua perubahan sehingga Patch 6.32 (sistem Cat/Vinyl 3D Patch 6.31, Panel Diagnostik Digest 64-pusingan Patch 6.32, kesemua 6 kenderaan pemain & `exclude_filter` terkini); asas `pck_patch` baharu bermula Patch 6.33 (kiraan kereta baharu 0/5, `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+- [2026-12-12] HOTFIX CI WORKFLOW (`Asphalt-Outlaw-Hotfix-WorkflowOffset.zip`) — 2 fail (Tambah `VERSION_OFFSET=110` dalam `.github/workflows/build-apk.yml` supaya nombor versi melompat melepasi telefon `v1.1.1`/`#113` ke `v1.1.6+`, membolehkan pengesanan update dalam game & pasang tindih APK tanpa padam save).
 
 --------------------------------------------------------------------------------
 5. PANDUAN PENYAMBUNGAN AKAUN LAIN & KEMASKINI PCK PATCH (BERMULA PATCH 6.33)
@@ -558,6 +576,9 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     kesemua 12 folder kenderaan sedia ada (termasuk `2010_ford_f-150_raptor_svt/*` &
     `Lotus_Evora_S/*`), `assets/icons/*`, dan `assets/ui/*`. Kiraan kenderaan baharu
     sebelum binaan `full_apk` penuh seterusnya kekal **0/5**.
+  * Workflow `.github/workflows/build-apk.yml` menggunakan `VERSION_OFFSET=110` supaya
+    nombor versi terus kekal melebihi binaan lama (`v1.1.1` / `#113`) dan pengesan kemas
+    kini dalam game sentiasa berfungsi. JANGAN padam `VERSION_OFFSET=110` ini.
   * `SAVE_SCHEMA_VERSION = 2` kekal tidak berubah supaya data save pengguna tidak dipadam.
   * Sedia untuk perancangan **Patch 6.33** atau fasa ciri/kenderaan baharu seterusnya.
 
