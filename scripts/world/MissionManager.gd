@@ -618,6 +618,9 @@ func _get_commercial_vehicle_bonus() -> Dictionary:
 	if "kenworth" in mpath:
 		var out_kw: Dictionary = {"mult": 1.60, "tag": "Kenworth +60%"}
 		return out_kw
+	if "raptor" in mpath:
+		var out_raptor: Dictionary = {"mult": 1.45, "tag": "Raptor +45%"}
+		return out_raptor
 	if "f-150" in mpath or "f150" in mpath:
 		var out_f150: Dictionary = {"mult": 1.35, "tag": "F-150 +35%"}
 		return out_f150

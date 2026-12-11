@@ -76,6 +76,28 @@ static func get_all_cars() -> Array[Dictionary]:
 			"suspension_rest_dist": 0.46
 		},
 		{
+			"id": "ford_f150_raptor_2010",
+			"name": "Ford F-150 SVT Raptor 2010",
+			"tagline": Loc.t("car_tagline_raptor"),
+			"price": 110000,
+			"custom_model_path": "res://assets/custom_vehicles/2010_ford_f-150_raptor_svt/scene.gltf",
+			"model_yaw_deg": 180.0,
+			"target_length": 5.30,
+			"target_width": 2.22,
+			"showroom_cam_dist": 8.4,
+			"preserve_livery": true,
+			"mass": 2380.0,
+			"peak_engine_torque": 540.0,
+			"final_drive": 4.10,
+			"max_rpm": 6800.0,
+			"redline_rpm": 6300.0,
+			"aero_drag_coeff": 0.46,
+			"front_lateral_grip": 6.8,
+			"rear_lateral_grip": 6.9,
+			"brake_force_max": 12800.0,
+			"suspension_rest_dist": 0.50
+		},
+		{
 			"id": "kenworth_w900",
 			"name": "Kenworth W900",
 			"tagline": Loc.t("car_tagline_kenworth"),

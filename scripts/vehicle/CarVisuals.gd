@@ -202,7 +202,7 @@ func _collect_exterior_paint_meshes(root: Node3D, out_list: Array[MeshInstance3D
 	var paint_tagged: Array[MeshInstance3D] = []
 	for mi: MeshInstance3D in all_m:
 		var tags: String = _get_hierarchy_tags(mi, root)
-		if "paint" in tags or "carpaint" in tags or "color.004" in tags or "material.002" in tags:
+		if "paint" in tags or "carpaint" in tags or "carskin" in tags or "color.004" in tags or "material.002" in tags:
 			if not ("glass" in tags or "window" in tags or "tire" in tags or "tyre" in tags or "wheel" in tags):
 				paint_tagged.append(mi)
 	if paint_tagged.size() > 0:

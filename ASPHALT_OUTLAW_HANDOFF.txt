@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-11
-Fasa Terkini     : PATCH 6.28a + 6.28b LENGKAP (Fix Auto-Reverse, Rumah Tepi Pantai, Balai Polis & Cabaran Spontan Lumba Haram)
+Fasa Terkini     : PATCH 6.29 TERPASANG (Kereta Baharu: 2010 Ford F-150 SVT Raptor — 1/5 Kereta Fasa PCK Sebelum Full APK)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -354,6 +354,36 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - scripts/ui/HUDController.gd             [DIUBAH - butang pop-up `CABAR LUMBA!` & pintasan H]
     - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod penuh Patch 6.28a + 6.28b]
 
+
+[SIAP] PATCH 6.29: Kenderaan Pemain Baharu — 2010 Ford F-150 SVT Raptor (RM 110,000 | Bonus Kargo +45%)
+  Status: SIAP DIJANA (Asphalt-Outlaw-Patch6.29.zip — 6 fail; dibina sebagai `pck_patch` dulu bersama aset 2.5 MB; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Nota Strategi Build Kenderaan:
+    - Model `assets/custom_vehicles/2010_ford_f-150_raptor_svt/scene.gltf` (~2.5 MB) sengaja BELUM
+      dimasukkan ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) supaya boleh diuji
+      terus melalui `pck_patch`. Selepas cukup 5 kereta baharu, barulah masukkan semua 5 folder ke
+      `exclude_filter` dan bina satu `full_apk` penuh.
+  Perubahan yang dilakukan:
+    1. `scripts/data/CarDatabase.gd`:
+       - Menambah kenderaan ke-5 (`ford_f150_raptor_2010` — **Ford F-150 SVT Raptor 2010**, harga **RM 110,000**)
+         di antara Ford F-150 2015 dan Kenworth W900 dengan `model_yaw_deg = 180.0`, lebar `2.22m`,
+         panjang `5.30m`, tork V8 `540.0`, suspensi lasak `0.50`, cengkaman `6.8/6.9`, dan `preserve_livery = true`.
+       - Tidak dimasukkan ke dalam senarai lawan AI (`RacerAI`) atas permintaan pengguna.
+    2. `scripts/vehicle/CarVisuals.gd` & `scripts/ui/GarageController.gd`:
+       - Menambah kata kunci `"carskin"` pada penapis cat badan kereta supaya penukaran cat di Garaj
+         hanya mewarnakan panel badan (`CARSKIN_SKIN1`) tanpa menjejaskan decal Raptor, carbon fiber,
+         cermin, tayar atau lampu.
+    3. `scripts/world/MissionManager.gd`:
+       - Menambah bonus kargo khas **Raptor +45%** (disemak sebelum F-150 +35%) untuk semua misi.
+    4. `scripts/utils/Loc.gd`:
+       - Menambah deskripsi dwibahasa `car_tagline_raptor` (English default & Bahasa Melayu Malaysia).
+  Fail Dalam Arkib Patch 6.29 (6 fail):
+    - scripts/data/CarDatabase.gd             [DIUBAH - tambah 2010 Ford F-150 SVT Raptor RM 110,000]
+    - scripts/utils/Loc.gd                    [DIKEMASKINI - deskripsi dwibahasa Raptor EN/MY]
+    - scripts/vehicle/CarVisuals.gd           [DIUBAH - sokongan penapis cat `carskin`]
+    - scripts/ui/GarageController.gd          [DIUBAH - sokongan pratonton cat `carskin` di Garaj]
+    - scripts/world/MissionManager.gd         [DIUBAH - bonus misi komersial Raptor +45%]
+    - ASPHALT_OUTLAW_HANDOFF.txt              [DIKEMASKINI - rekod Patch 6.29 & nota 1/5 kereta]
+
 --------------------------------------------------------------------------------
 4. REKOD BUILD & LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -382,4 +412,5 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-11] PATCH 6.27b (Asphalt-Outlaw-Patch6.27b.zip) — 4 fail (Modal pilih tahap kesukaran Mudah/Sederhana/Susah + pratonton RM/XP, Menu Senarai Misi & Lumba AI dengan 4 tab + SET GPS / MULA TERUS, kiraan undur besar 3-2-1-GO!, bar kedudukan POS/LAP, titik lawan AI di Minimap & penanda berlian Rasmi/Haram di Peta 16 Zon; `pck_patch`).
 - [2026-12-11] PATCH 6.28a (Asphalt-Outlaw-Patch6.28a.zip) — 9 fail (Fix bug auto-reverse masa buka Settings/modal via `ui_hold_brake`, binaan 3D Rumah Pemain Tepi Pantai S4 + spawn tetap + pintasan Garaj & Rehat ke Malam, binaan 3D Balai Polis IPD Pusat Bandar + spawn bila ditangkap polis, ikon Rumah/Balai di Minimap & Peta 16 Zon, serta kamus dwibahasa 6.28a/b; `pck_patch`).
 - [2026-12-11] PATCH 6.28b (Asphalt-Outlaw-Patch6.28b.zip) — 4 fail (Cabaran spontan lumba haram lebuhraya `CABAR LUMBA!` semasa Free Roam Malam/Hujan: pelumba liar meronda di 4 lebuhraya 8km, promosi rolling-start 1v1 sejauh ~1.8km dengan trafik & polis aktif, hadiah RM 8k/16k/30k + bonus Hujan/Bersih & butang pop-up berkelip di HUD; `pck_patch`).
+- [2026-12-11] PATCH 6.29 (Asphalt-Outlaw-Patch6.29.zip) — 6 fail (Tambah kenderaan pemain ke-5: 2010 Ford F-150 SVT Raptor RM 110,000 [yaw 180, tork 540, suspensi 0.50, bukan lawan AI], sokongan cat `carskin` di Garaj & dunia 3D, bonus kargo khas Raptor +45% & deskripsi dwibahasa; `pck_patch` — 1/5 kereta sebelum Full APK).
 ================================================================================

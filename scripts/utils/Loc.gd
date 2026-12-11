@@ -63,6 +63,7 @@ const DICT_EN: Dictionary = {
 	"car_tagline_galant": "Agile classic JDM sedan, well-balanced for city driving & corners.",
 	"car_tagline_hiace": "Versatile commercial van with steady diesel torque and easy handling.",
 	"car_tagline_f150": "Rugged high-power pickup truck with strong city & highway acceleration.",
+	"car_tagline_raptor": "Widebody V8 off-road pickup with brutal torque, high suspension & +45% cargo payout.",
 	"car_tagline_kenworth": "Classic heavy rig with monstrous torque and a rugged highway chassis.",
 
 	# Paint swatch names
@@ -445,6 +446,7 @@ const DICT_MS: Dictionary = {
 	"car_tagline_galant": "Sedan JDM klasik lincah yang seimbang untuk pemanduan bandar & selekoh.",
 	"car_tagline_hiace": "Van komersial serba boleh dengan tork diesel stabil dan pengendalian mudah.",
 	"car_tagline_f150": "Trak pikap lasak bertenaga tinggi dengan pecutan padu di bandar & lebuh raya.",
+	"car_tagline_raptor": "Trak pikap lasak V8 widebody bertork ganas, suspensi tinggi & bonus kargo +45%.",
 	"car_tagline_kenworth": "Kepala treler berat klasik bertork raksasa dan casis kebal di lebuh raya.",
 
 	# Nama Warna Cat
