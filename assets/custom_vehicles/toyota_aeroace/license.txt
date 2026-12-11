@@ -1,0 +1,8 @@
+Model Information:
+* title:	Toyota Aeroace
+* source:	https://sketchfab.com/3d-models/toyota-aeroace-edec3d3ff62e4882b4498f2a9a3cde97
+* author:	ActsOfDoge (https://sketchfab.com/ActsOfDoge)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

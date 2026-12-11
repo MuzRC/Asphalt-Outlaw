@@ -1,0 +1,8 @@
+Model Information:
+* title:	UD Quon
+* source:	https://sketchfab.com/3d-models/ud-quon-2c2af657fb1d4baf8589b8c0234f1667
+* author:	ActsOfDoge (https://sketchfab.com/ActsOfDoge)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works
