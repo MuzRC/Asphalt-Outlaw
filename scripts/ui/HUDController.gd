@@ -14,6 +14,12 @@ const JOY_CENTER_DOT_DIAMETER: float = 14.0
 const JOY_DEADZONE_RATIO: float = 0.08
 const JOY_REST_ALPHA: float = 0.42
 const JOY_ACTIVE_ALPHA: float = 0.96
+const JOY_REV_PULL_RATIO: float = 0.52
+const JOY_REV_RELEASE_RATIO: float = 0.38
+const JOY_REV_MAX_ENTER_KMH: float = 28.0
+const JOY_REV_VISUAL_DEADZONE_PX: float = 18.0
+const MIN_JOY_SAFE_LEFT: float = 76.0
+const JOY_REST_PAD_X: float = 22.0
 
 const HOTFIX_LOC_EN: Dictionary = {
 	"hud_ctrl_joy": "CTRL: JOYSTICK",
@@ -76,11 +82,16 @@ var _joy_touch_id: int = -1
 var _joy_steer_val: float = 0.0
 var _joy_active: bool = false
 var _joy_in_center: bool = true
-var _joy_visual_engaged: bool = false
+var _joy_reverse_active: bool = false
+var _joy_visual_state: int = 0 # 0=idle/center, 1=steer, 2=reverse
 var _joy_layout_ready: bool = false
 var _joy_touch_origin_x: float = 0.0
+var _joy_touch_origin_y: float = 0.0
 var _joy_knob_offset_x: float = 0.0
-var _joy_ring_center_local: Vector2 = Vector2(132.0, 220.0)
+var _joy_knob_offset_y: float = 0.0
+var _joy_ring_center_local: Vector2 = Vector2(117.0, 220.0)
+var _safe_left_vp: float = 0.0
+var _safe_right_vp: float = 0.0
 var _toast_timer: float = 0.0
 var _total_style_points: int = 0
 var _syncing_ui: bool = false
@@ -151,10 +162,13 @@ var _joy_zone: Control
 var _joy_ring: Panel
 var _joy_center_dot: Panel
 var _joy_knob: Panel
+var _joy_lbl_rev: Label
 var _joy_dot_style_center: StyleBoxFlat
 var _joy_dot_style_active: StyleBoxFlat
+var _joy_dot_style_reverse: StyleBoxFlat
 var _joy_knob_style_idle: StyleBoxFlat
 var _joy_knob_style_active: StyleBoxFlat
+var _joy_knob_style_reverse: StyleBoxFlat
 
 # Patch 6.27b: AI Race HUD, Difficulty Setup Modal & Full Mission Menu
 var _gps_preview_target: Vector2 = Vector2.INF
@@ -1191,6 +1205,8 @@ func _ready() -> void:
 	_apply_spacious_ui_theme()
 	_select_settings_tab(0)
 	_build_floating_joystick()
+	_apply_display_safe_area_margins()
+	_refresh_joystick_reverse_indicator()
 	_ensure_pay_fine_button()
 	_build_diag_auth_overlay()
 	_build_diag_overlay()
@@ -1264,6 +1280,10 @@ func _ready() -> void:
 	_refresh_transmission_ui()
 	_sync_settings_ui()
 
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
+
 	_schedule_silent_update_check()
 
 
@@ -1278,6 +1298,9 @@ func _exit_tree() -> void:
 		UpdateManager.download_progress.disconnect(_on_update_download_progress)
 	if UpdateManager.download_finished.is_connected(_on_update_download_finished):
 		UpdateManager.download_finished.disconnect(_on_update_download_finished)
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 
 
 func _apply_static_texts() -> void:
@@ -1769,9 +1792,13 @@ func _sync_ctrl_settings_buttons() -> void:
 
 func _set_auto_accel(enabled: bool) -> void:
 	auto_accel_enabled = enabled
+	if not auto_accel_enabled:
+		_joy_reverse_active = false
+		_joy_knob_offset_y = 0.0
 	GameConfig.set_setting("auto_accel", auto_accel_enabled, true)
 	_sync_accel_settings_buttons()
 	_refresh_gas_pedal_ui()
+	_refresh_joystick_reverse_indicator()
 
 
 func _sync_accel_settings_buttons() -> void:
@@ -2172,9 +2199,13 @@ func _process(delta: float) -> void:
 	_update_bonus_income_trackers(delta)
 
 	var manual_gas: float = 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
-	var brake: float = 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
+	var manual_brake: float = 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
 	var hb: bool = _has_action("handbrake") or Input.is_key_pressed(KEY_SPACE)
 	var nos_pressed: bool = _has_action("nos") or Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_N)
+
+	# Patch 6.35: Low-Speed Joystick Pull-Down Reverse (active in AUTO Acceleration mode)
+	var joy_rev_brake: bool = auto_accel_enabled and (steer_mode == SteerMode.JOYSTICK) and _joy_active and _joy_reverse_active
+	var brake: float = 1.0 if (manual_brake > 0.1 or joy_rev_brake) else 0.0
 
 	# Patch 6.34: Smart Auto Acceleration (Touch-to-Go on Joystick/Wheel; Full Auto on Buttons/Gyro)
 	var auto_gas_active: bool = false
@@ -3052,8 +3083,71 @@ func _on_spontaneous_challenge_pressed() -> void:
 	mission_mgr.accept_spontaneous_challenge()
 
 # ==============================================================================
-# PATCH 6.33 — FLOATING MLBB-STYLE HORIZONTAL STEERING JOYSTICK
+# PATCH 6.33 / 6.35 — FLOATING MLBB JOYSTICK + LOW-SPEED REVERSE + SAFE AREA
 # ==============================================================================
+func _on_viewport_size_changed() -> void:
+	_apply_display_safe_area_margins()
+
+
+func _apply_display_safe_area_margins() -> void:
+	var win_sz: Vector2i = DisplayServer.window_get_size()
+	var safe_rect: Rect2i = DisplayServer.get_display_safe_area()
+	var vp: Viewport = get_viewport()
+	var vp_sz: Vector2 = vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
+
+	var safe_l: float = 0.0
+	var safe_r: float = 0.0
+	if win_sz.x > 0 and vp_sz.x > 0.0:
+		var sx: float = vp_sz.x / float(win_sz.x)
+		var left_px: int = maxi(safe_rect.position.x, 0)
+		var right_px: int = maxi(win_sz.x - (safe_rect.position.x + safe_rect.size.x), 0)
+		safe_l = clampf(float(left_px) * sx, 0.0, 180.0)
+		safe_r = clampf(float(right_px) * sx, 0.0, 180.0)
+
+	_safe_left_vp = safe_l
+	_safe_right_vp = safe_r
+
+	# Option 1: Automatic Display Safe Area + Minimum Cutout Margin for Joystick & Lower Controls
+	var joy_left: float = maxf(safe_l + 10.0, MIN_JOY_SAFE_LEFT)
+	if _joy_zone != null:
+		_joy_zone.anchor_left = 0.0
+		_joy_zone.anchor_right = 0.50
+		_joy_zone.offset_left = joy_left
+		_joy_zone.offset_top = 302.0
+		_joy_zone.offset_right = 0.0
+		_joy_zone.offset_bottom = 0.0
+		_joy_layout_ready = false
+		if not _joy_active and _joy_zone.size.x >= 10.0:
+			_joy_ring_center_local = _get_joy_rest_local_center()
+			_joy_layout_ready = true
+			_apply_joystick_nodes_now()
+
+	var ctrl_left: float = maxf(24.0, safe_l + 16.0)
+	if left_btn_box != null:
+		left_btn_box.offset_left = ctrl_left
+		left_btn_box.offset_right = ctrl_left + 312.0
+	if wheel_pad != null:
+		wheel_pad.offset_left = ctrl_left + 10.0
+		wheel_pad.offset_right = ctrl_left + 210.0
+	if gyro_panel != null:
+		gyro_panel.offset_left = ctrl_left
+		gyro_panel.offset_right = ctrl_left + 240.0
+
+	# Protect Right Pedals & Cluster if phone is rotated with front camera on the right side
+	var right_in: float = maxf(24.0, safe_r + 14.0)
+	var right_pedals: Control = get_node_or_null("RightPedals") as Control
+	if right_pedals != null:
+		right_pedals.offset_right = -right_in
+		right_pedals.offset_left = -(right_in + 294.0)
+	var cluster_panel: Control = get_node_or_null("ClusterPanel") as Control
+	if cluster_panel != null:
+		cluster_panel.offset_right = -right_in
+		cluster_panel.offset_left = -(right_in + 294.0)
+	if manual_box != null:
+		manual_box.offset_right = -(right_in + 304.0)
+		manual_box.offset_left = -(right_in + 368.0)
+
+
 func _build_floating_joystick() -> void:
 	_joy_zone = Control.new()
 	_joy_zone.name = "FloatingJoystickZone"
@@ -3061,9 +3155,9 @@ func _build_floating_joystick() -> void:
 	_joy_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_joy_zone.anchor_left = 0.0
 	_joy_zone.anchor_top = 0.0
-	_joy_zone.anchor_right = 0.48
+	_joy_zone.anchor_right = 0.50
 	_joy_zone.anchor_bottom = 1.0
-	_joy_zone.offset_left = 0.0
+	_joy_zone.offset_left = MIN_JOY_SAFE_LEFT
 	_joy_zone.offset_top = 302.0
 	_joy_zone.offset_right = 0.0
 	_joy_zone.offset_bottom = 0.0
@@ -3083,6 +3177,12 @@ func _build_floating_joystick() -> void:
 		7,
 		1
 	)
+	_joy_dot_style_reverse = _make_flat_style(
+		Color(0.98, 0.24, 0.20, 1.0),
+		Color(1.0, 0.72, 0.68, 0.98),
+		7,
+		1
+	)
 	_joy_knob_style_idle = _make_flat_style(
 		Color(0.16, 0.23, 0.34, 0.90),
 		Color(0.92, 0.96, 1.0, 0.88),
@@ -3092,6 +3192,12 @@ func _build_floating_joystick() -> void:
 	_joy_knob_style_active = _make_flat_style(
 		Color(0.94, 0.50, 0.14, 0.94),
 		Color(1.0, 0.88, 0.62, 0.98),
+		34,
+		3
+	)
+	_joy_knob_style_reverse = _make_flat_style(
+		Color(0.84, 0.14, 0.14, 0.95),
+		Color(1.0, 0.64, 0.58, 0.98),
 		34,
 		3
 	)
@@ -3109,7 +3215,7 @@ func _build_floating_joystick() -> void:
 	))
 	_joy_zone.add_child(_joy_ring)
 
-	# Subtle Horizontal Axis Guide Rail (Left-Right Only)
+	# Subtle Horizontal Axis Guide Rail
 	var track_rail := Panel.new()
 	track_rail.name = "JoyHorizTrack"
 	track_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3146,6 +3252,20 @@ func _build_floating_joystick() -> void:
 	lbl_r.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0, 0.48))
 	_joy_ring.add_child(lbl_r)
 
+	# Bottom "R" Reverse Zone Indicator (visible when AUTO Acceleration is enabled)
+	_joy_lbl_rev = Label.new()
+	_joy_lbl_rev.name = "JoyRevIndicator"
+	_joy_lbl_rev.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_joy_lbl_rev.text = "R"
+	_joy_lbl_rev.visible = auto_accel_enabled
+	_joy_lbl_rev.position = Vector2(JOY_RING_RADIUS - 18.0, JOY_RING_DIAMETER - 34.0)
+	_joy_lbl_rev.size = Vector2(36.0, 26.0)
+	_joy_lbl_rev.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_joy_lbl_rev.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_joy_lbl_rev.add_theme_font_size_override("font_size", 16)
+	_joy_lbl_rev.add_theme_color_override("font_color", Color(0.96, 0.72, 0.70, 0.56))
+	_joy_ring.add_child(_joy_lbl_rev)
+
 	# Single Center Zone Indicator Dot (14 px)
 	_joy_center_dot = Panel.new()
 	_joy_center_dot.name = "JoyCenterDot"
@@ -3156,7 +3276,7 @@ func _build_floating_joystick() -> void:
 	_joy_center_dot.add_theme_stylebox_override("panel", _joy_dot_style_center)
 	_joy_ring.add_child(_joy_center_dot)
 
-	# Thumb Knob (68 px, locked strictly to horizontal axis)
+	# Thumb Knob (68 px)
 	_joy_knob = Panel.new()
 	_joy_knob.name = "JoyThumbKnob"
 	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3166,6 +3286,16 @@ func _build_floating_joystick() -> void:
 	_joy_ring.add_child(_joy_knob)
 
 	_joy_ring.modulate.a = JOY_REST_ALPHA
+
+
+func _refresh_joystick_reverse_indicator() -> void:
+	if _joy_lbl_rev == null:
+		return
+	_joy_lbl_rev.visible = auto_accel_enabled
+	if _joy_active and _joy_reverse_active:
+		_joy_lbl_rev.add_theme_color_override("font_color", Color(1.0, 0.28, 0.24, 1.0))
+	else:
+		_joy_lbl_rev.add_theme_color_override("font_color", Color(0.96, 0.72, 0.70, 0.56))
 
 
 func _is_point_in_joystick_zone(pos: Vector2) -> bool:
@@ -3180,7 +3310,7 @@ func _is_point_in_joystick_zone(pos: Vector2) -> bool:
 func _get_joy_clamped_local_center(local_pt: Vector2) -> Vector2:
 	var z_sz: Vector2 = _joy_zone.size
 	if z_sz.x < 10.0 or z_sz.y < 10.0:
-		return Vector2(132.0, 220.0)
+		return Vector2(JOY_RING_RADIUS + JOY_REST_PAD_X, 220.0)
 	var pad_m: float = JOY_RING_RADIUS + 8.0
 	var min_x: float = minf(pad_m, z_sz.x * 0.5)
 	var max_x: float = maxf(z_sz.x - pad_m, z_sz.x * 0.5)
@@ -3195,8 +3325,8 @@ func _get_joy_clamped_local_center(local_pt: Vector2) -> Vector2:
 func _get_joy_rest_local_center() -> Vector2:
 	var z_sz: Vector2 = _joy_zone.size
 	if z_sz.x < 10.0 or z_sz.y < 10.0:
-		return Vector2(132.0, 220.0)
-	return _get_joy_clamped_local_center(Vector2(132.0, z_sz.y - 118.0))
+		return Vector2(JOY_RING_RADIUS + JOY_REST_PAD_X, 220.0)
+	return _get_joy_clamped_local_center(Vector2(JOY_RING_RADIUS + JOY_REST_PAD_X, z_sz.y - 118.0))
 
 
 func _start_joystick_touch(global_pos: Vector2) -> void:
@@ -3207,10 +3337,13 @@ func _start_joystick_touch(global_pos: Vector2) -> void:
 	_joy_ring_center_local = _get_joy_clamped_local_center(local_pt)
 	_joy_layout_ready = true
 	_joy_touch_origin_x = global_pos.x
+	_joy_touch_origin_y = global_pos.y
 	_joy_knob_offset_x = 0.0
+	_joy_knob_offset_y = 0.0
 	_joy_steer_val = 0.0
 	_joy_active = true
 	_joy_in_center = true
+	_joy_reverse_active = false
 	_apply_joystick_nodes_now()
 
 
@@ -3218,7 +3351,6 @@ func _update_joystick_from_pos(global_pos: Vector2) -> void:
 	if not _joy_active:
 		return
 	var raw_dx: float = clampf(global_pos.x - _joy_touch_origin_x, -JOY_MAX_TRAVEL, JOY_MAX_TRAVEL)
-	_joy_knob_offset_x = raw_dx
 	var norm_x: float = raw_dx / JOY_MAX_TRAVEL
 	var abs_norm: float = absf(norm_x)
 	if abs_norm <= JOY_DEADZONE_RATIO:
@@ -3228,6 +3360,34 @@ func _update_joystick_from_pos(global_pos: Vector2) -> void:
 		var scaled: float = clampf((abs_norm - JOY_DEADZONE_RATIO) / (1.0 - JOY_DEADZONE_RATIO), 0.0, 1.0)
 		_joy_steer_val = -signf(norm_x) * scaled
 		_joy_in_center = false
+
+	# Low-Speed Pull-Down Reverse Zone (AUTO Acceleration mode only; ignored at high speed)
+	var vis_y: float = 0.0
+	if auto_accel_enabled:
+		var raw_dy: float = global_pos.y - _joy_touch_origin_y
+		var can_enter_rev: bool = (car == null) or (car.speed_kmh <= JOY_REV_MAX_ENTER_KMH) or car.is_reversing_visual or _joy_reverse_active
+		if can_enter_rev and raw_dy > 0.0:
+			var enter_px: float = JOY_MAX_TRAVEL * JOY_REV_PULL_RATIO
+			var exit_px: float = JOY_MAX_TRAVEL * JOY_REV_RELEASE_RATIO
+			if _joy_reverse_active:
+				if raw_dy < exit_px:
+					_joy_reverse_active = false
+			elif raw_dy >= enter_px:
+				_joy_reverse_active = true
+
+			if raw_dy > JOY_REV_VISUAL_DEADZONE_PX:
+				vis_y = clampf(raw_dy - JOY_REV_VISUAL_DEADZONE_PX, 0.0, JOY_MAX_TRAVEL * 0.74)
+		else:
+			_joy_reverse_active = false
+	else:
+		_joy_reverse_active = false
+
+	# Keep thumb knob inside the 190 px outer ring even when steering sharply while reversing
+	var knob_vec := Vector2(raw_dx, vis_y)
+	if knob_vec.length() > JOY_MAX_TRAVEL:
+		knob_vec = knob_vec.normalized() * JOY_MAX_TRAVEL
+	_joy_knob_offset_x = knob_vec.x
+	_joy_knob_offset_y = knob_vec.y
 	_apply_joystick_nodes_now()
 
 
@@ -3236,8 +3396,10 @@ func _reset_joystick_touch(instant: bool = false) -> void:
 	_joy_steer_val = 0.0
 	_joy_active = false
 	_joy_in_center = true
+	_joy_reverse_active = false
 	if instant:
 		_joy_knob_offset_x = 0.0
+		_joy_knob_offset_y = 0.0
 		if _joy_zone != null and _joy_zone.size.x >= 10.0:
 			_joy_ring_center_local = _get_joy_rest_local_center()
 			_joy_layout_ready = true
@@ -3252,13 +3414,26 @@ func _apply_joystick_nodes_now() -> void:
 	_joy_ring.position = _joy_ring_center_local - Vector2(JOY_RING_RADIUS, JOY_RING_RADIUS)
 	_joy_knob.position = Vector2(
 		JOY_RING_RADIUS - JOY_KNOB_RADIUS + _joy_knob_offset_x,
-		JOY_RING_RADIUS - JOY_KNOB_RADIUS
+		JOY_RING_RADIUS - JOY_KNOB_RADIUS + _joy_knob_offset_y
 	)
-	var engaged: bool = _joy_active and (not _joy_in_center)
-	if engaged != _joy_visual_engaged:
-		_joy_visual_engaged = engaged
-		_joy_center_dot.add_theme_stylebox_override("panel", _joy_dot_style_active if engaged else _joy_dot_style_center)
-		_joy_knob.add_theme_stylebox_override("panel", _joy_knob_style_active if engaged else _joy_knob_style_idle)
+	var next_state: int = 0
+	if _joy_active and _joy_reverse_active:
+		next_state = 2
+	elif _joy_active and (not _joy_in_center):
+		next_state = 1
+
+	if next_state != _joy_visual_state:
+		_joy_visual_state = next_state
+		if next_state == 2:
+			_joy_center_dot.add_theme_stylebox_override("panel", _joy_dot_style_reverse)
+			_joy_knob.add_theme_stylebox_override("panel", _joy_knob_style_reverse)
+		elif next_state == 1:
+			_joy_center_dot.add_theme_stylebox_override("panel", _joy_dot_style_active)
+			_joy_knob.add_theme_stylebox_override("panel", _joy_knob_style_active)
+		else:
+			_joy_center_dot.add_theme_stylebox_override("panel", _joy_dot_style_center)
+			_joy_knob.add_theme_stylebox_override("panel", _joy_knob_style_idle)
+		_refresh_joystick_reverse_indicator()
 
 
 func _update_joystick_visual(delta: float) -> void:
@@ -3277,4 +3452,5 @@ func _update_joystick_visual(delta: float) -> void:
 		var blend: float = clampf(delta * 14.0, 0.0, 1.0)
 		_joy_ring_center_local = _joy_ring_center_local.lerp(rest_pt, blend)
 		_joy_knob_offset_x = move_toward(_joy_knob_offset_x, 0.0, delta * 780.0)
+		_joy_knob_offset_y = move_toward(_joy_knob_offset_y, 0.0, delta * 780.0)
 		_apply_joystick_nodes_now()

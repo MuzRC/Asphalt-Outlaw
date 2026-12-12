@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : PATCH 6.34 SIAP (AUTO ACCELERATION 2 PILIHAN: MANUAL / AUTO + SENTUH JOYSTICK AUTO MINYAK)
+Fasa Terkini     : PATCH 6.35 SIAP (JOYSTICK UNDUR KELAJUAN RENDAH + SAFE AREA KAMERA + TALAAN SENSITIVITI POLIS)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -73,7 +73,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
                                 20 peti wang tersembunyi baharu (40 peti keseluruhan) & laluan pejalan kaki zon baharu.
 
 --------------------------------------------------------------------------------
-3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.34)
+3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.35)
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
@@ -164,6 +164,21 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     4. `ASPHALT_OUTLAW_HANDOFF.txt`:
        - Rekod Patch 6.34 dikemas kini.
 
+[SIAP] PATCH 6.35: Joystick Undur Kelajuan Rendah, Perlindungan Safe Area Kamera (Pilihan 1) & Talaan Sensitiviti Polis
+  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.35.zip` — 4 fail; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Ringkasan Perubahan:
+    1. `scripts/ui/HUDController.gd`:
+       - **Joystick Undur (Zon Tarik Bawah + Kunci Kelajuan Rendah):** Aktif apabila mod `AUTO` Acceleration dibuka. Tarik ibu jari ke bawah melepasi 52% radius gelang (~38.5 px) pada kelajuan rendah (`<= 28 km/j` atau sudah dalam gear undur `R`) untuk membrek & masuk gear undur `R` sambil paksi kiri–kanan kekal bebas membelok. Tombol & titik tengah bertukar merah dengan label `R` di bawah gelang; diabaikan sepenuhnya pada kelajuan tinggi supaya mustahil tertekan brek secara tidak sengaja.
+       - **Pilihan 1 — Safe Area Automatik + Margin Minimum Kamera Depan:** Mengesan `DisplayServer.get_display_safe_area()` (serta perubahan saiz/orientasi skrin) digabung dengan margin selamat minimum `76 px` di kiri untuk zon sentuh & posisi rehat Joystick, di samping melindungi `LeftSteerButtons`, `VirtualWheelPad`, `GyroIndicator`, `RightPedals`, `ClusterPanel`, dan `ManualShiftBox` daripada tertutup lubang kamera depan/notch.
+    2. `scripts/ai/WantedSystem.gd`:
+       - **Trafik Awam Lebih Adil:** Abaikan geselan ringan (`< 50 km/j`) dan sentuhan parkir/undur perlahan (`< 18 km/j`); hentaman sederhana (`50–84 km/j`) menggunakan *heat buffer* 2 kali langgar (kali pertama = amaran `pol_warn_traffic` + `18.0` heat yang surut dalam ~11 saat; kali kedua dalam tempoh tersebut = 1 bintang); rempuhan kuat (`>= 85 km/j`) terus 1 bintang.
+       - **Peronda Polis & Pejalan Kaki:** Abaikan sentuhan mikro (`< 18 km/j` peronda polis ketika belum dikejar; `< 12 km/j` pejalan kaki semasa merangkak).
+       - **Jeda Kenaikan Bintang (`6.0` saat) & Debounce (`1.4` saat):** Mengelakkan lonjakan bintang mendadak daripada kemalangan rantaian, sambil mengekalkan misi *getaway* 2/3 bintang (`amount >= 75.0`).
+    3. `scripts/utils/Loc.gd`:
+       - Tambah kunci amaran trafik dwibahasa EN & Bahasa Melayu Malaysia (`pol_warn_traffic`).
+    4. `ASPHALT_OUTLAW_HANDOFF.txt`:
+       - Rekod status Patch 6.35 dikemas kini.
+
 --------------------------------------------------------------------------------
 4. REKOD LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -177,19 +192,20 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-12] PATCH 6.33 — Siap dijana: Joystick terapung gaya MLBB (190 px, ±74 px, tombol 68 px paksi mendatar sahaja, titik tengah 14 px, deadzone 8% lancar), baris 4 mod kawalan dalam Settings & talaan fizik stereng analog (`analog_steer_direct`, 10.5° @ 175 km/j) (`pck_patch`).
 - [2026-12-12] HOTFIX 6.33b — Settings 2 Tab (Pilihan A, 840 px, fon 17–24 px), HUD atas besar (fon 16–20 px, tinggi butang 42 px), fix cache preload `Loc.gd` dalam `GameConfig.gd` & sandaran dwibahasa `_tr()` (sedia bina Full APK Pasca-6.33b).
 - [2026-12-12] PATCH 6.34 — Tambah pilihan Pecutan (`MANUAL` / `AUTO`) di Tab 1 Settings: sentuh Joystick/Stereng untuk auto minyak, auto penuh untuk Butang/Gyro, keutamaan `BRAKE` untuk brek/undur AT, dan pedal `GAS` dikekalkan malap (`pck_patch`).
+- [2026-12-12] PATCH 6.35 — Joystick Undur kelajuan rendah (`<= 28 km/j` dalam mod AUTO), perlindungan Safe Area kamera depan Pilihan 1 (`DisplayServer.get_display_safe_area` + margin minimum 76 px) & talaan sensitiviti polis (abaikan geselan < 50 km/j, buffer 2-langgar sederhana, jeda bintang 6s) (`pck_patch`).
 
 --------------------------------------------------------------------------------
 5. STATUS BASELINE SEMASA & PANDUAN PATCH SETERUSNYA
 --------------------------------------------------------------------------------
 - Status Baseline Semasa:
-  * Full APK Pasca-6.33b + Patch 6.34 (`pck_patch` — Auto Acceleration `MANUAL` / `AUTO`).
+  * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 (`pck_patch` — Joystick Undur, Safe Area Kamera & Sensitiviti Polis).
   * Patch lama (`patch.pck`) akan dibersihkan secara automatik semasa pelancaran pertama Full APK baharu, supaya kemas kini selepas ini (Patch 6.34+) bermula bersih sebagai `pck_patch` baharu sahaja.
   * Preset `[preset.1]` (`AndroidPatch`) mengecualikan 12 folder kenderaan sedia ada,
     `assets/icons/*`, dan `assets/ui/*`. Kiraan kereta baharu sebelum Full APK seterusnya: **0/5**.
   * `SAVE_SCHEMA_VERSION = 2` kekal selamat.
   * Workflow CI mengekalkan `VERSION_OFFSET=110` supaya nombor versi menyambung melebihi `#113` (`v1.1.6+`).
 
-- Nota Untuk Fasa / Patch Seterusnya (Patch 6.35+):
+- Nota Untuk Fasa / Patch Seterusnya (Patch 6.36+):
   * Semak fail sumber terkini yang berkaitan daripada repositori sebelum menjana sebarang fail baharu.
   * Kekalkan peraturan kod GDScript 4.6 ketat (Step 5b CI) dan kemas kini `ASPHALT_OUTLAW_HANDOFF.txt` pada setiap arkib ZIP.
 ================================================================================

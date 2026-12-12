@@ -15,6 +15,16 @@ const ESCAPE_COOLDOWN_MIN_SEC := 6.8
 const BUSTED_HOLD_SEC := 3.0
 const FINE_PER_STAR := 250
 
+# Patch 6.35: Fairer Collision Sensitivity & Chain-Crash Escalation Cooldown
+const TRAFFIC_IGNORE_KMH := 50.0
+const TRAFFIC_SEVERE_KMH := 85.0
+const TRAFFIC_HEAT_MED := 18.0
+const TRAFFIC_HEAT_SEVERE := 34.0
+const PED_IGNORE_KMH := 12.0
+const POLICE_IGNORE_KMH := 18.0
+const STAR_ESCALATION_COOLDOWN := 6.0
+const TRAFFIC_HIT_DEBOUNCE := 1.4
+
 var graph: WaypointGraph
 var player_car: CarPhysics
 var _rng := RandomNumberGenerator.new()
@@ -29,6 +39,9 @@ var last_busted_fine_paid: int = 0
 var in_legal_race: bool = false
 
 var _immunity_timer: float = 0.0
+var _escalation_cooldown: float = 0.0
+var _traffic_hit_cd: float = 0.0
+var _warn_toast_cd: float = 0.0
 var _speeding_timer: float = 0.0
 var _check_timer: float = 0.0
 var _roadblock_active: bool = false
@@ -255,44 +268,91 @@ func _build_police_pools() -> void:
 		_roadblock_barriers.append(sb)
 
 
+func _tr_warn_traffic() -> String:
+	var val: String = Loc.t("pol_warn_traffic")
+	if val != "pol_warn_traffic":
+		return val
+	if GameData.get_language() == "ms":
+		return "AMARAN: LANGGAR TRAFIK! Pandu berhati-hati atau polis akan bertindak."
+	return "CAUTION: TRAFFIC COLLISION! Drive carefully or police will respond."
+
+
 func report_traffic_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> void:
-	if GameData.cheat_never_wanted or in_legal_race or not _system_enabled or _immunity_timer > 0.0:
+	if GameData.cheat_never_wanted or in_legal_race or not _system_enabled or _immunity_timer > 0.0 or _traffic_hit_cd > 0.0:
 		return
-	var added: float = 36.0 if impact_speed_kmh > 35.0 else 30.0
-	add_heat(added, Loc.t("pol_reason_traffic"))
+	var p_spd: float = player_car.speed_kmh if player_car != null else impact_speed_kmh
+	# Ignore minor scrapes (< 50 km/h) or slow parking/reverse bumps
+	if impact_speed_kmh < TRAFFIC_IGNORE_KMH:
+		return
+	if p_spd < 18.0 and impact_speed_kmh < 65.0:
+		return
+
+	_traffic_hit_cd = TRAFFIC_HIT_DEBOUNCE
+	if impact_speed_kmh >= TRAFFIC_SEVERE_KMH:
+		add_heat(TRAFFIC_HEAT_SEVERE, Loc.t("pol_reason_traffic"))
+	else:
+		# Medium hit (50..84 km/h): 2-hit heat buffer when not yet wanted
+		var prev_stars: int = wanted_level
+		add_heat(TRAFFIC_HEAT_MED, Loc.t("pol_reason_traffic"))
+		if prev_stars == 0 and wanted_level == 0 and _warn_toast_cd <= 0.0:
+			_warn_toast_cd = 3.0
+			emit_signal("wanted_announcement", _tr_warn_traffic())
 
 
 func report_pedestrian_collision(impact_speed_kmh: float, _hit_pos: Vector3) -> void:
 	if GameData.cheat_never_wanted or in_legal_race or not _system_enabled or _immunity_timer > 0.0:
 		return
-	var added: float = 48.0 if impact_speed_kmh > 35.0 else 40.0
+	var p_spd: float = player_car.speed_kmh if player_car != null else impact_speed_kmh
+	if impact_speed_kmh < PED_IGNORE_KMH and p_spd < PED_IGNORE_KMH:
+		return
+	var added: float = 44.0 if impact_speed_kmh > 35.0 else 34.0
 	add_heat(added, Loc.t("pol_reason_ped"))
 
 
-func _on_police_rammed(_impact_speed_kmh: float) -> void:
+func _on_police_rammed(impact_speed_kmh: float) -> void:
 	if _audio_enabled and _master_volume > 0.01 and _crash_player != null:
 		_crash_player.pitch_scale = _rng.randf_range(0.88, 1.12)
 		_crash_player.volume_db = 2.0 + linear_to_db(maxf(_master_volume, 0.02))
 		_crash_player.play()
 	if GameData.cheat_never_wanted or in_legal_race or not _system_enabled or _immunity_timer > 0.0:
 		return
-	add_heat(45.0, Loc.t("pol_reason_cruiser"))
+	if wanted_level == 0 and impact_speed_kmh < POLICE_IGNORE_KMH:
+		return
+	add_heat(38.0, Loc.t("pol_reason_cruiser"))
 
 
 func add_heat(amount: float, reason: String = "") -> void:
 	if GameData.cheat_never_wanted or in_legal_race or not _system_enabled or _immunity_timer > 0.0:
 		return
-	heat_points = clampf(heat_points + amount, 0.0, 260.0)
+	var is_mission_burst: bool = (amount >= 75.0)
+	var next_heat: float = clampf(heat_points + amount, 0.0, 260.0)
 	var new_stars: int = 0
-	if heat_points >= 150.0:
+	if next_heat >= 150.0:
 		new_stars = 3
-	elif heat_points >= 75.0:
+	elif next_heat >= 75.0:
 		new_stars = 2
-	elif heat_points >= 30.0:
+	elif next_heat >= 30.0:
 		new_stars = 1
+
+	if not is_mission_burst:
+		if wanted_level > 0 and new_stars > wanted_level:
+			if _escalation_cooldown > 0.0:
+				new_stars = wanted_level
+				var cap_heat: float = 74.0 if wanted_level == 1 else 149.0
+				next_heat = minf(next_heat, cap_heat)
+			else:
+				new_stars = mini(new_stars, wanted_level + 1)
+				if new_stars == 2 and next_heat >= 150.0:
+					next_heat = 149.0
+		elif wanted_level == 0 and new_stars > 1:
+			new_stars = 1
+			next_heat = minf(next_heat, 74.0)
+
+	heat_points = next_heat
 
 	if new_stars > wanted_level:
 		wanted_level = new_stars
+		_escalation_cooldown = STAR_ESCALATION_COOLDOWN
 		is_evading = false
 		escape_timer = get_escape_cooldown_sec()
 		for unit: PoliceAI in _pursuit_pool:
@@ -318,6 +378,9 @@ func clear_wanted(award_escape: bool) -> void:
 	busted_timer = 0.0
 	nearest_police_dist = 999.0
 	_speeding_timer = 0.0
+	_escalation_cooldown = 0.0
+	_traffic_hit_cd = 0.0
+	_warn_toast_cd = 0.0
 
 	for unit: PoliceAI in _pursuit_pool:
 		unit.deactivate()
@@ -383,6 +446,9 @@ func _process(delta: float) -> void:
 		return
 
 	_immunity_timer = maxf(0.0, _immunity_timer - delta)
+	_escalation_cooldown = maxf(0.0, _escalation_cooldown - delta)
+	_traffic_hit_cd = maxf(0.0, _traffic_hit_cd - delta)
+	_warn_toast_cd = maxf(0.0, _warn_toast_cd - delta)
 	_roadblock_cooldown = maxf(0.0, _roadblock_cooldown - delta)
 
 	# 1. Reckless speeding detector inside Pusat Bandar (> 128 km/h for 3.5s -> 1 Star)
@@ -394,7 +460,7 @@ func _process(delta: float) -> void:
 				add_heat(35.0, Loc.t("pol_reason_speed"))
 		else:
 			_speeding_timer = maxf(0.0, _speeding_timer - delta * 1.5)
-			heat_points = maxf(0.0, heat_points - delta * 2.5)
+			heat_points = maxf(0.0, heat_points - delta * 1.6)
 		return
 
 	if wanted_level <= 0:
