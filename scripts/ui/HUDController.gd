@@ -3,7 +3,17 @@ class_name HUDController
 
 const Loc = preload("res://scripts/utils/Loc.gd")
 
-enum SteerMode { BUTTONS, WHEEL, GYRO }
+enum SteerMode { BUTTONS, WHEEL, JOYSTICK, GYRO }
+
+const JOY_RING_DIAMETER: float = 190.0
+const JOY_RING_RADIUS: float = 95.0
+const JOY_MAX_TRAVEL: float = 74.0
+const JOY_KNOB_DIAMETER: float = 68.0
+const JOY_KNOB_RADIUS: float = 34.0
+const JOY_CENTER_DOT_DIAMETER: float = 14.0
+const JOY_DEADZONE_RATIO: float = 0.08
+const JOY_REST_ALPHA: float = 0.42
+const JOY_ACTIVE_ALPHA: float = 0.96
 
 const DRIVE_EARN_METERS: float = 1000.0
 const DRIVE_EARN_CASH: int = 10
@@ -29,6 +39,15 @@ var _active_touches: Dictionary = {}
 var _mouse_action: String = ""
 var _wheel_touch_id: int = -1
 var _wheel_steer_val: float = 0.0
+var _joy_touch_id: int = -1
+var _joy_steer_val: float = 0.0
+var _joy_active: bool = false
+var _joy_in_center: bool = true
+var _joy_visual_engaged: bool = false
+var _joy_layout_ready: bool = false
+var _joy_touch_origin_x: float = 0.0
+var _joy_knob_offset_x: float = 0.0
+var _joy_ring_center_local: Vector2 = Vector2(132.0, 220.0)
 var _toast_timer: float = 0.0
 var _total_style_points: int = 0
 var _syncing_ui: bool = false
@@ -85,6 +104,18 @@ var btn_pay_fine: Button
 var lbl_lang_row: Label
 var btn_lang_en: Button
 var btn_lang_ms: Button
+var lbl_ctrl_row: Label
+var _btn_ctrl_modes: Array[Button] = []
+
+# Patch 6.33: Floating MLBB-Style Horizontal Steering Joystick
+var _joy_zone: Control
+var _joy_ring: Panel
+var _joy_center_dot: Panel
+var _joy_knob: Panel
+var _joy_dot_style_center: StyleBoxFlat
+var _joy_dot_style_active: StyleBoxFlat
+var _joy_knob_style_idle: StyleBoxFlat
+var _joy_knob_style_active: StyleBoxFlat
 
 # Patch 6.27b: AI Race HUD, Difficulty Setup Modal & Full Mission Menu
 var _gps_preview_target: Vector2 = Vector2.INF
@@ -357,6 +388,51 @@ func _ensure_lang_row() -> void:
 	btn_lang_ms.add_theme_font_size_override("font_size", 15)
 	btn_lang_ms.text = Loc.t("set_lang_ms")
 	row.add_child(btn_lang_ms)
+
+
+func _ensure_ctrl_row() -> void:
+	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var existing_row: HBoxContainer = vbox.get_node_or_null("CtrlRow") as HBoxContainer
+	if existing_row != null:
+		lbl_ctrl_row = existing_row.get_node_or_null("Lbl") as Label
+		_btn_ctrl_modes.clear()
+		for idx: int in range(4):
+			var eb: Button = existing_row.get_node_or_null("BtnCtrlMode%d" % idx) as Button
+			if eb != null:
+				_btn_ctrl_modes.append(eb)
+		return
+
+	var row := HBoxContainer.new()
+	row.name = "CtrlRow"
+	row.add_theme_constant_override("separation", 8)
+	vbox.add_child(row)
+	var lang_node: Node = vbox.get_node_or_null("LangRow")
+	var target_idx: int = (lang_node.get_index() + 1) if lang_node != null else 1
+	vbox.move_child(row, target_idx)
+
+	lbl_ctrl_row = Label.new()
+	lbl_ctrl_row.name = "Lbl"
+	lbl_ctrl_row.custom_minimum_size = Vector2(200, 0)
+	lbl_ctrl_row.add_theme_font_size_override("font_size", 17)
+	lbl_ctrl_row.text = Loc.t("set_ctrl_label")
+	row.add_child(lbl_ctrl_row)
+
+	var ctrl_keys: Array[String] = ["set_ctrl_btn", "set_ctrl_wheel", "set_ctrl_joy", "set_ctrl_gyro"]
+	_btn_ctrl_modes.clear()
+	for idx: int in range(4):
+		var b := Button.new()
+		b.name = "BtnCtrlMode%d" % idx
+		b.custom_minimum_size = Vector2(90, 36)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 14)
+		b.text = Loc.t(ctrl_keys[idx])
+		var mode_val: int = idx
+		b.pressed.connect(func(): _set_steer_mode(mode_val))
+		row.add_child(b)
+		_btn_ctrl_modes.append(b)
 
 
 func _ensure_pay_fine_button() -> void:
@@ -812,8 +888,12 @@ func _on_diag_restore_now() -> void:
 
 func _ready() -> void:
 	Loc.set_lang(GameData.get_language())
-	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 2)
+	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 3)
+	if btn_ctrl != null:
+		btn_ctrl.custom_minimum_size.x = 154.0
 	_ensure_lang_row()
+	_ensure_ctrl_row()
+	_build_floating_joystick()
 	_ensure_pay_fine_button()
 	_build_diag_auth_overlay()
 	_build_diag_overlay()
@@ -926,6 +1006,11 @@ func _apply_static_texts() -> void:
 		btn_lang_en.text = Loc.t("set_lang_en")
 	if btn_lang_ms != null:
 		btn_lang_ms.text = Loc.t("set_lang_ms")
+	if lbl_ctrl_row != null:
+		lbl_ctrl_row.text = Loc.t("set_ctrl_label")
+	var ctrl_keys: Array[String] = ["set_ctrl_btn", "set_ctrl_wheel", "set_ctrl_joy", "set_ctrl_gyro"]
+	for idx: int in range(mini(_btn_ctrl_modes.size(), ctrl_keys.size())):
+		_btn_ctrl_modes[idx].text = Loc.t(ctrl_keys[idx])
 	lbl_set_sens.text = Loc.t("set_sens_label")
 	lbl_set_return.text = Loc.t("set_return_label")
 	lbl_set_gfx.text = Loc.t("set_gfx_label")
@@ -1226,6 +1311,7 @@ func _clear_inputs() -> void:
 	_mouse_action = ""
 	_wheel_touch_id = -1
 	_wheel_steer_val = 0.0
+	_reset_joystick_touch(true)
 
 
 func _refresh_weather_label(mode: int) -> void:
@@ -1259,6 +1345,7 @@ func _sync_settings_ui() -> void:
 		btn_lang_en.modulate = Color(0.98, 0.58, 0.16) if cur_lang == "en" else Color(0.75, 0.80, 0.88)
 	if btn_lang_ms != null:
 		btn_lang_ms.modulate = Color(0.98, 0.58, 0.16) if cur_lang == "ms" else Color(0.75, 0.80, 0.88)
+	_sync_ctrl_settings_buttons()
 
 	sld_sens.value = sens
 	lbl_sens_val.text = "%d%%" % int(round(sens * 100.0))
@@ -1359,24 +1446,41 @@ func _refresh_transmission_ui() -> void:
 	lbl_gear.text = car.get_gear_label()
 
 
-func _on_cycle_steer_mode() -> void:
-	steer_mode = (steer_mode + 1) % 3
+func _set_steer_mode(mode_idx: int) -> void:
+	steer_mode = clampi(mode_idx, 0, 3)
 	_clear_inputs()
 	GameConfig.set_setting("steer_mode", steer_mode, true)
 	_apply_steer_mode_ui()
 
 
+func _sync_ctrl_settings_buttons() -> void:
+	for idx: int in range(_btn_ctrl_modes.size()):
+		_btn_ctrl_modes[idx].modulate = Color(0.98, 0.58, 0.16) if idx == steer_mode else Color(0.75, 0.80, 0.88)
+
+
+func _on_cycle_steer_mode() -> void:
+	_set_steer_mode((steer_mode + 1) % 4)
+
+
 func _apply_steer_mode_ui() -> void:
 	left_btn_box.visible = (steer_mode == SteerMode.BUTTONS)
 	wheel_pad.visible = (steer_mode == SteerMode.WHEEL)
+	if _joy_zone != null:
+		_joy_zone.visible = (steer_mode == SteerMode.JOYSTICK)
+		if _joy_zone.visible:
+			_joy_layout_ready = false
+			_reset_joystick_touch(true)
 	gyro_panel.visible = (steer_mode == SteerMode.GYRO)
 	match steer_mode:
 		SteerMode.BUTTONS:
 			btn_ctrl.text = Loc.t("hud_ctrl_btn")
 		SteerMode.WHEEL:
 			btn_ctrl.text = Loc.t("hud_ctrl_wheel")
+		SteerMode.JOYSTICK:
+			btn_ctrl.text = Loc.t("hud_ctrl_joy")
 		SteerMode.GYRO:
 			btn_ctrl.text = Loc.t("hud_ctrl_gyro")
+	_sync_ctrl_settings_buttons()
 
 
 func _on_cycle_camera() -> void:
@@ -1477,20 +1581,28 @@ func _input(event: InputEvent) -> void:
 			if act == "wheel":
 				_wheel_touch_id = ev.index
 				_update_wheel_from_pos(ev.position)
+			elif act == "joystick":
+				if _joy_touch_id == -1:
+					_joy_touch_id = ev.index
+					_start_joystick_touch(ev.position)
 			elif act != "":
 				_active_touches[ev.index] = act
 		else:
 			if ev.index == _wheel_touch_id:
 				_wheel_touch_id = -1
 				_wheel_steer_val = 0.0
+			if ev.index == _joy_touch_id:
+				_reset_joystick_touch(false)
 			_active_touches.erase(ev.index)
 	elif event is InputEventScreenDrag:
 		var ev: InputEventScreenDrag = event as InputEventScreenDrag
-		if ev.index == _wheel_touch_id:
+		if ev.index == _joy_touch_id:
+			_update_joystick_from_pos(ev.position)
+		elif ev.index == _wheel_touch_id:
 			_update_wheel_from_pos(ev.position)
 		elif _active_touches.has(ev.index):
 			var new_act: String = _hit_test_pad(ev.position)
-			if new_act != "" and new_act != "wheel":
+			if new_act != "" and new_act != "wheel" and new_act != "joystick":
 				_active_touches[ev.index] = new_act
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
@@ -1500,14 +1612,22 @@ func _input(event: InputEvent) -> void:
 				if act == "wheel":
 					_mouse_action = "wheel"
 					_update_wheel_from_pos(mb.position)
+				elif act == "joystick":
+					_mouse_action = "joystick"
+					_start_joystick_touch(mb.position)
 				else:
 					_mouse_action = act
 			else:
 				if _mouse_action == "wheel":
 					_wheel_steer_val = 0.0
+				elif _mouse_action == "joystick":
+					_reset_joystick_touch(false)
 				_mouse_action = ""
-	elif event is InputEventMouseMotion and _mouse_action == "wheel":
-		_update_wheel_from_pos((event as InputEventMouseMotion).position)
+	elif event is InputEventMouseMotion:
+		if _mouse_action == "wheel":
+			_update_wheel_from_pos((event as InputEventMouseMotion).position)
+		elif _mouse_action == "joystick":
+			_update_joystick_from_pos((event as InputEventMouseMotion).position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.keycode == KEY_C:
@@ -1545,6 +1665,9 @@ func _hit_test_pad(pos: Vector2) -> String:
 	elif steer_mode == SteerMode.WHEEL:
 		if wheel_pad.get_global_rect().has_point(pos):
 			return "wheel"
+	elif steer_mode == SteerMode.JOYSTICK:
+		if _is_point_in_joystick_zone(pos):
+			return "joystick"
 	return ""
 
 
@@ -1691,6 +1814,7 @@ func _process(delta: float) -> void:
 		car.ui_hold_brake = true
 		if _btn_spont_challenge != null:
 			_btn_spont_challenge.visible = false
+		car.analog_steer_direct = false
 		car.input_throttle = 0.0
 		car.input_brake = 0.0
 		car.input_steer = 0.0
@@ -1727,6 +1851,9 @@ func _process(delta: float) -> void:
 	elif steer_mode == SteerMode.WHEEL:
 		steer = _wheel_steer_val
 		wheel_visual.rotation = -_wheel_steer_val * 1.45
+	elif steer_mode == SteerMode.JOYSTICK:
+		steer = _joy_steer_val
+		_update_joystick_visual(delta)
 	elif steer_mode == SteerMode.GYRO:
 		var accel: Vector3 = Input.get_accelerometer()
 		var tilt: float = clampf(-accel.y / 5.2, -1.0, 1.0)
@@ -1735,11 +1862,14 @@ func _process(delta: float) -> void:
 		steer = tilt
 		gyro_bar.value = 50.0 - steer * 50.0
 
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	var key_left: bool = Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
+	var key_right: bool = Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
+	if key_left:
 		steer = clampf(steer + 1.0, -1.0, 1.0)
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if key_right:
 		steer = clampf(steer - 1.0, -1.0, 1.0)
 
+	car.analog_steer_direct = (steer_mode != SteerMode.BUTTONS) and (not key_left) and (not key_right)
 	car.input_throttle = gas
 	car.input_brake = brake
 	car.input_handbrake = hb
@@ -2567,3 +2697,231 @@ func _on_spontaneous_challenge_pressed() -> void:
 	if _btn_spont_challenge != null:
 		_btn_spont_challenge.visible = false
 	mission_mgr.accept_spontaneous_challenge()
+
+# ==============================================================================
+# PATCH 6.33 — FLOATING MLBB-STYLE HORIZONTAL STEERING JOYSTICK
+# ==============================================================================
+func _build_floating_joystick() -> void:
+	_joy_zone = Control.new()
+	_joy_zone.name = "FloatingJoystickZone"
+	_joy_zone.visible = false
+	_joy_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_joy_zone.anchor_left = 0.0
+	_joy_zone.anchor_top = 0.0
+	_joy_zone.anchor_right = 0.48
+	_joy_zone.anchor_bottom = 1.0
+	_joy_zone.offset_left = 0.0
+	_joy_zone.offset_top = 292.0
+	_joy_zone.offset_right = 0.0
+	_joy_zone.offset_bottom = 0.0
+	add_child(_joy_zone)
+	if gyro_panel != null:
+		move_child(_joy_zone, gyro_panel.get_index() + 1)
+
+	_joy_dot_style_center = _make_flat_style(
+		Color(0.98, 0.99, 1.0, 0.96),
+		Color(0.98, 0.99, 1.0, 0.96),
+		7,
+		0
+	)
+	_joy_dot_style_active = _make_flat_style(
+		Color(0.98, 0.58, 0.16, 1.0),
+		Color(1.0, 0.86, 0.56, 0.96),
+		7,
+		1
+	)
+	_joy_knob_style_idle = _make_flat_style(
+		Color(0.16, 0.23, 0.34, 0.90),
+		Color(0.92, 0.96, 1.0, 0.88),
+		34,
+		3
+	)
+	_joy_knob_style_active = _make_flat_style(
+		Color(0.94, 0.50, 0.14, 0.94),
+		Color(1.0, 0.88, 0.62, 0.98),
+		34,
+		3
+	)
+
+	# Outer Ring (190 px diameter)
+	_joy_ring = Panel.new()
+	_joy_ring.name = "JoyOuterRing"
+	_joy_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_joy_ring.size = Vector2(JOY_RING_DIAMETER, JOY_RING_DIAMETER)
+	_joy_ring.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.06, 0.10, 0.18, 0.52),
+		Color(0.84, 0.90, 0.98, 0.72),
+		95,
+		3
+	))
+	_joy_zone.add_child(_joy_ring)
+
+	# Subtle Horizontal Axis Guide Rail (Left-Right Only)
+	var track_rail := Panel.new()
+	track_rail.name = "JoyHorizTrack"
+	track_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rail_w: float = JOY_MAX_TRAVEL * 2.0
+	track_rail.position = Vector2(JOY_RING_RADIUS - JOY_MAX_TRAVEL, JOY_RING_RADIUS - 2.0)
+	track_rail.size = Vector2(rail_w, 4.0)
+	track_rail.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.80, 0.88, 0.98, 0.30),
+		Color(0.80, 0.88, 0.98, 0.0),
+		2,
+		0
+	))
+	_joy_ring.add_child(track_rail)
+
+	var lbl_l := Label.new()
+	lbl_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl_l.text = "<"
+	lbl_l.position = Vector2(12.0, JOY_RING_RADIUS - 14.0)
+	lbl_l.size = Vector2(20.0, 28.0)
+	lbl_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl_l.add_theme_font_size_override("font_size", 16)
+	lbl_l.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0, 0.48))
+	_joy_ring.add_child(lbl_l)
+
+	var lbl_r := Label.new()
+	lbl_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl_r.text = ">"
+	lbl_r.position = Vector2(JOY_RING_DIAMETER - 32.0, JOY_RING_RADIUS - 14.0)
+	lbl_r.size = Vector2(20.0, 28.0)
+	lbl_r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl_r.add_theme_font_size_override("font_size", 16)
+	lbl_r.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0, 0.48))
+	_joy_ring.add_child(lbl_r)
+
+	# Single Center Zone Indicator Dot (14 px)
+	_joy_center_dot = Panel.new()
+	_joy_center_dot.name = "JoyCenterDot"
+	_joy_center_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dot_half: float = JOY_CENTER_DOT_DIAMETER * 0.5
+	_joy_center_dot.position = Vector2(JOY_RING_RADIUS - dot_half, JOY_RING_RADIUS - dot_half)
+	_joy_center_dot.size = Vector2(JOY_CENTER_DOT_DIAMETER, JOY_CENTER_DOT_DIAMETER)
+	_joy_center_dot.add_theme_stylebox_override("panel", _joy_dot_style_center)
+	_joy_ring.add_child(_joy_center_dot)
+
+	# Thumb Knob (68 px, locked strictly to horizontal axis)
+	_joy_knob = Panel.new()
+	_joy_knob.name = "JoyThumbKnob"
+	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_joy_knob.size = Vector2(JOY_KNOB_DIAMETER, JOY_KNOB_DIAMETER)
+	_joy_knob.position = Vector2(JOY_RING_RADIUS - JOY_KNOB_RADIUS, JOY_RING_RADIUS - JOY_KNOB_RADIUS)
+	_joy_knob.add_theme_stylebox_override("panel", _joy_knob_style_idle)
+	_joy_ring.add_child(_joy_knob)
+
+	_joy_ring.modulate.a = JOY_REST_ALPHA
+
+
+func _is_point_in_joystick_zone(pos: Vector2) -> bool:
+	if _joy_zone == null or not _joy_zone.visible:
+		return false
+	if _btn_spont_challenge != null and _btn_spont_challenge.visible:
+		if _btn_spont_challenge.get_global_rect().has_point(pos):
+			return false
+	return _joy_zone.get_global_rect().has_point(pos)
+
+
+func _get_joy_clamped_local_center(local_pt: Vector2) -> Vector2:
+	var z_sz: Vector2 = _joy_zone.size
+	if z_sz.x < 10.0 or z_sz.y < 10.0:
+		return Vector2(132.0, 220.0)
+	var pad_m: float = JOY_RING_RADIUS + 8.0
+	var min_x: float = minf(pad_m, z_sz.x * 0.5)
+	var max_x: float = maxf(z_sz.x - pad_m, z_sz.x * 0.5)
+	var min_y: float = minf(pad_m, z_sz.y * 0.5)
+	var max_y: float = maxf(z_sz.y - pad_m, z_sz.y * 0.5)
+	return Vector2(
+		clampf(local_pt.x, min_x, max_x),
+		clampf(local_pt.y, min_y, max_y)
+	)
+
+
+func _get_joy_rest_local_center() -> Vector2:
+	var z_sz: Vector2 = _joy_zone.size
+	if z_sz.x < 10.0 or z_sz.y < 10.0:
+		return Vector2(132.0, 220.0)
+	return _get_joy_clamped_local_center(Vector2(132.0, z_sz.y - 118.0))
+
+
+func _start_joystick_touch(global_pos: Vector2) -> void:
+	if _joy_zone == null or _joy_ring == null:
+		return
+	var zone_rect: Rect2 = _joy_zone.get_global_rect()
+	var local_pt: Vector2 = global_pos - zone_rect.position
+	_joy_ring_center_local = _get_joy_clamped_local_center(local_pt)
+	_joy_layout_ready = true
+	_joy_touch_origin_x = global_pos.x
+	_joy_knob_offset_x = 0.0
+	_joy_steer_val = 0.0
+	_joy_active = true
+	_joy_in_center = true
+	_apply_joystick_nodes_now()
+
+
+func _update_joystick_from_pos(global_pos: Vector2) -> void:
+	if not _joy_active:
+		return
+	var raw_dx: float = clampf(global_pos.x - _joy_touch_origin_x, -JOY_MAX_TRAVEL, JOY_MAX_TRAVEL)
+	_joy_knob_offset_x = raw_dx
+	var norm_x: float = raw_dx / JOY_MAX_TRAVEL
+	var abs_norm: float = absf(norm_x)
+	if abs_norm <= JOY_DEADZONE_RATIO:
+		_joy_steer_val = 0.0
+		_joy_in_center = true
+	else:
+		var scaled: float = clampf((abs_norm - JOY_DEADZONE_RATIO) / (1.0 - JOY_DEADZONE_RATIO), 0.0, 1.0)
+		_joy_steer_val = -signf(norm_x) * scaled
+		_joy_in_center = false
+	_apply_joystick_nodes_now()
+
+
+func _reset_joystick_touch(instant: bool = false) -> void:
+	_joy_touch_id = -1
+	_joy_steer_val = 0.0
+	_joy_active = false
+	_joy_in_center = true
+	if instant:
+		_joy_knob_offset_x = 0.0
+		if _joy_zone != null and _joy_zone.size.x >= 10.0:
+			_joy_ring_center_local = _get_joy_rest_local_center()
+			_joy_layout_ready = true
+		_apply_joystick_nodes_now()
+		if _joy_ring != null:
+			_joy_ring.modulate.a = JOY_REST_ALPHA
+
+
+func _apply_joystick_nodes_now() -> void:
+	if _joy_ring == null or _joy_knob == null or _joy_center_dot == null:
+		return
+	_joy_ring.position = _joy_ring_center_local - Vector2(JOY_RING_RADIUS, JOY_RING_RADIUS)
+	_joy_knob.position = Vector2(
+		JOY_RING_RADIUS - JOY_KNOB_RADIUS + _joy_knob_offset_x,
+		JOY_RING_RADIUS - JOY_KNOB_RADIUS
+	)
+	var engaged: bool = _joy_active and (not _joy_in_center)
+	if engaged != _joy_visual_engaged:
+		_joy_visual_engaged = engaged
+		_joy_center_dot.add_theme_stylebox_override("panel", _joy_dot_style_active if engaged else _joy_dot_style_center)
+		_joy_knob.add_theme_stylebox_override("panel", _joy_knob_style_active if engaged else _joy_knob_style_idle)
+
+
+func _update_joystick_visual(delta: float) -> void:
+	if _joy_zone == null or _joy_ring == null:
+		return
+	if not _joy_layout_ready and _joy_zone.size.x >= 10.0:
+		_joy_ring_center_local = _get_joy_rest_local_center()
+		_joy_layout_ready = true
+		_apply_joystick_nodes_now()
+
+	var target_alpha: float = JOY_ACTIVE_ALPHA if _joy_active else JOY_REST_ALPHA
+	_joy_ring.modulate.a = move_toward(_joy_ring.modulate.a, target_alpha, delta * 5.0)
+
+	if not _joy_active:
+		var rest_pt: Vector2 = _get_joy_rest_local_center()
+		var blend: float = clampf(delta * 14.0, 0.0, 1.0)
+		_joy_ring_center_local = _joy_ring_center_local.lerp(rest_pt, blend)
+		_joy_knob_offset_x = move_toward(_joy_knob_offset_x, 0.0, delta * 780.0)
+		_apply_joystick_nodes_now()

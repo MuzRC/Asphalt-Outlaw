@@ -34,7 +34,7 @@ enum TransmissionMode { AUTO, MANUAL }
 @export var handbrake_rear_grip: float = 2.25
 @export var drift_rear_grip: float = 3.1
 @export var low_speed_steer_deg: float = 28.0
-@export var high_speed_steer_deg: float = 9.0
+@export var high_speed_steer_deg: float = 10.5
 @export var counter_steer_assist_strength: float = 0.22
 
 # Runtime configurable via GameConfig Settings (including Rain Slipperiness)
@@ -55,6 +55,7 @@ var gear_labels: Array[String] = ["R", "N", "1", "2", "3", "4", "5", "6"]
 var input_throttle: float = 0.0
 var input_brake: float = 0.0
 var input_steer: float = 0.0
+var analog_steer_direct: bool = false
 var input_handbrake: bool = false
 var input_nos: bool = false
 var nos_charge: float = 100.0
@@ -392,22 +393,25 @@ func _physics_process(delta: float) -> void:
 	var lateral_speed: float = linear_velocity.dot(right_dir)
 	speed_kmh = absf(forward_speed) * 3.6
 
-	# --- 1. Progressive Speed-Sensitive Steering ---
+	# --- 1. Progressive Speed-Sensitive Steering (Patch 6.33: Analog / Joystick Direct Tuning) ---
 	var raw_steer: float = clampf(input_steer, -1.0, 1.0)
 	var sens_t: float = clampf((steering_sensitivity - 0.30) / 1.20, 0.0, 1.0)
-	var ramp_rate: float = lerpf(1.35, 4.40, sens_t)
-	var return_rate: float = 3.20 * steering_return_speed
+	var ramp_rate: float = lerpf(9.5, 14.5, sens_t) if analog_steer_direct else lerpf(1.35, 4.40, sens_t)
+	var return_rate: float = (6.5 if analog_steer_direct else 3.20) * steering_return_speed
+	var steer_threshold: float = 0.005 if analog_steer_direct else 0.03
 
-	if absf(raw_steer) > 0.03:
+	if absf(raw_steer) > steer_threshold:
 		var rate: float = ramp_rate * (1.6 if signf(raw_steer) != signf(_steer_axis) and absf(_steer_axis) > 0.1 else 1.0)
 		_steer_axis = move_toward(_steer_axis, raw_steer, rate * delta)
 	else:
 		_steer_axis = move_toward(_steer_axis, 0.0, return_rate * delta)
 
-	var curved_axis: float = signf(_steer_axis) * pow(absf(_steer_axis), 1.35)
+	var curve_exp: float = 1.15 if analog_steer_direct else 1.35
+	var curved_axis: float = signf(_steer_axis) * pow(absf(_steer_axis), curve_exp)
 
-	var speed_ratio: float = clampf(speed_kmh / 145.0, 0.0, 1.0)
-	var max_steer_deg: float = lerpf(low_speed_steer_deg, high_speed_steer_deg, speed_ratio)
+	var speed_ratio: float = clampf(speed_kmh / 175.0, 0.0, 1.0)
+	var eff_high_steer_deg: float = maxf(high_speed_steer_deg, 10.5)
+	var max_steer_deg: float = lerpf(low_speed_steer_deg, eff_high_steer_deg, speed_ratio)
 	var max_steer_rad: float = deg_to_rad(max_steer_deg * lerpf(0.82, 1.12, sens_t))
 	var target_steer: float = curved_axis * max_steer_rad
 
