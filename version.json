@@ -1,15 +1,15 @@
 {
   "versionCode": 122,
   "versionName": "1.2.2",
-  "latestVersion": "1.5.3",
+  "latestVersion": "1.6.0",
   "apkVersionCode": 122,
   "apkVersionName": "1.2.2",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "size": 84164912,
-  "patchVersion": 153,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.5.3/AsphaltOutlaw-patch-v1.5.3.pck",
-  "pckSize": 10172132,
-  "releaseNotes": "- Add files via upload\n- Add files via upload\n- Add files via upload\n- Add files via upload\n- Add files via upload",
+  "patchVersion": 160,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.6.0/AsphaltOutlaw-patch-v1.6.0.pck",
+  "pckSize": 19656812,
+  "releaseNotes": "- Add files via upload\n- Add files via upload\n- Add files via upload\n- Add files via upload\n- Add files via upload\n- Add files via upload",
   "updatedAt": "2026-12-12"
 }
