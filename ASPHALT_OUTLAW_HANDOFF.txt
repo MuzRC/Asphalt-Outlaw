@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : HOTFIX 6.36c SIAP (LOMPATAN 3-FASA + JATUH BILA DILANGGAR + KERETA NPC BERHENTI) [UJIAN PCK_PATCH]
+Fasa Terkini     : PATCH 6.37 SIAP (GANTI SEMUA NPC PEJALAN KAKI KE MODEL 3D PS1) [UJIAN PCK_PATCH]
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -73,7 +73,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
                                 20 peti wang tersembunyi baharu (40 peti keseluruhan) & laluan pejalan kaki zon baharu.
 
 --------------------------------------------------------------------------------
-3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA HOTFIX 6.36c)
+3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.37)
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
@@ -103,180 +103,66 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 [SIAP] PATCH 6.32 — Panel Diagnostik Sesi Dilindungi Digest SHA-256 64-Pusingan (`salt: AO_632_K9x#7mQ2`), pintu masuk senyap 7 ketikan, kunci 60 saat statik, label neutral EN/MY, serta pengecualian folder Raptor 2010 & Lotus Evora S daripada `AndroidPatch` (jimat ~12.3 MB; kiraan kereta baharu 0/5). Terbina penuh dalam Full APK Pasca-6.32.
 
 [SIAP] HOTFIX CI (PASCA-6.32): Penyelarasan `VERSION_OFFSET=110` Dalam Workflow GitHub Actions
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Hotfix-WorkflowOffset.zip` — 2 fail; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
-  Punca & Pembaikan:
-    - Telefon pemain berada pada APK `v1.1.1` (`local_apk_code = 111`) & Patch `v1.1.3` (`#113`),
-      sedangkan kiraan `git rev-list --count HEAD` pada sejarah repo baharu jatuh ke `5` (`v1.0.5`).
-    - Ditambah `VERSION_OFFSET=110` pada Langkah 2 `.github/workflows/build-apk.yml` supaya nombor versi
-      menyambung melebihi `#113` (`v1.1.6+`), membolehkan `UpdateManager.gd` mengesan kemas kini dan
-      Android memasang tindih APK tanpa uninstall (save kekal selamat).
+[SIAP] PATCH 6.33: Joystick Terapung Gaya MLBB, 4 Pilihan Kawalan Di Settings & Talaan Fizik Stereng Analog (`pck_patch`).
+[SIAP] HOTFIX 6.33b: Settings 2 Tab (Pilihan A), HUD Atas Besar & Fix Cache `Loc.gd` Untuk Full APK (`full_apk`).
+[SIAP] PATCH 6.34: Pilihan Auto Acceleration (MANUAL / AUTO) & Sentuh Joystick Auto Minyak (`pck_patch`).
+[SIAP] PATCH 6.35: Joystick Undur Kelajuan Rendah, Perlindungan Safe Area Kamera (Pilihan 1) & Talaan Sensitiviti Polis (`pck_patch`).
+[SIAP — UJIAN PCK_PATCH] PATCH 6.36: Fasa 1 Karakter Gaya GTA (`Male Character PS1-Style`), Suis Keluar/Masuk Kereta, Joystick 360° & Kamera Orbit 360°.
+[SIAP — UJIAN PCK_PATCH] HOTFIX 6.36b: Baiki Skala Karakter PS1 Hero ("Saiz Semut" 1.8 cm -> 1.78 m).
+[SIAP — UJIAN PCK_PATCH] HOTFIX 6.36c: Lompatan 3-Fasa Natural, Auto Jatuh Bila Dilanggar Kereta & Kereta NPC Berhenti.
 
-[SIAP] PATCH 6.33: Joystick Terapung Gaya MLBB, 4 Pilihan Kawalan Di Settings & Talaan Fizik Stereng Analog
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.33.zip` — 4 fail; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+[SIAP — UJIAN PCK_PATCH] PATCH 6.37: Ganti Semua NPC Pejalan Kaki Kepada Model 3D Gaya PS1 (Secretary, Scientist & Cop 3 Variasi)
+  Status: SIAP DIJANA (`AsphaltOutlaw_Patch637_NPC3D_v3.zip` — `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Aset Karakter Baharu Dalam Repositori (vinrax, CC-BY-4.0):
+    - `assets/custom_characters/npcs/secretary/` (`scene.gltf`, `scene.bin`, `textures/`) — ~45% pool pejalan kaki.
+    - `assets/custom_characters/npcs/scientist/` (`scene.gltf`, `scene.bin`, `textures/`) — ~35% pool pejalan kaki.
+    - `assets/custom_characters/npcs/cop/` (`scene.gltf`, `scene.bin`, `textures/`) — ~20% pool pejalan kaki (3 variasi rig `metarig`, `metarig.001`, `metarig.002` diasingkan automatik setiap spawn; juga sedia untuk Roadblock & kejaran Fasa 2).
+    - `assets/custom_characters/special/ninja/` (`scene.gltf`, `scene.bin`, `textures/`) — Dikhaskan untuk Boss Zon (Touge/Bandar Neon) & Skin Rahsia Pemain (BUKAN NPC awam).
   Ringkasan Perubahan:
-    1. `scripts/vehicle/CarPhysics.gd`:
-       - Tambah `analog_steer_direct: bool = false` untuk stereng analog (Joystick/Wheel/Gyro) tanpa mengubah rasa mod Butang/papan kekunci.
-       - Mod analog menggunakan `ramp_rate = lerpf(9.5, 14.5, sens_t)`, `return_rate = 6.5 * steering_return_speed`, eksponen lengkung `1.15`, dan ambang respons `0.005` (mod Butang kekal `1.35..4.40`, `3.20`, `1.35`, `0.03`).
-       - Lengkung sudut kelajuan tinggi dilaras kepada `high_speed_steer_deg` efektif `10.5°` dengan julat `175.0 km/j`.
-       - Semua ciri Patch 6.30b (`nos_trigger_ok` 1-ibu-jari, `sound_profile`, `exhaust_pop_triggered`, `ui_hold_brake`, `race_launch_lock`) dikekalkan penuh.
-    2. `scripts/ui/HUDController.gd`:
-       - Perluas `SteerMode` kepada 4 pilihan: `0 = BUTTONS`, `1 = WHEEL`, `2 = JOYSTICK`, `3 = GYRO` (selaras dengan butang pantas `CTRL:` dan `GameConfig.settings["steer_mode"]`).
-       - Tambah baris pilihan `Control Mode / Mod Kawalan` (4 butang) secara prosedural dalam panel Settings di bawah baris Bahasa.
-       - Bina Joystick Terapung Gaya MLBB di kawasan sentuh kiri bawah (di bawah Minimap hingga 48% lebar skrin, had bucu automatik, tidak mengganggu butang `CABAR LUMBA!` atau panel modal):
-         * Gelang luar 190 px (radius gerak ±74 px), tombol ibu jari 68 px terkunci pada paksi mendatar (kiri–kanan sahaja), dan 1 titik penanda tengah 14 px (putih bila lurus/dalam deadzone, bertukar jingga aksen bila melepasi zon tengah).
-         * Deadzone tengah 8% (~±6 px) dengan penskalaan semula lancar (*scaled deadzone*); muncul tepat di bawah ibu jari kiri bila disentuh dan kembali lutsinar ke posisi rehat apabila dilepas.
-       - Semua kawalan sedia ada (`BTN`, `WHEEL`, `GYRO`, pedal kanan) dan Panel Diagnostik Digest 64-pusingan Patch 6.32 dikekalkan penuh.
-    3. `scripts/utils/Loc.gd`:
-       - Tambah kunci terjemahan dwibahasa EN & Bahasa Melayu Malaysia (`hud_ctrl_joy`, `set_ctrl_label`, `set_ctrl_btn`, `set_ctrl_wheel`, `set_ctrl_joy`, `set_ctrl_gyro`).
-    4. `ASPHALT_OUTLAW_HANDOFF.txt`:
-       - Rekod status Patch 6.33 dikemas kini.
-
-[SIAP] HOTFIX 6.33b: Settings 2 Tab (Pilihan A), HUD Atas Besar & Fix Cache `Loc.gd` Untuk Full APK
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Hotfix6.33b.zip` — 5 fail; sedia bina `full_apk`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
-  Ringkasan Perubahan:
-    1. `scripts/autoload/GameConfig.gd`:
-       - Buang `const Loc = preload("res://scripts/utils/Loc.gd")` dan tukar kepada muatan dinamik selepas `patch.pck` dipasang (serta reset `_loc_script = null` bila patch dimuat/dibersihkan).
-       - Memastikan semua `pck_patch` baharu selepas Full APK Pasca-6.33b (Patch 6.34+) sentiasa membaca kunci `Loc.gd` baharu tanpa tersekat pada cache APK lama, dan patch lama dibersihkan automatik bila APK lebih baharu dipasang.
-    2. `scripts/ui/HUDController.gd` & `scenes/ui/DrivingHUD.tscn`:
-       - **Pilihan A (Settings 2 Tab):** Panel Settings dilebarkan ke `840 px` dengan 2 tab (`CONTROLS / KAWALAN` — 4 baris; `GRAPHICS & WORLD / GRAFIK & DUNIA` — 5 baris termasuk pencetus 7-ketikan Diagnostik), jarak baris `14 px`, fon `17–24 px`, dan butang `44–50 px`.
-       - **HUD Besar:** Fon bar atas (`TopLeftBar` & `TopRightBar`), label zon Minimap, status kluster, NOS, dan sepanduk Polis/Misi dibesarkan (`14–20 px`) dengan tinggi butang atas `42 px` tanpa bertindih.
-       - Tambah fungsi sandaran dwibahasa `_tr(key)` supaya kunci mentah (`hud_ctrl_joy`, `set_ctrl_label`, dll.) tidak pernah terpapar.
-    3. `scripts/utils/Loc.gd`:
-       - Tambah kunci tab `set_tab_controls` & `set_tab_world`, serta ringkaskan tajuk `set_title` (`GAME SETTINGS` / `TETAPAN PERMAINAN`).
-    4. `ASPHALT_OUTLAW_HANDOFF.txt`:
-       - Rekod Hotfix 6.33b dan pelan Full APK Pasca-6.33b dikemas kini.
-
-[SIAP] PATCH 6.34: Pilihan Auto Acceleration (MANUAL / AUTO) & Sentuh Joystick Auto Minyak
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.34.zip` — 4 fail; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
-  Ringkasan Perubahan:
-    1. `scripts/ui/HUDController.gd`:
-       - Tambah baris pilihan `Acceleration / Pecutan` (`MANUAL` | `AUTO`) secara prosedural dalam Tab 1 Settings (`CONTROLS / KAWALAN`) di bawah baris `Control Mode` (kini tepat 5 baris seimbang dengan Tab 2).
-       - Logik Auto Acceleration pintar mengikut mod kawalan apabila `AUTO` aktif:
-         * `JOYSTICK` / `WHEEL`: Sentuh sahaja joystick/stereng (termasuk zon tengah deadzone 8%) = kereta memecut automatik; angkat ibu jari = meluncur perlahan. Tahan `HB` sambil pegang joystick kekal memecut untuk drift mudah.
-         * `BUTTONS` / `GYRO`: Pecutan automatik penuh apabila tidak menekan `BRAKE` atau `HB`.
-         * Keutamaan Brek & Undur (`AT`): Menekan `BRAKE` sentiasa memotong minyak auto kepada `0.0` supaya brek dan gear undur `R` berfungsi lancar.
-       - Pedal `GAS` di sebelah kanan dikekalkan (berlabel `GAS / AUTO` dalam keadaan malap `0.36` saat rehat, `0.62` saat auto memecut, dan `1.0` bila ditekan manual untuk geramkan enjin atau pecut lurus tanpa sentuh joystick).
-       - Tambah fungsi muat sandaran `_load_auto_accel_setting()` daripada `user://settings.json` supaya tetapan `auto_accel` kekal tersimpan walaupun dihantar sebagai `pck_patch` di atas Full APK Pasca-6.33b.
-    2. `scripts/autoload/GameConfig.gd`:
-       - Tambah kunci lalai `"auto_accel": false` dalam `settings` dan kemas kini `load_settings()` supaya memuatkan semua kunci yang tersimpan dalam `settings.json` untuk binaan Full APK akan datang.
-    3. `scripts/utils/Loc.gd`:
-       - Tambah kunci terjemahan dwibahasa EN & Bahasa Melayu Malaysia (`set_accel_label`, `set_accel_manual`, `set_accel_auto`, `hud_pedal_gas_auto`).
-    4. `ASPHALT_OUTLAW_HANDOFF.txt`:
-       - Rekod Patch 6.34 dikemas kini.
-
-[SIAP] PATCH 6.35: Joystick Undur Kelajuan Rendah, Perlindungan Safe Area Kamera (Pilihan 1) & Talaan Sensitiviti Polis
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.35.zip` — 4 fail; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
-  Ringkasan Perubahan:
-    1. `scripts/ui/HUDController.gd`:
-       - **Joystick Undur (Zon Tarik Bawah + Kunci Kelajuan Rendah):** Aktif apabila mod `AUTO` Acceleration dibuka. Tarik ibu jari ke bawah melepasi 52% radius gelang (~38.5 px) pada kelajuan rendah (`<= 28 km/j` atau sudah dalam gear undur `R`) untuk membrek & masuk gear undur `R` sambil paksi kiri–kanan kekal bebas membelok. Tombol & titik tengah bertukar merah dengan label `R` di bawah gelang; diabaikan sepenuhnya pada kelajuan tinggi supaya mustahil tertekan brek secara tidak sengaja.
-       - **Pilihan 1 — Safe Area Automatik + Margin Minimum Kamera Depan:** Mengesan `DisplayServer.get_display_safe_area()` (serta perubahan saiz/orientasi skrin) digabung dengan margin selamat minimum `76 px` di kiri untuk zon sentuh & posisi rehat Joystick, di samping melindungi `LeftSteerButtons`, `VirtualWheelPad`, `GyroIndicator`, `RightPedals`, `ClusterPanel`, dan `ManualShiftBox` daripada tertutup lubang kamera depan/notch.
-    2. `scripts/ai/WantedSystem.gd`:
-       - **Trafik Awam Lebih Adil:** Abaikan geselan ringan (`< 50 km/j`) dan sentuhan parkir/undur perlahan (`< 18 km/j`); hentaman sederhana (`50–84 km/j`) menggunakan *heat buffer* 2 kali langgar (kali pertama = amaran `pol_warn_traffic` + `18.0` heat yang surut dalam ~11 saat; kali kedua dalam tempoh tersebut = 1 bintang); rempuhan kuat (`>= 85 km/j`) terus 1 bintang.
-       - **Peronda Polis & Pejalan Kaki:** Abaikan sentuhan mikro (`< 18 km/j` peronda polis ketika belum dikejar; `< 12 km/j` pejalan kaki semasa merangkak).
-       - **Jeda Kenaikan Bintang (`6.0` saat) & Debounce (`1.4` saat):** Mengelakkan lonjakan bintang mendadak daripada kemalangan rantaian, sambil mengekalkan misi *getaway* 2/3 bintang (`amount >= 75.0`).
-    3. `scripts/utils/Loc.gd`:
-       - Tambah kunci amaran trafik dwibahasa EN & Bahasa Melayu Malaysia (`pol_warn_traffic`).
-    4. `ASPHALT_OUTLAW_HANDOFF.txt`:
-       - Rekod status Patch 6.35 dikemas kini.
-
-[SIAP — UJIAN PCK_PATCH] PATCH 6.36: Fasa 1 Karakter Gaya GTA (`Male Character PS1-Style`), Suis Keluar/Masuk Kereta, Joystick 360° & Kamera Orbit 360°
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.36.zip` — 10 fail; dihantar sebagai `pck_patch` dahulu untuk ujian; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
-  Aset Karakter Dalam Repositori:
-    - `assets/custom_characters/male_hero/scene.gltf`, `scene.bin`, `textures/hero_baseColor.png`
-      (768 bucu, 952 segi tiga, 33 tulang Skeleton3D — buat masa ini DISERTAKAN dalam `pck_patch` untuk ujian;
-       akan ditambah ke `exclude_filter` preset `AndroidPatch` dalam `export_presets.cfg` semasa bina Full APK seterusnya).
-  Ringkasan Perubahan:
-    1. `scripts/player/PlayerCharacter.gd` (Baharu — tanpa `class_name`, dimuat via `preload()` supaya serasi `pck_patch`):
-       - `CharacterBody3D` memuatkan `res://assets/custom_characters/male_hero/scene.gltf` (serta sandaran humanoid prosedural jika gagal).
-       - Penyelarasan tinggi automatik (~1.78 m), arah hadapan `-Z`, bayang tanah lembut, dan penukaran bahan *unlit* kepada pencahayaan siang/malam (`SHADING_MODE_PER_PIXEL` + `TEXTURE_FILTER_NEAREST` kekal gaya PS1).
-       - Animasi rangka prosedural 33 tulang (`pelvis_01`, `spine_02`, `chest_03`, `head_05`, lengan, peha & betis) untuk *Idle*, *Jalan* (4.2 m/s), *Lari* (7.4 m/s), dan *Lompat*.
-       - Unit tidak aktif disimpan di `(9000, 0, 9000)` dengan `set_physics_process(false)`.
-    2. `scripts/ui/HUDController.gd`:
-       - Butang `KELUAR / EXIT` muncul apabila kelajuan kereta `<= 22 km/j` (atau kekunci `F` di laptop/PC); disembunyikan semasa perlumbaan aktif.
-       - Suis automatik HUD & kawalan (`IN_CAR` <-> `ON_FOOT`): semasa jalan kaki, Joystick Terapung MLBB di kiri bertukar menjadi kawalan pergerakan 360° penuh (kekal dilindungi *Safe Area* kamera depan), manakala kanan skrin memaparkan `LARI / RUN`, `LOMPAT / JUMP`, dan `MASUK / ENTER` (muncul dalam jarak `<= 5.2 m` dari kereta) + seret kanan skrin untuk pusing kamera 360°.
-       - Pemeriksaan raycast keselamatan pintu kiri/kanan semasa turun kereta, sokongan `Coastal Safehouse` bila berjalan kaki, dan pemulangan automatik ke kereta jika ditangkap polis.
-    3. `scripts/vehicle/FollowCamera.gd`:
-       - Tambah mod kamera orbit orang ketiga 360° (`set_on_foot_target`, `clear_on_foot_target`, `add_orbit_delta`, `get_active_yaw`) sambil mengekalkan 3 sudut kamera kereta (`FAR`, `CLOSE`, `HOOD`) + kesan NOS & gegaran pelanggaran.
-    4. `scripts/vehicle/CarAudio.gd`:
-       - Tambah `set_driver_occupied(bool)` supaya bunyi enjin/whine/NOS/tayar diperlahankan lancar ke `-60 dB` apabila watak keluar dari kereta.
-    5. `scripts/ui/Minimap2D.gd` & `scripts/ui/WorldMapOverlay.gd`:
-       - Menjejak posisi watak semasa berjalan kaki dan memaparkan ikon khas kereta diparkir (kotak cyan-putih) supaya mudah dicari semula.
-    6. `scripts/world/OpenWorldBuilder.gd` & `scripts/world/MissionManager.gd`:
-       - Memasang `PlayerCharacter`, membenarkan kutipan peti wang tersembunyi semasa berjalan kaki, dan menyelaraskan semakan nama zon, *2D Zone Culling* 16 zon, serta hujan dengan posisi aktif watak.
-    7. `scripts/utils/Loc.gd` & `ASPHALT_OUTLAW_HANDOFF.txt`:
-       - Tambah teks dwibahasa EN/MY untuk kawalan jalan kaki dan rekod pelan induk jangka panjang.
-
-[SIAP — UJIAN PCK_PATCH] HOTFIX 6.36b: Baiki Skala Karakter PS1 Hero ("Saiz Semut" 1.8 cm -> 1.78 m)
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Hotfix6.36b.zip` — 2 fail; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
-  Punca: `MeshInstance3D.get_aabb()` membaca saiz bucu mentah glTF dalam sentimeter (~191.0) sebelum `inverseBindMatrices` *skinning* digunakan, menyebabkan watak dikecilkan ~100x.
-  Ringkasan Perubahan:
-    1. `scripts/player/PlayerCharacter.gd`:
-       - Mengesan `_skeleton` sebelum normalisasi skala dan mengukur tinggi sebenar watak terus daripada tulang rehat `Skeleton3D.get_bone_global_rest()` dalam ruang `_model_root` (~1.903 m -> skala bersih ~0.935 untuk tinggi tepat ~1.78 m dengan tapak kaki rata di tanah).
-       - Mengekalkan `_collect_aabb_bounds()` hanya sebagai sandaran untuk model statik tanpa `Skeleton3D`.
-    2. `ASPHALT_OUTLAW_HANDOFF.txt`:
-       - Rekod status Hotfix 6.36b dikemas kini.
-
-[SIAP — UJIAN PCK_PATCH] HOTFIX 6.36c: Lompatan 3-Fasa Natural, Auto Jatuh Bila Dilanggar Kereta & Kereta NPC Berhenti
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Hotfix6.36c.zip` — 8 fail; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
-  Ringkasan Perubahan:
-    1. `scripts/player/PlayerCharacter.gd`:
-       - **Lompatan GTA Natural:** Laras `JUMP_VELOCITY = 5.15`, `GRAVITY = 21.5` (tinggi puncak ~0.62 m yang padu, tidak terapung), dengan *coyote time* (0.08 s) dan *jump buffer* (0.10 s).
-       - **Animasi Lompat 3-Fasa & Bayang Tanah:** Bezakan pose **naik** (satu lutut naik, tangan terbuka untuk imbangan), **turun** (kaki bersedia mendarat), dan **hentakan mendarat** (lutut bengkok 0.16 s), serta tambah `_ray_shadow` supaya bayang kekal rata di atas jalan semasa melompat.
-       - **Auto Jatuh & Bangun (`trigger_knockdown`):** Bila dilanggar kereta (`>= 8 km/j`), watak terpelanting mengikut arah hentaman, terbaring di atas jalan (`1.25 s`) dengan kunci kawalan sementara, bangun semula (`0.55 s`), dan mendapat tempoh kebal sementara (`1.60 s`) supaya tidak dilanggar berturut-turut.
-    2. `scripts/ai/TrafficAI.gd` & `scripts/ai/TrafficManager.gd`:
-       - Tambah sokongan Layer 2 (`collision_mask = 3`) pada `_ray_front` dan `_hit_area`, serta koridor pengesanan hadapan `_get_on_foot_corridor_dist()`.
-       - Kereta NPC memperlahankan kelajuan dan berhenti awal jika watak berdiri di laluan (sambil membunyikan hon jika terus dihalang), dan terus **berhenti penuh** (`_stalled_timer = 3.4 s` + menunggu sehingga watak bangun) sekiranya berlaku pelanggaran supaya tidak melenyek watak.
-       - `TrafficManager` memainkan bunyi hentaman tanpa menambah bintang polis apabila pemain dilanggar semasa berjalan kaki, dan menjejak posisi aktif watak untuk gelembung trafik.
-    3. `scripts/ai/PoliceAI.gd`:
-       - `_hit_area.collision_mask = 3` supaya peronda polis turut mencetuskan *knockdown* dan berhenti seketika jika melanggar watak jalan kaki.
-    4. `scripts/vehicle/FollowCamera.gd`, `scripts/world/OpenWorldBuilder.gd`, `scripts/ui/HUDController.gd` & `ASPHALT_OUTLAW_HANDOFF.txt`:
-       - Tambah gegaran kamera (`add_camera_shake`) apabila watak jatuh dilanggar, sambungkan `player_character` kepada `TrafficManager`, sekat butang `MASUK` semasa watak sedang terbaring, dan kemas kini rekod projek.
+    1. `scripts/ai/PedestrianManager.gd`:
+       - Memuatkan 3 `PackedScene` NPC PS1 sekali sahaja semasa `_build_pool()` dengan pembahagian slot ~45% Secretary, ~35% Scientist, dan ~20% Cop (bergilir 3 variasi rig).
+    2. `scripts/ai/PedestrianAI.gd`:
+       - Mengasingkan 1 daripada 3 rig polis (`_isolate_cop_variant`), menukar bahan `KHR_materials_unlit` kepada `SHADING_MODE_PER_PIXEL` (siang/malam) sambil mengekalkan `TEXTURE_FILTER_NEAREST` gaya PS1.
+       - Mengukur tinggi & kedudukan kaki daripada `Skeleton3D.get_bone_global_rest()` bagi mengelakkan pepijat skala semut, dengan *fallback* automatik kepada karakter kotak jika fail `.gltf` tiada.
+       - Animasi rangka prosedural universal (mengesan nama tulang secara dinamik merentasi rig berbeza) untuk `WALK`, `PANIC_RUN`, `LAUNCHED`, dan `DOWNED`.
+    3. `ASPHALT_OUTLAW_HANDOFF.txt`:
+       - Rekod status Patch 6.37 & aset karakter baharu dikemas kini.
 
 --------------------------------------------------------------------------------
 4. REKOD LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
 - [2026-12-11] FASA 6.1..6.29 — Selesai penuh (Peta 16 Zon 8km x 2km, 12 Misi, 40 Peti, Dwibahasa EN/MY, Enjin Lumba AI Rasmi/Haram, Rumah Tepi Pantai, Balai Polis IPD, Cabaran Spontan, Ford F-150 SVT Raptor).
-- [2026-12-12] PATCH 6.30a — Tambah Lotus Evora S (RM 250,000), tapisan cat `rim`/`carpaint_black`, Raptor AI & tag `sound_profile`.
-- [2026-12-12] PATCH 6.30b — Fix NOS 1-ibu-jari, 4 profil audio enjin prosedural (`CarAudio.gd`) & kesan FOV kamera NOS (`FollowCamera.gd`).
-- [2026-12-12] PATCH 6.31 — Sistem Cat, Kemasan & 5 Corak Vinyl Prosedural 3D Berbayar Cara A + pratonton 360 Garaj.
-- [2026-12-12] PATCH 6.32 — Pintu masuk senyap 7 ketikan, pengesahan digest SHA-256 64-pusingan, kunci 60 saat statik, label diagnostik neutral EN/MY, dan kecualikan Raptor 2010 & Lotus Evora S daripada `AndroidPatch`.
-- [2026-12-12] FULL APK PASCA-6.32 — Binaan penuh merangkumi semua perubahan sehingga Patch 6.32 (kiraan kereta baharu 0/5).
-- [2026-12-12] HOTFIX CI WORKFLOW — Tambah `VERSION_OFFSET=110` dalam `.github/workflows/build-apk.yml` untuk menyambung nombor versi melebihi `#113` (`v1.1.6+`).
-- [2026-12-12] PATCH 6.33 — Siap dijana: Joystick terapung gaya MLBB (190 px, ±74 px, tombol 68 px paksi mendatar sahaja, titik tengah 14 px, deadzone 8% lancar), baris 4 mod kawalan dalam Settings & talaan fizik stereng analog (`analog_steer_direct`, 10.5° @ 175 km/j) (`pck_patch`).
-- [2026-12-12] HOTFIX 6.33b — Settings 2 Tab (Pilihan A, 840 px, fon 17–24 px), HUD atas besar (fon 16–20 px, tinggi butang 42 px), fix cache preload `Loc.gd` dalam `GameConfig.gd` & sandaran dwibahasa `_tr()` (sedia bina Full APK Pasca-6.33b).
-- [2026-12-12] PATCH 6.34 — Tambah pilihan Pecutan (`MANUAL` / `AUTO`) di Tab 1 Settings: sentuh Joystick/Stereng untuk auto minyak, auto penuh untuk Butang/Gyro, keutamaan `BRAKE` untuk brek/undur AT, dan pedal `GAS` dikekalkan malap (`pck_patch`).
-- [2026-12-12] PATCH 6.35 — Joystick Undur kelajuan rendah (`<= 28 km/j` dalam mod AUTO), perlindungan Safe Area kamera depan Pilihan 1 (`DisplayServer.get_display_safe_area` + margin minimum 76 px) & talaan sensitiviti polis (abaikan geselan < 50 km/j, buffer 2-langgar sederhana, jeda bintang 6s) (`pck_patch`).
-- [2026-12-12] PATCH 6.36 — Fasa 1 Karakter GTA (`Male Character PS1-Style` 33-tulang animasi prosedural, suis `IN_CAR <-> ON_FOOT`, Joystick 360° jalan kaki, kamera orbit 360°, audio enjin senyap bila parkir, minimap/peta/peti sokong jalan kaki) (`pck_patch` ujian).
-- [2026-12-12] HOTFIX 6.36b — Baiki skala karakter PS1 Hero dengan mengukur tinggi sebenar daripada `Skeleton3D.get_bone_global_rest()` (~1.78 m tepat, baiki pepijat saiz semut 1.8 cm) (`pck_patch` ujian).
-- [2026-12-12] HOTFIX 6.36c — Baiki fizik & animasi lompatan 3-fasa + bayang kekal di jalan, sistem jatuh/bangun (`trigger_knockdown`) + gegaran kamera bila dilanggar kereta, serta kereta NPC berhenti awal & berhenti penuh selepas langgar (`pck_patch` ujian).
+- [2026-12-12] PATCH 6.30a..6.32 — Lotus Evora S, 4 profil audio enjin, Cat & 5 Vinyl 3D, Panel Diagnostik Digest SHA-256, Full APK Pasca-6.32 & Hotfix CI `VERSION_OFFSET=110`.
+- [2026-12-12] PATCH 6.33 & HOTFIX 6.33b — Joystick terapung MLBB, Settings 2 Tab, HUD besar & fix cache preload `Loc.gd` (Full APK Pasca-6.33b).
+- [2026-12-12] PATCH 6.34 & 6.35 — Auto Acceleration (MANUAL/AUTO), Joystick Undur kelajuan rendah, perlindungan Safe Area kamera depan (76 px) & talaan sensitiviti polis (`pck_patch`).
+- [2026-12-12] PATCH 6.36 + HOTFIX 6.36b & 6.36c — Fasa 1 Karakter GTA (`male_hero`), baiki skala via `Skeleton3D`, lompatan 3-fasa, `trigger_knockdown` & kereta NPC/Polis berhenti bila kesan watak (`pck_patch`).
+- [2026-12-12] PATCH 6.37 — Ganti semua NPC pejalan kaki kepada model 3D PS1 (`secretary`, `scientist`, `cop` 3 variasi) dengan animasi rangka prosedural universal & simpan aset khas `ninja` untuk Boss/Skin (`pck_patch` ujian).
 
 --------------------------------------------------------------------------------
 5. STATUS BASELINE SEMASA & PANDUAN PATCH SETERUSNYA
 --------------------------------------------------------------------------------
 - Status Baseline Semasa:
-  * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 + Patch 6.36 + Hotfix 6.36b + Hotfix 6.36c (`pck_patch` ujian — Fasa 1 Karakter GTA + lompatan 3-fasa + knockdown & trafik berhenti).
-  * Aset `assets/custom_characters/male_hero/*` sudah berada di repositori & disertakan dalam `pck_patch` untuk ujian; ingat untuk tambah ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) pada binaan Full APK seterusnya.
-  * Patch lama (`patch.pck`) akan dibersihkan secara automatik semasa pelancaran pertama Full APK baharu, supaya kemas kini selepas ini (Patch 6.34+) bermula bersih sebagai `pck_patch` baharu sahaja.
-  * Preset `[preset.1]` (`AndroidPatch`) mengecualikan 12 folder kenderaan sedia ada,
-    `assets/icons/*`, dan `assets/ui/*`. Kiraan kereta baharu sebelum Full APK seterusnya: **0/5**.
+  * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 + Patch 6.36 (b/c) + Patch 6.37 (`pck_patch` ujian — Fasa 1 Karakter GTA + NPC Pejalan Kaki 3D PS1).
+  * Aset `assets/custom_characters/*` (`male_hero`, `npcs/secretary`, `npcs/scientist`, `npcs/cop`, `special/ninja`) sudah berada di repositori & disertakan dalam `pck_patch` untuk ujian; WAJIB tambah `assets/custom_characters/*` ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) pada binaan Full APK seterusnya.
+  * Preset `[preset.1]` (`AndroidPatch`) mengecualikan 12 folder kenderaan sedia ada, `assets/icons/*`, dan `assets/ui/*`. Kiraan kereta baharu sebelum Full APK seterusnya: **0/5**.
   * `SAVE_SCHEMA_VERSION = 2` kekal selamat.
   * Workflow CI mengekalkan `VERSION_OFFSET=110` supaya nombor versi menyambung melebihi `#113` (`v1.1.6+`).
 
 - Pelan Induk Pembangunan Jangka Panjang (Dipersetujui Pada 2026-12-12):
   1. **Karakter Gaya GTA (3 Fasa):**
-     - [SIAP: Patch 6.36] Fasa 1: Model `male_hero` 33 tulang, keluar/masuk kereta, jalan/lari/lompat 360°, kamera orbit 360°, kutip peti jalan kaki.
-     - [AKAN DATANG] Fasa 2: Interaksi fizikal NPC cerita/Boss/pintu Safehouse & Garaj + polis mengejar/menangkap ketika berjalan kaki.
-     - [AKAN DATANG] Fasa 3: Parkir berbilang kereta di Safehouse, tukar pakaian, dan pilihan rampas kereta trafik (*carjacking*).
+     - [SIAP: Patch 6.36–6.37] Fasa 1: Model `male_hero` 33 tulang, keluar/masuk kereta, jalan/lari/lompat 360°, kamera orbit 360°, kutip peti jalan kaki, dan NPC pejalan kaki 3D PS1.
+     - [AKAN DATANG] Fasa 2: Interaksi fizikal NPC cerita/Boss/pintu Safehouse & Garaj + polis mengejar/menangkap ketika berjalan kaki & Roadblock guna model `cop`.
+     - [AKAN DATANG] Fasa 3: Parkir berbilang kereta di Safehouse, tukar pakaian (termasuk skin rahsia `ninja`), dan pilihan rampas kereta trafik (*carjacking*).
   2. **Mod Cerita Panjang — Sasaran ~3 Hari Main (~50–72 Jam):**
      - Tema: *Asphalt Outlaw — Kebangkitan 20 Wilayah* (Rank #20 -> Rank #1 Raja Outlaw).
-     - Struktur: 4 Babak merentasi semua zon (misi cerita + dialog radio + syarat REP/Bounty + pertarungan Boss berperingkat + serangan rampasan wilayah *Turf Defense* + Mod *Outlaw Legend* New Game+).
+     - Struktur: 4 Babak merentasi semua zon (misi cerita + dialog radio + syarat REP/Bounty + pertarungan Boss berperingkat + serangan rampasan wilayah *Turf Defense* + Mod *Outlaw Legend* New Game+). Model `ninja` dikhaskan sebagai Boss Touge/Bandar Neon.
   3. **Sistem Virtual Player (Offline Lobby Hidup):**
      - 30–50 profil pelumba unik dengan nama, tag kelab, cat/vinyl tersuai, dan papan rekod; 3–4 unit aktif serentak (object pool `(9000,0,9000)`), cabaran spontan 1v1 24 jam, dan sistem *Nemesis*.
   4. **Peluasan Peta & 5 Kereta Baharu (Kuota 0/5 Sebelum Full APK Besar):**
      - Cadangan zon baharu (Baris Utara `Z: -2520..-1520` & Laut): `Zone_U1` (Pangkalan Udara Terbiar), `Zone_U2` (Lembah Gurun & Ngarai), `Zone_U3` (Bandar Neon & Lebuhraya Bertingkat), `Zone_U4` (Litar GP Antarabangsa), `Zone_U5` (Genting Kabus / Touge 3), `Zone_S9` (Jambatan Laut & Pulau Marina).
      - Cadangan tangga 5 kereta baharu (RM 65k – RM 1.1 Juta): Tier 2 Tuner/Drift, Tier 3 Muscle V8, Tier 3.5 AWD Rali, Tier 5 Supercar, Tier 6 Hypercar Finale.
 
-- Nota Untuk Fasa / Patch Seterusnya (Patch 6.37+):
+- Nota Untuk Fasa / Patch Seterusnya (Patch 6.38+):
   * Semak fail sumber terkini yang berkaitan daripada repositori sebelum menjana sebarang fail baharu.
   * Kekalkan peraturan kod GDScript 4.6 ketat (Step 5b CI) dan kemas kini `ASPHALT_OUTLAW_HANDOFF.txt` pada setiap arkib ZIP.
 ================================================================================
