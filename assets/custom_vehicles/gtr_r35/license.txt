@@ -1,0 +1,11 @@
+Model Information:
+* title:	Nissan GT-R (R35)
+* source:	https://sketchfab.com/3d-models/nissan-gt-r-r35-7d4a3afcfb4944e7ae22cbae85b8fc5d
+* author:	SidewalkNZ (https://sketchfab.com/SidewalkNZ)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Nissan GT-R (R35)" (https://sketchfab.com/3d-models/nissan-gt-r-r35-7d4a3afcfb4944e7ae22cbae85b8fc5d) by SidewalkNZ (https://sketchfab.com/SidewalkNZ) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
