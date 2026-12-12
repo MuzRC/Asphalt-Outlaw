@@ -1,0 +1,11 @@
+Model Information:
+* title:	Nissan Silvia (S15) 11
+* source:	https://sketchfab.com/3d-models/nissan-silvia-s15-11-5e5936e41011473a8f0cf6ecf1be7335
+* author:	SidewalkNZ (https://sketchfab.com/SidewalkNZ)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Nissan Silvia (S15) 11" (https://sketchfab.com/3d-models/nissan-silvia-s15-11-5e5936e41011473a8f0cf6ecf1be7335) by SidewalkNZ (https://sketchfab.com/SidewalkNZ) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
