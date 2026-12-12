@@ -24,7 +24,11 @@ const HOTFIX_LOC_EN: Dictionary = {
 	"set_ctrl_btn": "BUTTONS",
 	"set_ctrl_wheel": "WHEEL",
 	"set_ctrl_joy": "JOYSTICK",
-	"set_ctrl_gyro": "GYRO"
+	"set_ctrl_gyro": "GYRO",
+	"set_accel_label": "Acceleration",
+	"set_accel_manual": "MANUAL",
+	"set_accel_auto": "AUTO",
+	"hud_pedal_gas_auto": "GAS\nAUTO"
 }
 
 const HOTFIX_LOC_MS: Dictionary = {
@@ -36,7 +40,11 @@ const HOTFIX_LOC_MS: Dictionary = {
 	"set_ctrl_btn": "BUTANG",
 	"set_ctrl_wheel": "STERENG",
 	"set_ctrl_joy": "JOYSTICK",
-	"set_ctrl_gyro": "GYRO"
+	"set_ctrl_gyro": "GYRO",
+	"set_accel_label": "Pecutan",
+	"set_accel_manual": "MANUAL",
+	"set_accel_auto": "AUTO",
+	"hud_pedal_gas_auto": "GAS\nAUTO"
 }
 
 const DRIVE_EARN_METERS: float = 1000.0
@@ -58,6 +66,7 @@ var follow_cam: FollowCamera
 var wanted_sys: WantedSystem
 var mission_mgr: MissionManager
 var steer_mode: int = SteerMode.BUTTONS
+var auto_accel_enabled: bool = false
 
 var _active_touches: Dictionary = {}
 var _mouse_action: String = ""
@@ -130,6 +139,9 @@ var btn_lang_en: Button
 var btn_lang_ms: Button
 var lbl_ctrl_row: Label
 var _btn_ctrl_modes: Array[Button] = []
+var lbl_accel_row: Label
+var btn_accel_manual: Button
+var btn_accel_auto: Button
 var _settings_active_tab: int = 0 # 0 = Controls, 1 = Graphics & World
 var _btn_set_tab_ctrl: Button
 var _btn_set_tab_world: Button
@@ -474,6 +486,70 @@ func _ensure_ctrl_row() -> void:
 		_btn_ctrl_modes.append(b)
 
 
+func _load_auto_accel_setting() -> bool:
+	if GameConfig.settings.has("auto_accel"):
+		return bool(GameConfig.get_setting("auto_accel", false))
+	# Fallback for pck_patch over an APK whose GameConfig.load_settings() ignored unknown keys
+	if FileAccess.file_exists(GameConfig.SETTINGS_FILE_PATH):
+		var f: FileAccess = FileAccess.open(GameConfig.SETTINGS_FILE_PATH, FileAccess.READ)
+		if f != null:
+			var parsed = JSON.parse_string(f.get_as_text())
+			f.close()
+			if typeof(parsed) == TYPE_DICTIONARY and (parsed as Dictionary).has("auto_accel"):
+				var val: bool = bool((parsed as Dictionary)["auto_accel"])
+				GameConfig.settings["auto_accel"] = val
+				return val
+	GameConfig.settings["auto_accel"] = false
+	return false
+
+
+func _ensure_accel_row() -> void:
+	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var existing_row: HBoxContainer = vbox.get_node_or_null("AccelRow") as HBoxContainer
+	if existing_row != null:
+		lbl_accel_row = existing_row.get_node_or_null("Lbl") as Label
+		btn_accel_manual = existing_row.get_node_or_null("BtnAccelManual") as Button
+		btn_accel_auto = existing_row.get_node_or_null("BtnAccelAuto") as Button
+		return
+
+	var row := HBoxContainer.new()
+	row.name = "AccelRow"
+	row.add_theme_constant_override("separation", 10)
+	vbox.add_child(row)
+	var ctrl_node: Node = vbox.get_node_or_null("CtrlRow")
+	var target_idx: int = (ctrl_node.get_index() + 1) if ctrl_node != null else 2
+	vbox.move_child(row, target_idx)
+
+	lbl_accel_row = Label.new()
+	lbl_accel_row.name = "Lbl"
+	lbl_accel_row.custom_minimum_size = Vector2(230, 0)
+	lbl_accel_row.add_theme_font_size_override("font_size", 19)
+	lbl_accel_row.text = _tr("set_accel_label")
+	row.add_child(lbl_accel_row)
+
+	btn_accel_manual = Button.new()
+	btn_accel_manual.name = "BtnAccelManual"
+	btn_accel_manual.custom_minimum_size = Vector2(180, 44)
+	btn_accel_manual.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_accel_manual.focus_mode = Control.FOCUS_NONE
+	btn_accel_manual.add_theme_font_size_override("font_size", 17)
+	btn_accel_manual.text = _tr("set_accel_manual")
+	btn_accel_manual.pressed.connect(func(): _set_auto_accel(false))
+	row.add_child(btn_accel_manual)
+
+	btn_accel_auto = Button.new()
+	btn_accel_auto.name = "BtnAccelAuto"
+	btn_accel_auto.custom_minimum_size = Vector2(180, 44)
+	btn_accel_auto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_accel_auto.focus_mode = Control.FOCUS_NONE
+	btn_accel_auto.add_theme_font_size_override("font_size", 17)
+	btn_accel_auto.text = _tr("set_accel_auto")
+	btn_accel_auto.pressed.connect(func(): _set_auto_accel(true))
+	row.add_child(btn_accel_auto)
+
+
 func _ensure_settings_tabs() -> void:
 	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
 	if vbox == null:
@@ -515,7 +591,7 @@ func _select_settings_tab(tab_idx: int) -> void:
 	_settings_active_tab = clampi(tab_idx, 0, 1)
 	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
 	if vbox != null:
-		var ctrl_rows: Array[String] = ["LangRow", "CtrlRow", "SensRow", "ReturnRow"]
+		var ctrl_rows: Array[String] = ["LangRow", "CtrlRow", "AccelRow", "SensRow", "ReturnRow"]
 		var world_rows: Array[String] = ["GfxRow", "AudioRow", "TrafficRow", "WeatherRow", "UpdateRow"]
 		for rname: String in ctrl_rows:
 			var rn: Control = vbox.get_node_or_null(rname) as Control
@@ -605,7 +681,7 @@ func _apply_spacious_ui_theme() -> void:
 		set_vbox.add_theme_constant_override("separation", 14)
 
 	lbl_set_title.add_theme_font_size_override("font_size", 24)
-	var set_lbls: Array[Label] = [lbl_lang_row, lbl_ctrl_row, lbl_set_sens, lbl_set_return, lbl_set_gfx, lbl_set_audio, lbl_set_traffic, lbl_set_weather]
+	var set_lbls: Array[Label] = [lbl_lang_row, lbl_ctrl_row, lbl_accel_row, lbl_set_sens, lbl_set_return, lbl_set_gfx, lbl_set_audio, lbl_set_traffic, lbl_set_weather]
 	for sl: Label in set_lbls:
 		if sl != null:
 			sl.custom_minimum_size = Vector2(230, 0)
@@ -629,6 +705,12 @@ func _apply_spacious_ui_theme() -> void:
 	for cb: Button in _btn_ctrl_modes:
 		cb.custom_minimum_size = Vector2(115, 44)
 		cb.add_theme_font_size_override("font_size", 16)
+	if btn_accel_manual != null:
+		btn_accel_manual.custom_minimum_size = Vector2(180, 44)
+		btn_accel_manual.add_theme_font_size_override("font_size", 17)
+	if btn_accel_auto != null:
+		btn_accel_auto.custom_minimum_size = Vector2(180, 44)
+		btn_accel_auto.add_theme_font_size_override("font_size", 17)
 	var gfx_btns: Array[Button] = [btn_gfx_low, btn_gfx_med, btn_gfx_high]
 	for gb: Button in gfx_btns:
 		gb.custom_minimum_size = Vector2(120, 44)
@@ -1101,8 +1183,10 @@ func _on_diag_restore_now() -> void:
 func _ready() -> void:
 	Loc.set_lang(GameData.get_language())
 	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 3)
+	auto_accel_enabled = _load_auto_accel_setting()
 	_ensure_lang_row()
 	_ensure_ctrl_row()
+	_ensure_accel_row()
 	_ensure_settings_tabs()
 	_apply_spacious_ui_theme()
 	_select_settings_tab(0)
@@ -1210,7 +1294,7 @@ func _apply_static_texts() -> void:
 	lbl_gyro_title.text = Loc.t("hud_gyro_label")
 	lbl_unit.text = Loc.t("hud_unit_kmh")
 	lbl_brake.text = Loc.t("hud_pedal_brake")
-	lbl_gas.text = Loc.t("hud_pedal_gas")
+	_refresh_gas_pedal_ui()
 
 	lbl_set_title.text = _tr("set_title")
 	if _btn_set_tab_ctrl != null:
@@ -1228,6 +1312,12 @@ func _apply_static_texts() -> void:
 	var ctrl_keys: Array[String] = ["set_ctrl_btn", "set_ctrl_wheel", "set_ctrl_joy", "set_ctrl_gyro"]
 	for idx: int in range(mini(_btn_ctrl_modes.size(), ctrl_keys.size())):
 		_btn_ctrl_modes[idx].text = _tr(ctrl_keys[idx])
+	if lbl_accel_row != null:
+		lbl_accel_row.text = _tr("set_accel_label")
+	if btn_accel_manual != null:
+		btn_accel_manual.text = _tr("set_accel_manual")
+	if btn_accel_auto != null:
+		btn_accel_auto.text = _tr("set_accel_auto")
 	lbl_set_sens.text = Loc.t("set_sens_label")
 	lbl_set_return.text = Loc.t("set_return_label")
 	lbl_set_gfx.text = Loc.t("set_gfx_label")
@@ -1563,6 +1653,7 @@ func _sync_settings_ui() -> void:
 	if btn_lang_ms != null:
 		btn_lang_ms.modulate = Color(0.98, 0.58, 0.16) if cur_lang == "ms" else Color(0.75, 0.80, 0.88)
 	_sync_ctrl_settings_buttons()
+	_sync_accel_settings_buttons()
 
 	sld_sens.value = sens
 	lbl_sens_val.text = "%d%%" % int(round(sens * 100.0))
@@ -1674,6 +1765,31 @@ func _set_steer_mode(mode_idx: int) -> void:
 func _sync_ctrl_settings_buttons() -> void:
 	for idx: int in range(_btn_ctrl_modes.size()):
 		_btn_ctrl_modes[idx].modulate = Color(0.98, 0.58, 0.16) if idx == steer_mode else Color(0.75, 0.80, 0.88)
+
+
+func _set_auto_accel(enabled: bool) -> void:
+	auto_accel_enabled = enabled
+	GameConfig.set_setting("auto_accel", auto_accel_enabled, true)
+	_sync_accel_settings_buttons()
+	_refresh_gas_pedal_ui()
+
+
+func _sync_accel_settings_buttons() -> void:
+	if btn_accel_manual != null:
+		btn_accel_manual.modulate = Color(0.98, 0.58, 0.16) if not auto_accel_enabled else Color(0.75, 0.80, 0.88)
+	if btn_accel_auto != null:
+		btn_accel_auto.modulate = Color(0.98, 0.58, 0.16) if auto_accel_enabled else Color(0.75, 0.80, 0.88)
+
+
+func _refresh_gas_pedal_ui() -> void:
+	if lbl_gas == null:
+		return
+	if auto_accel_enabled:
+		lbl_gas.text = _tr("hud_pedal_gas_auto")
+		lbl_gas.add_theme_font_size_override("font_size", 21)
+	else:
+		lbl_gas.text = Loc.t("hud_pedal_gas")
+		lbl_gas.add_theme_font_size_override("font_size", 26)
 
 
 func _on_cycle_steer_mode() -> void:
@@ -2055,10 +2171,21 @@ func _process(delta: float) -> void:
 	_update_drive_distance_earnings()
 	_update_bonus_income_trackers(delta)
 
-	var gas: float = 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
+	var manual_gas: float = 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
 	var brake: float = 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
 	var hb: bool = _has_action("handbrake") or Input.is_key_pressed(KEY_SPACE)
 	var nos_pressed: bool = _has_action("nos") or Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_N)
+
+	# Patch 6.34: Smart Auto Acceleration (Touch-to-Go on Joystick/Wheel; Full Auto on Buttons/Gyro)
+	var auto_gas_active: bool = false
+	if auto_accel_enabled and brake < 0.1:
+		if steer_mode == SteerMode.JOYSTICK:
+			auto_gas_active = _joy_active
+		elif steer_mode == SteerMode.WHEEL:
+			auto_gas_active = (_wheel_touch_id != -1) or (_mouse_action == "wheel")
+		else:
+			auto_gas_active = not hb
+	var gas: float = 1.0 if (manual_gas > 0.1 or auto_gas_active) else 0.0
 
 	var steer: float = 0.0
 	if steer_mode == SteerMode.BUTTONS:
@@ -2094,7 +2221,15 @@ func _process(delta: float) -> void:
 	car.input_nos = nos_pressed
 	car.input_steer = steer
 
-	pad_gas.modulate.a = 1.0 if gas > 0.1 else 0.72
+	if auto_accel_enabled:
+		if manual_gas > 0.1:
+			pad_gas.modulate.a = 1.0
+		elif auto_gas_active:
+			pad_gas.modulate.a = 0.62
+		else:
+			pad_gas.modulate.a = 0.36
+	else:
+		pad_gas.modulate.a = 1.0 if gas > 0.1 else 0.72
 	pad_brake.modulate.a = 1.0 if brake > 0.1 else 0.72
 	pad_handbrake.modulate.a = 1.0 if hb else 0.72
 	pad_nos.modulate.a = 1.0 if car.is_nos_active else 0.78

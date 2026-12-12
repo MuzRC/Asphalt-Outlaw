@@ -41,6 +41,7 @@ var settings: Dictionary = {
 	"audio_enabled": true,
 	"audio_volume": 0.85,
 	"steer_mode": 0,       # 0 = Butang, 1 = Stereng Virtual, 2 = Joystick, 3 = Gyro
+	"auto_accel": false,   # false = Manual Gas, true = Auto Acceleration
 	"transmission_mode": 0,# 0 = Auto, 1 = Manual
 	"traffic_enabled": true,
 	"weather_mode": WeatherMode.PETANG
@@ -177,9 +178,10 @@ func load_settings() -> void:
 	var parsed = JSON.parse_string(f.get_as_text())
 	f.close()
 	if typeof(parsed) == TYPE_DICTIONARY:
-		for key in settings.keys():
-			if parsed.has(key):
-				settings[key] = parsed[key]
+		var parsed_dict: Dictionary = parsed
+		for key: Variant in parsed_dict.keys():
+			var k_str: String = str(key)
+			settings[k_str] = parsed_dict[key]
 	settings["weather_mode"] = posmod(int(settings.get("weather_mode", WeatherMode.PETANG)), WEATHER_COUNT)
 
 

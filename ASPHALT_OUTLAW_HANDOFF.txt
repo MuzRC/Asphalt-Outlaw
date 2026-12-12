@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : HOTFIX 6.33b SIAP (SETTINGS 2 TAB + HUD BESAR + FIX CACHE LOC.GD) — SEDIA BINA FULL APK PASCA-6.33b
+Fasa Terkini     : PATCH 6.34 SIAP (AUTO ACCELERATION 2 PILIHAN: MANUAL / AUTO + SENTUH JOYSTICK AUTO MINYAK)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -73,7 +73,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
                                 20 peti wang tersembunyi baharu (40 peti keseluruhan) & laluan pejalan kaki zon baharu.
 
 --------------------------------------------------------------------------------
-3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA HOTFIX 6.33b)
+3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.34)
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
@@ -146,6 +146,24 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     4. `ASPHALT_OUTLAW_HANDOFF.txt`:
        - Rekod Hotfix 6.33b dan pelan Full APK Pasca-6.33b dikemas kini.
 
+[SIAP] PATCH 6.34: Pilihan Auto Acceleration (MANUAL / AUTO) & Sentuh Joystick Auto Minyak
+  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.34.zip` — 4 fail; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Ringkasan Perubahan:
+    1. `scripts/ui/HUDController.gd`:
+       - Tambah baris pilihan `Acceleration / Pecutan` (`MANUAL` | `AUTO`) secara prosedural dalam Tab 1 Settings (`CONTROLS / KAWALAN`) di bawah baris `Control Mode` (kini tepat 5 baris seimbang dengan Tab 2).
+       - Logik Auto Acceleration pintar mengikut mod kawalan apabila `AUTO` aktif:
+         * `JOYSTICK` / `WHEEL`: Sentuh sahaja joystick/stereng (termasuk zon tengah deadzone 8%) = kereta memecut automatik; angkat ibu jari = meluncur perlahan. Tahan `HB` sambil pegang joystick kekal memecut untuk drift mudah.
+         * `BUTTONS` / `GYRO`: Pecutan automatik penuh apabila tidak menekan `BRAKE` atau `HB`.
+         * Keutamaan Brek & Undur (`AT`): Menekan `BRAKE` sentiasa memotong minyak auto kepada `0.0` supaya brek dan gear undur `R` berfungsi lancar.
+       - Pedal `GAS` di sebelah kanan dikekalkan (berlabel `GAS / AUTO` dalam keadaan malap `0.36` saat rehat, `0.62` saat auto memecut, dan `1.0` bila ditekan manual untuk geramkan enjin atau pecut lurus tanpa sentuh joystick).
+       - Tambah fungsi muat sandaran `_load_auto_accel_setting()` daripada `user://settings.json` supaya tetapan `auto_accel` kekal tersimpan walaupun dihantar sebagai `pck_patch` di atas Full APK Pasca-6.33b.
+    2. `scripts/autoload/GameConfig.gd`:
+       - Tambah kunci lalai `"auto_accel": false` dalam `settings` dan kemas kini `load_settings()` supaya memuatkan semua kunci yang tersimpan dalam `settings.json` untuk binaan Full APK akan datang.
+    3. `scripts/utils/Loc.gd`:
+       - Tambah kunci terjemahan dwibahasa EN & Bahasa Melayu Malaysia (`set_accel_label`, `set_accel_manual`, `set_accel_auto`, `hud_pedal_gas_auto`).
+    4. `ASPHALT_OUTLAW_HANDOFF.txt`:
+       - Rekod Patch 6.34 dikemas kini.
+
 --------------------------------------------------------------------------------
 4. REKOD LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -158,19 +176,20 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-12] HOTFIX CI WORKFLOW — Tambah `VERSION_OFFSET=110` dalam `.github/workflows/build-apk.yml` untuk menyambung nombor versi melebihi `#113` (`v1.1.6+`).
 - [2026-12-12] PATCH 6.33 — Siap dijana: Joystick terapung gaya MLBB (190 px, ±74 px, tombol 68 px paksi mendatar sahaja, titik tengah 14 px, deadzone 8% lancar), baris 4 mod kawalan dalam Settings & talaan fizik stereng analog (`analog_steer_direct`, 10.5° @ 175 km/j) (`pck_patch`).
 - [2026-12-12] HOTFIX 6.33b — Settings 2 Tab (Pilihan A, 840 px, fon 17–24 px), HUD atas besar (fon 16–20 px, tinggi butang 42 px), fix cache preload `Loc.gd` dalam `GameConfig.gd` & sandaran dwibahasa `_tr()` (sedia bina Full APK Pasca-6.33b).
+- [2026-12-12] PATCH 6.34 — Tambah pilihan Pecutan (`MANUAL` / `AUTO`) di Tab 1 Settings: sentuh Joystick/Stereng untuk auto minyak, auto penuh untuk Butang/Gyro, keutamaan `BRAKE` untuk brek/undur AT, dan pedal `GAS` dikekalkan malap (`pck_patch`).
 
 --------------------------------------------------------------------------------
 5. STATUS BASELINE SEMASA & PANDUAN PATCH SETERUSNYA
 --------------------------------------------------------------------------------
 - Status Baseline Semasa:
-  * Full APK Pasca-6.33b (merangkumi Patch 6.33 + Hotfix 6.33b + Hotfix CI `VERSION_OFFSET=110`).
+  * Full APK Pasca-6.33b + Patch 6.34 (`pck_patch` — Auto Acceleration `MANUAL` / `AUTO`).
   * Patch lama (`patch.pck`) akan dibersihkan secara automatik semasa pelancaran pertama Full APK baharu, supaya kemas kini selepas ini (Patch 6.34+) bermula bersih sebagai `pck_patch` baharu sahaja.
   * Preset `[preset.1]` (`AndroidPatch`) mengecualikan 12 folder kenderaan sedia ada,
     `assets/icons/*`, dan `assets/ui/*`. Kiraan kereta baharu sebelum Full APK seterusnya: **0/5**.
   * `SAVE_SCHEMA_VERSION = 2` kekal selamat.
   * Workflow CI mengekalkan `VERSION_OFFSET=110` supaya nombor versi menyambung melebihi `#113` (`v1.1.6+`).
 
-- Nota Untuk Fasa / Patch Seterusnya (Patch 6.34+):
+- Nota Untuk Fasa / Patch Seterusnya (Patch 6.35+):
   * Semak fail sumber terkini yang berkaitan daripada repositori sebelum menjana sebarang fail baharu.
   * Kekalkan peraturan kod GDScript 4.6 ketat (Step 5b CI) dan kemas kini `ASPHALT_OUTLAW_HANDOFF.txt` pada setiap arkib ZIP.
 ================================================================================
