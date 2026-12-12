@@ -1,0 +1,72 @@
+================================================================================
+ASPHALT OUTLAW — RINGKASAN PERBINCANGAN & HANDOFF AKAUN BAHARU
+Kemaskini: 12 Disember 2026 | Enjin: Godot 4.6 (Android) | Repo: MuzRC/Asphalt-Outlaw
+================================================================================
+
+1. STATUS TERKINI PATCH YANG SUDAH SIAP
+--------------------------------------------------------------------------------
+* Patch 6.35 (SIAP — pck_patch)
+  - Joystick Undur Kelajuan Rendah, Safe Area Kamera Depan, Sensitiviti Polis
+    Lebih Adil (WantedSystem.gd).
+
+* Patch 6.36 + Hotfix 6.36b & 6.36c (SIAP — Fasa 1 Karakter GTA, pck_patch)
+  - PlayerCharacter.gd + Male Character PS1-Style (male_hero/scene.gltf).
+  - Baiki skala watak via Skeleton3D.get_bone_global_rest(), lompatan 3-fasa,
+    knockdown bila dilanggar kereta, trafik & polis berhenti bila kesan watak.
+
+* Patch 6.37 (SIAP — Ganti Semua NPC Pejalan Kaki 3D PS1, pck_patch)
+  - Fail dikemaskini: scripts/ai/PedestrianManager.gd & scripts/ai/PedestrianAI.gd.
+  - Aset NPC 3D PS1 (vinrax, CC-BY-4.0):
+    * assets/custom_characters/npcs/secretary/scene.gltf (~45% pool)
+    * assets/custom_characters/npcs/scientist/scene.gltf (~35% pool)
+    * assets/custom_characters/npcs/cop/scene.gltf (~20% pool, 3 variasi rig
+      diasingkan automatik setiap spawn)
+  - Aset Khas (disimpan untuk Mod Cerita / Skin Rahsia, bukan NPC awam):
+    * assets/custom_characters/special/ninja/scene.gltf
+  - Skala automatik guna Skeleton3D.get_bone_global_rest() + bahan unlit ditukar
+    kepada lit (siang/malam) sambil kekalkan filter piksel Nearest PS1.
+  - Animasi rangka prosedural universal (WALK, PANIC_RUN, LAUNCHED, DOWNED) +
+    fallback automatik ke karakter kotak jika aset tiada.
+
+--------------------------------------------------------------------------------
+2. TUGASAN AKTIF SETERUSNYA
+--------------------------------------------------------------------------------
+1. Uji Patch 6.37 (pck_patch) di telefon — semak orientasi hadapan, ketinggian,
+   dan animasi jalan/lari ketiga-tiga model NPC (Secretary, Scientist, Cop).
+2. Jika perlu tambah lagi variasi NPC awam (lelaki/perempuan kasual), cuma tambah
+   PackedScene baharu ke PedestrianManager.gd.
+3. Seterusnya: Mula Fasa 2 Karakter GTA (Polis kejar bila jalan kaki + Roadblock
+   polis guna model Cop, interaksi NPC cerita/Mekanik/Boss).
+
+--------------------------------------------------------------------------------
+3. PELAN INDUK JANGKA PANJANG (SUDAH DIPERSETUJUI)
+--------------------------------------------------------------------------------
+A. Mod Cerita Panjang (~3 Hari Main / 50-72 Jam) — "Kebangkitan 20 Wilayah"
+   - 20 Ketua Zon (Rank #20 -> Rank #1 Raja Outlaw) merentasi 4 Babak.
+   - Model Ninja (assets/custom_characters/special/ninja/) dikhaskan untuk Boss
+     Touge/Bandar Neon dan Skin Rahsia Pemain.
+
+B. Sistem Virtual Player (Offline gaya Drivatar)
+   - 30-50 profil Virtual Player, cabaran spontan 1v1, sistem Nemesis.
+
+C. Peluasan Peta (Zon Baharu) & 5 Kereta Baharu
+   - Zone_U1 hingga Zone_U5 & Zone_S9 + 5 Kereta Baharu (Tier 2 hingga Tier 6).
+
+D. Fasa 2 & 3 Karakter GTA
+   - Fasa 2: Interaksi NPC cerita/Mekanik/Boss, pintu Safehouse & Garaj, kejaran
+     polis ketika jalan kaki.
+   - Fasa 3: Parkir berbilang kereta di Safehouse, tukar pakaian (termasuk Ninja),
+     carjacking kereta trafik.
+
+--------------------------------------------------------------------------------
+4. NOTA TEKNIKAL PENTING & PERATURAN CI (GODOT 4.6)
+--------------------------------------------------------------------------------
+- Kekalkan SAVE_SCHEMA_VERSION = 2 supaya save_data.json pemain tidak reset.
+- Uji perubahan skrip & aset kecil guna workflow pck_patch dahulu.
+- Apabila bina Full APK nanti, masukkan assets/custom_characters/* dan kereta
+  baharu ke exclude_filter preset AndroidPatch dalam export_presets.cfg.
+- Peraturan ketat GDScript 4.6:
+  * Elakkan `:= [...]` dan `for x in [...]` tanpa jenis eksplisit.
+  * Guna maxf()/maxi()/minf()/mini() mengikut jenis float/int.
+  * Jangan guna `class_name` pada skrip baharu yang dihantar melalui pck_patch.
+================================================================================
