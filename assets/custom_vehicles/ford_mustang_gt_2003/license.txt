@@ -1,0 +1,11 @@
+Model Information:
+* title:	Ford Mustang GT '03
+* source:	https://sketchfab.com/3d-models/ford-mustang-gt-03-e1f4939fba35402fa8d72382206a3a5b
+* author:	SidewalkNZ (https://sketchfab.com/SidewalkNZ)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Ford Mustang GT '03" (https://sketchfab.com/3d-models/ford-mustang-gt-03-e1f4939fba35402fa8d72382206a3a5b) by SidewalkNZ (https://sketchfab.com/SidewalkNZ) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
