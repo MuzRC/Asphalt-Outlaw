@@ -1,15 +1,15 @@
 {
   "versionCode": 122,
   "versionName": "1.2.2",
-  "latestVersion": "1.2.6",
+  "latestVersion": "1.2.9",
   "apkVersionCode": 122,
   "apkVersionName": "1.2.2",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "size": 84164912,
-  "patchVersion": 126,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.2.6/AsphaltOutlaw-patch-v1.2.6.pck",
-  "pckSize": 1209876,
-  "releaseNotes": "- Patch 6.35: Low-speed joystick reverse, display safe area cutout margin & fairer police collision sensitivity",
+  "patchVersion": 129,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.2.9/AsphaltOutlaw-patch-v1.2.9.pck",
+  "pckSize": 1294228,
+  "releaseNotes": "- Patch 6.36: Phase 1 GTA Character (PS1 Hero, exit/enter car, 360 joystick & orbit camera)\n- Add files via upload",
   "updatedAt": "2026-12-12"
 }
