@@ -1,15 +1,15 @@
 {
   "versionCode": 118,
   "versionName": "1.1.8",
-  "latestVersion": "1.1.8",
+  "latestVersion": "1.2.0",
   "apkVersionCode": 118,
   "apkVersionName": "1.1.8",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.1.8/AsphaltOutlaw-v1.1.8-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.1.8/AsphaltOutlaw-v1.1.8-signed.apk",
   "size": 84136240,
-  "patchVersion": 118,
-  "pckUrl": "",
-  "pckSize": 0,
-  "releaseNotes": "- CI: Add VERSION_OFFSET=110 to resume version code above 113\n- Docs: Update ASPHALT_OUTLAW_HANDOFF after post-6.32 Full APK build",
-  "updatedAt": "2026-12-11"
+  "patchVersion": 120,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.2.0/AsphaltOutlaw-patch-v1.2.0.pck",
+  "pckSize": 1180020,
+  "releaseNotes": "- Patch 6.33: Floating MLBB joystick, 4 control modes in Settings & analog steering physics",
+  "updatedAt": "2026-12-12"
 }
