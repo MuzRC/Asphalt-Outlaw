@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Centralized Bilingual Localization Helper (Full Game: Phase 1 + Phase 2)
+# Centralized Bilingual Localization Helper (Full Game: Phase 1 + Phase 2 + Patch 6.42)
 # Default language: "en" (English). Secondary: "ms" (Bahasa Melayu Malaysia).
 # Kept intentionally without class_name so pck_patch hot-loads cleanly via preload().
 
@@ -39,7 +39,13 @@ const DICT_EN: Dictionary = {
 	"garage_btn_equipped": "EQUIPPED",
 	"garage_btn_select": "SELECT VEHICLE",
 	"garage_btn_buy": "BUY (RM %d)",
+	"garage_btn_buy_locked_lvl": "LOCKED (LVL %d)  |  RM %s",
 	"garage_progress": "Missions: %d  |  Crates: %d/40",
+	"garage_perk_prefix": "PERK: %s",
+	"garage_xp_lvl": "LVL %d",
+	"garage_xp_bar": "%s / %s XP",
+	"garage_xp_max": "LVL 25  |  MAX",
+	"garage_xp_bonus": "+%d%% RM",
 	"garage_tab_paint": "PAINT & FINISH",
 	"garage_tab_upg": "UPGRADES",
 	"garage_paint_stock_btn": "STOCK",
@@ -58,19 +64,44 @@ const DICT_EN: Dictionary = {
 	"upg_short_weight": "Weight Reduction",
 	"upg_btn_max": "%s  [MAX]",
 	"upg_btn_step": "%s  Lv.%d->%d  (RM %d)",
+	"upg_btn_locked_lvl": "%s  Lv.%d->%d  [LVL %d]",
 
 	# Car taglines
 	"car_tagline_galant": "Agile classic JDM sedan, well-balanced for city driving & corners.",
 	"car_tagline_hiace": "Versatile commercial van with steady diesel torque and easy handling.",
 	"car_tagline_f150": "Rugged high-power pickup truck with strong city & highway acceleration.",
 	"car_tagline_silvia": "Iconic RWD JDM drift coupe with snappy turbo response & crisp tail-out balance.",
-	"car_tagline_raptor": "Widebody V8 off-road pickup with brutal torque, high suspension & +45% cargo payout.",
+	"car_tagline_raptor": "Widebody V8 off-road pickup with brutal torque, high suspension & +50% cargo payout.",
 	"car_tagline_mustang03": "Classic SN95 American V8 muscle coupe with raw straight-line pull & throaty exhaust roar.",
 	"car_tagline_kenworth": "Classic heavy rig with monstrous torque and a rugged highway chassis.",
 	"car_tagline_wrx_sti": "Iconic AWD turbocharged rally sedan with relentless cornering grip & crisp Touge launch.",
 	"car_tagline_lotus": "Lightweight supercharged V6 sports coupe with razor-sharp cornering & blistering top speed.",
 	"car_tagline_murcielago": "Exotic Italian V12 AWD supercar with fierce highway speed & custom street livery.",
 	"car_tagline_zonda_f": "Ultra-light carbon V12 hypercar finale with blistering top speed & razor-sharp downforce.",
+
+	# Patch 6.42: Vehicle Perks (Garage Badge & Mission/Race Payout Tags)
+	"perk_galant": "Balanced Starter Car",
+	"perk_hiace": "Cargo Missions +25%",
+	"perk_f150": "Cargo Missions +40%",
+	"perk_silvia": "Illegal / Night Races +20%",
+	"perk_raptor": "Cargo Missions +50% & Off-Road",
+	"perk_mustang03": "Street & Spontaneous Races +25%",
+	"perk_kenworth": "Heavy Cargo Missions +70%",
+	"perk_wrx_sti": "Rain / Touge Races +30%",
+	"perk_lotus": "All Races +35%",
+	"perk_murcielago": "All Races +45%",
+	"perk_zonda_f": "All Races +60%",
+	"perk_short_galant": "",
+	"perk_short_hiace": "Hiace +25%",
+	"perk_short_f150": "F-150 +40%",
+	"perk_short_silvia": "Silvia +20%",
+	"perk_short_raptor": "Raptor +50%",
+	"perk_short_mustang03": "Mustang +25%",
+	"perk_short_kenworth": "Kenworth +70%",
+	"perk_short_wrx_sti": "WRX STi +30%",
+	"perk_short_lotus": "Evora S +35%",
+	"perk_short_murcielago": "Murcielago +45%",
+	"perk_short_zonda_f": "Zonda F +60%",
 
 	# Paint swatch names
 	"paint_marine_blue": "Marine Blue",
@@ -86,11 +117,13 @@ const DICT_EN: Dictionary = {
 	"toast_car_switched": "Active vehicle changed!",
 	"toast_car_bought": "Congrats! %s purchased!",
 	"toast_need_cash": "Not enough cash! Need RM %d more.",
+	"toast_need_level_car": "Requires LVL %d to purchase %s!",
 	"toast_buy_first": "Buy this vehicle first.",
 	"toast_buy_first_paint": "Buy this vehicle first to change paint.",
 	"toast_buy_first_finish": "Buy this vehicle first to change finish.",
 	"toast_upg_ok": "%s upgraded!",
 	"toast_upg_fail": "Not enough cash or already MAX level.",
+	"toast_upg_need_lvl": "Requires LVL %d to unlock Stage %d upgrades!",
 	"toast_up_to_date": "Game is already up to date!",
 	"toast_upd_fail": "Failed to check for updates.",
 
@@ -125,6 +158,7 @@ const DICT_EN: Dictionary = {
 	"upd_err_pck_corrupt": "Patch file is too small or corrupted.",
 	"upd_err_save_pck": "Failed to save patch file (Code %d).",
 	"upd_pck_ready": "Patch ready (%.2f MB)! Tap below to close the game, then reopen to activate all changes.",
+
 	# Phase 2: Driving HUD & Controls
 	"hud_ctrl_btn": "CTRL: BTN",
 	"hud_ctrl_wheel": "CTRL: WHEEL",
@@ -216,6 +250,7 @@ const DICT_EN: Dictionary = {
 	"bonus_rain_plain": "Rain +35%",
 	"bonus_night_plain": "Night/Fog +20%",
 	"bonus_safe_cargo": "Safe Cargo +30%",
+	"bonus_level_tag": "LVL %d +%d%%",
 	"hud_dmg_heavy": "HEAVY DAMAGE (%d%%)! Visit Workshop (RM %d)",
 	"hud_dmg_impact": "HEAVY COLLISION! (HP %d%%)",
 	"hud_reset_free": "Vehicle uprighted (Free)",
@@ -253,7 +288,7 @@ const DICT_EN: Dictionary = {
 	"pol_level_reason": "%s  (%d-STAR)",
 	"pol_roadblock": "WARNING: POLICE ROADBLOCK AHEAD!",
 
-	# System Diagnostics (Session-Only, Patch 6.32)
+	# System Diagnostics (Session-Only, Patch 6.32 + Patch 6.42)
 	"diag_auth_title": "SYSTEM DIAGNOSTICS",
 	"diag_auth_prompt": "Enter verification key to continue.",
 	"diag_auth_placeholder": "Verification Key",
@@ -264,6 +299,7 @@ const DICT_EN: Dictionary = {
 	"diag_auth_locked": "Temporarily unavailable (%ds).",
 	"diag_title": "SYSTEM DIAGNOSTICS",
 	"diag_btn_credit": "TEST CREDIT (+RM 1,000,000)",
+	"diag_btn_add_lvl": "+1 LVL (XP)",
 	"diag_btn_chassis_on": "CHASSIS PROTECTION: ON",
 	"diag_btn_chassis_off": "CHASSIS PROTECTION: OFF",
 	"diag_btn_patrol_on": "PATROL BYPASS: ON",
@@ -271,10 +307,17 @@ const DICT_EN: Dictionary = {
 	"diag_btn_boost_on": "BOOST RESERVE: ON",
 	"diag_btn_boost_off": "BOOST RESERVE: OFF",
 	"diag_btn_restore": "RESTORE CHASSIS 100%",
+	"diag_btn_reset_save": "RESET SAVE",
+	"diag_btn_reset_confirm": "CONFIRM RESET?",
 	"diag_status_session": "Session verified (active session only).",
 	"diag_btn_close": "CLOSE",
 	"diag_credit_added": "Test credit applied (+RM 1,000,000). Balance: RM %d",
 	"diag_toast_credit": "Diagnostics: +RM 1,000,000 applied.",
+	"diag_status_lvl_added": "Level increased to LVL %d (+%d XP).",
+	"diag_status_lvl_max": "Already at MAX Level (LVL 25).",
+	"diag_toast_lvl_added": "Diagnostics: Reached LVL %d!",
+	"diag_status_reset_confirm": "Tap RESET again within 3s to confirm fresh save.",
+	"diag_toast_reset_done": "Save reset to LVL 1 (RM 2,500). Returning to Garage...",
 	"diag_state_on": "ENABLED",
 	"diag_state_off": "DISABLED",
 	"diag_status_chassis": "Chassis Protection %s.",
@@ -352,6 +395,7 @@ const DICT_EN: Dictionary = {
 	"shop_short_wanted": "Not enough cash! Need RM %d to clear wanted.",
 	"shop_repaired": "WORKSHOP: Vehicle repaired 100%%! (-RM %d)",
 	"shop_short_rep": "Not enough cash! Workshop needs RM %d.",
+
 	# Patch 6.27a/b: AI Races (Official vs Illegal), Difficulty & Mission Menu
 	"race_s5_drag": "AIRSTRIP 400M DRAG (OFFICIAL)",
 	"race_s8_circuit": "EAST CAPE CIRCUIT (OFFICIAL - 2 LAPS)",
@@ -403,6 +447,7 @@ const DICT_EN: Dictionary = {
 	"ui_mis_locked_tag": "[NIGHT/RAIN ONLY]",
 	"ui_mis_btn_close": "CLOSE",
 	"map_legend_race": "Green: Workshop | Gold: Crate | Cyan: Official Race | Magenta: Illegal Race | Red: Police",
+
 	# Patch 6.28a/b: Coastal Safehouse, Police HQ & Spontaneous Highway Street Races
 	"zone_s4_home": "COASTAL SAFEHOUSE",
 	"zone_s4_police": "CITY POLICE HQ",
@@ -422,6 +467,7 @@ const DICT_EN: Dictionary = {
 	"spont_win": "STREET CHALLENGE WON! [%s] +RM %d%s",
 	"spont_loss": "STREET CHALLENGE LOST! Rival escaped first.",
 	"spont_nearby_toast": "STREET RACER SPOTTED! Pull alongside to challenge!",
+
 	# Patch 6.31: Paid Paint, Finish & 3D Procedural Vinyl Workshop
 	"garage_tab_paint_short": "PAINT",
 	"garage_tab_vinyl": "VINYL",
@@ -487,7 +533,13 @@ const DICT_MS: Dictionary = {
 	"garage_btn_equipped": "KENDERAAN DIPILIH",
 	"garage_btn_select": "GUNA KENDERAAN INI",
 	"garage_btn_buy": "BELI (RM %d)",
+	"garage_btn_buy_locked_lvl": "TERKUNCI (LVL %d)  |  RM %s",
 	"garage_progress": "Misi Siap: %d  |  Peti: %d/40",
+	"garage_perk_prefix": "KELEBIHAN: %s",
+	"garage_xp_lvl": "LVL %d",
+	"garage_xp_bar": "%s / %s XP",
+	"garage_xp_max": "LVL 25  |  MAX",
+	"garage_xp_bonus": "+%d%% RM",
 	"garage_tab_paint": "CAT & KEMASAN",
 	"garage_tab_upg": "NAIK TARAF",
 	"garage_paint_stock_btn": "ASAL",
@@ -506,19 +558,44 @@ const DICT_MS: Dictionary = {
 	"upg_short_weight": "Ringan Casis",
 	"upg_btn_max": "%s  [MAX]",
 	"upg_btn_step": "%s  Lv.%d->%d  (RM %d)",
+	"upg_btn_locked_lvl": "%s  Lv.%d->%d  [LVL %d]",
 
 	# Deskripsi Kereta
 	"car_tagline_galant": "Sedan JDM klasik lincah yang seimbang untuk pemanduan bandar & selekoh.",
 	"car_tagline_hiace": "Van komersial serba boleh dengan tork diesel stabil dan pengendalian mudah.",
 	"car_tagline_f150": "Trak pikap lasak bertenaga tinggi dengan pecutan padu di bandar & lebuh raya.",
 	"car_tagline_silvia": "Kupe drift RWD JDM ikonik dengan respons turbo pantas & imbangan selekoh lincah.",
-	"car_tagline_raptor": "Trak pikap lasak V8 widebody bertork ganas, suspensi tinggi & bonus kargo +45%.",
+	"car_tagline_raptor": "Trak pikap lasak V8 widebody bertork ganas, suspensi tinggi & bonus kargo +50%.",
 	"car_tagline_mustang03": "Kupe otot V8 Amerika SN95 klasik dengan tarikan jalan lurus padu & deruman ekzos garang.",
 	"car_tagline_kenworth": "Kepala treler berat klasik bertork raksasa dan casis kebal di lebuh raya.",
 	"car_tagline_wrx_sti": "Sedan rali turbo AWD ikonik dengan cengkaman selekoh padu & pecutan awal Touge yang mantap.",
 	"car_tagline_lotus": "Kereta sport V6 supercharged ringan dengan cengkaman selekoh tajam & kelajuan puncak menggerunkan.",
 	"car_tagline_murcielago": "Supercar eksotik V12 AWD Itali dengan kelajuan lebuh raya mengganas & corak vinyl jalanan.",
 	"car_tagline_zonda_f": "Hypercar kemuncak karbon V12 ultra-ringan dengan kelajuan puncak menggerunkan & cengkaman luar biasa.",
+
+	# Patch 6.42: Kelebihan Kenderaan (Lencana Garaj & Tag Ganjaran)
+	"perk_galant": "Kereta Permulaan Seimbang",
+	"perk_hiace": "Misi Kargo +25%",
+	"perk_f150": "Misi Kargo +40%",
+	"perk_silvia": "Lumba Haram / Malam +20%",
+	"perk_raptor": "Misi Kargo +50% & Off-Road",
+	"perk_mustang03": "Lumba Jalanan & Spontan +25%",
+	"perk_kenworth": "Misi Kargo Berat +70%",
+	"perk_wrx_sti": "Lumba Hujan / Touge +30%",
+	"perk_lotus": "Semua Perlumbaan +35%",
+	"perk_murcielago": "Semua Perlumbaan +45%",
+	"perk_zonda_f": "Semua Perlumbaan +60%",
+	"perk_short_galant": "",
+	"perk_short_hiace": "Hiace +25%",
+	"perk_short_f150": "F-150 +40%",
+	"perk_short_silvia": "Silvia +20%",
+	"perk_short_raptor": "Raptor +50%",
+	"perk_short_mustang03": "Mustang +25%",
+	"perk_short_kenworth": "Kenworth +70%",
+	"perk_short_wrx_sti": "WRX STi +30%",
+	"perk_short_lotus": "Evora S +35%",
+	"perk_short_murcielago": "Murcielago +45%",
+	"perk_short_zonda_f": "Zonda F +60%",
 
 	# Nama Warna Cat
 	"paint_marine_blue": "Biru Marin",
@@ -534,11 +611,13 @@ const DICT_MS: Dictionary = {
 	"toast_car_switched": "Kenderaan aktif ditukar!",
 	"toast_car_bought": "Tahniah! %s berjaya dibeli!",
 	"toast_need_cash": "Duit tidak cukup! Perlukan RM %d lagi.",
+	"toast_need_level_car": "Perlukan LVL %d untuk beli %s!",
 	"toast_buy_first": "Beli kenderaan ini dahulu.",
 	"toast_buy_first_paint": "Beli kenderaan ini dahulu untuk tukar cat.",
 	"toast_buy_first_finish": "Beli kenderaan ini dahulu untuk tukar kemasan.",
 	"toast_upg_ok": "Naik taraf %s berjaya!",
 	"toast_upg_fail": "Duit tidak cukup atau sudah tahap MAX.",
+	"toast_upg_need_lvl": "Perlukan LVL %d untuk buka naik taraf Tahap %d!",
 	"toast_up_to_date": "Game sudah versi terkini!",
 	"toast_upd_fail": "Gagal semak kemas kini.",
 
@@ -573,6 +652,7 @@ const DICT_MS: Dictionary = {
 	"upd_err_pck_corrupt": "Fail patch terlalu kecil atau rosak.",
 	"upd_err_save_pck": "Gagal menyimpan fail patch (Kod %d).",
 	"upd_pck_ready": "Patch siap (%.2f MB)! Tekan butang di bawah untuk tutup game, kemudian buka semula supaya semua perubahan aktif sepenuhnya.",
+
 	# Fasa 2: HUD Pemanduan & Kawalan
 	"hud_ctrl_btn": "KAWAL: BTN",
 	"hud_ctrl_wheel": "KAWAL: STERENG",
@@ -664,6 +744,7 @@ const DICT_MS: Dictionary = {
 	"bonus_rain_plain": "Hujan +35%",
 	"bonus_night_plain": "Malam/Kabus +20%",
 	"bonus_safe_cargo": "Kargo Selamat +30%",
+	"bonus_level_tag": "LVL %d +%d%%",
 	"hud_dmg_heavy": "ROSAK TERUK (%d%%)! Ke Bengkel (RM %d)",
 	"hud_dmg_impact": "PERLANGGARAN KUAT! (HP %d%%)",
 	"hud_reset_free": "Kereta ditegakkan semula (Percuma)",
@@ -701,7 +782,7 @@ const DICT_MS: Dictionary = {
 	"pol_level_reason": "%s  (%d BINTANG)",
 	"pol_roadblock": "AMARAN: SEKATAN JALAN RAYA DI HADAPAN!",
 
-	# Diagnostik Sistem (Sesi Aktif Sahaja, Patch 6.32)
+	# Diagnostik Sistem (Sesi Aktif Sahaja, Patch 6.32 + Patch 6.42)
 	"diag_auth_title": "DIAGNOSTIK SISTEM",
 	"diag_auth_prompt": "Masukkan kunci pengesahan untuk meneruskan.",
 	"diag_auth_placeholder": "Kunci Pengesahan",
@@ -712,6 +793,7 @@ const DICT_MS: Dictionary = {
 	"diag_auth_locked": "Tidak tersedia buat sementara (%ds).",
 	"diag_title": "DIAGNOSTIK SISTEM",
 	"diag_btn_credit": "KREDIT UJIAN (+RM 1,000,000)",
+	"diag_btn_add_lvl": "+1 LVL (XP)",
 	"diag_btn_chassis_on": "PERLINDUNGAN CASIS: ON",
 	"diag_btn_chassis_off": "PERLINDUNGAN CASIS: OFF",
 	"diag_btn_patrol_on": "PINTASAN RONDAAN: ON",
@@ -719,10 +801,17 @@ const DICT_MS: Dictionary = {
 	"diag_btn_boost_on": "SIMPANAN BOOST: ON",
 	"diag_btn_boost_off": "SIMPANAN BOOST: OFF",
 	"diag_btn_restore": "PULIH CASIS 100%",
+	"diag_btn_reset_save": "RESET SIMPANAN",
+	"diag_btn_reset_confirm": "SAHKAN RESET?",
 	"diag_status_session": "Sesi disahkan (sesi aktif sahaja).",
 	"diag_btn_close": "TUTUP",
 	"diag_credit_added": "Kredit ujian ditambah (+RM 1,000,000). Baki: RM %d",
 	"diag_toast_credit": "Diagnostik: +RM 1,000,000 ditambah.",
+	"diag_status_lvl_added": "Tahap dinaikkan ke LVL %d (+%d XP).",
+	"diag_status_lvl_max": "Sudah mencapai Tahap Maksimum (LVL 25).",
+	"diag_toast_lvl_added": "Diagnostik: Mencapai LVL %d!",
+	"diag_status_reset_confirm": "Tekan RESET sekali lagi dalam 3 saat untuk sahkan.",
+	"diag_toast_reset_done": "Simpanan direset ke LVL 1 (RM 2,500). Kembali ke Garaj...",
 	"diag_state_on": "DIAKTIFKAN",
 	"diag_state_off": "DIMATIKAN",
 	"diag_status_chassis": "Perlindungan Casis %s.",
@@ -800,6 +889,7 @@ const DICT_MS: Dictionary = {
 	"shop_short_wanted": "Duit tidak cukup! Perlukan RM %d untuk padam polis.",
 	"shop_repaired": "BENGKEL: Kenderaan dibaiki 100%%! (-RM %d)",
 	"shop_short_rep": "Duit tidak cukup! Bengkel perlukan RM %d.",
+
 	# Patch 6.27a/b: Perlumbaan AI (Rasmi vs Haram), Tahap Kesukaran & Menu Misi
 	"race_s5_drag": "DRAG 400M LANDASAN (RASMI)",
 	"race_s8_circuit": "LITAR TANJUNG TIMUR (RASMI - 2 PUS.)",
@@ -851,6 +941,7 @@ const DICT_MS: Dictionary = {
 	"ui_mis_btn_close": "TUTUP",
 	"ui_race_btn_cancel": "BATAL",
 	"map_legend_race": "Hijau: Bengkel | Emas: Peti | Biru: Lumba Rasmi | Ungu: Lumba Haram | Merah: Polis",
+
 	# Patch 6.28a/b: Rumah Pemain Tepi Pantai, Balai Polis & Cabaran Spontan Lebuhraya
 	"zone_s4_home": "RUMAH TEPI PANTAI (SAFEHOUSE)",
 	"zone_s4_police": "BALAI POLIS PUSAT BANDAR",
@@ -870,6 +961,7 @@ const DICT_MS: Dictionary = {
 	"spont_win": "MENANG CABARAN LUMBA! [%s] +RM %d%s",
 	"spont_loss": "KALAH CABARAN LUMBA! Lawan sampai penamat dulu.",
 	"spont_nearby_toast": "PELUMBA LIAR DIKESAN! Rapat di sebelah untuk cabar lumba!",
+
 	# Patch 6.31: Bengkel Cat Berbayar, Kemasan & Vinyl Prosedural 3D
 	"garage_tab_paint_short": "CAT",
 	"garage_tab_vinyl": "VINYL",

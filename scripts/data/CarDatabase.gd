@@ -5,6 +5,8 @@ const Loc = preload("res://scripts/utils/Loc.gd")
 
 const MAX_UPGRADE_STAGE := 4
 const DEFAULT_CAR_ID := "mitsubishi_galant_1993"
+const UPGRADE_STAGE3_REQ_LEVEL := 5
+const UPGRADE_STAGE4_REQ_LEVEL := 10
 
 
 static func get_all_cars() -> Array[Dictionary]:
@@ -15,21 +17,27 @@ static func get_all_cars() -> Array[Dictionary]:
 			"name": "Mitsubishi Galant 1993",
 			"tagline": Loc.t("car_tagline_galant"),
 			"price": 0,
+			"req_level": 1,
+			"perk_type": "balanced",
+			"perk_bonus": 0.0,
+			"perk_key": "perk_galant",
+			"perk_short_key": "perk_short_galant",
+			"perk_accent": "cyan",
 			"custom_model_path": "res://assets/custom_vehicles/1993_mitsubishi_galant/scene.gltf",
 			"model_yaw_deg": 0.0,
 			"target_length": 4.45,
 			"target_width": 1.88,
 			"showroom_cam_dist": 6.8,
 			"preserve_livery": true,
-			"mass": 1240.0,
-			"peak_engine_torque": 255.0,
+			"mass": 1260.0,
+			"peak_engine_torque": 240.0,
 			"final_drive": 4.25,
-			"max_rpm": 7400.0,
-			"redline_rpm": 6900.0,
+			"max_rpm": 7200.0,
+			"redline_rpm": 6700.0,
 			"aero_drag_coeff": 0.39,
-			"front_lateral_grip": 6.5,
-			"rear_lateral_grip": 6.6,
-			"brake_force_max": 7800.0,
+			"front_lateral_grip": 6.2,
+			"rear_lateral_grip": 6.3,
+			"brake_force_max": 7600.0,
 			"suspension_rest_dist": 0.40
 		},
 		{
@@ -37,22 +45,28 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "diesel_van",
 			"name": "Toyota Hiace 2005",
 			"tagline": Loc.t("car_tagline_hiace"),
-			"price": 35000,
+			"price": 70000,
+			"req_level": 2,
+			"perk_type": "cargo",
+			"perk_bonus": 0.25,
+			"perk_key": "perk_hiace",
+			"perk_short_key": "perk_short_hiace",
+			"perk_accent": "cyan",
 			"custom_model_path": "res://assets/custom_vehicles/2005_toyota_hiace/scene.gltf",
 			"model_yaw_deg": 90.0,
 			"target_length": 4.75,
 			"target_width": 1.92,
 			"showroom_cam_dist": 7.4,
 			"preserve_livery": true,
-			"mass": 1850.0,
-			"peak_engine_torque": 325.0,
+			"mass": 1880.0,
+			"peak_engine_torque": 320.0,
 			"final_drive": 4.30,
-			"max_rpm": 5600.0,
-			"redline_rpm": 5100.0,
+			"max_rpm": 5500.0,
+			"redline_rpm": 5000.0,
 			"aero_drag_coeff": 0.54,
-			"front_lateral_grip": 5.8,
-			"rear_lateral_grip": 6.1,
-			"brake_force_max": 9400.0,
+			"front_lateral_grip": 5.6,
+			"rear_lateral_grip": 5.9,
+			"brake_force_max": 9200.0,
 			"suspension_rest_dist": 0.44
 		},
 		{
@@ -60,22 +74,28 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "v8_truck",
 			"name": "Ford F-150 2015",
 			"tagline": Loc.t("car_tagline_f150"),
-			"price": 85000,
+			"price": 170000,
+			"req_level": 4,
+			"perk_type": "cargo",
+			"perk_bonus": 0.40,
+			"perk_key": "perk_f150",
+			"perk_short_key": "perk_short_f150",
+			"perk_accent": "cyan",
 			"custom_model_path": "res://assets/custom_vehicles/2015_ford_f-150/scene.gltf",
 			"model_yaw_deg": 90.0,
 			"target_length": 5.15,
 			"target_width": 2.08,
 			"showroom_cam_dist": 8.0,
 			"preserve_livery": true,
-			"mass": 2050.0,
-			"peak_engine_torque": 450.0,
+			"mass": 2060.0,
+			"peak_engine_torque": 445.0,
 			"final_drive": 3.90,
-			"max_rpm": 6600.0,
-			"redline_rpm": 6100.0,
+			"max_rpm": 6500.0,
+			"redline_rpm": 6000.0,
 			"aero_drag_coeff": 0.48,
-			"front_lateral_grip": 6.4,
-			"rear_lateral_grip": 6.6,
-			"brake_force_max": 11000.0,
+			"front_lateral_grip": 6.3,
+			"rear_lateral_grip": 6.5,
+			"brake_force_max": 10800.0,
 			"suspension_rest_dist": 0.46
 		},
 		{
@@ -83,7 +103,13 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "jdm_i4",
 			"name": "Nissan Silvia S15",
 			"tagline": Loc.t("car_tagline_silvia"),
-			"price": 115000,
+			"price": 230000,
+			"req_level": 5,
+			"perk_type": "illegal_night",
+			"perk_bonus": 0.20,
+			"perk_key": "perk_silvia",
+			"perk_short_key": "perk_short_silvia",
+			"perk_accent": "gold",
 			"custom_model_path": "res://assets/custom_vehicles/nissan_silvia_s15/scene.gltf",
 			"model_yaw_deg": 180.0,
 			"target_length": 4.44,
@@ -91,14 +117,14 @@ static func get_all_cars() -> Array[Dictionary]:
 			"showroom_cam_dist": 6.6,
 			"preserve_livery": true,
 			"mass": 1210.0,
-			"peak_engine_torque": 345.0,
+			"peak_engine_torque": 355.0,
 			"final_drive": 4.15,
 			"max_rpm": 8000.0,
 			"redline_rpm": 7500.0,
 			"aero_drag_coeff": 0.33,
 			"front_lateral_grip": 7.2,
 			"rear_lateral_grip": 6.4,
-			"brake_force_max": 9600.0,
+			"brake_force_max": 9800.0,
 			"suspension_rest_dist": 0.35
 		},
 		{
@@ -106,21 +132,27 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "v8_raptor",
 			"name": "Ford F-150 SVT Raptor 2010",
 			"tagline": Loc.t("car_tagline_raptor"),
-			"price": 165000,
+			"price": 330000,
+			"req_level": 7,
+			"perk_type": "cargo",
+			"perk_bonus": 0.50,
+			"perk_key": "perk_raptor",
+			"perk_short_key": "perk_short_raptor",
+			"perk_accent": "cyan",
 			"custom_model_path": "res://assets/custom_vehicles/2010_ford_f-150_raptor_svt/scene.gltf",
 			"model_yaw_deg": 180.0,
 			"target_length": 5.30,
 			"target_width": 2.22,
 			"showroom_cam_dist": 8.4,
 			"preserve_livery": true,
-			"mass": 2380.0,
-			"peak_engine_torque": 540.0,
+			"mass": 2360.0,
+			"peak_engine_torque": 545.0,
 			"final_drive": 4.10,
 			"max_rpm": 6800.0,
 			"redline_rpm": 6300.0,
-			"aero_drag_coeff": 0.46,
-			"front_lateral_grip": 6.8,
-			"rear_lateral_grip": 6.9,
+			"aero_drag_coeff": 0.45,
+			"front_lateral_grip": 6.9,
+			"rear_lateral_grip": 7.0,
 			"brake_force_max": 12800.0,
 			"suspension_rest_dist": 0.50
 		},
@@ -129,22 +161,28 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "v8_raptor",
 			"name": "Ford Mustang GT '03",
 			"tagline": Loc.t("car_tagline_mustang03"),
-			"price": 210000,
+			"price": 420000,
+			"req_level": 8,
+			"perk_type": "street_spont",
+			"perk_bonus": 0.25,
+			"perk_key": "perk_mustang03",
+			"perk_short_key": "perk_short_mustang03",
+			"perk_accent": "gold",
 			"custom_model_path": "res://assets/custom_vehicles/ford_mustang_gt_2003/scene.gltf",
 			"model_yaw_deg": 180.0,
 			"target_length": 4.65,
 			"target_width": 1.95,
 			"showroom_cam_dist": 6.9,
 			"preserve_livery": true,
-			"mass": 1510.0,
-			"peak_engine_torque": 495.0,
+			"mass": 1500.0,
+			"peak_engine_torque": 510.0,
 			"final_drive": 3.85,
-			"max_rpm": 7000.0,
-			"redline_rpm": 6500.0,
-			"aero_drag_coeff": 0.35,
-			"front_lateral_grip": 7.1,
-			"rear_lateral_grip": 6.5,
-			"brake_force_max": 11200.0,
+			"max_rpm": 7100.0,
+			"redline_rpm": 6600.0,
+			"aero_drag_coeff": 0.34,
+			"front_lateral_grip": 7.2,
+			"rear_lateral_grip": 6.7,
+			"brake_force_max": 11500.0,
 			"suspension_rest_dist": 0.37
 		},
 		{
@@ -152,7 +190,13 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "heavy_diesel",
 			"name": "Kenworth W900",
 			"tagline": Loc.t("car_tagline_kenworth"),
-			"price": 240000,
+			"price": 480000,
+			"req_level": 9,
+			"perk_type": "cargo",
+			"perk_bonus": 0.70,
+			"perk_key": "perk_kenworth",
+			"perk_short_key": "perk_short_kenworth",
+			"perk_accent": "cyan",
 			"custom_model_path": "res://assets/custom_vehicles/kenworth_w900/scene.gltf",
 			"model_yaw_deg": 90.0,
 			"target_length": 7.40,
@@ -160,14 +204,14 @@ static func get_all_cars() -> Array[Dictionary]:
 			"showroom_cam_dist": 10.6,
 			"preserve_livery": true,
 			"mass": 4200.0,
-			"peak_engine_torque": 740.0,
+			"peak_engine_torque": 760.0,
 			"final_drive": 4.65,
 			"max_rpm": 4400.0,
 			"redline_rpm": 3950.0,
 			"aero_drag_coeff": 0.85,
-			"front_lateral_grip": 5.3,
-			"rear_lateral_grip": 5.9,
-			"brake_force_max": 16800.0,
+			"front_lateral_grip": 5.4,
+			"rear_lateral_grip": 6.0,
+			"brake_force_max": 17200.0,
 			"suspension_rest_dist": 0.52
 		},
 		{
@@ -175,22 +219,28 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "jdm_i4",
 			"name": "Subaru Impreza WRX STi",
 			"tagline": Loc.t("car_tagline_wrx_sti"),
-			"price": 285000,
+			"price": 570000,
+			"req_level": 11,
+			"perk_type": "rain_touge",
+			"perk_bonus": 0.30,
+			"perk_key": "perk_wrx_sti",
+			"perk_short_key": "perk_short_wrx_sti",
+			"perk_accent": "gold",
 			"custom_model_path": "res://assets/custom_vehicles/subaru_impreza_wrx_sti/scene.gltf",
 			"model_yaw_deg": 180.0,
 			"target_length": 4.50,
 			"target_width": 1.97,
 			"showroom_cam_dist": 6.7,
 			"preserve_livery": true,
-			"mass": 1440.0,
-			"peak_engine_torque": 455.0,
+			"mass": 1420.0,
+			"peak_engine_torque": 470.0,
 			"final_drive": 4.18,
-			"max_rpm": 7900.0,
-			"redline_rpm": 7400.0,
-			"aero_drag_coeff": 0.34,
-			"front_lateral_grip": 7.7,
-			"rear_lateral_grip": 7.8,
-			"brake_force_max": 11800.0,
+			"max_rpm": 8000.0,
+			"redline_rpm": 7500.0,
+			"aero_drag_coeff": 0.33,
+			"front_lateral_grip": 7.8,
+			"rear_lateral_grip": 7.9,
+			"brake_force_max": 12400.0,
 			"suspension_rest_dist": 0.40
 		},
 		{
@@ -198,22 +248,28 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "v6_sport",
 			"name": "Lotus Evora S",
 			"tagline": Loc.t("car_tagline_lotus"),
-			"price": 420000,
+			"price": 840000,
+			"req_level": 14,
+			"perk_type": "all_races",
+			"perk_bonus": 0.35,
+			"perk_key": "perk_lotus",
+			"perk_short_key": "perk_short_lotus",
+			"perk_accent": "gold",
 			"custom_model_path": "res://assets/custom_vehicles/Lotus_Evora_S/scene.gltf",
 			"model_yaw_deg": 180.0,
 			"target_length": 4.44,
 			"target_width": 2.01,
 			"showroom_cam_dist": 6.7,
 			"preserve_livery": true,
-			"mass": 1320.0,
-			"peak_engine_torque": 445.0,
+			"mass": 1310.0,
+			"peak_engine_torque": 480.0,
 			"final_drive": 4.05,
-			"max_rpm": 8200.0,
-			"redline_rpm": 7700.0,
-			"aero_drag_coeff": 0.31,
-			"front_lateral_grip": 7.6,
-			"rear_lateral_grip": 7.8,
-			"brake_force_max": 11500.0,
+			"max_rpm": 8300.0,
+			"redline_rpm": 7800.0,
+			"aero_drag_coeff": 0.30,
+			"front_lateral_grip": 8.0,
+			"rear_lateral_grip": 8.2,
+			"brake_force_max": 13200.0,
 			"suspension_rest_dist": 0.34
 		},
 		{
@@ -221,22 +277,28 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "v6_sport",
 			"name": "Lamborghini Murcielago LP640",
 			"tagline": Loc.t("car_tagline_murcielago"),
-			"price": 750000,
+			"price": 1500000,
+			"req_level": 18,
+			"perk_type": "all_races",
+			"perk_bonus": 0.45,
+			"perk_key": "perk_murcielago",
+			"perk_short_key": "perk_short_murcielago",
+			"perk_accent": "gold",
 			"custom_model_path": "res://assets/custom_vehicles/lamborghini_murcielago_lp640/scene.gltf",
 			"model_yaw_deg": 180.0,
 			"target_length": 4.61,
 			"target_width": 2.18,
 			"showroom_cam_dist": 6.9,
 			"preserve_livery": true,
-			"mass": 1640.0,
-			"peak_engine_torque": 600.0,
+			"mass": 1560.0,
+			"peak_engine_torque": 630.0,
 			"final_drive": 3.72,
-			"max_rpm": 8500.0,
-			"redline_rpm": 8000.0,
-			"aero_drag_coeff": 0.28,
-			"front_lateral_grip": 8.1,
-			"rear_lateral_grip": 8.3,
-			"brake_force_max": 14600.0,
+			"max_rpm": 8600.0,
+			"redline_rpm": 8100.0,
+			"aero_drag_coeff": 0.27,
+			"front_lateral_grip": 8.4,
+			"rear_lateral_grip": 8.6,
+			"brake_force_max": 15400.0,
 			"suspension_rest_dist": 0.32
 		},
 		{
@@ -244,22 +306,28 @@ static func get_all_cars() -> Array[Dictionary]:
 			"sound_profile": "v6_sport",
 			"name": "Pagani Zonda F",
 			"tagline": Loc.t("car_tagline_zonda_f"),
-			"price": 1500000,
+			"price": 3000000,
+			"req_level": 23,
+			"perk_type": "all_races",
+			"perk_bonus": 0.60,
+			"perk_key": "perk_zonda_f",
+			"perk_short_key": "perk_short_zonda_f",
+			"perk_accent": "gold",
 			"custom_model_path": "res://assets/custom_vehicles/pagani_zonda_f/scene.gltf",
 			"model_yaw_deg": 180.0,
 			"target_length": 4.41,
 			"target_width": 2.14,
 			"showroom_cam_dist": 6.7,
 			"preserve_livery": true,
-			"mass": 1260.0,
-			"peak_engine_torque": 660.0,
+			"mass": 1230.0,
+			"peak_engine_torque": 710.0,
 			"final_drive": 3.55,
-			"max_rpm": 8800.0,
-			"redline_rpm": 8300.0,
-			"aero_drag_coeff": 0.24,
-			"front_lateral_grip": 8.6,
-			"rear_lateral_grip": 8.8,
-			"brake_force_max": 16200.0,
+			"max_rpm": 9000.0,
+			"redline_rpm": 8500.0,
+			"aero_drag_coeff": 0.23,
+			"front_lateral_grip": 8.9,
+			"rear_lateral_grip": 9.1,
+			"brake_force_max": 17400.0,
 			"suspension_rest_dist": 0.30
 		}
 	]
@@ -384,6 +452,41 @@ static func get_car_by_id(car_id: String) -> Dictionary:
 		if str(c["id"]) == car_id:
 			return c
 	return cars[0]
+
+
+static func get_car_required_level(car_id: String) -> int:
+	var car_info: Dictionary = get_car_by_id(car_id)
+	return maxi(int(car_info.get("req_level", 1)), 1)
+
+
+static func get_car_perk_info(car_id: String) -> Dictionary:
+	var car_info: Dictionary = get_car_by_id(car_id)
+	var p_key: String = str(car_info.get("perk_key", "perk_galant"))
+	var s_key: String = str(car_info.get("perk_short_key", "perk_short_galant"))
+	var out: Dictionary = {
+		"type": str(car_info.get("perk_type", "balanced")),
+		"bonus": float(car_info.get("perk_bonus", 0.0)),
+		"label": Loc.t(p_key),
+		"short_tag": Loc.t(s_key),
+		"accent": str(car_info.get("perk_accent", "cyan"))
+	}
+	return out
+
+
+static func get_upgrade_required_level(next_stage: int) -> int:
+	if next_stage >= 4:
+		return UPGRADE_STAGE4_REQ_LEVEL
+	if next_stage == 3:
+		return UPGRADE_STAGE3_REQ_LEVEL
+	return 1
+
+
+static func get_max_unlocked_upgrade_stage(player_level: int) -> int:
+	if player_level >= UPGRADE_STAGE4_REQ_LEVEL:
+		return MAX_UPGRADE_STAGE
+	if player_level >= UPGRADE_STAGE3_REQ_LEVEL:
+		return 3
+	return 2
 
 
 const VINYL_COLOR_CHANGE_COST := 1000
@@ -677,8 +780,8 @@ static func compute_upgraded_profile(car_id: String, custom: Dictionary) -> Dict
 		"mass": float(base["mass"]) * (1.0 - float(weight_lvl) * 0.055),
 		"peak_engine_torque": float(base["peak_engine_torque"]) * (1.0 + float(eng_lvl) * 0.20),
 		"final_drive": float(base["final_drive"]) * (1.0 - float(eng_lvl) * 0.025),
-		"max_rpm": float(base.get("max_rpm", 7400.0)) + rpm_bonus,
-		"redline_rpm": float(base.get("redline_rpm", 6900.0)) + rpm_bonus,
+		"max_rpm": float(base.get("max_rpm", 7200.0)) + rpm_bonus,
+		"redline_rpm": float(base.get("redline_rpm", 6700.0)) + rpm_bonus,
 		"aero_drag_coeff": float(base.get("aero_drag_coeff", 0.44)) * (1.0 - float(eng_lvl) * 0.055),
 		"front_lateral_grip": float(base["front_lateral_grip"]) + float(tire_lvl) * 0.48,
 		"rear_lateral_grip": float(base["rear_lateral_grip"]) + float(tire_lvl) * 0.42,
@@ -689,7 +792,8 @@ static func compute_upgraded_profile(car_id: String, custom: Dictionary) -> Dict
 	return out
 
 
-# Computes normalized 0..100 UI bar scores for Garage display
+# Patch 6.42a: Calibrated 0..100 Garage stat bars across all 11 vehicles
+# Galant RM 0 stays well below Speed 100 even at Max 4; only Pagani Zonda F hits Speed 100 at Stock.
 static func compute_stat_bars(car_id: String, custom: Dictionary) -> Dictionary:
 	var prof: Dictionary = compute_upgraded_profile(car_id, custom)
 	var torque: float = float(prof["peak_engine_torque"])
@@ -699,12 +803,12 @@ static func compute_stat_bars(car_id: String, custom: Dictionary) -> Dictionary:
 	var brk: float = float(prof["brake_force_max"])
 
 	var pwr_ratio: float = torque / maxf(mass_v * 0.001, 0.5)
-	var speed_score: float = (pwr_ratio / 390.0) * 62.0 + (max_rpm_v / 8800.0) * 38.0
+	var speed_score: float = (pwr_ratio / 550.0) * 65.0 + ((max_rpm_v - 1500.0) / 7200.0) * 35.0
 	var out: Dictionary = {
-		"power": int(clampf((torque / 920.0) * 100.0, 22.0, 100.0)),
-		"speed": int(clampf(speed_score, 26.0, 100.0)),
-		"grip": int(clampf((grip / 9.2) * 100.0, 25.0, 100.0)),
-		"brake": int(clampf((brk / 20500.0) * 100.0, 25.0, 100.0))
+		"power": int(clampf((torque / 960.0) * 100.0, 20.0, 100.0)),
+		"speed": int(clampf(speed_score, 20.0, 100.0)),
+		"grip": int(clampf(((grip - 4.2) / 5.4) * 100.0, 20.0, 100.0)),
+		"brake": int(clampf((brk / 20500.0) * 100.0, 20.0, 100.0))
 	}
 	return out
 

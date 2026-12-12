@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : PATCH 6.41 SIAP (5/5 KERETA BAHARU LENGKAP: LAMBORGHINI MURCIELAGO LP640 & PAGANI ZONDA F) | SEDIA FULL APK BESAR & FASA SETERUSNYA
+Fasa Terkini     : PATCH 6.42a SIAP (LOC.GD + TALAAN 11 KERETA HARGA 2X & KALIBRASI BAR) | SEDIA PATCH 6.42b (LVL 1-25 3X XP & BONUS PERK)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -40,6 +40,8 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 10. CI VERSION OFFSET: Workflow `.github/workflows/build-apk.yml` menggunakan
     `VERSION_OFFSET=110` supaya nombor versi sentiasa menyambung melebihi `#113`
     (`v1.1.3`). JANGAN padam `VERSION_OFFSET=110`.
+11. BAHASA PERBUALAN & TEKS GAME: Kekal gunakan Bahasa Melayu Malaysia / Sabahan
+    dan English sahaja. JANGAN gunakan perkataan Bahasa Indonesia.
 
 --------------------------------------------------------------------------------
 2. PELAN INDUK PETA 8 KM x 2 KM — 16/16 ZON & 4/4 FASA SELESAI PENUH!
@@ -66,154 +68,88 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - Zone_S7 (`+2500..+3500`) : Pekan Pantai & Resort         — [SIAP: Patch 6.21]
     - Zone_S8 (`+3500..+4520`) : Tanjung Timur & Litar Drift   — [SIAP: Patch 6.21]
 
-- Jadual 4 Fasa Pengisian Peta 8 km x 2 km (SEMUA SIAP):
-  * [SIAP] Fasa 1 (Patch 6.19): Pengisian 3D 4 Zon Berhampiran Bandar (S3, S5, S6 & N4).
-  * [SIAP] Fasa 2 (Patch 6.20): Pengisian 3D Kelompok Barat + Variasi Muka Bumi (S1, S2, N1, N2 & N3).
-  * [SIAP] Fasa 3 (Patch 6.21): Pengisian 3D Kelompok Timur + Sungai/Jambatan & Touge 2 (N5, N6, N7, N8, S7 & S8).
-  * [SIAP] Fasa 4 (Patch 6.22): 6 misi baharu jarak jauh/rentas zon (12 misi keseluruhan),
-                                20 peti wang tersembunyi baharu (40 peti keseluruhan) & laluan pejalan kaki zon baharu.
-
 --------------------------------------------------------------------------------
-3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.41)
+3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.42a)
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
-[SIAP] HOTFIX 6.11 — Betulkan arah yaw Mitsubishi Galant 1993 -> 0.0 darjah (`pck_patch`).
-[SIAP] PATCH 6.12 — Baiki kereta berbayar (Pilihan B) & sistem jana pendapatan baharu (`pck_patch`).
-[SIAP] PATCH 6.13 — Baiki sambungan tanjakan Touge & stunt + bangunan bandar hidup (`pck_patch`).
-[SIAP] PATCH 6.14 (v2) — Kaki lima 3D, NPC pejalan kaki terkawal, lintasan zebra, lampu isyarat 3D, bangunan terperinci & NPC trafik 8/12/16 (`pck_patch`).
-[SIAP] PATCH 6.16 — Peluang lari polis ikut tahap upgrade kereta & 3 bukit Touge solid bertingkat (`pck_patch`).
-[SIAP] PATCH 6.17 — Fasa 1 rangka peta 4 km x 1 km & batas peta terpusat (`pck_patch`).
-[SIAP] PATCH 6.18 — Rangka peta 8 km x 2 km (16 zon), 2D Zone Culling, lebuhraya 8 km & 9 bengkel (`pck_patch`).
-[SIAP] PATCH 6.19 — Fasa 1 pengisian 3D 4 zon (S3, S5, S6 & N4) (`pck_patch`).
-[SIAP] PATCH 6.20 — Fasa 2 pengisian 3D 5 zon Kelompok Barat + variasi muka bumi (S1, S2, N1, N2 & N3) (`pck_patch`).
-[SIAP] PATCH 6.21 — Fasa 3 pengisian 3D 6 zon Kelompok Timur + variasi muka bumi (N5, N6, N7, N8, S7 & S8) (`pck_patch`).
-[SIAP] PATCH 6.22 — Fasa 4 misi jarak jauh 8 km (12 misi), 40 peti wang tersembunyi & pejalan kaki 16 zon (`pck_patch`).
-[SIAP] PATCH 6.23 — Ikon aplikasi baharu (Android Adaptive Icon) & skrin pelancaran 10 saat (5s Godot + 5s Splash 16:9) (`full_apk`).
-[SIAP] HOTFIX 6.24 — Kecualikan `assets/icons/*` & `assets/ui/*` daripada `AndroidPatch` (`pck_patch`).
-[SIAP] PATCH 6.25 — Fasa 1 Dwibahasa EN Default / MY Malaysia + reset save sekali sahaja (`SAVE_SCHEMA_VERSION = 2`) (`pck_patch`).
-[SIAP] PATCH 6.26 — Fasa 2 Dwibahasa penuh (HUD, Tetapan, 16 zon, 12 misi, polis, bengkel & kamera) (`full_apk`).
-[SIAP] PATCH 6.27a — Teras enjin lumba AI (`RacerAI.gd`), 5 laluan (2 Rasmi vs 3 Haram), kunci polis/trafik & 3 tahap kesukaran (`pck_patch`).
-[SIAP] PATCH 6.27b — UI pilih tahap kesukaran lumba, menu senarai misi/lumba AI, GPS & penanda peta AI (`pck_patch`).
-[SIAP] PATCH 6.28a — Fix bug auto-reverse Settings (`ui_hold_brake`), Rumah Pemain Tepi Pantai S4 & Balai Polis IPD (`pck_patch`).
-[SIAP] PATCH 6.28b — Cabaran spontan lumba haram lebuhraya (`CABAR LUMBA!`) semasa Free Roam Malam/Hujan (`pck_patch`).
-[SIAP] PATCH 6.29 — Kenderaan pemain ke-5: 2010 Ford F-150 SVT Raptor (Bonus Kargo +45%) (`pck_patch`).
-[SIAP] PATCH 6.30a — Kereta sport eksklusif pemain ke-6: Lotus Evora S + Raptor AI & tapisan cat (`pck_patch`).
-[SIAP] PATCH 6.30b — Audio enjin prosedural 4 profil (V6 Supercharged / V8 / Diesel / JDM), fix NOS 1-ibu-jari & FOV kamera NOS (`pck_patch`).
-[SIAP] PATCH 6.31 — Sistem Cat, Kemasan & 5 Corak Vinyl Prosedural 3D Berbayar Cara A + pratonton 360 Garaj (`pck_patch`).
-[SIAP] PATCH 6.32 — Panel Diagnostik Sesi Dilindungi Digest SHA-256 64-Pusingan (`salt: AO_632_K9x#7mQ2`), pintu masuk senyap 7 ketikan, kunci 60 saat statik, label neutral EN/MY, serta pengecualian folder Raptor 2010 & Lotus Evora S daripada `AndroidPatch` (jimat ~12.3 MB). Terbina penuh dalam Full APK Pasca-6.32.
-[SIAP] HOTFIX CI (PASCA-6.32) — Penyelarasan `VERSION_OFFSET=110` Dalam Workflow GitHub Actions.
-[SIAP] PATCH 6.33 — Joystick Terapung Gaya MLBB, 4 Pilihan Kawalan Di Settings & Talaan Fizik Stereng Analog (`pck_patch`).
-[SIAP] HOTFIX 6.33b — Settings 2 Tab (Pilihan A), HUD Atas Besar & Fix Cache `Loc.gd` Untuk Full APK (`full_apk`).
-[SIAP] PATCH 6.34 — Pilihan Auto Acceleration (MANUAL / AUTO) & Sentuh Joystick Auto Minyak (`pck_patch`).
-[SIAP] PATCH 6.35 — Joystick Undur Kelajuan Rendah, Perlindungan Safe Area Kamera (Pilihan 1) & Talaan Sensitiviti Polis (`pck_patch`).
-[SIAP — UJIAN PCK_PATCH] PATCH 6.36 + HOTFIX 6.36b & 6.36c — Fasa 1 Karakter Gaya GTA (`Male Character PS1-Style`), suis keluar/masuk kereta, baiki skala via `Skeleton3D`, lompatan 3-fasa, `trigger_knockdown` & kereta NPC/Polis berhenti bila kesan watak.
-[SIAP — UJIAN PCK_PATCH] PATCH 6.37 (v5) — Ganti semua NPC pejalan kaki kepada model 3D PS1 (`secretary`, `scientist`, `cop` 3 variasi; aset khas `ninja` disimpan untuk Boss/Skin) dengan animasi rangka prosedural universal dalam ruang `_body_root`.
-[SIAP — UJIAN PCK_PATCH] PATCH 6.38 — Kereta Baharu 1/5: Nissan Silvia S15 (RM 115,000, eksklusif pemain, `jdm_i4`, talaan drift RWD) & pelarasan harga kenderaan Cadangan B.
-[SIAP — UJIAN PCK_PATCH] PATCH 6.39 — Kereta Baharu 2/5: Ford Mustang GT '03 oleh SidewalkNZ (Tier 3 Muscle V8, RM 210,000, eksklusif pemain, `v8_raptor`, `model_yaw_deg: 180.0`, talaan RWD otot).
-[SIAP — UJIAN PCK_PATCH] PATCH 6.40 — Kereta Baharu 3/5: Subaru Impreza WRX STi 4 oleh SidewalkNZ (Tier 3.5 AWD Rali, RM 285,000, eksklusif pemain, `jdm_i4`, `model_yaw_deg: 180.0`, talaan cengkaman tinggi AWD rali/Touge).
-
-[SIAP — UJIAN PCK_PATCH] PATCH 6.41: Lamborghini Murcielago LP640 (4/5 Supercar) & Pagani Zonda F (5/5 Hypercar Finale) — KUOTA 5/5 KERETA BAHARU LENGKAP!
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.41.zip` — 3 fail lengkap sedia ekstrak ke root repo; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
-  Ringkasan Perubahan:
-    1. `scripts/data/CarDatabase.gd`:
-       - Daftarkan kenderaan pemain ke-10 `lamborghini_murcielago_lp640` ("Lamborghini Murcielago LP640", Tier 5 Supercar, RM 750,000, profil audio `v6_sport`, `model_yaw_deg: 180.0`, skala 4.61m x 2.18m, `showroom_cam_dist: 6.9`, `preserve_livery: true`).
-         * Fizik Supercar V12 AWD: `mass: 1640.0`, `peak_engine_torque: 600.0`, `final_drive: 3.72`, `max_rpm: 8500.0`, `redline_rpm: 8000.0`, `aero_drag_coeff: 0.28`, `front_lateral_grip: 8.1`, `rear_lateral_grip: 8.3`, `brake_force_max: 14600.0`, `suspension_rest_dist: 0.32`.
-       - Daftarkan kenderaan pemain ke-11 `pagani_zonda_f` ("Pagani Zonda F", Tier 6 Hypercar Finale, RM 1,500,000, profil audio `v6_sport`, `model_yaw_deg: 180.0`, skala 4.41m x 2.14m, `showroom_cam_dist: 6.7`, `preserve_livery: true`).
-         * Fizik Hypercar V12 Karbon: `mass: 1260.0`, `peak_engine_torque: 660.0`, `final_drive: 3.55`, `max_rpm: 8800.0`, `redline_rpm: 8300.0`, `aero_drag_coeff: 0.24`, `front_lateral_grip: 8.6`, `rear_lateral_grip: 8.8`, `brake_force_max: 16200.0`, `suspension_rest_dist: 0.30`.
-       - Susunan penuh 11 kenderaan pemain (Cadangan B — LENGKAP 5/5 KERETA BAHARU):
-         * Mitsubishi Galant 1993                    : RM 0
-         * Toyota Hiace 2005                         : RM 35,000
-         * Ford F-150 2015                           : RM 85,000
-         * Nissan Silvia S15 [1/5]                   : RM 115,000
-         * Ford F-150 SVT Raptor 2010                : RM 165,000
-         * Ford Mustang GT '03 [2/5]                 : RM 210,000
-         * Kenworth W900                             : RM 240,000
-         * Subaru Impreza WRX STi [3/5]              : RM 285,000
-         * Lotus Evora S                             : RM 420,000
-         * Lamborghini Murcielago LP640 [4/5 BAHARU] : RM 750,000 (Eksklusif Pemain)
-         * Pagani Zonda F [5/5 BAHARU — FINALE]      : RM 1,500,000 (Eksklusif Pemain)
-    2. `scripts/utils/Loc.gd`:
-       - Tambah kunci terjemahan dwibahasa EN & BM Malaysia `car_tagline_murcielago` dan `car_tagline_zonda_f` (kekal tanpa `class_name`, serasi `pck_patch`).
-    3. Semakan Keserasian Tanpa Ubah Suai:
-       - Model 4/5 dipilih: `Lamborghini Murcielago LP640 11` oleh SidewalkNZ (CC-BY-4.0, 19,461 tris, `scene.bin` 0.86 MB, 125 mesh, 25 PNG, corak vinyl *Rapid City* + rim `MAGLIP`, 4 roda lurus 0°, 5 bahan `Paint_Arancio_Atlas*` serasi 100% Cat/Vinyl 3D).
-       - Model 5/5 dipilih: `Pagani Zonda F 11` oleh SidewalkNZ (CC-BY-4.0, 21,051 tris, `scene.bin` 0.90 MB, 110 mesh, 21 PNG, corak vinyl *Boxcut* + rim `MAGLIP`, 4 roda lurus 0°, 4 bahan `Paint_Silver*` serasi terus Cat/Vinyl 3D).
-       - Kedua-duanya kekal eksklusif pemain buat masa ini.
-  NOTA ASET WAJIB SEBELUM PUSH `pck_patch`:
-    - Salin/ekstrak model `Lamborghini Murcielago LP640 11` (SidewalkNZ) ke:
-      `assets/custom_vehicles/lamborghini_murcielago_lp640/` (`scene.gltf`, `scene.bin`, `textures/`).
-    - Salin/ekstrak model `Pagani Zonda F 11` (SidewalkNZ) ke:
-      `assets/custom_vehicles/pagani_zonda_f/` (`scene.gltf`, `scene.bin`, `textures/`).
-    - Semak saiz kedua-dua folder tekstur (`du -sh assets/custom_vehicles/lamborghini_murcielago_lp640/ assets/custom_vehicles/pagani_zonda_f/`) sebelum push `pck_patch`.
+[SIAP] PATCH 6.11..6.22 — Yaw Galant, baiki kereta berbayar, Touge/stunt, kaki lima/zebra, 16 zon penuh (8 km x 2 km), 12 misi & 40 peti.
+[SIAP] PATCH 6.23..6.26 — Ikon baharu, skrin pelancaran 10s, Dwibahasa EN Default / MY Malaysia & `SAVE_SCHEMA_VERSION = 2` (`full_apk`).
+[SIAP] PATCH 6.27a..6.32 — Enjin Lumba AI, Rumah Pantai S4, Balai Polis IPD, Cabaran Spontan, SVT Raptor, Lotus Evora S, 4 profil audio enjin, Cat & 5 Vinyl 3D, Panel Diagnostik SHA-256 & `VERSION_OFFSET=110`.
+[SIAP] PATCH 6.33..6.35 — Joystick MLBB, Settings 2 Tab, Auto Acceleration, Joystick Undur, Safe Area kamera & talaan polis (Full APK Pasca-6.33b + `pck_patch`).
+[SIAP — UJIAN PCK_PATCH] PATCH 6.36..6.37 (v5) — Fasa 1 Karakter GTA (`male_hero` 33 tulang) & NPC pejalan kaki 3D PS1 (`secretary`, `scientist`, `cop`; `ninja` disimpan untuk Boss/Skin).
+[SIAP — UJIAN PCK_PATCH] PATCH 6.38..6.41 — 5/5 Kereta Baharu Lengkap (Silvia S15, Mustang GT '03, WRX STi, Murcielago LP640, Pagani Zonda F — jumlah 11 kenderaan pemain).
+[SIAP — UJIAN PCK_PATCH] PATCH 6.42a — Teks Dwibahasa 6.42a-d (`scripts/utils/Loc.gd`) & Talaan Semula 11 Kenderaan + Harga 2x (RM 0..RM 3,000,000) + Syarat LVL 1-23 + Metadata Vehicle Perk + Had Stage 3/4 + Kalibrasi `compute_stat_bars()` (`scripts/data/CarDatabase.gd`).
 
 --------------------------------------------------------------------------------
-4. TUGASAN AKTIF SETERUSNYA: FULL APK BESAR PASCA-6.41 & PILIHAN FASA SETERUSNYA
+4. PELAN PECAHAN PATCH 6.42 (4 FASA: 6.42a -> 6.42d — EKONOMI CARA 1)
 --------------------------------------------------------------------------------
-1. Uji & sahkan Patch 6.41 (`lamborghini_murcielago_lp640` & `pagani_zonda_f` dalam Garaj 360, mod ASAL dengan corak vinyl *Rapid City* & *Boxcut*, Cat/Vinyl 3D, kelajuan puncak & pengendalian).
-2. BINA FULL APK BESAR (Pasca-6.41) & Kemaskini `export_presets.cfg`:
-   - Masukkan folder aset baharu ke `exclude_filter` preset `[preset.1]` (`AndroidPatch`) supaya `pck_patch` akan datang kekal ringan (<1 MB):
-     * `assets/custom_characters/*`
-     * `assets/custom_vehicles/nissan_silvia_s15/*`
-     * `assets/custom_vehicles/ford_mustang_gt_2003/*`
-     * `assets/custom_vehicles/subaru_impreza_wrx_sti/*`
-     * `assets/custom_vehicles/lamborghini_murcielago_lp640/*`
-     * `assets/custom_vehicles/pagani_zonda_f/*`
-   - Kekalkan `SAVE_SCHEMA_VERSION = 2` & `VERSION_OFFSET=110`.
-3. Fasa Pembangunan Besar Seterusnya (Pilih Urutan Selepas Full APK):
-   - **Karakter Gaya GTA Fasa 2:** Interaksi fizikal NPC cerita/Boss/pintu Safehouse & Garaj + polis mengejar/menangkap ketika berjalan kaki & sekatan jalan (*Roadblock*) guna model `cop`.
-   - **Mod Cerita Panjang (4 Babak / 20 Wilayah — ~50–72 Jam):** *Asphalt Outlaw — Kebangkitan 20 Wilayah* (Rank #20 -> #1 Raja Outlaw) dengan 11 kenderaan sedia ada dipetakan merentasi Babak 1–4.
-   - **Sistem Virtual Player (Offline Lobby Hidup):** 30–50 profil pelumba unik dengan cat/vinyl tersuai, 3–4 unit aktif serentak (object pool `(9000,0,9000)`), cabaran spontan 24 jam & *Nemesis*.
+Laluan Skrip Disahkan:
+- `scripts/utils/Loc.gd`
+- `scripts/data/CarDatabase.gd`
+- `scripts/autoload/GameData.gd`
+- `scripts/world/MissionManager.gd`
+- `scripts/ui/GarageController.gd`
+- `scripts/ui/HUDController.gd`
 
-Pelan Pemetaan 11 Kereta (Cadangan B — LENGKAP!) Dalam Mod Cerita 4 Babak / 20 Wilayah:
-- Babak 1 (Rank #20–#16): Galant (RM 0), Hiace (RM 35k), F-150 (RM 85k), Nissan Silvia S15 (RM 115k).
-- Babak 2 (Rank #15–#11): SVT Raptor (RM 165k), Ford Mustang GT '03 (RM 210k), Kenworth W900 (RM 240k), Subaru Impreza WRX STi (RM 285k).
-- Babak 3 (Rank #10–#6) : Lotus Evora S (RM 420k), Lamborghini Murcielago LP640 (RM 750k).
-- Babak 4 (Rank #5–#1 + NG+): Pagani Zonda F (RM 1,500,000).
+[SIAP] FASA 6.42a (`Asphalt-Outlaw-Patch6.42a.zip`):
+  - `scripts/utils/Loc.gd`: Semua kunci EN/MY untuk 6.42a-d (11 *Vehicle Perk*, kapsul XP, kunci LVL kereta & Stage 3/4, dan butang Dev Mode).
+  - `scripts/data/CarDatabase.gd`:
+    * Harga tepat 2x ganda (Cara 1), spesifikasi fizik baharu, `req_level`, *perk* & fungsi sokongan (`get_car_required_level`, `get_car_perk_info`, `get_upgrade_required_level`, `get_max_unlocked_upgrade_stage`).
+    * Kalibrasi `compute_stat_bars()`: Galant (RM 0) hanya cecah Speed 86 di Max 4; Pagani Zonda F satu-satunya Speed 100 dari Stock.
+    * Ringkasan 11 Kenderaan (Harga 2x | Syarat LVL | Stock P/S/G/B | Perk):
+       1. Mitsubishi Galant 1993       | RM 0         | LVL 1  | 25/50/37/37  | Kereta Permulaan Seimbang
+       2. Toyota Hiace 2005            | RM 70,000    | LVL 2  | 33/39/28/44  | Misi Kargo +25%
+       3. Ford F-150 2015              | RM 170,000   | LVL 4  | 46/49/40/52  | Misi Kargo +40%
+       4. Nissan Silvia S15            | RM 230,000   | LVL 5  | 36/66/48/47  | Lumba Haram / Malam +20%
+       5. Ford F-150 SVT Raptor 2010   | RM 330,000   | LVL 7  | 56/53/50/62  | Misi Kargo +50% & Off-Road
+       6. Ford Mustang GT '03          | RM 420,000   | LVL 8  | 53/67/50/56  | Lumba Jalanan & Spontan +25%
+       7. Kenworth W900                | RM 480,000   | LVL 9  | 79/35/27/83  | Misi Kargo Berat +70%
+       8. Subaru Impreza WRX STi       | RM 570,000   | LVL 11 | 48/70/67/60  | Lumba Hujan / Touge +30%
+       9. Lotus Evora S                | RM 840,000   | LVL 14 | 50/76/72/64  | Semua Perlumbaan +35%
+      10. Lamborghini Murcielago LP640 | RM 1,500,000 | LVL 18 | 65/82/79/75  | Semua Perlumbaan +45%
+      11. Pagani Zonda F               | RM 3,000,000 | LVL 23 | 73/100/88/84 | Semua Perlumbaan +60%
+
+[SETERUSNYA — SEDIA JANA] FASA 6.42b (`scripts/autoload/GameData.gd`, `scripts/world/MissionManager.gd`):
+  - Sistem Progresi LVL 1..25 tepat 3x XP (MAX = 308,700 XP; Stage 3 buka LVL 5; Stage 4 MAX buka LVL 10; bonus pasif +0%..+25% RM):
+    * LVL 1: 0 (perlu 1,200) | LVL 2: 1,200 (1,650) | LVL 3: 2,850 (2,250) | LVL 4: 5,100 (2,850) | LVL 5: 7,950 (3,600)
+    * LVL 6: 11,550 (4,350) | LVL 7: 15,900 (5,250) | LVL 8: 21,150 (6,150) | LVL 9: 27,300 (7,050) | LVL 10: 34,350 (8,100)
+    * LVL 11: 42,450 (9,300) | LVL 12: 51,750 (10,500) | LVL 13: 62,250 (11,850) | LVL 14: 74,100 (13,200) | LVL 15: 87,300 (14,550)
+    * LVL 16: 101,850 (16,050) | LVL 17: 117,900 (17,550) | LVL 18: 135,450 (19,200) | LVL 19: 154,650 (21,000) | LVL 20: 175,650 (22,800)
+    * LVL 21: 198,450 (24,600) | LVL 22: 223,050 (26,550) | LVL 23: 249,600 (28,500) | LVL 24: 278,100 (30,600) | LVL 25: 308,700 (MAX, +25% RM).
+  - Kekalkan `SAVE_SCHEMA_VERSION = 2` (jangan padam save lama; XP sedia ada dikira semula automatik).
+  - Sekatan tahap pada `buy_car()` & `buy_upgrade()`, serta fungsi sokongan `add_one_level_xp()` dan `reset_save_keep_language()`.
+  - Aktifkan semua 11 *Vehicle Perk* dan bonus pasif tahap `+0%..+25% RM` dalam `MissionManager.gd`.
+
+[MENUNGGU 6.42b] FASA 6.42c (`scripts/ui/GarageController.gd`):
+  - Sembunyikan `LblLevel` lama di `TopBar`; bina Kapsul XP Terapung Pilihan A (`440 x 50 px`, `offset_top = 84..134`) dengan lencana `LVL X`, `ProgressBar` emas-jingga (`XP / Perlu XP`), & tag `+X% RM` (`LVL 25 | MAX` + `+25% RM` bila penuh).
+  - Anjak `ToastLabel` ke `144..186` & luaskan `LeftPanel` (`528` -> `576`) supaya tiada tindihan.
+  - Besarkan `btn_buy_select` (`min_height 52 px`, fon `17 px` tebal, `StyleBoxFlat` padu ikut status), papar lencana *Vehicle Perk* di bawah `Missions | Crates`, & papar status kunci Stage 3/4.
+
+[MENUNGGU 6.42c] FASA 6.42d (`scripts/ui/HUDController.gd`):
+  - Tambah butang `+1 LVL (XP)` & `RESET SAVE` (pengesahan 2 kali tekan dalam 3 saat -> `CONFIRM RESET?`) di panel Diagnostik/Dev Mode.
+  - `RESET SAVE` kekalkan bahasa semasa (EN/MY), reset ke RM 2,500 & LVL 1 (`0 / 1,200 XP`), dan pulang ke Garaj supaya Galant dimuat semula dengan bersih.
 
 --------------------------------------------------------------------------------
-5. REKOD LOG PERUBAHAN TERKINI
+5. TUGASAN SELEPAS PATCH 6.42: PILIHAN KERETA BAHARU (6.43+), FULL APK & PELAN INDUK
 --------------------------------------------------------------------------------
-- [2026-12-11] FASA 6.1..6.29 — Selesai penuh (Peta 16 Zon 8km x 2km, 12 Misi, 40 Peti, Dwibahasa EN/MY, Enjin Lumba AI Rasmi/Haram, Rumah Tepi Pantai, Balai Polis IPD, Cabaran Spontan, Ford F-150 SVT Raptor).
-- [2026-12-12] PATCH 6.30a..6.32 — Lotus Evora S, 4 profil audio enjin, Cat & 5 Vinyl 3D, Panel Diagnostik Digest SHA-256, Full APK Pasca-6.32 & Hotfix CI `VERSION_OFFSET=110`.
-- [2026-12-12] PATCH 6.33 & HOTFIX 6.33b — Joystick terapung MLBB, Settings 2 Tab, HUD besar & fix cache preload `Loc.gd` (Full APK Pasca-6.33b).
-- [2026-12-12] PATCH 6.34 & 6.35 — Auto Acceleration (MANUAL/AUTO), Joystick Undur kelajuan rendah, perlindungan Safe Area kamera depan (76 px) & talaan sensitiviti polis (`pck_patch`).
-- [2026-12-12] PATCH 6.36 + HOTFIX 6.36b & 6.36c — Fasa 1 Karakter GTA (`male_hero`), baiki skala via `Skeleton3D`, lompatan 3-fasa, `trigger_knockdown` & kereta NPC/Polis berhenti bila kesan watak (`pck_patch`).
-- [2026-12-12] PATCH 6.37 (v5) — Ganti semua NPC pejalan kaki kepada model 3D PS1 (`secretary`, `scientist`, `cop` 3 variasi) dengan animasi rangka prosedural universal & simpan aset khas `ninja` untuk Boss/Skin (`pck_patch` ujian).
-- [2026-12-12] PATCH 6.38 — Daftarkan Nissan Silvia S15 (1/5, RM 115,000, `jdm_i4`) & selaraskan harga ke tangga Cadangan B (`Asphalt-Outlaw-Patch6.38.zip`, `pck_patch`).
-- [2026-12-12] PATCH 6.39 — Daftarkan Ford Mustang GT '03 oleh SidewalkNZ (2/5, RM 210,000, `v8_raptor`) (`Asphalt-Outlaw-Patch6.39.zip`, `pck_patch`).
-- [2026-12-12] PATCH 6.40 — Daftarkan Subaru Impreza WRX STi 4 oleh SidewalkNZ (3/5, RM 285,000, `jdm_i4`) (`Asphalt-Outlaw-Patch6.40.zip`, `pck_patch`).
-- [2026-12-12] PATCH 6.41 — Daftarkan Lamborghini Murcielago LP640 11 (4/5 Supercar, RM 750,000, `v6_sport`) & Pagani Zonda F 11 (5/5 Hypercar Finale, RM 1,500,000, `v6_sport`), kedua-duanya versi vinyl/bodykit oleh SidewalkNZ — melengkapkan kuota **5/5 kereta baharu** (`Asphalt-Outlaw-Patch6.41.zip`, `pck_patch`).
-
---------------------------------------------------------------------------------
-6. STATUS BASELINE SEMASA & PELAN INDUK JANGKA PANJANG
---------------------------------------------------------------------------------
-- Status Baseline Semasa:
-  * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 + Patch 6.36 (b/c) + Patch 6.37 v5 + Patch 6.38 + Patch 6.39 + Patch 6.40 + Patch 6.41 (`pck_patch` ujian).
-  * Kuota 5 Kereta Baharu Sebelum Full APK Seterusnya: **5/5 SIAP PENUH!**
-    1. Nissan Silvia S15 (RM 115,000 | `jdm_i4`)
-    2. Ford Mustang GT '03 (RM 210,000 | `v8_raptor`)
-    3. Subaru Impreza WRX STi (RM 285,000 | `jdm_i4`)
-    4. Lamborghini Murcielago LP640 (RM 750,000 | `v6_sport`)
-    5. Pagani Zonda F (RM 1,500,000 | `v6_sport`)
-  * Aset baharu (`assets/custom_characters/*` + 5 folder kenderaan baharu di atas) sedia dimasukkan ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) pada binaan Full APK besar seterusnya.
-  * `SAVE_SCHEMA_VERSION = 2` kekal selamat; `VERSION_OFFSET=110` dikekalkan.
-
-- Pelan Induk Pembangunan Jangka Panjang (Dipersetujui Pada 2026-12-12):
-  1. **Karakter Gaya GTA (3 Fasa):**
-     - [SIAP: Patch 6.36–6.37] Fasa 1: Model `male_hero` 33 tulang, keluar/masuk kereta, jalan/lari/lompat 360°, kamera orbit 360°, kutip peti jalan kaki, dan NPC pejalan kaki 3D PS1.
-     - [AKAN DATANG] Fasa 2: Interaksi fizikal NPC cerita/Boss/pintu Safehouse & Garaj + polis mengejar/menangkap ketika berjalan kaki & Roadblock guna model `cop`.
-     - [AKAN DATANG] Fasa 3: Parkir berbilang kereta di Safehouse, tukar pakaian (termasuk skin rahsia `ninja`), dan pilihan rampas kereta trafik (*carjacking*).
-  2. **Mod Cerita Panjang — Sasaran ~3 Hari Main (~50–72 Jam):**
-     - Tema: *Asphalt Outlaw — Kebangkitan 20 Wilayah* (Rank #20 -> Rank #1 Raja Outlaw).
-     - Struktur: 4 Babak merentasi semua zon (misi cerita + dialog radio + syarat REP/Bounty + pertarungan Boss berperingkat + serangan rampasan wilayah *Turf Defense* + Mod *Outlaw Legend* New Game+). Model `ninja` dikhaskan sebagai Boss Touge/Bandar Neon.
-  3. **Sistem Virtual Player (Offline Lobby Hidup):**
-     - 30–50 profil pelumba unik dengan nama, tag kelab, cat/vinyl tersuai, dan papan rekod; 3–4 unit aktif serentak (object pool `(9000,0,9000)`), cabaran spontan 1v1 24 jam, dan sistem *Nemesis*.
-  4. **Peluasan Peta & 5 Kereta Baharu (Kuota 5/5 SIAP PENUH — Cadangan B):**
-     - Cadangan zon baharu (Baris Utara `Z: -2520..-1520` & Laut): `Zone_U1` (Pangkalan Udara Terbiar), `Zone_U2` (Lembah Gurun & Ngarai), `Zone_U3` (Bandar Neon & Lebuhraya Bertingkat), `Zone_U4` (Litar GP Antarabangsa), `Zone_U5` (Genting Kabus / Touge 3), `Zone_S9` (Jambatan Laut & Pulau Marina).
-     - Tangga 5 Kereta Baharu (Cadangan B: RM 115k – RM 1.5 Juta — SEMUA SIAP):
-       * [1/5 SIAP — PATCH 6.38] Tier 2 Tuner/Drift: Nissan Silvia S15 (RM 115,000, `jdm_i4`).
-       * [2/5 SIAP — PATCH 6.39] Tier 3 Muscle V8: Ford Mustang GT '03 (RM 210,000, `v8_raptor`).
-       * [3/5 SIAP — PATCH 6.40] Tier 3.5 AWD Rali: Subaru Impreza WRX STi (RM 285,000, `jdm_i4`).
-       * [4/5 SIAP — PATCH 6.41] Tier 5 Supercar: Lamborghini Murcielago LP640 (RM 750,000, `v6_sport`).
-       * [5/5 SIAP — PATCH 6.41] Tier 6 Hypercar Finale: Pagani Zonda F (RM 1,500,000, `v6_sport`).
+1. Opsyen Tambahan Kereta (6.43+ sebelum Full APK jika mahu isi jurang LVL 1-25):
+   - Cadangan teratas dari senarai model Musa: Nissan 240SX (S13), Mazda RX-7,
+     Mitsubishi Lancer Evo IX MR, Nissan Skyline GT-R (R34), Nissan GT-R (R35),
+     serta simpanan Boss/Hadiah Mod Cerita (R34 Showdown King / Apex Glide).
+2. BINA FULL APK BESAR & kemaskini `exclude_filter` preset `[preset.1]` (`AndroidPatch`)
+   dalam `export_presets.cfg` untuk mengecualikan:
+   - `assets/custom_characters/*`
+   - `assets/custom_vehicles/nissan_silvia_s15/*`
+   - `assets/custom_vehicles/ford_mustang_gt_2003/*`
+   - `assets/custom_vehicles/subaru_impreza_wrx_sti/*`
+   - `assets/custom_vehicles/lamborghini_murcielago_lp640/*`
+   - `assets/custom_vehicles/pagani_zonda_f/*`
+3. Pelan Induk Pembangunan Jangka Panjang:
+   - **Karakter Gaya GTA Fasa 2 & 3:** Interaksi fizikal NPC cerita/Boss/pintu Safehouse & Garaj,
+     polis kejar/tangkap jalan kaki + Roadblock `cop`, parkir berbilang kereta, skin `ninja` & carjacking.
+   - **Mod Cerita Panjang (4 Babak / 20 Wilayah — ~50–72 Jam):** *Asphalt Outlaw — Kebangkitan 20 Wilayah*
+     (Rank #20 -> #1 Raja Outlaw) dengan barisan kenderaan dipetakan merentasi Babak 1–4.
+   - **Sistem Virtual Player (Offline Lobby Hidup):** 30–50 profil pelumba unik, 3–4 unit aktif
+     serentak (object pool `(9000,0,9000)`), cabaran spontan 24 jam & sistem *Nemesis*.
 ================================================================================
