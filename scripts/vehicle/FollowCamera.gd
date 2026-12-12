@@ -17,6 +17,12 @@ var _shake_t: float = 0.0
 var _nos_blend: float = 0.0
 var _nos_vib_t: float = 0.0
 
+# Patch 6.36: On-Foot GTA 360-Degree Orbit Camera Mode
+var _on_foot_target: Node3D = null
+var _orbit_yaw: float = 0.0
+var _orbit_pitch: float = -0.24
+var _orbit_dist: float = 4.2
+
 
 func _ready() -> void:
 	car = get_parent() as CarPhysics
@@ -49,6 +55,36 @@ func get_mode_label() -> String:
 	return "CAM"
 
 
+func set_on_foot_target(char_node: Node3D, initial_yaw: float) -> void:
+	_on_foot_target = char_node
+	_orbit_yaw = initial_yaw
+	_orbit_pitch = -0.24
+	if char_node != null:
+		_smoothed_pos = char_node.global_position + Vector3(0.0, 1.48, 0.0)
+
+
+func clear_on_foot_target() -> void:
+	_on_foot_target = null
+	if car != null:
+		_smoothed_pos = car.global_position
+		_smoothed_yaw = car.global_rotation.y
+
+
+func is_on_foot_mode() -> bool:
+	return _on_foot_target != null
+
+
+func add_orbit_delta(dx_px: float, dy_px: float) -> void:
+	_orbit_yaw = wrapf(_orbit_yaw - dx_px * 0.0068, -PI, PI)
+	_orbit_pitch = clampf(_orbit_pitch - dy_px * 0.0052, deg_to_rad(-42.0), deg_to_rad(18.0))
+
+
+func get_active_yaw() -> float:
+	if _on_foot_target != null:
+		return _orbit_yaw
+	return _smoothed_yaw
+
+
 func _apply_mode_instant() -> void:
 	if camera == null:
 		return
@@ -56,7 +92,20 @@ func _apply_mode_instant() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if car == null or camera == null:
+	if camera == null:
+		return
+
+	if _on_foot_target != null:
+		var focus_pt: Vector3 = _on_foot_target.global_position + Vector3(0.0, 1.48, 0.0)
+		_smoothed_pos = _smoothed_pos.lerp(focus_pt, clampf(delta * 15.0, 0.0, 1.0))
+		global_position = _smoothed_pos
+		global_rotation = Vector3(_orbit_pitch, _orbit_yaw, 0.0)
+		camera.position = Vector3(0.0, 0.16, _orbit_dist)
+		camera.rotation = Vector3.ZERO
+		camera.fov = lerpf(camera.fov, 66.0, clampf(delta * 8.0, 0.0, 1.0))
+		return
+
+	if car == null:
 		return
 
 	var speed_ratio: float = clampf(car.speed_kmh / 185.0, 0.0, 1.0)

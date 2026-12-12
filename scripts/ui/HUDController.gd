@@ -34,7 +34,17 @@ const HOTFIX_LOC_EN: Dictionary = {
 	"set_accel_label": "Acceleration",
 	"set_accel_manual": "MANUAL",
 	"set_accel_auto": "AUTO",
-	"hud_pedal_gas_auto": "GAS\nAUTO"
+	"hud_pedal_gas_auto": "GAS\nAUTO",
+	"hud_btn_exit_car": "EXIT",
+	"hud_btn_enter_car": "ENTER",
+	"hud_btn_jump": "JUMP",
+	"hud_btn_sprint": "RUN",
+	"hud_toast_on_foot": "On Foot — Drag right screen to look 360",
+	"hud_toast_in_car": "Entered vehicle",
+	"hud_toast_exit_slow": "Slow down below 22 km/h to exit vehicle.",
+	"hud_toast_exit_race": "Cannot exit vehicle during a race!",
+	"hud_toast_too_far_car": "Move closer to your vehicle to enter.",
+	"hud_toast_char_reset": "Returned beside your vehicle."
 }
 
 const HOTFIX_LOC_MS: Dictionary = {
@@ -50,7 +60,17 @@ const HOTFIX_LOC_MS: Dictionary = {
 	"set_accel_label": "Pecutan",
 	"set_accel_manual": "MANUAL",
 	"set_accel_auto": "AUTO",
-	"hud_pedal_gas_auto": "GAS\nAUTO"
+	"hud_pedal_gas_auto": "GAS\nAUTO",
+	"hud_btn_exit_car": "KELUAR",
+	"hud_btn_enter_car": "MASUK",
+	"hud_btn_jump": "LOMPAT",
+	"hud_btn_sprint": "LARI",
+	"hud_toast_on_foot": "Jalan Kaki — Seret skrin kanan untuk pusing kamera 360",
+	"hud_toast_in_car": "Masuk semula ke dalam kenderaan",
+	"hud_toast_exit_slow": "Perlahankan kenderaan bawah 22 km/j untuk keluar.",
+	"hud_toast_exit_race": "Tidak boleh keluar kereta semasa perlumbaan!",
+	"hud_toast_too_far_car": "Dekati kenderaan anda untuk masuk semula.",
+	"hud_toast_char_reset": "Kembali ke sebelah kenderaan anda."
 }
 
 const DRIVE_EARN_METERS: float = 1000.0
@@ -68,7 +88,10 @@ const DIAG_LOCKOUT_MS: int = 60000
 
 var car: CarPhysics
 var car_visuals: CarVisuals
+var car_audio: CarAudio
 var follow_cam: FollowCamera
+var player_char: CharacterBody3D = null
+var is_on_foot: bool = false
 var wanted_sys: WantedSystem
 var mission_mgr: MissionManager
 var steer_mode: int = SteerMode.BUTTONS
@@ -92,6 +115,22 @@ var _joy_knob_offset_y: float = 0.0
 var _joy_ring_center_local: Vector2 = Vector2(117.0, 220.0)
 var _safe_left_vp: float = 0.0
 var _safe_right_vp: float = 0.0
+var _joy_move_vec: Vector2 = Vector2.ZERO
+var _cam_drag_touch_id: int = -1
+var _cam_drag_last_pos: Vector2 = Vector2.ZERO
+var _cam_mouse_dragging: bool = false
+var _foot_sprint_active: bool = false
+var _foot_jump_queued: bool = false
+var _btn_exit_car: Button
+var _on_foot_box: Control
+var _pad_foot_jump: Panel
+var _lbl_foot_jump: Label
+var _pad_foot_sprint: Panel
+var _lbl_foot_sprint: Label
+var _btn_enter_car: Button
+var _joy_track_rail: Panel
+var _joy_lbl_l: Label
+var _joy_lbl_r: Label
 var _toast_timer: float = 0.0
 var _total_style_points: int = 0
 var _syncing_ui: bool = false
@@ -320,6 +359,12 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 	if car != null:
 		follow_cam = car.get_node_or_null("CameraPivot") as FollowCamera
 		car_visuals = car.get_node_or_null("VisualRoot") as CarVisuals
+		car_audio = car.get_node_or_null("CarAudio") as CarAudio
+		if car_audio == null:
+			for ch: Node in car.get_children():
+				if ch is CarAudio:
+					car_audio = ch as CarAudio
+					break
 		minimap.bind_vehicle(car)
 		world_map_canvas.target_car = car
 		car.gear_changed.connect(_on_gear_changed)
@@ -329,6 +374,12 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 		_refresh_transmission_ui()
 		if follow_cam != null:
 			btn_cam.text = follow_cam.get_mode_label()
+
+
+func bind_player_character(target_char: CharacterBody3D) -> void:
+	player_char = target_char
+	is_on_foot = false
+	_refresh_on_foot_ui_visibility()
 
 
 func bind_wanted_system(target_wanted: WantedSystem) -> void:
@@ -1205,6 +1256,7 @@ func _ready() -> void:
 	_apply_spacious_ui_theme()
 	_select_settings_tab(0)
 	_build_floating_joystick()
+	_build_on_foot_controls()
 	_apply_display_safe_area_margins()
 	_refresh_joystick_reverse_indicator()
 	_ensure_pay_fine_button()
@@ -1359,6 +1411,7 @@ func _apply_static_texts() -> void:
 	btn_close_map.text = Loc.t("map_btn_close")
 	lbl_map_legend.text = Loc.t("map_legend_628")
 	_refresh_race_and_menu_texts()
+	_refresh_on_foot_texts()
 
 
 func _on_select_language(lang_code: String) -> void:
@@ -1536,6 +1589,8 @@ func _on_pursuit_escaped(stars_cleared: int, bonus_points: int) -> void:
 
 
 func _on_player_busted(_stars_cleared: int) -> void:
+	if is_on_foot:
+		_force_return_to_car()
 	_clean_drive_timer = 0.0
 	_clean_streak_tier = 0
 	_near_miss_combo = 0
@@ -1641,6 +1696,10 @@ func _clear_inputs() -> void:
 	_mouse_action = ""
 	_wheel_touch_id = -1
 	_wheel_steer_val = 0.0
+	_cam_drag_touch_id = -1
+	_cam_mouse_dragging = false
+	_foot_sprint_active = false
+	_foot_jump_queued = false
 	_reset_joystick_touch(true)
 
 
@@ -1769,7 +1828,7 @@ func _on_toggle_trans() -> void:
 
 
 func _refresh_transmission_ui() -> void:
-	if car == null:
+	if car == null or is_on_foot:
 		manual_box.visible = false
 		return
 	var is_manual: bool = car.transmission_mode == CarPhysics.TransmissionMode.MANUAL
@@ -1824,14 +1883,15 @@ func _on_cycle_steer_mode() -> void:
 
 
 func _apply_steer_mode_ui() -> void:
-	left_btn_box.visible = (steer_mode == SteerMode.BUTTONS)
-	wheel_pad.visible = (steer_mode == SteerMode.WHEEL)
+	left_btn_box.visible = (not is_on_foot) and (steer_mode == SteerMode.BUTTONS)
+	wheel_pad.visible = (not is_on_foot) and (steer_mode == SteerMode.WHEEL)
 	if _joy_zone != null:
-		_joy_zone.visible = (steer_mode == SteerMode.JOYSTICK)
+		_joy_zone.visible = is_on_foot or (steer_mode == SteerMode.JOYSTICK)
 		if _joy_zone.visible:
 			_joy_layout_ready = false
 			_reset_joystick_touch(true)
-	gyro_panel.visible = (steer_mode == SteerMode.GYRO)
+		_refresh_joystick_mode_decor()
+	gyro_panel.visible = (not is_on_foot) and (steer_mode == SteerMode.GYRO)
 	match steer_mode:
 		SteerMode.BUTTONS:
 			btn_ctrl.text = Loc.t("hud_ctrl_btn")
@@ -1851,6 +1911,12 @@ func _on_cycle_camera() -> void:
 
 func _on_reset_car() -> void:
 	if car == null:
+		return
+	if is_on_foot and player_char != null:
+		var safe_pos: Vector3 = _find_safe_exit_pos()
+		player_char.global_position = safe_pos
+		player_char.velocity = Vector3.ZERO
+		_show_toast(_tr("hud_toast_char_reset"))
 		return
 	_has_prev_car_pos = false
 	var emerg_cost: int = car.get_repair_cost(true)
@@ -1946,14 +2012,24 @@ func _input(event: InputEvent) -> void:
 				if _joy_touch_id == -1:
 					_joy_touch_id = ev.index
 					_start_joystick_touch(ev.position)
+			elif act == "foot_jump":
+				_foot_jump_queued = true
+				_active_touches[ev.index] = act
+			elif act == "foot_sprint":
+				_active_touches[ev.index] = act
 			elif act != "":
 				_active_touches[ev.index] = act
+			elif is_on_foot and _is_point_in_camera_orbit_area(ev.position) and _cam_drag_touch_id == -1:
+				_cam_drag_touch_id = ev.index
+				_cam_drag_last_pos = ev.position
 		else:
 			if ev.index == _wheel_touch_id:
 				_wheel_touch_id = -1
 				_wheel_steer_val = 0.0
 			if ev.index == _joy_touch_id:
 				_reset_joystick_touch(false)
+			if ev.index == _cam_drag_touch_id:
+				_cam_drag_touch_id = -1
 			_active_touches.erase(ev.index)
 	elif event is InputEventScreenDrag:
 		var ev: InputEventScreenDrag = event as InputEventScreenDrag
@@ -1961,6 +2037,11 @@ func _input(event: InputEvent) -> void:
 			_update_joystick_from_pos(ev.position)
 		elif ev.index == _wheel_touch_id:
 			_update_wheel_from_pos(ev.position)
+		elif ev.index == _cam_drag_touch_id and is_on_foot:
+			var d_pos: Vector2 = ev.position - _cam_drag_last_pos
+			_cam_drag_last_pos = ev.position
+			if follow_cam != null:
+				follow_cam.add_orbit_delta(d_pos.x, d_pos.y)
 		elif _active_touches.has(ev.index):
 			var new_act: String = _hit_test_pad(ev.position)
 			if new_act != "" and new_act != "wheel" and new_act != "joystick":
@@ -1976,40 +2057,72 @@ func _input(event: InputEvent) -> void:
 				elif act == "joystick":
 					_mouse_action = "joystick"
 					_start_joystick_touch(mb.position)
-				else:
+				elif act == "foot_jump":
+					_mouse_action = "foot_jump"
+					_foot_jump_queued = true
+				elif act != "":
 					_mouse_action = act
+				elif is_on_foot and _is_point_in_camera_orbit_area(mb.position):
+					_cam_mouse_dragging = true
+					_cam_drag_last_pos = mb.position
 			else:
 				if _mouse_action == "wheel":
 					_wheel_steer_val = 0.0
 				elif _mouse_action == "joystick":
 					_reset_joystick_touch(false)
+				_cam_mouse_dragging = false
 				_mouse_action = ""
 	elif event is InputEventMouseMotion:
+		var mm_ev: InputEventMouseMotion = event as InputEventMouseMotion
 		if _mouse_action == "wheel":
-			_update_wheel_from_pos((event as InputEventMouseMotion).position)
+			_update_wheel_from_pos(mm_ev.position)
 		elif _mouse_action == "joystick":
-			_update_joystick_from_pos((event as InputEventMouseMotion).position)
+			_update_joystick_from_pos(mm_ev.position)
+		elif _cam_mouse_dragging and is_on_foot:
+			var md: Vector2 = mm_ev.position - _cam_drag_last_pos
+			_cam_drag_last_pos = mm_ev.position
+			if follow_cam != null:
+				follow_cam.add_orbit_delta(md.x, md.y)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var ke: InputEventKey = event as InputEventKey
-		if ke.keycode == KEY_C:
+		if ke.keycode == KEY_F:
+			if is_on_foot:
+				_try_enter_car()
+			else:
+				_try_exit_car()
+		elif ke.keycode == KEY_SPACE and is_on_foot:
+			_foot_jump_queued = true
+		elif ke.keycode == KEY_C and not is_on_foot:
 			_on_cycle_camera()
 		elif ke.keycode == KEY_R:
 			_on_reset_car()
-		elif ke.keycode == KEY_M:
+		elif ke.keycode == KEY_M and not is_on_foot:
 			_on_toggle_trans()
 		elif ke.keycode == KEY_ESCAPE:
 			_on_open_settings()
-		elif ke.keycode == KEY_E and car != null:
+		elif ke.keycode == KEY_E and car != null and not is_on_foot:
 			car.shift_up()
-		elif ke.keycode == KEY_Q and car != null:
+		elif ke.keycode == KEY_Q and car != null and not is_on_foot:
 			car.shift_down()
 		elif ke.keycode == KEY_P and _wanted_stars > 0:
 			_on_pay_fine_pressed()
-		elif ke.keycode == KEY_H and _spont_available:
+		elif ke.keycode == KEY_H and _spont_available and not is_on_foot:
 			_on_spontaneous_challenge_pressed()
 
 
 func _hit_test_pad(pos: Vector2) -> String:
+	if is_on_foot:
+		if _pad_foot_jump != null and _pad_foot_jump.visible and _pad_foot_jump.get_global_rect().has_point(pos):
+			return "foot_jump"
+		if _pad_foot_sprint != null and _pad_foot_sprint.visible and _pad_foot_sprint.get_global_rect().has_point(pos):
+			return "foot_sprint"
+		if _btn_enter_car != null and _btn_enter_car.visible and _btn_enter_car.get_global_rect().has_point(pos):
+			return ""
+		if _is_point_in_joystick_zone(pos):
+			return "joystick"
+		return ""
+	if _btn_exit_car != null and _btn_exit_car.visible and _btn_exit_car.get_global_rect().has_point(pos):
+		return ""
 	if pad_gas.get_global_rect().has_point(pos):
 		return "gas"
 	if pad_brake.get_global_rect().has_point(pos):
@@ -2148,7 +2261,8 @@ func _process(delta: float) -> void:
 			_lbl_race_countdown.visible = false
 
 	if _gps_preview_target != Vector2.INF and car != null:
-		var p_xz := Vector2(car.global_position.x, car.global_position.z)
+		var active_p3: Vector3 = player_char.global_position if (is_on_foot and player_char != null) else car.global_position
+		var p_xz := Vector2(active_p3.x, active_p3.z)
 		if p_xz.distance_to(_gps_preview_target) < 18.0:
 			_gps_preview_target = Vector2.INF
 			if mission_mgr != null:
@@ -2175,6 +2289,11 @@ func _process(delta: float) -> void:
 		car.ui_hold_brake = true
 		if _btn_spont_challenge != null:
 			_btn_spont_challenge.visible = false
+		if _btn_exit_car != null:
+			_btn_exit_car.visible = false
+		if is_on_foot and player_char != null:
+			player_char.set("move_input", Vector2.ZERO)
+			player_char.set("sprint_held", false)
 		car.analog_steer_direct = false
 		car.input_throttle = 0.0
 		car.input_brake = 0.0
@@ -2186,7 +2305,12 @@ func _process(delta: float) -> void:
 		lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
 		return
 
+	if is_on_foot and player_char != null:
+		_process_on_foot(delta)
+		return
+
 	car.ui_hold_brake = false
+	_update_exit_car_button()
 	_update_safehouse_pad_check(delta)
 	if _btn_spont_challenge != null:
 		_btn_spont_challenge.visible = _spont_available
@@ -2967,8 +3091,9 @@ func _update_safehouse_pad_check(delta: float) -> void:
 	if car == null or _safehouse_overlay == null:
 		return
 	_safehouse_prompt_cd = maxf(0.0, _safehouse_prompt_cd - delta)
-	var car_xz := Vector2(car.global_position.x, car.global_position.z)
-	var dist_home: float = car_xz.distance_to(WorldMapData.PLAYER_GARAGE_PAD_XZ)
+	var ref_p3: Vector3 = player_char.global_position if (is_on_foot and player_char != null) else car.global_position
+	var ref_xz := Vector2(ref_p3.x, ref_p3.z)
+	var dist_home: float = ref_xz.distance_to(WorldMapData.PLAYER_GARAGE_PAD_XZ)
 
 	if dist_home > 18.0:
 		_left_safehouse_pad = true
@@ -2980,7 +3105,8 @@ func _update_safehouse_pad_check(delta: float) -> void:
 	if mission_mgr != null and mission_mgr.active_mission_id != "":
 		return
 
-	if dist_home < 7.8 and car.speed_kmh < 22.0:
+	var slow_ok: bool = is_on_foot or (car.speed_kmh < 22.0)
+	if dist_home < 7.8 and slow_ok:
 		_clear_inputs()
 		_refresh_safehouse_texts()
 		_safehouse_overlay.visible = true
@@ -3146,6 +3272,12 @@ func _apply_display_safe_area_margins() -> void:
 	if manual_box != null:
 		manual_box.offset_right = -(right_in + 304.0)
 		manual_box.offset_left = -(right_in + 368.0)
+	if _btn_exit_car != null:
+		_btn_exit_car.offset_right = -right_in
+		_btn_exit_car.offset_left = -(right_in + 126.0)
+	if _on_foot_box != null:
+		_on_foot_box.offset_right = -right_in
+		_on_foot_box.offset_left = -(right_in + 320.0)
 
 
 func _build_floating_joystick() -> void:
@@ -3215,42 +3347,42 @@ func _build_floating_joystick() -> void:
 	))
 	_joy_zone.add_child(_joy_ring)
 
-	# Subtle Horizontal Axis Guide Rail
-	var track_rail := Panel.new()
-	track_rail.name = "JoyHorizTrack"
-	track_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Subtle Horizontal Axis Guide Rail (driving mode only)
+	_joy_track_rail = Panel.new()
+	_joy_track_rail.name = "JoyHorizTrack"
+	_joy_track_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rail_w: float = JOY_MAX_TRAVEL * 2.0
-	track_rail.position = Vector2(JOY_RING_RADIUS - JOY_MAX_TRAVEL, JOY_RING_RADIUS - 2.0)
-	track_rail.size = Vector2(rail_w, 4.0)
-	track_rail.add_theme_stylebox_override("panel", _make_flat_style(
+	_joy_track_rail.position = Vector2(JOY_RING_RADIUS - JOY_MAX_TRAVEL, JOY_RING_RADIUS - 2.0)
+	_joy_track_rail.size = Vector2(rail_w, 4.0)
+	_joy_track_rail.add_theme_stylebox_override("panel", _make_flat_style(
 		Color(0.80, 0.88, 0.98, 0.30),
 		Color(0.80, 0.88, 0.98, 0.0),
 		2,
 		0
 	))
-	_joy_ring.add_child(track_rail)
+	_joy_ring.add_child(_joy_track_rail)
 
-	var lbl_l := Label.new()
-	lbl_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl_l.text = "<"
-	lbl_l.position = Vector2(12.0, JOY_RING_RADIUS - 14.0)
-	lbl_l.size = Vector2(20.0, 28.0)
-	lbl_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_l.add_theme_font_size_override("font_size", 16)
-	lbl_l.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0, 0.48))
-	_joy_ring.add_child(lbl_l)
+	_joy_lbl_l = Label.new()
+	_joy_lbl_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_joy_lbl_l.text = "<"
+	_joy_lbl_l.position = Vector2(12.0, JOY_RING_RADIUS - 14.0)
+	_joy_lbl_l.size = Vector2(20.0, 28.0)
+	_joy_lbl_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_joy_lbl_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_joy_lbl_l.add_theme_font_size_override("font_size", 16)
+	_joy_lbl_l.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0, 0.48))
+	_joy_ring.add_child(_joy_lbl_l)
 
-	var lbl_r := Label.new()
-	lbl_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl_r.text = ">"
-	lbl_r.position = Vector2(JOY_RING_DIAMETER - 32.0, JOY_RING_RADIUS - 14.0)
-	lbl_r.size = Vector2(20.0, 28.0)
-	lbl_r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_r.add_theme_font_size_override("font_size", 16)
-	lbl_r.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0, 0.48))
-	_joy_ring.add_child(lbl_r)
+	_joy_lbl_r = Label.new()
+	_joy_lbl_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_joy_lbl_r.text = ">"
+	_joy_lbl_r.position = Vector2(JOY_RING_DIAMETER - 32.0, JOY_RING_RADIUS - 14.0)
+	_joy_lbl_r.size = Vector2(20.0, 28.0)
+	_joy_lbl_r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_joy_lbl_r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_joy_lbl_r.add_theme_font_size_override("font_size", 16)
+	_joy_lbl_r.add_theme_color_override("font_color", Color(0.86, 0.92, 1.0, 0.48))
+	_joy_ring.add_child(_joy_lbl_r)
 
 	# Bottom "R" Reverse Zone Indicator (visible when AUTO Acceleration is enabled)
 	_joy_lbl_rev = Label.new()
@@ -3288,10 +3420,21 @@ func _build_floating_joystick() -> void:
 	_joy_ring.modulate.a = JOY_REST_ALPHA
 
 
+func _refresh_joystick_mode_decor() -> void:
+	var driving_joy: bool = not is_on_foot
+	if _joy_track_rail != null:
+		_joy_track_rail.visible = driving_joy
+	if _joy_lbl_l != null:
+		_joy_lbl_l.visible = driving_joy
+	if _joy_lbl_r != null:
+		_joy_lbl_r.visible = driving_joy
+	_refresh_joystick_reverse_indicator()
+
+
 func _refresh_joystick_reverse_indicator() -> void:
 	if _joy_lbl_rev == null:
 		return
-	_joy_lbl_rev.visible = auto_accel_enabled
+	_joy_lbl_rev.visible = (not is_on_foot) and auto_accel_enabled
 	if _joy_active and _joy_reverse_active:
 		_joy_lbl_rev.add_theme_color_override("font_color", Color(1.0, 0.28, 0.24, 1.0))
 	else:
@@ -3341,6 +3484,7 @@ func _start_joystick_touch(global_pos: Vector2) -> void:
 	_joy_knob_offset_x = 0.0
 	_joy_knob_offset_y = 0.0
 	_joy_steer_val = 0.0
+	_joy_move_vec = Vector2.ZERO
 	_joy_active = true
 	_joy_in_center = true
 	_joy_reverse_active = false
@@ -3349,6 +3493,26 @@ func _start_joystick_touch(global_pos: Vector2) -> void:
 
 func _update_joystick_from_pos(global_pos: Vector2) -> void:
 	if not _joy_active:
+		return
+	if is_on_foot:
+		var delta_v := Vector2(global_pos.x - _joy_touch_origin_x, global_pos.y - _joy_touch_origin_y)
+		var d_len: float = delta_v.length()
+		if d_len > JOY_MAX_TRAVEL:
+			delta_v = delta_v * (JOY_MAX_TRAVEL / d_len)
+			d_len = JOY_MAX_TRAVEL
+		_joy_knob_offset_x = delta_v.x
+		_joy_knob_offset_y = delta_v.y
+		var norm_r: float = d_len / JOY_MAX_TRAVEL
+		if norm_r <= JOY_DEADZONE_RATIO:
+			_joy_move_vec = Vector2.ZERO
+			_joy_in_center = true
+		else:
+			var sc_r: float = clampf((norm_r - JOY_DEADZONE_RATIO) / (1.0 - JOY_DEADZONE_RATIO), 0.0, 1.0)
+			_joy_move_vec = (delta_v / maxf(d_len, 0.001)) * sc_r
+			_joy_in_center = false
+		_joy_reverse_active = false
+		_joy_steer_val = 0.0
+		_apply_joystick_nodes_now()
 		return
 	var raw_dx: float = clampf(global_pos.x - _joy_touch_origin_x, -JOY_MAX_TRAVEL, JOY_MAX_TRAVEL)
 	var norm_x: float = raw_dx / JOY_MAX_TRAVEL
@@ -3394,6 +3558,7 @@ func _update_joystick_from_pos(global_pos: Vector2) -> void:
 func _reset_joystick_touch(instant: bool = false) -> void:
 	_joy_touch_id = -1
 	_joy_steer_val = 0.0
+	_joy_move_vec = Vector2.ZERO
 	_joy_active = false
 	_joy_in_center = true
 	_joy_reverse_active = false
@@ -3454,3 +3619,340 @@ func _update_joystick_visual(delta: float) -> void:
 		_joy_knob_offset_x = move_toward(_joy_knob_offset_x, 0.0, delta * 780.0)
 		_joy_knob_offset_y = move_toward(_joy_knob_offset_y, 0.0, delta * 780.0)
 		_apply_joystick_nodes_now()
+
+# ==============================================================================
+# PATCH 6.36 — PHASE 1 GTA ON-FOOT CHARACTER MODE (IN_CAR <-> ON_FOOT)
+# ==============================================================================
+func _build_on_foot_controls() -> void:
+	# 1. Exit Vehicle Button (shown when driving slowly <= 22 km/h)
+	_btn_exit_car = Button.new()
+	_btn_exit_car.name = "BtnExitCar"
+	_btn_exit_car.visible = false
+	_btn_exit_car.focus_mode = Control.FOCUS_NONE
+	_btn_exit_car.anchor_left = 1.0
+	_btn_exit_car.anchor_top = 1.0
+	_btn_exit_car.anchor_right = 1.0
+	_btn_exit_car.anchor_bottom = 1.0
+	_btn_exit_car.offset_left = -150.0
+	_btn_exit_car.offset_top = -418.0
+	_btn_exit_car.offset_right = -24.0
+	_btn_exit_car.offset_bottom = -366.0
+	_btn_exit_car.add_theme_font_size_override("font_size", 18)
+	_btn_exit_car.add_theme_color_override("font_color", Color(0.95, 0.99, 1.0))
+	var exit_sb: StyleBoxFlat = _make_flat_style(
+		Color(0.08, 0.24, 0.42, 0.92),
+		Color(0.28, 0.88, 1.0, 0.92),
+		14,
+		2
+	)
+	_btn_exit_car.add_theme_stylebox_override("normal", exit_sb)
+	_btn_exit_car.add_theme_stylebox_override("hover", exit_sb)
+	_btn_exit_car.add_theme_stylebox_override("pressed", exit_sb)
+	_btn_exit_car.text = _tr("hud_btn_exit_car")
+	_btn_exit_car.pressed.connect(_try_exit_car)
+	add_child(_btn_exit_car)
+
+	# 2. On-Foot Right Action Container (Jump, Sprint, Enter Car)
+	_on_foot_box = Control.new()
+	_on_foot_box.name = "OnFootActionBox"
+	_on_foot_box.visible = false
+	_on_foot_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_on_foot_box.anchor_left = 1.0
+	_on_foot_box.anchor_top = 1.0
+	_on_foot_box.anchor_right = 1.0
+	_on_foot_box.anchor_bottom = 1.0
+	_on_foot_box.offset_left = -344.0
+	_on_foot_box.offset_top = -280.0
+	_on_foot_box.offset_right = -24.0
+	_on_foot_box.offset_bottom = -22.0
+	add_child(_on_foot_box)
+
+	# Enter Car Button (Green highlight when near parked vehicle)
+	_btn_enter_car = Button.new()
+	_btn_enter_car.name = "BtnEnterCar"
+	_btn_enter_car.visible = false
+	_btn_enter_car.focus_mode = Control.FOCUS_NONE
+	_btn_enter_car.position = Vector2(118.0, 10.0)
+	_btn_enter_car.size = Vector2(182.0, 62.0)
+	_btn_enter_car.add_theme_font_size_override("font_size", 20)
+	_btn_enter_car.add_theme_color_override("font_color", Color(0.98, 1.0, 0.98))
+	var enter_sb: StyleBoxFlat = _make_flat_style(
+		Color(0.08, 0.56, 0.28, 0.95),
+		Color(0.42, 0.98, 0.64, 0.96),
+		16,
+		3
+	)
+	_btn_enter_car.add_theme_stylebox_override("normal", enter_sb)
+	_btn_enter_car.add_theme_stylebox_override("hover", enter_sb)
+	_btn_enter_car.add_theme_stylebox_override("pressed", enter_sb)
+	_btn_enter_car.text = _tr("hud_btn_enter_car")
+	_btn_enter_car.pressed.connect(_try_enter_car)
+	_on_foot_box.add_child(_btn_enter_car)
+
+	# Sprint Pad (Hold to Run)
+	_pad_foot_sprint = Panel.new()
+	_pad_foot_sprint.name = "PadFootSprint"
+	_pad_foot_sprint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pad_foot_sprint.position = Vector2(44.0, 118.0)
+	_pad_foot_sprint.size = Vector2(118.0, 118.0)
+	_pad_foot_sprint.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.76, 0.40, 0.08, 0.88),
+		Color(1.0, 0.80, 0.36, 0.90),
+		59,
+		3
+	))
+	_on_foot_box.add_child(_pad_foot_sprint)
+
+	_lbl_foot_sprint = Label.new()
+	_lbl_foot_sprint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_foot_sprint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_lbl_foot_sprint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_foot_sprint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lbl_foot_sprint.add_theme_font_size_override("font_size", 22)
+	_lbl_foot_sprint.text = _tr("hud_btn_sprint")
+	_pad_foot_sprint.add_child(_lbl_foot_sprint)
+
+	# Jump Pad
+	_pad_foot_jump = Panel.new()
+	_pad_foot_jump.name = "PadFootJump"
+	_pad_foot_jump.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pad_foot_jump.position = Vector2(182.0, 102.0)
+	_pad_foot_jump.size = Vector2(126.0, 126.0)
+	_pad_foot_jump.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.10, 0.42, 0.78, 0.90),
+		Color(0.48, 0.86, 1.0, 0.92),
+		63,
+		3
+	))
+	_on_foot_box.add_child(_pad_foot_jump)
+
+	_lbl_foot_jump = Label.new()
+	_lbl_foot_jump.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_foot_jump.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_lbl_foot_jump.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_foot_jump.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lbl_foot_jump.add_theme_font_size_override("font_size", 21)
+	_lbl_foot_jump.text = _tr("hud_btn_jump")
+	_pad_foot_jump.add_child(_lbl_foot_jump)
+
+
+func _refresh_on_foot_texts() -> void:
+	if _btn_exit_car != null:
+		_btn_exit_car.text = _tr("hud_btn_exit_car")
+	if _btn_enter_car != null:
+		_btn_enter_car.text = _tr("hud_btn_enter_car")
+	if _lbl_foot_jump != null:
+		_lbl_foot_jump.text = _tr("hud_btn_jump")
+	if _lbl_foot_sprint != null:
+		_lbl_foot_sprint.text = _tr("hud_btn_sprint")
+
+
+func _is_point_in_camera_orbit_area(pos: Vector2) -> bool:
+	var vp: Viewport = get_viewport()
+	var vp_sz: Vector2 = vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
+	# Right half of screen below TopRightBar is dedicated to 360-degree camera orbit drag
+	if pos.x < vp_sz.x * 0.46 or pos.y < 82.0:
+		return false
+	if _btn_enter_car != null and _btn_enter_car.visible and _btn_enter_car.get_global_rect().has_point(pos):
+		return false
+	if _pad_foot_jump != null and _pad_foot_jump.visible and _pad_foot_jump.get_global_rect().has_point(pos):
+		return false
+	if _pad_foot_sprint != null and _pad_foot_sprint.visible and _pad_foot_sprint.get_global_rect().has_point(pos):
+		return false
+	return true
+
+
+func _update_exit_car_button() -> void:
+	if _btn_exit_car == null:
+		return
+	if is_on_foot or car == null or player_char == null:
+		_btn_exit_car.visible = false
+		return
+	var in_race: bool = (mission_mgr != null and mission_mgr.is_race_active())
+	_btn_exit_car.visible = (not in_race) and (car.speed_kmh <= 22.0)
+
+
+func _find_safe_exit_pos() -> Vector3:
+	if car == null:
+		return WorldMapData.PLAYER_HOUSE_SPAWN
+	var car_pos: Vector3 = car.global_position
+	var right_v: Vector3 = car.global_transform.basis.x
+	right_v.y = 0.0
+	if right_v.length_squared() < 0.01:
+		right_v = Vector3.RIGHT
+	else:
+		right_v = right_v.normalized()
+	var fwd_v: Vector3 = -car.global_transform.basis.z
+	fwd_v.y = 0.0
+	if fwd_v.length_squared() < 0.01:
+		fwd_v = Vector3.FORWARD
+	else:
+		fwd_v = fwd_v.normalized()
+
+	var candidates: Array[Vector3] = [
+		car_pos - right_v * 2.25,
+		car_pos + right_v * 2.25,
+		car_pos - fwd_v * 3.10,
+		car_pos + fwd_v * 3.10
+	]
+	var space_state: PhysicsDirectSpaceState3D = car.get_world_3d().direct_space_state
+	var start_pt: Vector3 = car_pos + Vector3(0.0, 0.9, 0.0)
+	for cand: Vector3 in candidates:
+		var end_pt: Vector3 = cand + Vector3(0.0, 0.9, 0.0)
+		var q := PhysicsRayQueryParameters3D.create(start_pt, end_pt)
+		var excl: Array[RID] = [car.get_rid()]
+		q.exclude = excl
+		var hit: Dictionary = space_state.intersect_ray(q)
+		if hit.is_empty():
+			return Vector3(cand.x, maxf(car_pos.y + 0.15, 0.12), cand.z)
+	return Vector3(candidates[0].x, maxf(car_pos.y + 0.25, 0.15), candidates[0].z)
+
+
+func _refresh_on_foot_ui_visibility() -> void:
+	var right_pedals: Control = get_node_or_null("RightPedals") as Control
+	var cluster_panel: Control = get_node_or_null("ClusterPanel") as Control
+	if right_pedals != null:
+		right_pedals.visible = not is_on_foot
+	if cluster_panel != null:
+		cluster_panel.visible = not is_on_foot
+	if _on_foot_box != null:
+		_on_foot_box.visible = is_on_foot
+	if _btn_exit_car != null and is_on_foot:
+		_btn_exit_car.visible = false
+	if btn_trans != null:
+		btn_trans.visible = not is_on_foot
+	if btn_ctrl != null:
+		btn_ctrl.visible = not is_on_foot
+	if btn_cam != null:
+		btn_cam.visible = not is_on_foot
+	_refresh_transmission_ui()
+	_apply_steer_mode_ui()
+
+
+func _try_exit_car() -> void:
+	if is_on_foot or car == null or player_char == null:
+		return
+	if mission_mgr != null and mission_mgr.is_race_active():
+		_show_toast(_tr("hud_toast_exit_race"))
+		return
+	if car.speed_kmh > 22.0:
+		_show_toast(_tr("hud_toast_exit_slow"))
+		return
+
+	_clear_inputs()
+	is_on_foot = true
+	car.ui_hold_brake = true
+	car.analog_steer_direct = false
+	car.input_throttle = 0.0
+	car.input_brake = 1.0
+	car.input_steer = 0.0
+	car.input_handbrake = true
+	car.input_nos = false
+	if car_audio != null:
+		car_audio.set_driver_occupied(false)
+
+	var spawn_pos: Vector3 = _find_safe_exit_pos()
+	var start_yaw: float = car.global_rotation.y
+	player_char.call("enter_on_foot", spawn_pos, start_yaw)
+	if follow_cam != null:
+		follow_cam.set_on_foot_target(player_char, start_yaw)
+	if minimap != null:
+		minimap.set_tracking_node(player_char, true)
+	if world_map_canvas != null:
+		world_map_canvas.set_tracking_node(player_char, true)
+
+	_refresh_on_foot_ui_visibility()
+	_show_toast(_tr("hud_toast_on_foot"))
+
+
+func _try_enter_car() -> void:
+	if not is_on_foot or car == null or player_char == null:
+		return
+	var d_car: float = player_char.global_position.distance_to(car.global_position)
+	if d_car > 5.5:
+		_show_toast(_tr("hud_toast_too_far_car"))
+		return
+	_force_return_to_car()
+	_show_toast(_tr("hud_toast_in_car"))
+
+
+func _force_return_to_car() -> void:
+	_clear_inputs()
+	is_on_foot = false
+	if player_char != null:
+		player_char.call("exit_on_foot")
+	if car != null:
+		car.ui_hold_brake = false
+		car.input_handbrake = false
+		car.input_brake = 0.0
+	if car_audio != null:
+		car_audio.set_driver_occupied(true)
+	if follow_cam != null:
+		follow_cam.clear_on_foot_target()
+	if minimap != null:
+		minimap.set_tracking_node(car, false)
+	if world_map_canvas != null:
+		world_map_canvas.set_tracking_node(car, false)
+	_refresh_on_foot_ui_visibility()
+
+
+func _process_on_foot(delta: float) -> void:
+	# Keep parked car braked & stationary while player explores on foot
+	car.ui_hold_brake = true
+	car.analog_steer_direct = false
+	car.input_throttle = 0.0
+	car.input_brake = 1.0
+	car.input_steer = 0.0
+	car.input_handbrake = true
+	car.input_nos = false
+	_prev_car_pos = car.global_position
+	_has_prev_car_pos = true
+
+	if _btn_spont_challenge != null:
+		_btn_spont_challenge.visible = false
+	_update_safehouse_pad_check(delta)
+	_update_joystick_visual(delta)
+
+	# Keyboard WASD + Arrow camera support for laptop/PC testing alongside mobile touch joystick
+	var mv: Vector2 = _joy_move_vec
+	if Input.is_key_pressed(KEY_W):
+		mv.y -= 1.0
+	if Input.is_key_pressed(KEY_S):
+		mv.y += 1.0
+	if Input.is_key_pressed(KEY_A):
+		mv.x -= 1.0
+	if Input.is_key_pressed(KEY_D):
+		mv.x += 1.0
+	if mv.length() > 1.0:
+		mv = mv.normalized()
+
+	if follow_cam != null:
+		if Input.is_key_pressed(KEY_LEFT):
+			follow_cam.add_orbit_delta(-260.0 * delta, 0.0)
+		if Input.is_key_pressed(KEY_RIGHT):
+			follow_cam.add_orbit_delta(260.0 * delta, 0.0)
+		if Input.is_key_pressed(KEY_UP):
+			follow_cam.add_orbit_delta(0.0, -180.0 * delta)
+		if Input.is_key_pressed(KEY_DOWN):
+			follow_cam.add_orbit_delta(0.0, 180.0 * delta)
+
+	var sprint_now: bool = _has_action("foot_sprint") or Input.is_key_pressed(KEY_SHIFT)
+	_foot_sprint_active = sprint_now
+	var cam_yaw: float = follow_cam.get_active_yaw() if follow_cam != null else 0.0
+
+	player_char.set("move_input", mv)
+	player_char.set("camera_yaw", cam_yaw)
+	player_char.set("sprint_held", sprint_now)
+	if _foot_jump_queued:
+		player_char.set("jump_requested", true)
+		_foot_jump_queued = false
+
+	if _pad_foot_sprint != null:
+		_pad_foot_sprint.modulate.a = 1.0 if sprint_now else 0.78
+	if _pad_foot_jump != null:
+		_pad_foot_jump.modulate.a = 1.0 if _has_action("foot_jump") else 0.78
+	if _btn_enter_car != null:
+		var dist_to_car: float = player_char.global_position.distance_to(car.global_position)
+		_btn_enter_car.visible = (dist_to_car <= 5.2)
+
+	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]

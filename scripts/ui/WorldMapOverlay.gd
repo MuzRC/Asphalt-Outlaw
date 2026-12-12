@@ -2,6 +2,8 @@ extends Control
 class_name WorldMapOverlay
 
 var target_car: Node3D
+var tracking_node: Node3D = null
+var is_on_foot: bool = false
 var police_positions: Array[Vector2] = []
 var racer_positions: Array[Vector2] = []
 var mission_markers: Array[Dictionary] = []
@@ -24,6 +26,11 @@ func _ready() -> void:
 	_industrial_rect = WorldMapData.get_industrial_pad_rect()
 	_port_rect = WorldMapData.get_port_pad_rect()
 	_airstrip_rect = WorldMapData.get_airstrip_rect()
+
+
+func set_tracking_node(node: Node3D, on_foot_mode: bool) -> void:
+	tracking_node = node if node != null else target_car
+	is_on_foot = on_foot_mode
 
 
 func _process(_delta: float) -> void:
@@ -181,11 +188,19 @@ func _draw() -> void:
 		var tp: Vector2 = _to_canvas(active_target, map_rect, min_x, span_x, min_z, span_z)
 		draw_circle(tp, 6.2, Color(0.99, 0.84, 0.18, 0.95))
 
+	# 9b. Parked Player Vehicle Marker (when walking on foot)
+	if is_on_foot and target_car != null:
+		var cp3: Vector3 = target_car.global_position
+		var c_pt: Vector2 = _to_canvas(Vector2(cp3.x, cp3.z), map_rect, min_x, span_x, min_z, span_z)
+		draw_rect(Rect2(c_pt - Vector2(5.0, 5.0), Vector2(10.0, 10.0)), Color(1.0, 1.0, 1.0, 0.95), true)
+		draw_rect(Rect2(c_pt - Vector2(3.6, 3.6), Vector2(7.2, 7.2)), Color(0.16, 0.86, 1.0, 1.0), true)
+
 	# 10. Player Arrow
-	if target_car != null:
-		var p3: Vector3 = target_car.global_position
+	var active_node: Node3D = tracking_node if tracking_node != null else target_car
+	if active_node != null:
+		var p3: Vector3 = active_node.global_position
 		var pc: Vector2 = _to_canvas(Vector2(p3.x, p3.z), map_rect, min_x, span_x, min_z, span_z)
-		var yaw: float = target_car.global_rotation.y
+		var yaw: float = active_node.global_rotation.y
 		var fwd := Vector2(-sin(yaw), -cos(yaw))
 		var right := Vector2(cos(yaw), -sin(yaw))
 		var arrow := PackedVector2Array([

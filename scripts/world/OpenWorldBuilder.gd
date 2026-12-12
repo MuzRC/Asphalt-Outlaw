@@ -1,5 +1,7 @@
 extends Node3D
 
+const PlayerCharacterScript = preload("res://scripts/player/PlayerCharacter.gd")
+
 @onready var sun_light: DirectionalLight3D = $SunLight
 @onready var player_car: CarPhysics = $PlayerCar
 @onready var hud: HUDController = $DrivingHUD
@@ -14,6 +16,7 @@ var traffic_manager: TrafficManager
 var pedestrian_manager: PedestrianManager
 var wanted_system: WantedSystem
 var mission_manager: MissionManager
+var player_character: CharacterBody3D = null
 
 var _current_zone: String = ""
 var _zone_check_timer: float = 0.0
@@ -142,6 +145,12 @@ func _ready() -> void:
 	_apply_garage_vehicle_build()
 	hud.bind_vehicle(player_car)
 
+	player_character = PlayerCharacterScript.new()
+	player_character.name = "PlayerCharacter"
+	add_child(player_character)
+	player_character.call("setup", player_car)
+	hud.bind_player_character(player_character)
+
 	_setup_phase4_ai()
 	_setup_phase5_missions()
 
@@ -208,6 +217,8 @@ func _setup_phase5_missions() -> void:
 	mission_manager.name = "MissionManager"
 	add_child(mission_manager)
 	mission_manager.setup(player_car, wanted_system, traffic_manager)
+	if player_character != null:
+		mission_manager.set_player_character(player_character)
 	hud.bind_mission_manager(mission_manager)
 
 
@@ -215,7 +226,7 @@ func _process(delta: float) -> void:
 	_zone_check_timer += delta
 	if _zone_check_timer >= 0.45 and player_car != null:
 		_zone_check_timer = 0.0
-		var zname: String = WorldMapData.get_zone_name(player_car.global_position)
+		var zname: String = WorldMapData.get_zone_name(_get_active_player_pos())
 		if zname != _current_zone:
 			_current_zone = zname
 			hud.set_zone_name(_current_zone, true)
@@ -349,11 +360,20 @@ func _get_zone_root_for_xz(x: float, z: float) -> Node3D:
 	return _zone_city_root
 
 
+func _get_active_player_pos() -> Vector3:
+	if player_character != null and player_character.visible:
+		return player_character.global_position
+	if player_car != null:
+		return player_car.global_position
+	return Vector3.ZERO
+
+
 func _update_zone_culling() -> void:
 	if player_car == null or _zone_cull_entries.is_empty():
 		return
-	var px: float = player_car.global_position.x
-	var pz: float = player_car.global_position.z
+	var active_p: Vector3 = _get_active_player_pos()
+	var px: float = active_p.x
+	var pz: float = active_p.z
 	var margin: float = 320.0 if _graphics_quality == 0 else (440.0 if _graphics_quality == 1 else 560.0)
 	for entry: Dictionary in _zone_cull_entries:
 		var znode: Node3D = entry["node"]
@@ -792,8 +812,11 @@ func _apply_rain_emitter_and_audio() -> void:
 func _update_weather_effects(delta: float) -> void:
 	var is_raining: bool = (_weather_mode == GameConfig.WeatherMode.HUJAN_RENYAI) or (_weather_mode == GameConfig.WeatherMode.HUJAN_LEBAT)
 	if is_raining and _rain_emitter != null and player_car != null:
-		var ahead: Vector3 = -player_car.global_transform.basis.z * clampf(player_car.forward_speed * 0.45, 0.0, 14.0)
-		_rain_emitter.global_position = player_car.global_position + ahead + Vector3(0.0, 14.5, 0.0)
+		if player_character != null and player_character.visible:
+			_rain_emitter.global_position = player_character.global_position + Vector3(0.0, 14.5, 0.0)
+		else:
+			var ahead: Vector3 = -player_car.global_transform.basis.z * clampf(player_car.forward_speed * 0.45, 0.0, 14.0)
+			_rain_emitter.global_position = player_car.global_position + ahead + Vector3(0.0, 14.5, 0.0)
 
 	if _weather_mode != GameConfig.WeatherMode.HUJAN_LEBAT:
 		return

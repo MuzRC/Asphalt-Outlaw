@@ -15,6 +15,7 @@ const MAX_AI_RACERS := 3
 const COUNTDOWN_DURATION := 3.2
 
 var player_car: CarPhysics
+var player_character: Node3D = null
 var wanted_sys: WantedSystem
 var traffic_mgr: TrafficManager
 
@@ -112,6 +113,20 @@ func setup(target_player: CarPhysics, target_wanted: WantedSystem, target_traffi
 	_spont_rng.seed = 62802 + int(Time.get_ticks_msec() % 9973)
 	_build_racer_pool()
 	_refresh_race_beacon_visuals()
+
+
+func set_player_character(ch: Node3D) -> void:
+	player_character = ch
+
+
+func _is_player_on_foot() -> bool:
+	return player_character != null and player_character.visible
+
+
+func _get_active_player_pos() -> Vector3:
+	if _is_player_on_foot():
+		return player_character.global_position
+	return player_car.global_position
 
 
 func _exit_tree() -> void:
@@ -1408,7 +1423,8 @@ func _process(delta: float) -> void:
 	_start_cooldown = maxf(0.0, _start_cooldown - delta)
 	_race_lock_notice_cd = maxf(0.0, _race_lock_notice_cd - delta)
 
-	var p3: Vector3 = player_car.global_position
+	var on_foot_now: bool = _is_player_on_foot()
+	var p3: Vector3 = _get_active_player_pos()
 	var p2 := Vector2(p3.x, p3.z)
 
 	# 1. Spin nearby crates & check collection (distance-gated for mobile CPU efficiency)
@@ -1435,7 +1451,7 @@ func _process(delta: float) -> void:
 			emit_signal("mission_announcement", Loc.t("mis_crate_found") % [GameData.collected_crates.size(), _total_crates_count, reward_rm])
 
 	# 2. Check Paid Repair / Pay-and-Spray Stations
-	if _repair_cooldown <= 0.0 and not is_race_active():
+	if not on_foot_now and _repair_cooldown <= 0.0 and not is_race_active():
 		for st: Vector2 in WorldMapData.get_repair_stations():
 			if p2.distance_to(st) < 7.5 and player_car.speed_kmh < 35.0:
 				_trigger_repair_station()
@@ -1443,6 +1459,8 @@ func _process(delta: float) -> void:
 
 	# 3. Check Mission & AI Race Start Beacons (when no mission/race active)
 	if active_mission_id == "":
+		if on_foot_now:
+			return
 		if _start_cooldown <= 0.0:
 			var started_any: bool = false
 			for r: Dictionary in _race_defs:

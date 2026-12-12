@@ -4,6 +4,8 @@ class_name Minimap2D
 @export var zoom_scale: float = 0.26 # pixels per world meter
 
 var target_car: Node3D
+var tracking_node: Node3D = null
+var is_on_foot: bool = false
 var _road_segments: Array[Dictionary] = []
 var _repair_stations: Array[Vector2] = []
 var _stunt_ramps: Array[Vector2] = []
@@ -31,6 +33,13 @@ func _ready() -> void:
 
 func bind_vehicle(car_node: Node3D) -> void:
 	target_car = car_node
+	if tracking_node == null:
+		tracking_node = car_node
+
+
+func set_tracking_node(node: Node3D, on_foot_mode: bool) -> void:
+	tracking_node = node if node != null else target_car
+	is_on_foot = on_foot_mode
 
 
 func set_traffic_markers(positions: Array[Vector2]) -> void:
@@ -54,7 +63,7 @@ func set_mission_marker(world_xz: Vector2) -> void:
 
 
 func _process(_delta: float) -> void:
-	if visible and target_car != null:
+	if visible and (tracking_node != null or target_car != null):
 		queue_redraw()
 
 
@@ -79,12 +88,13 @@ func _draw() -> void:
 	var center: Vector2 = size * 0.5
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.11, 0.21, 0.92), true)
 
-	if target_car == null:
+	var active_node: Node3D = tracking_node if tracking_node != null else target_car
+	if active_node == null:
 		return
 
-	var p3: Vector3 = target_car.global_position
+	var p3: Vector3 = active_node.global_position
 	var player_xz := Vector2(p3.x, p3.z)
-	var yaw: float = target_car.global_rotation.y
+	var yaw: float = active_node.global_rotation.y
 	var cos_a: float = cos(yaw)
 	var sin_a: float = sin(yaw)
 
@@ -186,6 +196,12 @@ func _draw() -> void:
 		var mp: Vector2 = _world_to_map(mission_target, player_xz, cos_a, sin_a, center)
 		draw_line(center, mp, Color(0.99, 0.82, 0.18, 0.85), 2.0, true)
 		draw_circle(mp, 5.5, Color(0.99, 0.82, 0.18, 1.0))
+
+	# 10b. Parked Player Vehicle Marker (when walking on foot)
+	if is_on_foot and target_car != null:
+		var car_p: Vector2 = _world_to_map(Vector2(target_car.global_position.x, target_car.global_position.z), player_xz, cos_a, sin_a, center)
+		draw_rect(Rect2(car_p - Vector2(5.2, 5.2), Vector2(10.4, 10.4)), Color(1.0, 1.0, 1.0, 0.95), true)
+		draw_rect(Rect2(car_p - Vector2(3.8, 3.8), Vector2(7.6, 7.6)), Color(0.16, 0.86, 1.0, 1.0), true)
 
 	# 11. Player Arrow
 	var arrow := PackedVector2Array([

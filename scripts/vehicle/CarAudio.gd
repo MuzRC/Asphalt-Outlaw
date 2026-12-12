@@ -24,6 +24,7 @@ var _whine_mode: int = 0 # 0 = off, 1 = supercharger (V6 Lotus), 2 = turbo spool
 var _allows_pop: bool = true
 
 var audio_enabled: bool = true
+var driver_occupied: bool = true
 var master_volume: float = 0.85
 var _rng := RandomNumberGenerator.new()
 
@@ -48,6 +49,10 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if GameConfig.settings_changed.is_connected(_apply_settings):
 		GameConfig.settings_changed.disconnect(_apply_settings)
+
+
+func set_driver_occupied(occupied: bool) -> void:
+	driver_occupied = occupied
 
 
 func _apply_settings(cfg: Dictionary) -> void:
@@ -421,6 +426,17 @@ func _on_vehicle_impacted(impact_kmh: float, _impact_dir: Vector3, _world_pos: V
 
 func _process(delta: float) -> void:
 	if car == null or not audio_enabled or master_volume <= 0.01:
+		return
+
+	if not driver_occupied:
+		if engine_player != null:
+			engine_player.volume_db = move_toward(engine_player.volume_db, -60.0, delta * 95.0)
+		if whine_player != null:
+			whine_player.volume_db = move_toward(whine_player.volume_db, -60.0, delta * 120.0)
+		if nos_player != null:
+			nos_player.volume_db = move_toward(nos_player.volume_db, -60.0, delta * 150.0)
+		if skid_player != null:
+			skid_player.volume_db = move_toward(skid_player.volume_db, -60.0, delta * 140.0)
 		return
 
 	var rpm_norm: float = clampf((car.current_rpm - car.idle_rpm) / maxf(car.max_rpm - car.idle_rpm, 100.0), 0.0, 1.0)
