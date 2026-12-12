@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : PATCH 6.42b SIAP (LVL 1-25 3X XP, SEKATAN TAHAP & BONUS 11 PERK) | SEDIA PATCH 6.42c (UI GARAJ & KAPSUL XP)
+Fasa Terkini     : PATCH 6.42c SIAP (UI GARAJ: KAPSUL XP PILIHAN A, BUY 52PX & PERK) | SEDIA PATCH 6.42d (DEV MODE +1 LVL & RESET SAVE)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -69,7 +69,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     - Zone_S8 (`+3500..+4520`) : Tanjung Timur & Litar Drift   — [SIAP: Patch 6.21]
 
 --------------------------------------------------------------------------------
-3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.42b)
+3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.42c)
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
@@ -81,6 +81,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 [SIAP — UJIAN PCK_PATCH] PATCH 6.38..6.41 — 5/5 Kereta Baharu Lengkap (Silvia S15, Mustang GT '03, WRX STi, Murcielago LP640, Pagani Zonda F — jumlah 11 kenderaan pemain).
 [SIAP — UJIAN PCK_PATCH] PATCH 6.42a — Teks Dwibahasa 6.42a-d (`scripts/utils/Loc.gd`) & Talaan Semula 11 Kenderaan + Harga 2x (RM 0..RM 3,000,000) + Syarat LVL 1-23 + Metadata Vehicle Perk + Had Stage 3/4 + Kalibrasi `compute_stat_bars()` (`scripts/data/CarDatabase.gd`).
 [SIAP — UJIAN PCK_PATCH] PATCH 6.42b — Progresi LVL 1..25 (3x XP, MAX 308,700 XP), bonus pasif +0%..+25% RM, sekatan LVL kereta & Stage 3/4, fungsi Dev Mode (`add_one_level_xp()`, `reset_save_keep_language()`) dalam `scripts/autoload/GameData.gd` + integrasi semua 11 *Vehicle Perk* & bonus tahap pada misi, lumba AI & cabaran spontan dalam `scripts/world/MissionManager.gd`.
+[SIAP — UJIAN PCK_PATCH] PATCH 6.42c — Naik taraf UI Garaj (`scripts/ui/GarageController.gd`): Kapsul XP Terapung Pilihan A (`440 x 50 px`, bar progres emas-jingga + `+X% RM` / `LVL 25 | MAX`), anjakan `ToastLabel`, perluasan `LeftPanel`, butang `BUY` besar `52 px` `StyleBoxFlat` padu mengikut status, lencana *Vehicle Perk* (emas/sian), & status kunci LVL Stage 3/4.
 
 --------------------------------------------------------------------------------
 4. PELAN PECAHAN PATCH 6.42 (4 FASA: 6.42a -> 6.42d — EKONOMI CARA 1)
@@ -97,26 +98,18 @@ Laluan Skrip Disahkan:
   - `scripts/utils/Loc.gd` & `scripts/data/CarDatabase.gd` (Harga 2x, spesifikasi fizik 11 kenderaan, `req_level`, metadata *perk*, had Stage 3/4, kalibrasi `compute_stat_bars()`).
 
 [SIAP] FASA 6.42b (`Asphalt-Outlaw-Patch6.42b.zip`):
-  - `scripts/autoload/GameData.gd`:
-    * Jadual progresi LVL 1..25 tepat 3x XP (MAX = 308,700 XP; Stage 3 buka LVL 5; Stage 4 MAX buka LVL 10; bonus pasif +0%..+25% RM):
-      - LVL 1: 0 (perlu 1,200) | LVL 2: 1,200 (1,650) | LVL 3: 2,850 (2,250) | LVL 4: 5,100 (2,850) | LVL 5: 7,950 (3,600)
-      - LVL 6: 11,550 (4,350) | LVL 7: 15,900 (5,250) | LVL 8: 21,150 (6,150) | LVL 9: 27,300 (7,050) | LVL 10: 34,350 (8,100)
-      - LVL 11: 42,450 (9,300) | LVL 12: 51,750 (10,500) | LVL 13: 62,250 (11,850) | LVL 14: 74,100 (13,200) | LVL 15: 87,300 (14,550)
-      - LVL 16: 101,850 (16,050) | LVL 17: 117,900 (17,550) | LVL 18: 135,450 (19,200) | LVL 19: 154,650 (21,000) | LVL 20: 175,650 (22,800)
-      - LVL 21: 198,450 (24,600) | LVL 22: 223,050 (26,550) | LVL 23: 249,600 (28,500) | LVL 24: 278,100 (30,600) | LVL 25: 308,700 (MAX, +25% RM).
-    * `SAVE_SCHEMA_VERSION = 2` kekal (save lama dipelihara, XP dikira semula automatik).
-    * Sekatan tahap dalam `buy_car()` & `buy_upgrade()`, serta fungsi sokongan `is_max_level()`, `get_xp_for_next_level()`, `get_level_progress_ratio()`, `get_level_cash_bonus_pct()`, `can_buy_car()`, `is_upgrade_stage_unlocked()`, `add_one_level_xp()`, dan `reset_save_keep_language()`.
-  - `scripts/world/MissionManager.gd`:
-    * Integrasi kesemua 11 *Vehicle Perk* (kargo +25%..+70%, lumba haram/malam +20%, jalanan/spontan +25%, hujan/Touge +30%, semua perlumbaan +35%..+60%) dan bonus tahap `+0%..+25% RM` pada bayaran misi, lumba AI & cabaran spontan.
+  - `scripts/autoload/GameData.gd` & `scripts/world/MissionManager.gd` (Progresi LVL 1..25 3x XP MAX 308,700 XP, `SAVE_SCHEMA_VERSION = 2` kekal, sekatan LVL kereta & Stage 3/4, bonus pasif `+0%..+25% RM`, & semua 11 *Vehicle Perk*).
 
-[SETERUSNYA — SEDIA JANA] FASA 6.42c (`scripts/ui/GarageController.gd`):
-  - Sembunyikan `LblLevel` lama di `TopBar`; bina Kapsul XP Terapung Pilihan A (`440 x 50 px`, `offset_top = 84..134`) dengan lencana `LVL X`, `ProgressBar` emas-jingga (`XP / Perlu XP`), & tag `+X% RM` (`LVL 25 | MAX` + `+25% RM` bila penuh).
-  - Anjak `ToastLabel` ke `144..186` & luaskan `LeftPanel` (`528` -> `576`) supaya tiada tindihan.
-  - Besarkan `btn_buy_select` (`min_height 52 px`, fon `17 px` tebal, `StyleBoxFlat` padu ikut status), papar lencana *Vehicle Perk* di bawah `Missions | Crates`, & papar status kunci Stage 3/4.
+[SIAP] FASA 6.42c (`Asphalt-Outlaw-Patch6.42c.zip`):
+  - `scripts/ui/GarageController.gd`:
+    * `LblLevel` lama di `TopBar` disembunyikan; diganti Kapsul XP Terapung Pilihan A (`440 x 50 px`, `offset_top = 84..134`) dengan lencana `LVL X`, `ProgressBar` emas-jingga (`XP / Perlu XP`), & tag `+X% RM` (`LVL 25 | MAX` + `+25% RM` bila penuh).
+    * `ToastLabel` dianjakkan ke `144..186` & `LeftPanel` diluaskan (`528` -> `576`) supaya tiada tindihan.
+    * Butang `btn_buy_select` dibesarkan (`52 px`, fon `17 px` tebal, `StyleBoxFlat` padu: hijau zamrud `BUY`, merah gelap terkunci LVL/duit kurang, biru elektrik `SELECT`, kelabu kemas `EQUIPPED`).
+    * Lencana *Vehicle Perk* (emas/sian) di bawah `Missions | Crates` + paparan kunci LVL Stage 3/4 pada butang naik taraf.
 
-[MENUNGGU 6.42c] FASA 6.42d (`scripts/ui/HUDController.gd`):
+[SETERUSNYA — SEDIA JANA] FASA 6.42d (`scripts/ui/HUDController.gd`):
   - Tambah butang `+1 LVL (XP)` & `RESET SAVE` (pengesahan 2 kali tekan dalam 3 saat -> `CONFIRM RESET?`) di panel Diagnostik/Dev Mode.
-  - `RESET SAVE` kekalkan bahasa semasa (EN/MY), reset ke RM 2,500 & LVL 1 (`0 / 1,200 XP`), dan pulang ke Garaj supaya Galant dimuat semula dengan bersih.
+  - `RESET SAVE` kekalkan bahasa semasa (EN/MY), reset ke RM 2,500 & LVL 1 (`0 / 1,200 XP`), dan terus pulang ke Garaj supaya Galant dimuat semula dengan bersih.
 
 --------------------------------------------------------------------------------
 5. TUGASAN SELEPAS PATCH 6.42: PILIHAN KERETA BAHARU (6.43+), FULL APK & PELAN INDUK

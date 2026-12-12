@@ -32,6 +32,25 @@ var _draft_finish: int = 1
 var _draft_vinyl: int = 0
 var _draft_vcol: int = 0
 
+# Patch 6.42c: Floating XP Capsule (Option A), Large Solid BUY Button & Vehicle Perk Badge
+var _xp_capsule: PanelContainer
+var _lbl_xp_lvl: Label
+var _xp_bar: ProgressBar
+var _lbl_xp_bar_val: Label
+var _lbl_xp_bonus: Label
+var _xp_fill_normal: StyleBoxFlat
+var _xp_fill_max: StyleBoxFlat
+
+var _perk_badge_panel: PanelContainer
+var _lbl_vehicle_perk: Label
+var _perk_style_gold: StyleBoxFlat
+var _perk_style_cyan: StyleBoxFlat
+
+var _buy_style_green: StyleBoxFlat
+var _buy_style_red: StyleBoxFlat
+var _buy_style_blue: StyleBoxFlat
+var _buy_style_grey: StyleBoxFlat
+
 @onready var turntable: Node3D = $Turntable
 @onready var cam_pivot: Node3D = $CameraPivot
 @onready var garage_cam: Camera3D = $CameraPivot/Camera3D
@@ -42,6 +61,7 @@ var _draft_vcol: int = 0
 @onready var btn_update: Button = $GarageUI/TopBar/Margin/HBox/BtnUpdate
 var btn_lang: Button
 
+@onready var left_panel: PanelContainer = $GarageUI/LeftPanel
 @onready var btn_prev_car: Button = $GarageUI/LeftPanel/Margin/VBox/CarNav/BtnPrevCar
 @onready var lbl_car_name: Label = $GarageUI/LeftPanel/Margin/VBox/CarNav/LblCarName
 @onready var btn_next_car: Button = $GarageUI/LeftPanel/Margin/VBox/CarNav/BtnNextCar
@@ -116,6 +136,7 @@ func _ready() -> void:
 	_ensure_orig_livery_button()
 	_ensure_lang_button()
 	_build_vinyl_and_checkout_ui()
+	_build_patch642_garage_ui()
 	_connect_ui()
 
 	lbl_toast.visible = false
@@ -125,6 +146,19 @@ func _ready() -> void:
 	_apply_static_texts()
 	_select_tab(0)
 	_refresh_garage_view()
+
+
+func _exit_tree() -> void:
+	if GameData.language_changed.is_connected(_on_language_changed):
+		GameData.language_changed.disconnect(_on_language_changed)
+	if GameData.data_changed.is_connected(_on_game_data_changed):
+		GameData.data_changed.disconnect(_on_game_data_changed)
+	if UpdateManager.check_completed.is_connected(_on_update_check_completed):
+		UpdateManager.check_completed.disconnect(_on_update_check_completed)
+	if UpdateManager.download_progress.is_connected(_on_update_download_progress):
+		UpdateManager.download_progress.disconnect(_on_update_download_progress)
+	if UpdateManager.download_finished.is_connected(_on_update_download_finished):
+		UpdateManager.download_finished.disconnect(_on_update_download_finished)
 
 
 func _setup_showroom_environment() -> void:
@@ -196,6 +230,246 @@ func _make_swatch_style(col: Color, border_col: Color, border_w: int = 2, radius
 	sb.corner_radius_bottom_right = radius
 	sb.corner_radius_bottom_left = radius
 	return sb
+
+
+func _format_int(val: int) -> String:
+	var neg: bool = val < 0
+	var s: String = str(absi(val))
+	var out: String = ""
+	var count: int = 0
+	for i in range(s.length() - 1, -1, -1):
+		if count > 0 and count % 3 == 0:
+			out = "," + out
+		out = s.substr(i, 1) + out
+		count += 1
+	return ("-" + out) if neg else out
+
+
+func _build_patch642_garage_ui() -> void:
+	var garage_ui: CanvasLayer = get_node_or_null("GarageUI") as CanvasLayer
+
+	# 1. Hide old LblLevel in TopBar & create Floating XP Capsule (Option A: Top-Center under TopBar)
+	if lbl_level != null:
+		lbl_level.visible = false
+
+	if garage_ui != null:
+		_xp_capsule = PanelContainer.new()
+		_xp_capsule.name = "FloatingXPCapsule"
+		_xp_capsule.anchor_left = 0.5
+		_xp_capsule.anchor_right = 0.5
+		_xp_capsule.anchor_top = 0.0
+		_xp_capsule.anchor_bottom = 0.0
+		_xp_capsule.offset_left = -220.0
+		_xp_capsule.offset_right = 220.0
+		_xp_capsule.offset_top = 84.0
+		_xp_capsule.offset_bottom = 134.0
+		_xp_capsule.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_xp_capsule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_xp_capsule.add_theme_stylebox_override("panel", _make_swatch_style(
+			Color(0.05, 0.08, 0.14, 0.90),
+			Color(0.98, 0.62, 0.18, 0.80),
+			2,
+			14
+		))
+		garage_ui.add_child(_xp_capsule)
+		if update_overlay != null:
+			garage_ui.move_child(_xp_capsule, update_overlay.get_index())
+
+		var cap_margin := MarginContainer.new()
+		cap_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cap_margin.add_theme_constant_override("margin_left", 14)
+		cap_margin.add_theme_constant_override("margin_top", 6)
+		cap_margin.add_theme_constant_override("margin_right", 14)
+		cap_margin.add_theme_constant_override("margin_bottom", 6)
+		_xp_capsule.add_child(cap_margin)
+
+		var cap_hbox := HBoxContainer.new()
+		cap_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cap_hbox.add_theme_constant_override("separation", 10)
+		cap_margin.add_child(cap_hbox)
+
+		_lbl_xp_lvl = Label.new()
+		_lbl_xp_lvl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lbl_xp_lvl.text = "LVL 1"
+		_lbl_xp_lvl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl_xp_lvl.add_theme_font_size_override("font_size", 16)
+		_lbl_xp_lvl.add_theme_color_override("font_color", Color(1.0, 0.78, 0.24))
+		_lbl_xp_lvl.add_theme_color_override("font_outline_color", Color(0.04, 0.06, 0.10, 0.95))
+		_lbl_xp_lvl.add_theme_constant_override("outline_size", 2)
+		cap_hbox.add_child(_lbl_xp_lvl)
+
+		_xp_bar = ProgressBar.new()
+		_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_xp_bar.custom_minimum_size = Vector2(0, 24)
+		_xp_bar.min_value = 0.0
+		_xp_bar.max_value = 100.0
+		_xp_bar.value = 0.0
+		_xp_bar.show_percentage = false
+
+		var bar_bg: StyleBoxFlat = _make_swatch_style(
+			Color(0.09, 0.13, 0.22, 0.95),
+			Color(0.32, 0.44, 0.60, 0.68),
+			1,
+			8
+		)
+		_xp_fill_normal = _make_swatch_style(
+			Color(0.96, 0.56, 0.12, 0.96),
+			Color(1.0, 0.84, 0.42, 0.90),
+			1,
+			8
+		)
+		_xp_fill_max = _make_swatch_style(
+			Color(0.98, 0.78, 0.16, 0.98),
+			Color(1.0, 0.95, 0.64, 0.96),
+			1,
+			8
+		)
+		_xp_bar.add_theme_stylebox_override("background", bar_bg)
+		_xp_bar.add_theme_stylebox_override("fill", _xp_fill_normal)
+		cap_hbox.add_child(_xp_bar)
+
+		_lbl_xp_bar_val = Label.new()
+		_lbl_xp_bar_val.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lbl_xp_bar_val.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_lbl_xp_bar_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_lbl_xp_bar_val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl_xp_bar_val.text = "0 / 1,200 XP"
+		_lbl_xp_bar_val.add_theme_font_size_override("font_size", 13)
+		_lbl_xp_bar_val.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
+		_lbl_xp_bar_val.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.09, 1.0))
+		_lbl_xp_bar_val.add_theme_constant_override("outline_size", 3)
+		_xp_bar.add_child(_lbl_xp_bar_val)
+
+		_lbl_xp_bonus = Label.new()
+		_lbl_xp_bonus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lbl_xp_bonus.text = "+0% RM"
+		_lbl_xp_bonus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl_xp_bonus.add_theme_font_size_override("font_size", 14)
+		_lbl_xp_bonus.add_theme_color_override("font_color", Color(0.32, 0.96, 0.56))
+		_lbl_xp_bonus.add_theme_color_override("font_outline_color", Color(0.04, 0.06, 0.10, 0.95))
+		_lbl_xp_bonus.add_theme_constant_override("outline_size", 2)
+		cap_hbox.add_child(_lbl_xp_bonus)
+
+	# 2. Shift ToastLabel cleanly below Floating XP Capsule to prevent any overlap
+	if lbl_toast != null:
+		lbl_toast.offset_top = 144.0
+		lbl_toast.offset_bottom = 186.0
+
+	# 3. Expand LeftPanel height to comfortably fit 52px BUY button + Vehicle Perk Badge
+	if left_panel != null:
+		left_panel.offset_bottom = 576.0
+
+	# 4. Prepare Solid Styles & Bold Typography for Large BUY / SELECT / EQUIPPED Button
+	_buy_style_green = _make_swatch_style(
+		Color(0.08, 0.62, 0.34, 0.96),
+		Color(0.42, 1.0, 0.68, 0.96),
+		2,
+		12
+	)
+	_buy_style_red = _make_swatch_style(
+		Color(0.56, 0.12, 0.15, 0.94),
+		Color(0.98, 0.38, 0.36, 0.92),
+		2,
+		12
+	)
+	_buy_style_blue = _make_swatch_style(
+		Color(0.08, 0.44, 0.86, 0.96),
+		Color(0.44, 0.86, 1.0, 0.96),
+		2,
+		12
+	)
+	_buy_style_grey = _make_swatch_style(
+		Color(0.24, 0.29, 0.37, 0.92),
+		Color(0.54, 0.62, 0.72, 0.80),
+		2,
+		12
+	)
+
+	if btn_buy_select != null:
+		btn_buy_select.custom_minimum_size = Vector2(0, 52)
+		btn_buy_select.add_theme_font_size_override("font_size", 17)
+		btn_buy_select.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.09, 0.92))
+		btn_buy_select.add_theme_constant_override("outline_size", 2)
+
+	# 5. Build Vehicle Perk Badge directly under Missions | Crates in LeftPanel
+	var left_vbox: VBoxContainer = get_node_or_null("GarageUI/LeftPanel/Margin/VBox") as VBoxContainer
+	if left_vbox != null:
+		_perk_style_gold = _make_swatch_style(
+			Color(0.24, 0.17, 0.04, 0.92),
+			Color(0.98, 0.78, 0.20, 0.92),
+			2,
+			10
+		)
+		_perk_style_cyan = _make_swatch_style(
+			Color(0.05, 0.18, 0.24, 0.92),
+			Color(0.22, 0.86, 0.96, 0.90),
+			2,
+			10
+		)
+
+		_perk_badge_panel = PanelContainer.new()
+		_perk_badge_panel.name = "VehiclePerkBadge"
+		_perk_badge_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_perk_badge_panel.add_theme_stylebox_override("panel", _perk_style_cyan)
+		left_vbox.add_child(_perk_badge_panel)
+
+		var p_margin := MarginContainer.new()
+		p_margin.add_theme_constant_override("margin_left", 10)
+		p_margin.add_theme_constant_override("margin_top", 6)
+		p_margin.add_theme_constant_override("margin_right", 10)
+		p_margin.add_theme_constant_override("margin_bottom", 6)
+		_perk_badge_panel.add_child(p_margin)
+
+		_lbl_vehicle_perk = Label.new()
+		_lbl_vehicle_perk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_lbl_vehicle_perk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl_vehicle_perk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_lbl_vehicle_perk.add_theme_font_size_override("font_size", 13)
+		_lbl_vehicle_perk.add_theme_color_override("font_color", Color(0.58, 0.94, 1.0))
+		p_margin.add_child(_lbl_vehicle_perk)
+
+
+func _apply_buy_button_style(sb: StyleBoxFlat, text_col: Color) -> void:
+	if btn_buy_select == null:
+		return
+	btn_buy_select.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	btn_buy_select.add_theme_stylebox_override("normal", sb)
+	btn_buy_select.add_theme_stylebox_override("hover", sb)
+	btn_buy_select.add_theme_stylebox_override("pressed", sb)
+	btn_buy_select.add_theme_stylebox_override("disabled", sb)
+	btn_buy_select.add_theme_color_override("font_color", text_col)
+	btn_buy_select.add_theme_color_override("font_hover_color", text_col)
+	btn_buy_select.add_theme_color_override("font_pressed_color", text_col)
+	btn_buy_select.add_theme_color_override("font_disabled_color", text_col)
+
+
+func _refresh_xp_capsule() -> void:
+	if _xp_capsule == null:
+		return
+	var cur_lvl: int = GameData.get_level()
+	var is_max: bool = GameData.is_max_level()
+	var bonus_pct: int = GameData.get_level_cash_bonus_pct()
+
+	if is_max:
+		_lbl_xp_lvl.text = Loc.t("garage_xp_max")
+		_xp_bar.value = 100.0
+		_xp_bar.add_theme_stylebox_override("fill", _xp_fill_max)
+		_lbl_xp_bar_val.text = "%s XP" % _format_int(GameData.MAX_XP)
+	else:
+		var into_xp: int = GameData.get_xp_into_level()
+		var need_xp: int = GameData.get_xp_for_next_level()
+		_lbl_xp_lvl.text = Loc.t("garage_xp_lvl") % cur_lvl
+		_xp_bar.value = GameData.get_level_progress_ratio() * 100.0
+		_xp_bar.add_theme_stylebox_override("fill", _xp_fill_normal)
+		_lbl_xp_bar_val.text = Loc.t("garage_xp_bar") % [_format_int(into_xp), _format_int(need_xp)]
+
+	_lbl_xp_bonus.text = Loc.t("garage_xp_bonus") % bonus_pct
+	if bonus_pct >= 25:
+		_lbl_xp_bonus.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
+	else:
+		_lbl_xp_bonus.add_theme_color_override("font_color", Color(0.32, 0.96, 0.56))
 
 
 func _build_paint_buttons() -> void:
@@ -390,6 +664,7 @@ func _connect_ui() -> void:
 	btn_upd_close.pressed.connect(func(): update_overlay.visible = false)
 
 	GameData.language_changed.connect(_on_language_changed)
+	GameData.data_changed.connect(_on_game_data_changed)
 	UpdateManager.check_completed.connect(_on_update_check_completed)
 	UpdateManager.download_progress.connect(_on_update_download_progress)
 	UpdateManager.download_finished.connect(_on_update_download_finished)
@@ -434,6 +709,14 @@ func _on_language_changed(_new_lang: String) -> void:
 	_cars = CarDatabase.get_all_cars()
 	_apply_static_texts()
 	_refresh_garage_view()
+
+
+func _on_game_data_changed() -> void:
+	if not is_inside_tree():
+		return
+	_refresh_xp_capsule()
+	if lbl_cash != null:
+		lbl_cash.text = "RM %s" % _format_int(GameData.cash)
 
 
 func _current_car_id() -> String:
@@ -509,9 +792,11 @@ func _refresh_garage_view() -> void:
 	var custom: Dictionary = GameData.get_car_custom(car_id)
 	var owned: bool = GameData.is_car_owned(car_id)
 	var selected: bool = (GameData.selected_car_id == car_id)
+	var req_lvl: int = CarDatabase.get_car_required_level(car_id)
+	var lvl_ok: bool = GameData.get_level() >= req_lvl
 
-	lbl_cash.text = "RM %d" % GameData.cash
-	lbl_level.text = "LVL %d  (%d/500 XP)" % [GameData.get_level(), GameData.get_xp_into_level()]
+	lbl_cash.text = "RM %s" % _format_int(GameData.cash)
+	_refresh_xp_capsule()
 	lbl_car_name.text = str(info["name"])
 	lbl_car_tagline.text = str(info["tagline"])
 
@@ -521,27 +806,40 @@ func _refresh_garage_view() -> void:
 	bar_grip.value = float(bars["grip"])
 	bar_brake.value = float(bars["brake"])
 
+	# Patch 6.42c: Large Solid BUY / LOCKED / SELECT / EQUIPPED Button
 	if selected:
 		btn_buy_select.text = Loc.t("garage_btn_equipped")
 		btn_buy_select.disabled = true
-		btn_buy_select.modulate = Color(0.85, 0.90, 0.96)
+		_apply_buy_button_style(_buy_style_grey, Color(0.86, 0.90, 0.96))
 	elif owned:
 		btn_buy_select.text = Loc.t("garage_btn_select")
 		btn_buy_select.disabled = false
-		btn_buy_select.modulate = Color(0.35, 0.85, 1.0)
+		_apply_buy_button_style(_buy_style_blue, Color(0.98, 0.99, 1.0))
 	else:
 		var price: int = int(info["price"])
-		btn_buy_select.text = Loc.t("garage_btn_buy") % price
 		btn_buy_select.disabled = false
-		if GameData.cash >= price:
-			btn_buy_select.modulate = Color(0.28, 0.96, 0.52)
+		if not lvl_ok:
+			btn_buy_select.text = Loc.t("garage_btn_buy_locked_lvl") % [req_lvl, _format_int(price)]
+			_apply_buy_button_style(_buy_style_red, Color(1.0, 0.90, 0.88))
+		elif GameData.cash >= price:
+			btn_buy_select.text = Loc.t("garage_btn_buy") % price
+			_apply_buy_button_style(_buy_style_green, Color(0.98, 1.0, 0.98))
 		else:
-			btn_buy_select.modulate = Color(1.0, 0.56, 0.45)
+			btn_buy_select.text = Loc.t("garage_btn_buy") % price
+			_apply_buy_button_style(_buy_style_red, Color(1.0, 0.92, 0.90))
 
 	lbl_progress_info.text = Loc.t("garage_progress") % [
 		GameData.missions_completed,
 		GameData.collected_crates.size()
 	]
+
+	# Vehicle Perk Badge (Gold for race/sport perks, Cyan for starter/cargo perks)
+	if _perk_badge_panel != null and _lbl_vehicle_perk != null:
+		var perk: Dictionary = CarDatabase.get_car_perk_info(car_id)
+		var is_gold: bool = (str(perk.get("accent", "cyan")) == "gold")
+		_perk_badge_panel.add_theme_stylebox_override("panel", _perk_style_gold if is_gold else _perk_style_cyan)
+		_lbl_vehicle_perk.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44) if is_gold else Color(0.58, 0.94, 1.0))
+		_lbl_vehicle_perk.text = Loc.t("garage_perk_prefix") % str(perk.get("label", ""))
 
 	# Paint & Finish Preview Labels & Button Highlights
 	var swatches: Array[Dictionary] = CarDatabase.get_paint_swatches()
@@ -577,12 +875,9 @@ func _refresh_garage_view() -> void:
 
 	if btn_orig_livery != null:
 		btn_orig_livery.modulate = Color(0.98, 0.56, 0.16) if use_orig else Color(0.75, 0.80, 0.88)
-	btn_fin_gloss.text = "GLOSS
-RM 500"
-	btn_fin_metal.text = "METAL
-RM 1.5k"
-	btn_fin_matte.text = "MATTE
-RM 2.5k"
+	btn_fin_gloss.text = "GLOSS\nRM 500"
+	btn_fin_metal.text = "METAL\nRM 1.5k"
+	btn_fin_matte.text = "MATTE\nRM 2.5k"
 	btn_fin_gloss.add_theme_font_size_override("font_size", 11)
 	btn_fin_metal.add_theme_font_size_override("font_size", 11)
 	btn_fin_matte.add_theme_font_size_override("font_size", 11)
@@ -598,8 +893,7 @@ RM 2.5k"
 		if vp_price <= 0:
 			bp.text = str(vp["name"])
 		else:
-			bp.text = "%s
-RM %d" % [str(vp["name"]), vp_price]
+			bp.text = "%s\nRM %d" % [str(vp["name"]), vp_price]
 		bp.modulate = Color(0.98, 0.58, 0.16) if i == v_idx else Color(0.78, 0.84, 0.92)
 
 	for i in range(mini(_btn_vinyl_colors.size(), vcols.size())):
@@ -645,7 +939,7 @@ RM %d" % [str(vp["name"]), vp_price]
 				else:
 					btn_cosmetic_buy.modulate = Color(1.0, 0.52, 0.44)
 
-	# Upgrade Buttons
+	# Upgrade Buttons (with Stage 3/4 Level Lock Status)
 	_update_upgrade_btn(btn_upg_eng, Loc.t("upg_engine"), int(custom.get("engine_lvl", 0)), owned)
 	_update_upgrade_btn(btn_upg_tire, Loc.t("upg_tire"), int(custom.get("tire_lvl", 0)), owned)
 	_update_upgrade_btn(btn_upg_brake, Loc.t("upg_brake"), int(custom.get("brake_lvl", 0)), owned)
@@ -675,10 +969,19 @@ func _update_upgrade_btn(btn: Button, title: String, lvl: int, owned: bool) -> v
 	if lvl >= CarDatabase.MAX_UPGRADE_STAGE:
 		btn.text = Loc.t("upg_btn_max") % title
 		btn.disabled = true
-	else:
-		var cost: int = CarDatabase.get_upgrade_cost(lvl)
-		btn.text = Loc.t("upg_btn_step") % [title, lvl, lvl + 1, cost]
-		btn.disabled = (not owned) or (GameData.cash < cost)
+		btn.modulate = Color(0.78, 0.86, 0.94)
+		return
+	var next_stage: int = lvl + 1
+	var req_lvl: int = CarDatabase.get_upgrade_required_level(next_stage)
+	if not GameData.is_upgrade_stage_unlocked(next_stage):
+		btn.text = Loc.t("upg_btn_locked_lvl") % [title, lvl, next_stage, req_lvl]
+		btn.disabled = not owned
+		btn.modulate = Color(1.0, 0.62, 0.56)
+		return
+	var cost: int = CarDatabase.get_upgrade_cost(lvl)
+	btn.text = Loc.t("upg_btn_step") % [title, lvl, next_stage, cost]
+	btn.disabled = (not owned) or (GameData.cash < cost)
+	btn.modulate = Color(1.0, 1.0, 1.0)
 
 
 func _on_buy_or_select() -> void:
@@ -688,12 +991,16 @@ func _on_buy_or_select() -> void:
 		_show_toast(Loc.t("toast_car_switched"))
 	else:
 		var info: Dictionary = CarDatabase.get_car_by_id(car_id)
-		var price: int = int(info["price"])
-		if GameData.buy_car(car_id):
+		var check: Dictionary = GameData.can_buy_car(car_id)
+		var reason: String = str(check.get("reason", ""))
+		if reason == "level":
+			var req_lvl: int = int(check.get("req_level", 1))
+			_show_toast(Loc.t("toast_need_level_car") % [req_lvl, str(info["name"])])
+		elif GameData.buy_car(car_id):
 			_load_draft_from_saved(car_id)
 			_show_toast(Loc.t("toast_car_bought") % str(info["name"]))
 		else:
-			var kur: int = maxi(price - GameData.cash, 1)
+			var kur: int = maxi(int(info["price"]) - GameData.cash, 1)
 			_show_toast(Loc.t("toast_need_cash") % kur)
 	_refresh_garage_view()
 
@@ -760,6 +1067,17 @@ func _on_buy_cosmetics() -> void:
 
 func _on_buy_upgrade(stat_key: String, label_key: String) -> void:
 	var car_id: String = _current_car_id()
+	if not GameData.is_car_owned(car_id):
+		_show_toast(Loc.t("toast_buy_first"))
+		return
+	var c: Dictionary = GameData.get_car_custom(car_id)
+	var cur_lvl: int = int(c.get(stat_key, 0))
+	if cur_lvl < CarDatabase.MAX_UPGRADE_STAGE:
+		var next_stage: int = cur_lvl + 1
+		if not GameData.is_upgrade_stage_unlocked(next_stage):
+			var req_lvl: int = CarDatabase.get_upgrade_required_level(next_stage)
+			_show_toast(Loc.t("toast_upg_need_lvl") % [req_lvl, next_stage])
+			return
 	if GameData.buy_upgrade(car_id, stat_key):
 		_show_toast(Loc.t("toast_upg_ok") % Loc.t(label_key))
 	else:
