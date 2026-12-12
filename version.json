@@ -1,15 +1,15 @@
 {
   "versionCode": 122,
   "versionName": "1.2.2",
-  "latestVersion": "1.4.4",
+  "latestVersion": "1.4.7",
   "apkVersionCode": 122,
   "apkVersionName": "1.2.2",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "size": 84164912,
-  "patchVersion": 144,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.4.4/AsphaltOutlaw-patch-v1.4.4.pck",
-  "pckSize": 3443696,
-  "releaseNotes": "- Patch 6.38: Nissan Silvia S15 (1/5) & Harga Cadangan B\n- Add files via upload",
+  "patchVersion": 147,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.4.7/AsphaltOutlaw-patch-v1.4.7.pck",
+  "pckSize": 5535292,
+  "releaseNotes": "- Add files via upload\n- Add files via upload",
   "updatedAt": "2026-12-12"
 }
