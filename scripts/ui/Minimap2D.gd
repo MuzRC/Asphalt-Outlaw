@@ -1,11 +1,13 @@
 extends Control
 class_name Minimap2D
 
-@export var zoom_scale: float = 0.26 # pixels per world meter
+@export var zoom_scale: float = 0.26 # base pixels per world meter
 
 var target_car: Node3D
 var tracking_node: Node3D = null
 var is_on_foot: bool = false
+var _landmass_rects: Array[Rect2] = []
+var _bridge_rects: Array[Rect2] = []
 var _road_segments: Array[Dictionary] = []
 var _repair_stations: Array[Vector2] = []
 var _stunt_ramps: Array[Vector2] = []
@@ -23,6 +25,8 @@ var mission_target: Vector2 = Vector2.INF
 
 func _ready() -> void:
 	clip_contents = true
+	_landmass_rects = WorldMapData.get_landmass_rects()
+	_bridge_rects = WorldMapData.get_strait_bridge_rects()
 	_road_segments = WorldMapData.get_road_segments()
 	_repair_stations = WorldMapData.get_repair_stations()
 	_stunt_ramps = WorldMapData.get_stunt_ramps()
@@ -67,19 +71,29 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
-func _world_to_map(world_xz: Vector2, player_xz: Vector2, cos_a: float, sin_a: float, center: Vector2) -> Vector2:
+func _get_active_zoom() -> float:
+	if is_on_foot or target_car == null:
+		return zoom_scale
+	var spd: float = 0.0
+	if "speed_kmh" in target_car:
+		spd = absf(float(target_car.get("speed_kmh")))
+	var t: float = clampf((spd - 90.0) / 260.0, 0.0, 1.0)
+	return lerpf(zoom_scale, zoom_scale * 0.68, t)
+
+
+func _world_to_map(world_xz: Vector2, player_xz: Vector2, cos_a: float, sin_a: float, center: Vector2, eff_zoom: float) -> Vector2:
 	var rel: Vector2 = world_xz - player_xz
 	var rx: float = rel.x * cos_a - rel.y * sin_a
 	var ry: float = rel.x * sin_a + rel.y * cos_a
-	return center + Vector2(rx, ry) * zoom_scale
+	return center + Vector2(rx, ry) * eff_zoom
 
 
-func _draw_world_rect(r: Rect2, col: Color, player_xz: Vector2, cos_a: float, sin_a: float, center: Vector2) -> void:
+func _draw_world_rect(r: Rect2, col: Color, player_xz: Vector2, cos_a: float, sin_a: float, center: Vector2, eff_zoom: float) -> void:
 	var pts := PackedVector2Array([
-		_world_to_map(Vector2(r.position.x, r.position.y), player_xz, cos_a, sin_a, center),
-		_world_to_map(Vector2(r.end.x, r.position.y), player_xz, cos_a, sin_a, center),
-		_world_to_map(Vector2(r.end.x, r.end.y), player_xz, cos_a, sin_a, center),
-		_world_to_map(Vector2(r.position.x, r.end.y), player_xz, cos_a, sin_a, center)
+		_world_to_map(Vector2(r.position.x, r.position.y), player_xz, cos_a, sin_a, center, eff_zoom),
+		_world_to_map(Vector2(r.end.x, r.position.y), player_xz, cos_a, sin_a, center, eff_zoom),
+		_world_to_map(Vector2(r.end.x, r.end.y), player_xz, cos_a, sin_a, center, eff_zoom),
+		_world_to_map(Vector2(r.position.x, r.end.y), player_xz, cos_a, sin_a, center, eff_zoom)
 	])
 	draw_colored_polygon(pts, col)
 
@@ -97,28 +111,44 @@ func _draw() -> void:
 	var yaw: float = active_node.global_rotation.y
 	var cos_a: float = cos(yaw)
 	var sin_a: float = sin(yaw)
+	var eff_zoom: float = _get_active_zoom()
+	var cull_r: float = (maxf(size.x, size.y) / maxf(eff_zoom, 0.05)) * 0.85 + 220.0
+	var c_min_x: float = player_xz.x - cull_r
+	var c_max_x: float = player_xz.x + cull_r
+	var c_min_z: float = player_xz.y - cull_r
+	var c_max_z: float = player_xz.y + cull_r
 
-	# 1. 4 km x 1 km Elongated Island Landmass Polygon
-	var island_rect := Rect2(
-		WorldMapData.MAP_MIN_X,
-		WorldMapData.MAP_MIN_Z,
-		WorldMapData.MAP_MAX_X - WorldMapData.MAP_MIN_X,
-		WorldMapData.MAP_MAX_Z - WorldMapData.MAP_MIN_Z
-	)
-	_draw_world_rect(island_rect, Color(0.11, 0.17, 0.15, 0.95), player_xz, cos_a, sin_a, center)
+	# 1. Archipelago Landmasses (North Mainland + South Island, separated by Ocean Strait)
+	for land_r: Rect2 in _landmass_rects:
+		if land_r.end.x < c_min_x or land_r.position.x > c_max_x or land_r.end.y < c_min_z or land_r.position.y > c_max_z:
+			continue
+		_draw_world_rect(land_r, Color(0.11, 0.17, 0.15, 0.95), player_xz, cos_a, sin_a, center, eff_zoom)
+
+	# 1b. 4 South Strait Sea Causeway Bridges
+	for br: Rect2 in _bridge_rects:
+		if br.end.x < c_min_x or br.position.x > c_max_x or br.end.y < c_min_z or br.position.y > c_max_z:
+			continue
+		_draw_world_rect(br, Color(0.32, 0.37, 0.44, 0.98), player_xz, cos_a, sin_a, center, eff_zoom)
 
 	# 2. Zone Concrete Pads (Port Yard, Bandar Dockyard, Airstrip Runway)
-	_draw_world_rect(_port_rect, Color(0.22, 0.24, 0.29, 0.95), player_xz, cos_a, sin_a, center)
-	_draw_world_rect(_industrial_rect, Color(0.22, 0.24, 0.28, 0.95), player_xz, cos_a, sin_a, center)
-	_draw_world_rect(_airstrip_rect, Color(0.26, 0.28, 0.32, 0.95), player_xz, cos_a, sin_a, center)
+	if _port_rect.end.x >= c_min_x and _port_rect.position.x <= c_max_x and _port_rect.end.y >= c_min_z and _port_rect.position.y <= c_max_z:
+		_draw_world_rect(_port_rect, Color(0.22, 0.24, 0.29, 0.95), player_xz, cos_a, sin_a, center, eff_zoom)
+	if _industrial_rect.end.x >= c_min_x and _industrial_rect.position.x <= c_max_x and _industrial_rect.end.y >= c_min_z and _industrial_rect.position.y <= c_max_z:
+		_draw_world_rect(_industrial_rect, Color(0.22, 0.24, 0.28, 0.95), player_xz, cos_a, sin_a, center, eff_zoom)
+	if _airstrip_rect.end.x >= c_min_x and _airstrip_rect.position.x <= c_max_x and _airstrip_rect.end.y >= c_min_z and _airstrip_rect.position.y <= c_max_z:
+		_draw_world_rect(_airstrip_rect, Color(0.26, 0.28, 0.32, 0.95), player_xz, cos_a, sin_a, center, eff_zoom)
 
-	# 3. Road Network
+	# 3. Road Network (with fast 2D bounds culling so off-screen roads are skipped)
 	for seg: Dictionary in _road_segments:
 		var seg_a: Vector2 = seg["a"]
 		var seg_b: Vector2 = seg["b"]
-		var pa: Vector2 = _world_to_map(seg_a, player_xz, cos_a, sin_a, center)
-		var pb: Vector2 = _world_to_map(seg_b, player_xz, cos_a, sin_a, center)
-		var road_w: float = maxf(float(seg["w"]) * zoom_scale, 2.5)
+		if maxf(seg_a.x, seg_b.x) < c_min_x or minf(seg_a.x, seg_b.x) > c_max_x:
+			continue
+		if maxf(seg_a.y, seg_b.y) < c_min_z or minf(seg_a.y, seg_b.y) > c_max_z:
+			continue
+		var pa: Vector2 = _world_to_map(seg_a, player_xz, cos_a, sin_a, center, eff_zoom)
+		var pb: Vector2 = _world_to_map(seg_b, player_xz, cos_a, sin_a, center, eff_zoom)
+		var road_w: float = maxf(float(seg["w"]) * eff_zoom, 2.2)
 		var kind_str: String = str(seg["kind"])
 		var col := Color(0.48, 0.54, 0.64, 0.95)
 		if kind_str == "coastal":
@@ -127,50 +157,61 @@ func _draw() -> void:
 			col = Color(0.84, 0.54, 0.24, 0.95)
 		elif kind_str == "rural":
 			col = Color(0.62, 0.58, 0.46, 0.95)
+		elif kind_str == "bridge":
+			col = Color(0.72, 0.82, 0.92, 0.98)
 		draw_line(pa, pb, col, road_w, true)
 
-	# 4. Central Roundabout Ring
-	var rb_center: Vector2 = _world_to_map(Vector2.ZERO, player_xz, cos_a, sin_a, center)
-	draw_circle(rb_center, WorldMapData.ROUNDABOUT_RADIUS * zoom_scale, Color(0.52, 0.58, 0.68, 0.95))
-	draw_circle(rb_center, 15.0 * zoom_scale, Color(0.14, 0.22, 0.18, 0.95))
+	# 4. Central Roundabout Ring (culled when far from downtown)
+	if absf(player_xz.x) < cull_r and absf(player_xz.y) < cull_r:
+		var rb_center: Vector2 = _world_to_map(Vector2.ZERO, player_xz, cos_a, sin_a, center, eff_zoom)
+		draw_circle(rb_center, WorldMapData.ROUNDABOUT_RADIUS * eff_zoom, Color(0.52, 0.58, 0.68, 0.95))
+		draw_circle(rb_center, 15.0 * eff_zoom, Color(0.14, 0.22, 0.18, 0.95))
 
 	# 5. Repair Stations (Green Dots)
 	for st: Vector2 in _repair_stations:
-		var sp: Vector2 = _world_to_map(st, player_xz, cos_a, sin_a, center)
+		if st.x < c_min_x or st.x > c_max_x or st.y < c_min_z or st.y > c_max_z:
+			continue
+		var sp: Vector2 = _world_to_map(st, player_xz, cos_a, sin_a, center, eff_zoom)
 		draw_circle(sp, 4.2, Color(0.14, 0.92, 0.48, 1.0))
 
 	# 5b. Player Coastal Safehouse (Cyan House Icon) & Police HQ (Navy Badge)
-	var home_p: Vector2 = _world_to_map(WorldMapData.get_player_house_xz(), player_xz, cos_a, sin_a, center)
-	var home_poly := PackedVector2Array([
-		home_p + Vector2(0.0, -6.5),
-		home_p + Vector2(5.5, -1.0),
-		home_p + Vector2(4.2, 5.2),
-		home_p + Vector2(-4.2, 5.2),
-		home_p + Vector2(-5.5, -1.0)
-	])
-	draw_colored_polygon(home_poly, Color(0.24, 0.90, 1.0, 1.0))
+	var home_xz: Vector2 = WorldMapData.get_player_house_xz()
+	if home_xz.x >= c_min_x and home_xz.x <= c_max_x and home_xz.y >= c_min_z and home_xz.y <= c_max_z:
+		var home_p: Vector2 = _world_to_map(home_xz, player_xz, cos_a, sin_a, center, eff_zoom)
+		var home_poly := PackedVector2Array([
+			home_p + Vector2(0.0, -6.5),
+			home_p + Vector2(5.5, -1.0),
+			home_p + Vector2(4.2, 5.2),
+			home_p + Vector2(-4.2, 5.2),
+			home_p + Vector2(-5.5, -1.0)
+		])
+		draw_colored_polygon(home_poly, Color(0.24, 0.90, 1.0, 1.0))
 
-	var pol_hq_p: Vector2 = _world_to_map(WorldMapData.get_police_station_xz(), player_xz, cos_a, sin_a, center)
-	draw_rect(Rect2(pol_hq_p - Vector2(5.2, 5.2), Vector2(10.4, 10.4)), Color(1.0, 1.0, 1.0, 0.92), true)
-	draw_rect(Rect2(pol_hq_p - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), Color(0.10, 0.28, 0.72, 1.0), true)
-	draw_rect(Rect2(pol_hq_p - Vector2(4.0, 4.0), Vector2(4.0, 2.4)), Color(1.0, 0.18, 0.18, 1.0), true)
-	draw_rect(Rect2(pol_hq_p - Vector2(0.0, 4.0), Vector2(4.0, 2.4)), Color(0.20, 0.68, 1.0, 1.0), true)
+	var pol_hq_xz: Vector2 = WorldMapData.get_police_station_xz()
+	if pol_hq_xz.x >= c_min_x and pol_hq_xz.x <= c_max_x and pol_hq_xz.y >= c_min_z and pol_hq_xz.y <= c_max_z:
+		var pol_hq_p: Vector2 = _world_to_map(pol_hq_xz, player_xz, cos_a, sin_a, center, eff_zoom)
+		draw_rect(Rect2(pol_hq_p - Vector2(5.2, 5.2), Vector2(10.4, 10.4)), Color(1.0, 1.0, 1.0, 0.92), true)
+		draw_rect(Rect2(pol_hq_p - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), Color(0.10, 0.28, 0.72, 1.0), true)
+		draw_rect(Rect2(pol_hq_p - Vector2(4.0, 4.0), Vector2(4.0, 2.4)), Color(1.0, 0.18, 0.18, 1.0), true)
+		draw_rect(Rect2(pol_hq_p - Vector2(0.0, 4.0), Vector2(4.0, 2.4)), Color(0.20, 0.68, 1.0, 1.0), true)
 
 	# 6. Stunt Ramps (Orange Dots)
 	for rm: Vector2 in _stunt_ramps:
-		var rp: Vector2 = _world_to_map(rm, player_xz, cos_a, sin_a, center)
+		if rm.x < c_min_x or rm.x > c_max_x or rm.y < c_min_z or rm.y > c_max_z:
+			continue
+		var rp: Vector2 = _world_to_map(rm, player_xz, cos_a, sin_a, center, eff_zoom)
 		draw_circle(rp, 3.2, Color(0.98, 0.48, 0.14, 1.0))
 
 	# 7. Civilian Traffic Dots (skip inactive units parked at 9000,9000)
 	for tr: Vector2 in traffic_positions:
 		if tr.length() > 8000.0:
 			continue
-		var tp: Vector2 = _world_to_map(tr, player_xz, cos_a, sin_a, center)
+		var tp: Vector2 = _world_to_map(tr, player_xz, cos_a, sin_a, center, eff_zoom)
 		draw_circle(tp, 2.6, Color(0.80, 0.85, 0.92, 0.72))
 
 	# 8. Roadblock Warning Bar
 	for rb: Vector2 in roadblock_positions:
-		var rbp: Vector2 = _world_to_map(rb, player_xz, cos_a, sin_a, center)
+		var rbp: Vector2 = _world_to_map(rb, player_xz, cos_a, sin_a, center, eff_zoom)
 		draw_rect(Rect2(rbp - Vector2(6.5, 3.0), Vector2(13.0, 6.0)), Color(1.0, 0.42, 0.08, 1.0), true)
 
 	# 9. Police Cruisers (Flashing Red/Blue)
@@ -179,7 +220,7 @@ func _draw() -> void:
 	for pol: Vector2 in police_positions:
 		if pol.length() > 8000.0:
 			continue
-		var pp: Vector2 = _world_to_map(pol, player_xz, cos_a, sin_a, center)
+		var pp: Vector2 = _world_to_map(pol, player_xz, cos_a, sin_a, center, eff_zoom)
 		draw_circle(pp, 6.2, Color(1.0, 1.0, 1.0, 0.92))
 		draw_circle(pp, 4.8, pol_col)
 
@@ -187,19 +228,19 @@ func _draw() -> void:
 	for rc: Vector2 in racer_positions:
 		if rc.length() > 8000.0:
 			continue
-		var rcp: Vector2 = _world_to_map(rc, player_xz, cos_a, sin_a, center)
+		var rcp: Vector2 = _world_to_map(rc, player_xz, cos_a, sin_a, center, eff_zoom)
 		draw_circle(rcp, 5.4, Color(1.0, 1.0, 1.0, 0.95))
 		draw_circle(rcp, 3.9, Color(1.0, 0.34, 0.14, 1.0))
 
 	# 10. Mission GPS Line & Beacon
 	if mission_target != Vector2.INF:
-		var mp: Vector2 = _world_to_map(mission_target, player_xz, cos_a, sin_a, center)
+		var mp: Vector2 = _world_to_map(mission_target, player_xz, cos_a, sin_a, center, eff_zoom)
 		draw_line(center, mp, Color(0.99, 0.82, 0.18, 0.85), 2.0, true)
 		draw_circle(mp, 5.5, Color(0.99, 0.82, 0.18, 1.0))
 
 	# 10b. Parked Player Vehicle Marker (when walking on foot)
 	if is_on_foot and target_car != null:
-		var car_p: Vector2 = _world_to_map(Vector2(target_car.global_position.x, target_car.global_position.z), player_xz, cos_a, sin_a, center)
+		var car_p: Vector2 = _world_to_map(Vector2(target_car.global_position.x, target_car.global_position.z), player_xz, cos_a, sin_a, center, eff_zoom)
 		draw_rect(Rect2(car_p - Vector2(5.2, 5.2), Vector2(10.4, 10.4)), Color(1.0, 1.0, 1.0, 0.95), true)
 		draw_rect(Rect2(car_p - Vector2(3.8, 3.8), Vector2(7.6, 7.6)), Color(0.16, 0.86, 1.0, 1.0), true)
 

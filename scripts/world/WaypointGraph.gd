@@ -1,9 +1,9 @@
 extends RefCounted
 class_name WaypointGraph
 
-# Directed road lane graph synchronized 1:1 with WorldMapData 8 km x 2 km road network.
+# Directed road lane graph synchronized 1:1 with WorldMapData 8 km x 6 km Archipelago network.
 # Uses Malaysian Left-Hand Traffic (LHT) lane offsets, clockwise Central Roundabout,
-# close-range police spawning, and fast BFS road routing across all 16 zones.
+# dynamic highway/bridge sampling, and fast BFS road routing across all 48 zones + 4 sea bridges.
 
 var nodes: Array[Vector2] = []
 var outgoing: Dictionary = {} # int(node_idx) -> Array[int] (edge indices)
@@ -47,6 +47,10 @@ func _add_directed_edge(from_idx: int, to_idx: int, speed_mps: float, lane_offse
 		"to": to_idx,
 		"p0": p0,
 		"p1": p1,
+		"min_x": minf(p0.x, p1.x),
+		"max_x": maxf(p0.x, p1.x),
+		"min_z": minf(p0.y, p1.y),
+		"max_z": maxf(p0.y, p1.y),
 		"dir": dir,
 		"len": seg_len,
 		"speed": speed_mps,
@@ -69,15 +73,23 @@ func _add_chain(pts: Array[Vector2], speed_mps: float, lane_offset: float) -> vo
 
 
 func _build_graph() -> void:
-	# 1. Far North Expressway (Z = -1420) & Mid-North Expressway (Z = -960)
-	var north_xs: Array[float] = [-3420.0, -2420.0, -1420.0, -420.0, 0.0, 420.0, 1500.0, 2420.0, 3420.0, 4420.0]
-	var fn_pts: Array[Vector2] = []
-	var mn_pts: Array[Vector2] = []
-	for x: float in north_xs:
-		fn_pts.append(Vector2(x, -1420.0))
-		mn_pts.append(Vector2(x, -960.0))
-	_add_chain(fn_pts, 22.0, 4.4)
-	_add_chain(mn_pts, 19.0, 3.6)
+	var major_xs: Array[float] = [-3420.0, -2420.0, -1420.0, -420.0, 0.0, 420.0, 1500.0, 2420.0, 3420.0, 4420.0]
+
+	# 1. New Northern Expansion East-West Expressways (Rows H & M)
+	var north_ew_defs: Array[Dictionary] = [
+		{"z": -3420.0, "spd": 22.0, "off": 4.4},
+		{"z": -2960.0, "spd": 18.5, "off": 3.6},
+		{"z": -2420.0, "spd": 22.0, "off": 4.4},
+		{"z": -1960.0, "spd": 19.0, "off": 3.6},
+		{"z": -1420.0, "spd": 22.0, "off": 4.4},
+		{"z": -960.0,  "spd": 19.0, "off": 3.6}
+	]
+	for ew: Dictionary in north_ew_defs:
+		var z_val: float = float(ew["z"])
+		var pts: Array[Vector2] = []
+		for x: float in major_xs:
+			pts.append(Vector2(x, z_val))
+		_add_chain(pts, float(ew["spd"]), float(ew["off"]))
 
 	# 2. Central-North Expressway (Z = -420, 8 km)
 	var zn420_xs: Array[float] = [-3420.0, -2420.0, -1420.0, -960.0, -620.0, -420.0, 0.0, 160.0, 420.0, 760.0, 1280.0, 1500.0, 1820.0, 2160.0, 2420.0, 3420.0, 4420.0]
@@ -117,26 +129,28 @@ func _build_graph() -> void:
 	_add_chain([Vector2(-160.0, -180.0), Vector2(0.0, -180.0), Vector2(160.0, -180.0), Vector2(420.0, -180.0)], 13.8, 3.2)
 	_add_chain([Vector2(1500.0, -180.0), Vector2(1820.0, -180.0), Vector2(2160.0, -180.0), Vector2(2420.0, -180.0)], 13.5, 2.9)
 
-	# 6. North-Row Vertical Expressways (Z: -1420 -> -960 -> -420)
-	for x: float in north_xs:
-		var spd: float = 20.0 if (absf(x) >= 3400.0 or absf(x) == 1420.0 or absf(x) == 420.0) else 17.0
-		var off: float = 4.2 if spd >= 20.0 else 3.5
-		_add_chain([Vector2(x, -1420.0), Vector2(x, -960.0), Vector2(x, -420.0)], spd, off)
+	# 6. Mainland North Vertical Expressways (Z: -3420 -> -2960 -> -2420 -> -1960 -> -1420 -> -960 -> -420)
+	var north_zs: Array[float] = [-3420.0, -2960.0, -2420.0, -1960.0, -1420.0, -960.0, -420.0]
+	for x: float in major_xs:
+		var spd: float = 20.5 if (absf(x) >= 3400.0 or absf(x) == 2420.0 or absf(x) == 1420.0 or absf(x) == 420.0) else 18.0
+		var off: float = 4.2 if spd >= 20.0 else 3.6
+		var v_pts: Array[Vector2] = []
+		for zv: float in north_zs:
+			v_pts.append(Vector2(x, zv))
+		_add_chain(v_pts, spd, off)
 
-	# 7. South-Row Vertical Expressways & Local Streets (Z: -420 .. +420)
-	# Outer West & Far East (only cross Z = -420, 0, 420)
+	# 7. Original South-Row Vertical Expressways & Local Streets (Z: -420 .. +420)
 	var simple_ns_xs: Array[float] = [-3420.0, -2420.0, 3420.0, 4420.0]
 	for x: float in simple_ns_xs:
 		_add_chain([Vector2(x, -420.0), Vector2(x, 0.0), Vector2(x, 420.0)], 19.5, 4.0)
 
-	# Full South-Row 5-point chains (-420, -180, 0, 180, 420)
 	var full_south_ns: Array[Dictionary] = [
 		{"x": -1420.0, "spd": 21.0, "off": 4.4},
 		{"x": -960.0,  "spd": 15.0, "off": 3.5},
 		{"x": -620.0,  "spd": 14.0, "off": 3.2},
 		{"x": 160.0,   "spd": 14.0, "off": 3.2},
 		{"x": 420.0,   "spd": 21.0, "off": 4.4},
-		{"x": 1500.0,  "spd": 14.5, "off": 3.2},
+		{"x": 1500.0,  "spd": 15.5, "off": 3.6},
 		{"x": 1820.0,  "spd": 14.0, "off": 3.2},
 		{"x": 2160.0,  "spd": 13.0, "off": 2.9},
 		{"x": 2420.0,  "spd": 19.5, "off": 4.0}
@@ -145,20 +159,45 @@ func _build_graph() -> void:
 		var cx: float = float(col["x"])
 		_add_chain([Vector2(cx, -420.0), Vector2(cx, -180.0), Vector2(cx, 0.0), Vector2(cx, 180.0), Vector2(cx, 420.0)], float(col["spd"]), float(col["off"]))
 
-	# Bandar West Loop (X = -420, skips -180 due to Touge hills)
 	_add_chain([Vector2(-420.0, -420.0), Vector2(-420.0, 0.0), Vector2(-420.0, 180.0), Vector2(-420.0, 420.0)], 20.5, 4.4)
-	# Bandar West Avenue (X = -160, starts at -180)
 	_add_chain([Vector2(-160.0, -180.0), Vector2(-160.0, 0.0), Vector2(-160.0, 180.0), Vector2(-160.0, 420.0)], 13.8, 3.2)
-	# Bandar Central N-S Spine (X = 0, split around Roundabout)
 	_add_two_way(Vector2(0.0, -420.0), Vector2(0.0, -180.0), 15.5, 3.6)
 	_add_two_way(Vector2(0.0, -180.0), Vector2(0.0, -34.0), 14.5, 3.6)
 	_add_two_way(Vector2(0.0, 34.0), Vector2(0.0, 180.0), 14.5, 3.6)
 	_add_two_way(Vector2(0.0, 180.0), Vector2(0.0, 420.0), 15.5, 3.6)
-	# Zone S4 Kawasan Lapang N-S Connectors (skip Z = -180 for airstrip)
 	_add_chain([Vector2(760.0, -420.0), Vector2(760.0, 0.0), Vector2(760.0, 180.0), Vector2(760.0, 420.0)], 15.5, 3.2)
 	_add_chain([Vector2(1280.0, -420.0), Vector2(1280.0, 0.0), Vector2(1280.0, 180.0), Vector2(1280.0, 420.0)], 15.5, 3.2)
 
-	# 8. Central Roundabout Clockwise Ring (8 octant points at radius 25m)
+	# 8. 4 South Strait Sea Causeway Bridges (Z: +420 -> +670 -> +920)
+	for bx: float in WorldMapData.STRAIT_BRIDGE_XS:
+		_add_chain([Vector2(bx, 420.0), Vector2(bx, 670.0), Vector2(bx, 920.0)], 22.0, 4.4)
+
+	# 9. South Island East-West Expressways (Rows B & P)
+	var south_ew_defs: Array[Dictionary] = [
+		{"z": 920.0,  "spd": 22.0, "off": 4.4},
+		{"z": 1380.0, "spd": 19.5, "off": 3.6},
+		{"z": 1860.0, "spd": 22.0, "off": 4.4},
+		{"z": 2320.0, "spd": 18.5, "off": 3.6},
+		{"z": 2740.0, "spd": 22.0, "off": 4.4}
+	]
+	for sew: Dictionary in south_ew_defs:
+		var z_val: float = float(sew["z"])
+		var pts: Array[Vector2] = []
+		for x: float in major_xs:
+			pts.append(Vector2(x, z_val))
+		_add_chain(pts, float(sew["spd"]), float(sew["off"]))
+
+	# 10. South Island Vertical Expressways (Z: 920 -> 1380 -> 1860 -> 2320 -> 2740)
+	var south_zs: Array[float] = [920.0, 1380.0, 1860.0, 2320.0, 2740.0]
+	for x: float in major_xs:
+		var spd: float = 20.5 if (absf(x) >= 3400.0 or x == -2420.0 or x == -420.0 or x == 1500.0 or x == 3420.0) else 18.0
+		var off: float = 4.2 if spd >= 20.0 else 3.6
+		var sv_pts: Array[Vector2] = []
+		for zv: float in south_zs:
+			sv_pts.append(Vector2(x, zv))
+		_add_chain(sv_pts, spd, off)
+
+	# 11. Central Roundabout Clockwise Ring (8 octant points at radius 25m)
 	var rb_pts: Array[Vector2] = [
 		Vector2(0.0, -25.0),
 		Vector2(18.0, -18.0),
@@ -216,19 +255,27 @@ func pick_next_edge(current_edge_idx: int, rng: RandomNumberGenerator) -> int:
 func find_spawn_on_road(target_xz: Vector2, min_dist: float, max_dist: float, rng: RandomNumberGenerator, prefer_ahead_dir: Vector2 = Vector2.ZERO) -> Dictionary:
 	var best_candidates: Array[Dictionary] = []
 	var fallback_candidates: Array[Dictionary] = []
-	var samples: Array[float] = [0.20, 0.50, 0.80]
+	var q_min_x: float = target_xz.x - max_dist
+	var q_max_x: float = target_xz.x + max_dist
+	var q_min_z: float = target_xz.y - max_dist
+	var q_max_z: float = target_xz.y + max_dist
 
 	for e_idx in range(edges.size()):
 		var ed: Dictionary = edges[e_idx]
 		if bool(ed["is_roundabout"]):
 			continue
-		var p0: Vector2 = ed["p0"]
-		var p1: Vector2 = ed["p1"]
+		if float(ed["max_x"]) < q_min_x or float(ed["min_x"]) > q_max_x or float(ed["max_z"]) < q_min_z or float(ed["min_z"]) > q_max_z:
+			continue
 		var seg_len: float = float(ed["len"])
 		if seg_len < 30.0:
 			continue
+		var p0: Vector2 = ed["p0"]
+		var p1: Vector2 = ed["p1"]
 
-		for t: float in samples:
+		# Dynamic sampling every ~120 m so long 1 km expressways & sea bridges always stay lively
+		var sample_count: int = clampi(int(seg_len / 120.0), 3, 10)
+		for s_i in range(sample_count):
+			var t: float = lerpf(0.10, 0.90, float(s_i) / float(maxi(sample_count - 1, 1)))
 			var pt: Vector2 = p0.lerp(p1, t)
 			var dist: float = pt.distance_to(target_xz)
 			if dist >= min_dist and dist <= max_dist:
@@ -257,19 +304,27 @@ func find_spawn_on_road(target_xz: Vector2, min_dist: float, max_dist: float, rn
 func find_police_spawn_near(player_xz: Vector2, min_dist: float, max_dist: float, rng: RandomNumberGenerator, avoid_positions: Array[Vector2]) -> Dictionary:
 	var candidates: Array[Dictionary] = []
 	var wide_candidates: Array[Dictionary] = []
-	var dense_samples: Array[float] = [0.10, 0.25, 0.40, 0.55, 0.70, 0.85]
+	var search_r: float = maxf(max_dist, 165.0)
+	var q_min_x: float = player_xz.x - search_r
+	var q_max_x: float = player_xz.x + search_r
+	var q_min_z: float = player_xz.y - search_r
+	var q_max_z: float = player_xz.y + search_r
 
 	for e_idx in range(edges.size()):
 		var ed: Dictionary = edges[e_idx]
 		if bool(ed["is_roundabout"]):
 			continue
-		var p0: Vector2 = ed["p0"]
-		var p1: Vector2 = ed["p1"]
+		if float(ed["max_x"]) < q_min_x or float(ed["min_x"]) > q_max_x or float(ed["max_z"]) < q_min_z or float(ed["min_z"]) > q_max_z:
+			continue
 		var seg_len: float = float(ed["len"])
 		if seg_len < 24.0:
 			continue
+		var p0: Vector2 = ed["p0"]
+		var p1: Vector2 = ed["p1"]
 
-		for t: float in dense_samples:
+		var sample_count: int = clampi(int(seg_len / 75.0), 5, 14)
+		for s_i in range(sample_count):
+			var t: float = lerpf(0.08, 0.92, float(s_i) / float(maxi(sample_count - 1, 1)))
 			var pt: Vector2 = p0.lerp(p1, t)
 			if pt.length() < 22.0:
 				continue
@@ -284,7 +339,7 @@ func find_police_spawn_near(player_xz: Vector2, min_dist: float, max_dist: float
 			var dist: float = pt.distance_to(player_xz)
 			if dist >= min_dist and dist <= max_dist:
 				candidates.append({"pos": pt, "dir": ed["dir"], "dist": dist})
-			elif dist >= 22.0 and dist <= 150.0:
+			elif dist >= 22.0 and dist <= 165.0:
 				wide_candidates.append({"pos": pt, "dir": ed["dir"], "dist": dist})
 
 	if not candidates.is_empty():
@@ -343,7 +398,7 @@ func get_pursuit_waypoint(from_xz: Vector2, target_xz: Vector2) -> Vector2:
 
 	var step_id: int = goal_id
 	var guard: int = 0
-	while parent.has(step_id) and int(parent[step_id]) != start_id and guard < 192:
+	while parent.has(step_id) and int(parent[step_id]) != start_id and guard < 512:
 		step_id = int(parent[step_id])
 		guard += 1
 
@@ -358,10 +413,16 @@ func find_roadblock_spot_ahead(player_xz: Vector2, player_fwd_xz: Vector2, targe
 	var aim_pt: Vector2 = player_xz + player_fwd_xz.normalized() * target_dist
 	var best_score: float = 999999.0
 	var best_result: Dictionary = {}
+	var q_min_x: float = player_xz.x - 220.0
+	var q_max_x: float = player_xz.x + 220.0
+	var q_min_z: float = player_xz.y - 220.0
+	var q_max_z: float = player_xz.y + 220.0
 
 	for e_idx in range(edges.size()):
 		var ed: Dictionary = edges[e_idx]
 		if bool(ed["is_roundabout"]):
+			continue
+		if float(ed["max_x"]) < q_min_x or float(ed["min_x"]) > q_max_x or float(ed["max_z"]) < q_min_z or float(ed["min_z"]) > q_max_z:
 			continue
 		var a: Vector2 = nodes[int(ed["from"])]
 		var b: Vector2 = nodes[int(ed["to"])]
