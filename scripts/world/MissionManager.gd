@@ -627,23 +627,57 @@ func _get_weather_reward_mult() -> float:
 	return 1.0
 
 
-func _get_commercial_vehicle_bonus() -> Dictionary:
-	var vis_cfg: Dictionary = GameData.get_active_visual_config()
-	var mpath: String = str(vis_cfg.get("model_path", "")).to_lower()
-	if "kenworth" in mpath:
-		var out_kw: Dictionary = {"mult": 1.60, "tag": "Kenworth +60%"}
-		return out_kw
-	if "raptor" in mpath:
-		var out_raptor: Dictionary = {"mult": 1.45, "tag": "Raptor +45%"}
-		return out_raptor
-	if "f-150" in mpath or "f150" in mpath:
-		var out_f150: Dictionary = {"mult": 1.35, "tag": "F-150 +35%"}
-		return out_f150
-	if "hiace" in mpath:
-		var out_hiace: Dictionary = {"mult": 1.20, "tag": "Hiace +20%"}
-		return out_hiace
-	var out_base: Dictionary = {"mult": 1.0, "tag": ""}
-	return out_base
+func _is_rain_weather() -> bool:
+	var w_mode: int = GameConfig.get_weather_mode()
+	return w_mode == GameConfig.WeatherMode.HUJAN_RENYAI or w_mode == GameConfig.WeatherMode.HUJAN_LEBAT
+
+
+func _is_night_weather() -> bool:
+	var w_mode: int = GameConfig.get_weather_mode()
+	return (
+		w_mode == GameConfig.WeatherMode.MALAM
+		or w_mode == GameConfig.WeatherMode.TENGAH_MALAM
+		or w_mode == GameConfig.WeatherMode.KABUS_TEBAL
+	)
+
+
+# Patch 6.42b: Unified 11-Vehicle Perk Evaluator for Missions, Official/Illegal Races & Spontaneous Challenges
+func _get_active_vehicle_perk_bonus(context: String, event_id: String, is_legal_race: bool, is_spont: bool) -> Dictionary:
+	var perk: Dictionary = CarDatabase.get_car_perk_info(GameData.selected_car_id)
+	var p_type: String = str(perk.get("type", "balanced"))
+	var p_bonus: float = float(perk.get("bonus", 0.0))
+	var p_tag: String = str(perk.get("short_tag", ""))
+	if p_bonus <= 0.001 or p_type == "balanced":
+		var none_res: Dictionary = {"bonus": 0.0, "tag": ""}
+		return none_res
+
+	var active: bool = false
+	var id_low: String = event_id.to_lower()
+	var is_touge: bool = ("touge" in id_low) or (id_low == "trans_island_cargo")
+
+	if p_type == "cargo":
+		active = (context == "delivery")
+	elif p_type == "illegal_night":
+		if context == "race":
+			active = (not is_legal_race) or is_spont or _is_night_weather()
+		elif context == "sprint" or context == "drift":
+			active = _is_night_weather()
+	elif p_type == "street_spont":
+		if context == "race":
+			active = is_spont or (not is_legal_race)
+		elif context == "sprint":
+			active = true
+	elif p_type == "rain_touge":
+		if context == "race" or context == "sprint" or context == "delivery":
+			active = _is_rain_weather() or is_touge
+	elif p_type == "all_races":
+		active = (context == "race" or context == "sprint")
+
+	if active:
+		var ok_res: Dictionary = {"bonus": p_bonus, "tag": p_tag}
+		return ok_res
+	var zero_res: Dictionary = {"bonus": 0.0, "tag": ""}
+	return zero_res
 
 
 func _make_beacon_cylinder(radius: float, height: float, col: Color) -> MeshInstance3D:
@@ -1168,11 +1202,13 @@ func _finish_active_race() -> void:
 
 	var total_racers: int = _race_active_rivals + 1
 	var is_1v1: bool = (_race_active_rivals <= 1)
+	var race_id: String = active_mission_id
 	var title: String = active_mission_title
 	var diff_lbl: String = get_difficulty_label(active_race_difficulty)
 	var base_cash: int = active_reward_cash
 	var base_xp: int = active_reward_xp
 	var start_hp: float = _mission_start_hp
+	var was_legal: bool = active_race_is_legal
 	var was_spont: bool = _active_race_is_spontaneous
 
 	_cleanup_race_state()
@@ -1206,11 +1242,10 @@ func _finish_active_race() -> void:
 			emit_signal("mission_announcement", Loc.t("race_finish_loss") % [final_pos, total_racers])
 		return
 
-	# Wet track (+25%) & Clean Drive (+15%) bonuses
+	# Wet track (+25%), Clean Drive (+15%), Vehicle Perk & Passive Level Bonus (+0%..+25%)
 	var bonus_tags: Array[String] = []
 	var bonus_mult: float = 1.0
-	var w_mode: int = GameConfig.get_weather_mode()
-	if w_mode == GameConfig.WeatherMode.HUJAN_RENYAI or w_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
+	if _is_rain_weather():
 		bonus_mult += 0.25
 		bonus_tags.append(Loc.t("race_bonus_wet"))
 
@@ -1219,6 +1254,20 @@ func _finish_active_race() -> void:
 		if hp_lost < 10.0:
 			bonus_mult += 0.15
 			bonus_tags.append(Loc.t("race_bonus_clean"))
+
+	var perk_res: Dictionary = _get_active_vehicle_perk_bonus("race", race_id, was_legal, was_spont)
+	var perk_add: float = float(perk_res.get("bonus", 0.0))
+	var perk_tag: String = str(perk_res.get("tag", ""))
+	if perk_add > 0.001:
+		bonus_mult += perk_add
+		if perk_tag != "":
+			bonus_tags.append(perk_tag)
+
+	var cur_lvl: int = GameData.get_level()
+	var lvl_pct: int = GameData.get_level_cash_bonus_pct()
+	if lvl_pct > 0:
+		bonus_mult += float(lvl_pct) * 0.01
+		bonus_tags.append(Loc.t("bonus_level_tag") % [cur_lvl, lvl_pct])
 
 	var final_cash: int = int(round(float(base_cash) * prize_ratio * bonus_mult))
 	var final_xp: int = int(round(float(base_xp) * prize_ratio))
@@ -1239,6 +1288,7 @@ func _finish_active_race() -> void:
 
 
 func _complete_active_mission() -> void:
+	var m_id: String = active_mission_id
 	var title: String = active_mission_title
 	var m_type: String = active_mission_type
 	var base_cash: int = active_reward_cash
@@ -1251,11 +1301,11 @@ func _complete_active_mission() -> void:
 	_start_cooldown = 5.0
 
 	var bonus_tags: Array[String] = []
-	var veh_bonus: Dictionary = _get_commercial_vehicle_bonus()
-	var veh_mult: float = float(veh_bonus.get("mult", 1.0))
-	var veh_tag: String = str(veh_bonus.get("tag", ""))
-	if veh_tag != "":
-		bonus_tags.append(veh_tag)
+	var perk_res: Dictionary = _get_active_vehicle_perk_bonus(m_type, m_id, false, false)
+	var perk_add: float = float(perk_res.get("bonus", 0.0))
+	var perk_tag: String = str(perk_res.get("tag", ""))
+	if perk_add > 0.001 and perk_tag != "":
+		bonus_tags.append(perk_tag)
 
 	var w_mult: float = _get_weather_reward_mult()
 	if w_mult > 1.30:
@@ -1270,7 +1320,13 @@ func _complete_active_mission() -> void:
 			safe_cargo = true
 			bonus_tags.append(Loc.t("bonus_safe_cargo"))
 
-	var total_mult: float = (veh_mult * w_mult) + (0.30 if safe_cargo else 0.0)
+	var cur_lvl: int = GameData.get_level()
+	var lvl_pct: int = GameData.get_level_cash_bonus_pct()
+	if lvl_pct > 0:
+		bonus_tags.append(Loc.t("bonus_level_tag") % [cur_lvl, lvl_pct])
+
+	var veh_mult: float = 1.0 + perk_add
+	var total_mult: float = (veh_mult * w_mult) + (0.30 if safe_cargo else 0.0) + (float(lvl_pct) * 0.01)
 	var final_cash: int = int(round(float(base_cash) * total_mult))
 
 	GameData.record_mission_complete(final_cash, r_xp)

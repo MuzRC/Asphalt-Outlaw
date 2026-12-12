@@ -11,13 +11,53 @@ const SAVE_FILE_PATH: String = "user://save_data.json"
 # DO NOT increment SAVE_SCHEMA_VERSION in future patches — preserve user saves going forward!
 const SAVE_SCHEMA_VERSION: int = 2
 
+# Patch 6.42b: Progressive LVL 1..25 Curve (3x XP, MAX = 308,700 XP)
+const MAX_LEVEL: int = 25
+const MAX_XP: int = 308700
+
+var _level_xp_thresholds: Array[int] = [
+	0,
+	1200,
+	2850,
+	5100,
+	7950,
+	11550,
+	15900,
+	21150,
+	27300,
+	34350,
+	42450,
+	51750,
+	62250,
+	74100,
+	87300,
+	101850,
+	117900,
+	135450,
+	154650,
+	175650,
+	198450,
+	223050,
+	249600,
+	278100,
+	308700
+]
+
+var _level_bonus_pcts: Array[int] = [
+	0, 1, 2, 3, 4,
+	5, 6, 7, 8, 9,
+	10, 11, 12, 13, 14,
+	15, 16, 17, 18, 19,
+	20, 21, 22, 23, 25
+]
+
 var save_schema_version: int = SAVE_SCHEMA_VERSION
 var language: String = "en" # "en" (default) or "ms" (Bahasa Melayu Malaysia)
 var cash: int = 2500
 var xp: int = 0
 var owned_cars: Array[String] = [CarDatabase.DEFAULT_CAR_ID]
 var selected_car_id: String = CarDatabase.DEFAULT_CAR_ID
-var car_customs: Dictionary = {} # car_id -> {paint_idx, finish_idx, engine_lvl, tire_lvl, brake_lvl, weight_lvl}
+var car_customs: Dictionary = {} # car_id -> {paint_idx, finish_idx, vinyl_idx, vinyl_color_idx, engine_lvl, tire_lvl, brake_lvl, weight_lvl}
 var car_healths: Dictionary = {} # car_id -> float (0.0..100.0) persisted across Garage & restarts
 var collected_crates: Array[String] = []
 var missions_completed: int = 0
@@ -70,12 +110,120 @@ func _reset_to_fresh_save() -> void:
 	car_healths[CarDatabase.DEFAULT_CAR_ID] = 100.0
 
 
+# Patch 6.42b: Dev Mode fresh reset while keeping active language (EN/MY)
+func reset_save_keep_language() -> void:
+	var keep_lang: String = language
+	_reset_to_fresh_save()
+	language = "ms" if keep_lang == "ms" else "en"
+	Loc.set_lang(language)
+	save_game()
+	emit_signal("cash_changed", cash, 0)
+	emit_signal("data_changed")
+
+
 func get_level() -> int:
-	return 1 + int(xp / 500)
+	var clean_xp: int = maxi(xp, 0)
+	var lvl: int = 1
+	for i in range(1, _level_xp_thresholds.size()):
+		if clean_xp >= _level_xp_thresholds[i]:
+			lvl = i + 1
+		else:
+			break
+	return clampi(lvl, 1, MAX_LEVEL)
+
+
+func is_max_level() -> bool:
+	return get_level() >= MAX_LEVEL
+
+
+func get_xp_floor_for_level(lvl: int) -> int:
+	var idx: int = clampi(lvl - 1, 0, _level_xp_thresholds.size() - 1)
+	return _level_xp_thresholds[idx]
 
 
 func get_xp_into_level() -> int:
-	return xp % 500
+	var cur_lvl: int = get_level()
+	if cur_lvl >= MAX_LEVEL:
+		return 0
+	var floor_xp: int = _level_xp_thresholds[cur_lvl - 1]
+	return maxi(xp - floor_xp, 0)
+
+
+func get_xp_for_next_level() -> int:
+	var cur_lvl: int = get_level()
+	if cur_lvl >= MAX_LEVEL:
+		return 0
+	return maxi(_level_xp_thresholds[cur_lvl] - _level_xp_thresholds[cur_lvl - 1], 1)
+
+
+func get_level_progress_ratio() -> float:
+	if is_max_level():
+		return 1.0
+	var need: int = get_xp_for_next_level()
+	if need <= 0:
+		return 1.0
+	return clampf(float(get_xp_into_level()) / float(need), 0.0, 1.0)
+
+
+func get_level_cash_bonus_pct() -> int:
+	var idx: int = clampi(get_level() - 1, 0, _level_bonus_pcts.size() - 1)
+	return _level_bonus_pcts[idx]
+
+
+func get_level_cash_bonus_mult() -> float:
+	return 1.0 + float(get_level_cash_bonus_pct()) * 0.01
+
+
+func add_one_level_xp() -> Dictionary:
+	var cur_lvl: int = get_level()
+	if cur_lvl >= MAX_LEVEL:
+		var max_res: Dictionary = {
+			"ok": false,
+			"level": MAX_LEVEL,
+			"xp_added": 0,
+			"max": true
+		}
+		return max_res
+	var next_floor: int = _level_xp_thresholds[cur_lvl]
+	var delta_xp: int = maxi(next_floor - xp, 1)
+	xp = mini(xp + delta_xp, MAX_XP)
+	save_game()
+	emit_signal("data_changed")
+	var ok_res: Dictionary = {
+		"ok": true,
+		"level": get_level(),
+		"xp_added": delta_xp,
+		"max": is_max_level()
+	}
+	return ok_res
+
+
+func is_car_level_unlocked(car_id: String) -> bool:
+	return get_level() >= CarDatabase.get_car_required_level(car_id)
+
+
+func can_buy_car(car_id: String) -> Dictionary:
+	if not CarDatabase.has_car_id(car_id):
+		var bad: Dictionary = {"ok": false, "reason": "invalid", "req_level": 1, "price": 0, "short": 0}
+		return bad
+	var info: Dictionary = CarDatabase.get_car_by_id(car_id)
+	var price: int = int(info["price"])
+	var req_lvl: int = CarDatabase.get_car_required_level(car_id)
+	if is_car_owned(car_id):
+		var owned_res: Dictionary = {"ok": true, "reason": "owned", "req_level": req_lvl, "price": price, "short": 0}
+		return owned_res
+	if get_level() < req_lvl:
+		var lvl_res: Dictionary = {"ok": false, "reason": "level", "req_level": req_lvl, "price": price, "short": 0}
+		return lvl_res
+	if cash < price:
+		var cash_res: Dictionary = {"ok": false, "reason": "cash", "req_level": req_lvl, "price": price, "short": maxi(price - cash, 1)}
+		return cash_res
+	var ok_res: Dictionary = {"ok": true, "reason": "ok", "req_level": req_lvl, "price": price, "short": 0}
+	return ok_res
+
+
+func is_upgrade_stage_unlocked(next_stage: int) -> bool:
+	return get_level() >= CarDatabase.get_upgrade_required_level(next_stage)
 
 
 func _default_custom(car_id: String) -> Dictionary:
@@ -148,7 +296,8 @@ func spend_cash(amount: int) -> bool:
 func add_xp(amount: int) -> void:
 	if amount <= 0:
 		return
-	xp += amount
+	if xp < MAX_XP:
+		xp = mini(xp + amount, MAX_XP)
 	save_game()
 	emit_signal("data_changed")
 
@@ -159,6 +308,8 @@ func buy_car(car_id: String) -> bool:
 	if is_car_owned(car_id):
 		select_car(car_id)
 		return true
+	if not is_car_level_unlocked(car_id):
+		return false
 	var info: Dictionary = CarDatabase.get_car_by_id(car_id)
 	var price: int = int(info["price"])
 	if not spend_cash(price):
@@ -243,10 +394,13 @@ func buy_upgrade(car_id: String, stat_key: String) -> bool:
 	var cur_lvl: int = int(c.get(stat_key, 0))
 	if cur_lvl >= CarDatabase.MAX_UPGRADE_STAGE:
 		return false
+	var next_stage: int = cur_lvl + 1
+	if not is_upgrade_stage_unlocked(next_stage):
+		return false
 	var cost: int = CarDatabase.get_upgrade_cost(cur_lvl)
 	if not spend_cash(cost):
 		return false
-	c[stat_key] = cur_lvl + 1
+	c[stat_key] = next_stage
 	car_customs[car_id] = c
 	save_game()
 	emit_signal("data_changed")
@@ -262,7 +416,8 @@ func mark_crate_collected(crate_id: String, reward_cash: int = 400, reward_xp: i
 		return false
 	collected_crates.append(crate_id)
 	cash += reward_cash
-	xp += reward_xp
+	if xp < MAX_XP and reward_xp > 0:
+		xp = mini(xp + reward_xp, MAX_XP)
 	save_game()
 	emit_signal("cash_changed", cash, reward_cash)
 	emit_signal("data_changed")
@@ -272,7 +427,8 @@ func mark_crate_collected(crate_id: String, reward_cash: int = 400, reward_xp: i
 func record_mission_complete(reward_cash: int, reward_xp: int) -> void:
 	missions_completed += 1
 	cash += reward_cash
-	xp += reward_xp
+	if xp < MAX_XP and reward_xp > 0:
+		xp = mini(xp + reward_xp, MAX_XP)
 	save_game()
 	emit_signal("cash_changed", cash, reward_cash)
 	emit_signal("data_changed")
@@ -343,7 +499,7 @@ func save_game() -> void:
 	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify(payload, "	"))
+	f.store_string(JSON.stringify(payload, "\t"))
 	f.close()
 
 
