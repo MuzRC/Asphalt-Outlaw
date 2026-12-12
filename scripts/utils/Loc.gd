@@ -67,6 +67,7 @@ const DICT_EN: Dictionary = {
 	"car_tagline_raptor": "Widebody V8 off-road pickup with brutal torque, high suspension & +45% cargo payout.",
 	"car_tagline_mustang03": "Classic SN95 American V8 muscle coupe with raw straight-line pull & throaty exhaust roar.",
 	"car_tagline_kenworth": "Classic heavy rig with monstrous torque and a rugged highway chassis.",
+	"car_tagline_wrx_sti": "Iconic AWD turbocharged rally sedan with relentless cornering grip & crisp Touge launch.",
 	"car_tagline_lotus": "Lightweight supercharged V6 sports coupe with razor-sharp cornering & blistering top speed.",
 
 	# Paint swatch names
@@ -512,6 +513,7 @@ const DICT_MS: Dictionary = {
 	"car_tagline_raptor": "Trak pikap lasak V8 widebody bertork ganas, suspensi tinggi & bonus kargo +45%.",
 	"car_tagline_mustang03": "Kupe otot V8 Amerika SN95 klasik dengan tarikan jalan lurus padu & deruman ekzos garang.",
 	"car_tagline_kenworth": "Kepala treler berat klasik bertork raksasa dan casis kebal di lebuh raya.",
+	"car_tagline_wrx_sti": "Sedan rali turbo AWD ikonik dengan cengkaman selekoh padu & pecutan awal Touge yang mantap.",
 	"car_tagline_lotus": "Kereta sport V6 supercharged ringan dengan cengkaman selekoh tajam & kelajuan puncak menggerunkan.",
 
 	# Nama Warna Cat

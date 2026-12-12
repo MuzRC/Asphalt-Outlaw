@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : PATCH 6.39 SIAP (FORD MUSTANG GT '03 — KERETA BAHARU 2/5) | SEDIA PATCH 6.40 (KERETA BAHARU 3/5 — TIER 3.5 AWD RALI)
+Fasa Terkini     : PATCH 6.40 SIAP (SUBARU IMPREZA WRX STi — KERETA BAHARU 3/5) | SEDIA PATCH 6.41 (KERETA BAHARU 4/5 — TIER 5 SUPERCAR)
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -74,7 +74,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
                                 20 peti wang tersembunyi baharu (40 peti keseluruhan) & laluan pejalan kaki zon baharu.
 
 --------------------------------------------------------------------------------
-3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.39)
+3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.40)
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
@@ -110,50 +110,52 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 [SIAP — UJIAN PCK_PATCH] PATCH 6.36 + HOTFIX 6.36b & 6.36c — Fasa 1 Karakter Gaya GTA (`Male Character PS1-Style`), suis keluar/masuk kereta, baiki skala via `Skeleton3D`, lompatan 3-fasa, `trigger_knockdown` & kereta NPC/Polis berhenti bila kesan watak.
 [SIAP — UJIAN PCK_PATCH] PATCH 6.37 (v5) — Ganti semua NPC pejalan kaki kepada model 3D PS1 (`secretary`, `scientist`, `cop` 3 variasi; aset khas `ninja` disimpan untuk Boss/Skin) dengan animasi rangka prosedural universal dalam ruang `_body_root`.
 [SIAP — UJIAN PCK_PATCH] PATCH 6.38 — Kereta Baharu 1/5: Nissan Silvia S15 (RM 115,000, eksklusif pemain, `jdm_i4`, talaan drift RWD) & pelarasan harga kenderaan Cadangan B.
+[SIAP — UJIAN PCK_PATCH] PATCH 6.39 — Kereta Baharu 2/5: Ford Mustang GT '03 oleh SidewalkNZ (Tier 3 Muscle V8, RM 210,000, eksklusif pemain, `v8_raptor`, `model_yaw_deg: 180.0`, talaan RWD otot).
 
-[SIAP — UJIAN PCK_PATCH] PATCH 6.39: Ford Mustang GT '03 (Kereta Baharu 2/5, Tier 3 Muscle V8, Eksklusif Pemain)
-  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.39.zip` — 3 fail lengkap sedia ekstrak ke root repo; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+[SIAP — UJIAN PCK_PATCH] PATCH 6.40: Subaru Impreza WRX STi (Kereta Baharu 3/5, Tier 3.5 AWD Rali, Eksklusif Pemain)
+  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.40.zip` — 3 fail lengkap sedia ekstrak ke root repo; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
   Ringkasan Perubahan:
     1. `scripts/data/CarDatabase.gd`:
-       - Daftarkan kenderaan pemain ke-8 `ford_mustang_gt_2003` ("Ford Mustang GT '03", Tier 3 Muscle V8, RM 210,000, profil audio `v8_raptor`, `model_yaw_deg: 180.0`, skala 4.65m x 1.95m, `showroom_cam_dist: 6.9`, `preserve_livery: true`).
-       - Talaan fizik Muscle V8 RWD: `mass: 1510.0`, `peak_engine_torque: 495.0`, `final_drive: 3.85`, `max_rpm: 7000.0`, `redline_rpm: 6500.0`, `aero_drag_coeff: 0.35`, `front_lateral_grip: 7.1`, `rear_lateral_grip: 6.5`, `brake_force_max: 11200.0`, `suspension_rest_dist: 0.37`.
-       - Susunan penuh 8 kenderaan pemain (Cadangan B):
-         * Mitsubishi Galant 1993          : RM 0
-         * Toyota Hiace 2005               : RM 35,000
-         * Ford F-150 2015                 : RM 85,000
-         * Nissan Silvia S15 [1/5]         : RM 115,000
-         * Ford F-150 SVT Raptor 2010      : RM 165,000
-         * Ford Mustang GT '03 [2/5 BAHARU]: RM 210,000 (Eksklusif Pemain)
-         * Kenworth W900                   : RM 240,000
-         * Lotus Evora S                   : RM 420,000
+       - Daftarkan kenderaan pemain ke-9 `subaru_impreza_wrx_sti` ("Subaru Impreza WRX STi", Tier 3.5 AWD Rali, RM 285,000, profil audio `jdm_i4`, `model_yaw_deg: 180.0`, skala 4.50m x 1.97m, `showroom_cam_dist: 6.7`, `preserve_livery: true`).
+       - Talaan fizik AWD Rali / Touge: `mass: 1440.0`, `peak_engine_torque: 455.0`, `final_drive: 4.18`, `max_rpm: 7900.0`, `redline_rpm: 7400.0`, `aero_drag_coeff: 0.34`, `front_lateral_grip: 7.7`, `rear_lateral_grip: 7.8`, `brake_force_max: 11800.0`, `suspension_rest_dist: 0.40`.
+       - Susunan penuh 9 kenderaan pemain (Cadangan B):
+         * Mitsubishi Galant 1993               : RM 0
+         * Toyota Hiace 2005                    : RM 35,000
+         * Ford F-150 2015                      : RM 85,000
+         * Nissan Silvia S15 [1/5]              : RM 115,000
+         * Ford F-150 SVT Raptor 2010           : RM 165,000
+         * Ford Mustang GT '03 [2/5]            : RM 210,000
+         * Kenworth W900                        : RM 240,000
+         * Subaru Impreza WRX STi [3/5 BAHARU]  : RM 285,000 (Eksklusif Pemain)
+         * Lotus Evora S                        : RM 420,000
     2. `scripts/utils/Loc.gd`:
-       - Tambah kunci terjemahan dwibahasa EN/MY `car_tagline_mustang03` (tanpa `class_name`, serasi `pck_patch`).
+       - Tambah kunci terjemahan dwibahasa EN & BM Malaysia `car_tagline_wrx_sti` (kekal tanpa `class_name`, serasi `pck_patch`).
     3. Semakan Keserasian Tanpa Ubah Suai:
-       - Model dipilih: `Ford Mustang GT '03` oleh SidewalkNZ (CC-BY-4.0, 23,783 tris, `scene.bin` 1.03 MB, 126 mesh, 24 PNG, 4 roda lurus 0° berasingan + bahagian badan terpisah penuh untuk sistem kemalangan).
-       - `GarageController.gd` & `CarVisuals.gd`: Penapis `"paint"` menapis tepat 5 material `Paint_Torch_Red*` sambil mengecualikan kaca (`WINDSHIELD*`), lampu, tayar (`RUBBER`), dan rim (`MAGSILVER`) untuk sistem Cat & 5 Vinyl 3D.
-       - `CarAudio.gd`: Profil `"v8_raptor"` sudah sedia ada (deruman V8 garang).
-       - `MissionManager.gd`: Mustang GT '03 dikekalkan eksklusif pemain buat masa ini.
+       - Model dipilih: `Subaru Impreza WRX STi 4` oleh SidewalkNZ (CC-BY-4.0, 23,320 tris, `scene.bin` 1.06 MB, 143 mesh, 29 PNG, 4 roda lurus 0° berasingan + semua bahagian badan termasuk 4 pintu terpisah penuh untuk sistem kemalangan).
+       - `GarageController.gd` & `CarVisuals.gd`: Penapis `"paint"` menapis tepat 5 material `Paint_WR_Blue_Mica*` (termasuk `Paint_WR_Blue_Mica__IMPREZAWRXSTI_DRAG_IMPREZA`) sambil mengecualikan cermin (`WINDSHIELD*`), lampu, tayar (`RUBBER`), rim (`MAGSILVER`), dan gentian karbon (`CARBONFIBER`) untuk sistem Cat & 5 Vinyl 3D.
+       - `CarAudio.gd`: Profil `"jdm_i4"` sudah sedia ada (siulan turbo + letupan ekzos).
+       - `MissionManager.gd`: Subaru Impreza WRX STi dikekalkan eksklusif pemain buat masa ini.
   NOTA ASET WAJIB SEBELUM PUSH `pck_patch`:
-    - Salin/ekstrak fail model 3D `Ford Mustang GT '03` (SidewalkNZ) ke dalam folder:
-      `assets/custom_vehicles/ford_mustang_gt_2003/` (mesti ada `scene.gltf`, `scene.bin`, dan folder `textures/`).
-    - Semak saiz folder tekstur (`du -sh assets/custom_vehicles/ford_mustang_gt_2003/`) sebelum push `pck_patch` — mampatkan/kecilkan PNG jika >5 MB.
+    - Salin/ekstrak fail model 3D `Subaru Impreza WRX STi 4` (SidewalkNZ) ke dalam folder:
+      `assets/custom_vehicles/subaru_impreza_wrx_sti/` (mesti ada `scene.gltf`, `scene.bin`, dan folder `textures/`).
+    - Semak saiz folder tekstur (`du -sh assets/custom_vehicles/subaru_impreza_wrx_sti/`) sebelum push `pck_patch` — mampatkan/kecilkan PNG jika >5 MB.
 
 --------------------------------------------------------------------------------
-4. TUGASAN AKTIF SETERUSNYA: PATCH 6.40 — KERETA BAHARU 3/5 (TIER 3.5 AWD RALI)
+4. TUGASAN AKTIF SETERUSNYA: PATCH 6.41 — KERETA BAHARU 4/5 (TIER 5 SUPERCAR)
 --------------------------------------------------------------------------------
 Matlamat Seterusnya (Ikut Urutan Satu Persatu):
-1. Uji & sahkan Patch 6.39 (`ford_mustang_gt_2003` dalam Garaj 360, Cat/Vinyl 3D, fizik Muscle V8 RWD, bunyi `v8_raptor`, dan saiz aset `.gltf`/PNG).
-2. Pilih & semak aset `.gltf` (CC-BY-4.0 / CC0) untuk **Kereta Baharu 3/5: Tier 3.5 AWD Rali** (Cadangan B: **RM 285,000**, profil audio `jdm_i4`, diletak di antara `kenworth_w900` RM 240k dan `lotus_evora_s` RM 420k; cth. Subaru Impreza WRX STI / Mitsubishi Lancer Evo).
+1. Uji & sahkan Patch 6.40 (`subaru_impreza_wrx_sti` dalam Garaj 360, Cat/Vinyl 3D, fizik AWD Rali / Touge, bunyi `jdm_i4`, dan saiz aset `.gltf`/PNG).
+2. Pilih & semak aset `.gltf` (CC-BY-4.0 / CC0) untuk **Kereta Baharu 4/5: Tier 5 Supercar** (Cadangan B: **RM 750,000**, profil audio `v6_sport` atau `v8_raptor`, diletak selepas `lotus_evora_s` RM 420k; cth. Nissan GT-R R35 / Audi R8 / Lamborghini Huracan / Ford GT / McLaren).
 3. Teruskan satu persatu untuk melengkapkan kuota 5 kereta baharu sebelum binaan Full APK besar seterusnya:
    - [SIAP — 1/5] Patch 6.38 : Tier 2 Tuner/Drift — Nissan Silvia S15 (RM 115,000 | `jdm_i4`)
    - [SIAP — 2/5] Patch 6.39 : Tier 3 Muscle V8 — Ford Mustang GT '03 (RM 210,000 | `v8_raptor`)
-   - [SETERUSNYA — 3/5] Patch 6.40 : Tier 3.5 AWD Rali (RM 285,000 | `jdm_i4`)
-   - [AKAN DATANG — 4/5] Patch 6.41 : Tier 5 Supercar (RM 750,000 | `v6_sport` / `v8_raptor`)
+   - [SIAP — 3/5] Patch 6.40 : Tier 3.5 AWD Rali — Subaru Impreza WRX STi (RM 285,000 | `jdm_i4`)
+   - [SETERUSNYA — 4/5] Patch 6.41 : Tier 5 Supercar (RM 750,000 | `v6_sport` / `v8_raptor`)
    - [AKAN DATANG — 5/5] Patch 6.42 : Tier 6 Hypercar Finale (RM 1,500,000)
 
 Pelan Pemetaan Kereta (Cadangan B) Dalam Mod Cerita 4 Babak / 20 Wilayah (~50–72 Jam):
 - Babak 1 (Rank #20–#16): Galant (RM 0), Hiace (RM 35k), F-150 (RM 85k), Nissan Silvia S15 (RM 115k) [+ pilihan Tier 1.5 ~RM 55k–65k kemudian jika perlu].
-- Babak 2 (Rank #15–#11): SVT Raptor (RM 165k), Ford Mustang GT '03 (RM 210k), Kenworth W900 (RM 240k), AWD Rali (RM 285k).
+- Babak 2 (Rank #15–#11): SVT Raptor (RM 165k), Ford Mustang GT '03 (RM 210k), Kenworth W900 (RM 240k), Subaru Impreza WRX STi (RM 285k).
 - Babak 3 (Rank #10–#6) : Lotus Evora S (RM 420k), Supercar (RM 750k) [+ pilihan kereta hadiah Boss / Pink Slip].
 - Babak 4 (Rank #5–#1 + NG+): Hypercar Finale (RM 1,500,000) [+ pilihan Tier 5.5 ~RM 1.05 Juta / Pink Slip Boss].
 
@@ -168,15 +170,16 @@ Pelan Pemetaan Kereta (Cadangan B) Dalam Mod Cerita 4 Babak / 20 Wilayah (~50–
 - [2026-12-12] PATCH 6.37 (v5) — Ganti semua NPC pejalan kaki kepada model 3D PS1 (`secretary`, `scientist`, `cop` 3 variasi) dengan animasi rangka prosedural universal & simpan aset khas `ninja` untuk Boss/Skin (`pck_patch` ujian).
 - [2026-12-12] PATCH 6.38 — Daftarkan Nissan Silvia S15 (Kereta Baharu 1/5, RM 115,000, eksklusif pemain, `jdm_i4`, talaan drift RWD) & selaraskan harga semua 7 kenderaan ke tangga Cadangan B (`Asphalt-Outlaw-Patch6.38.zip`, `pck_patch`).
 - [2026-12-12] PATCH 6.39 — Daftarkan Ford Mustang GT '03 oleh SidewalkNZ (Kereta Baharu 2/5, Tier 3 Muscle V8, RM 210,000, eksklusif pemain, `v8_raptor`, `model_yaw_deg: 180.0`, talaan RWD otot) (`Asphalt-Outlaw-Patch6.39.zip`, `pck_patch`).
+- [2026-12-12] PATCH 6.40 — Daftarkan Subaru Impreza WRX STi 4 oleh SidewalkNZ (Kereta Baharu 3/5, Tier 3.5 AWD Rali, RM 285,000, eksklusif pemain, `jdm_i4`, `model_yaw_deg: 180.0`, talaan cengkaman tinggi AWD rali/Touge) (`Asphalt-Outlaw-Patch6.40.zip`, `pck_patch`).
 
 --------------------------------------------------------------------------------
 6. STATUS BASELINE SEMASA & PELAN INDUK JANGKA PANJANG
 --------------------------------------------------------------------------------
 - Status Baseline Semasa:
-  * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 + Patch 6.36 (b/c) + Patch 6.37 v5 + Patch 6.38 + Patch 6.39 (`pck_patch` ujian).
-  * Aset `assets/custom_characters/*` (`male_hero`, `npcs/secretary`, `npcs/scientist`, `npcs/cop`, `special/ninja`), `assets/custom_vehicles/nissan_silvia_s15/*`, dan `assets/custom_vehicles/ford_mustang_gt_2003/*` (serta baki 3 kereta baharu nanti) perlu ditambah ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) pada binaan Full APK besar seterusnya.
+  * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 + Patch 6.36 (b/c) + Patch 6.37 v5 + Patch 6.38 + Patch 6.39 + Patch 6.40 (`pck_patch` ujian).
+  * Aset `assets/custom_characters/*` (`male_hero`, `npcs/secretary`, `npcs/scientist`, `npcs/cop`, `special/ninja`), `assets/custom_vehicles/nissan_silvia_s15/*`, `assets/custom_vehicles/ford_mustang_gt_2003/*`, dan `assets/custom_vehicles/subaru_impreza_wrx_sti/*` (serta baki 2 kereta baharu nanti) perlu ditambah ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) pada binaan Full APK besar seterusnya.
   * Preset `[preset.1]` (`AndroidPatch`) kini mengecualikan 12 folder kenderaan sedia ada, `assets/icons/*`, dan `assets/ui/*`.
-  * Kiraan Kereta Baharu Sebelum Full APK Seterusnya: **2/5 SIAP** (Nissan Silvia S15 RM 115k + Ford Mustang GT '03 RM 210k). Baki **3/5**: Tier 3.5 AWD Rali (RM 285k), Tier 5 Supercar (RM 750k), Tier 6 Hypercar Finale (RM 1.5 Juta).
+  * Kiraan Kereta Baharu Sebelum Full APK Seterusnya: **3/5 SIAP** (Nissan Silvia S15 RM 115k + Ford Mustang GT '03 RM 210k + Subaru Impreza WRX STi RM 285k). Baki **2/5**: Tier 5 Supercar (RM 750k), Tier 6 Hypercar Finale (RM 1.5 Juta).
   * `SAVE_SCHEMA_VERSION = 2` kekal selamat; `VERSION_OFFSET=110` dikekalkan.
 
 - Pelan Induk Pembangunan Jangka Panjang (Dipersetujui Pada 2026-12-12):
@@ -189,12 +192,12 @@ Pelan Pemetaan Kereta (Cadangan B) Dalam Mod Cerita 4 Babak / 20 Wilayah (~50–
      - Struktur: 4 Babak merentasi semua zon (misi cerita + dialog radio + syarat REP/Bounty + pertarungan Boss berperingkat + serangan rampasan wilayah *Turf Defense* + Mod *Outlaw Legend* New Game+). Model `ninja` dikhaskan sebagai Boss Touge/Bandar Neon.
   3. **Sistem Virtual Player (Offline Lobby Hidup):**
      - 30–50 profil pelumba unik dengan nama, tag kelab, cat/vinyl tersuai, dan papan rekod; 3–4 unit aktif serentak (object pool `(9000,0,9000)`), cabaran spontan 1v1 24 jam, dan sistem *Nemesis*.
-  4. **Peluasan Peta & 5 Kereta Baharu (Kuota 2/5 Siap — Cadangan B):**
+  4. **Peluasan Peta & 5 Kereta Baharu (Kuota 3/5 Siap — Cadangan B):**
      - Cadangan zon baharu (Baris Utara `Z: -2520..-1520` & Laut): `Zone_U1` (Pangkalan Udara Terbiar), `Zone_U2` (Lembah Gurun & Ngarai), `Zone_U3` (Bandar Neon & Lebuhraya Bertingkat), `Zone_U4` (Litar GP Antarabangsa), `Zone_U5` (Genting Kabus / Touge 3), `Zone_S9` (Jambatan Laut & Pulau Marina).
      - Tangga 5 Kereta Baharu (Cadangan B: RM 115k – RM 1.5 Juta):
        * [1/5 SIAP — PATCH 6.38] Tier 2 Tuner/Drift: Nissan Silvia S15 (RM 115,000, `jdm_i4`).
        * [2/5 SIAP — PATCH 6.39] Tier 3 Muscle V8: Ford Mustang GT '03 (RM 210,000, `v8_raptor`).
-       * [3/5 SETERUSNYA — PATCH 6.40] Tier 3.5 AWD Rali (RM 285,000, `jdm_i4`).
-       * [4/5 BELUM] Tier 5 Supercar (RM 750,000, `v6_sport` / `v8_raptor`).
+       * [3/5 SIAP — PATCH 6.40] Tier 3.5 AWD Rali: Subaru Impreza WRX STi (RM 285,000, `jdm_i4`).
+       * [4/5 SETERUSNYA — PATCH 6.41] Tier 5 Supercar (RM 750,000, `v6_sport` / `v8_raptor`).
        * [5/5 BELUM] Tier 6 Hypercar Finale (RM 1,500,000).
 ================================================================================
