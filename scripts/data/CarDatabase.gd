@@ -133,6 +133,36 @@ static func get_all_cars() -> Array[Dictionary]:
 			"suspension_rest_dist": 0.35
 		},
 		{
+			"id": "rx7_fd3s",
+			"sound_profile": "jdm_i4",
+			"name": "Mazda RX-7 (FD3S)",
+			"tagline": Loc.t("car_tagline_rx7"),
+			"price": 320000,
+			"req_level": 6,
+			"upgrade_pct": 0.26,
+			"perk_type": "illegal_night",
+			"perk_bonus": 0.28,
+			"perk_key": "perk_rx7",
+			"perk_short_key": "perk_short_rx7",
+			"perk_accent": "gold",
+			"custom_model_path": "res://assets/custom_vehicles/rx7_fd3s/scene.gltf",
+			"model_yaw_deg": 180.0,
+			"target_length": 4.32,
+			"target_width": 1.86,
+			"showroom_cam_dist": 6.6,
+			"preserve_livery": true,
+			"mass": 1180.0,
+			"peak_engine_torque": 345.0,
+			"final_drive": 4.10,
+			"max_rpm": 8600.0,
+			"redline_rpm": 8100.0,
+			"aero_drag_coeff": 0.31,
+			"front_lateral_grip": 7.3,
+			"rear_lateral_grip": 6.5,
+			"brake_force_max": 10400.0,
+			"suspension_rest_dist": 0.35
+		},
+		{
 			"id": "ford_f150_raptor_2010",
 			"sound_profile": "v8_raptor",
 			"name": "Ford F-150 SVT Raptor 2010",
@@ -223,6 +253,36 @@ static func get_all_cars() -> Array[Dictionary]:
 			"suspension_rest_dist": 0.52
 		},
 		{
+			"id": "hemi_cuda",
+			"sound_profile": "v8_raptor",
+			"name": "Plymouth Hemi Cuda",
+			"tagline": Loc.t("car_tagline_hemi_cuda"),
+			"price": 560000,
+			"req_level": 10,
+			"upgrade_pct": 0.35,
+			"perk_type": "street_spont",
+			"perk_bonus": 0.32,
+			"perk_key": "perk_hemi_cuda",
+			"perk_short_key": "perk_short_hemi_cuda",
+			"perk_accent": "gold",
+			"custom_model_path": "res://assets/custom_vehicles/hemi_cuda/scene.gltf",
+			"model_yaw_deg": 180.0,
+			"target_length": 4.74,
+			"target_width": 1.95,
+			"showroom_cam_dist": 6.9,
+			"preserve_livery": true,
+			"mass": 1560.0,
+			"peak_engine_torque": 545.0,
+			"final_drive": 3.78,
+			"max_rpm": 6900.0,
+			"redline_rpm": 6400.0,
+			"aero_drag_coeff": 0.35,
+			"front_lateral_grip": 7.0,
+			"rear_lateral_grip": 6.4,
+			"brake_force_max": 12000.0,
+			"suspension_rest_dist": 0.38
+		},
+		{
 			"id": "subaru_impreza_wrx_sti",
 			"sound_profile": "jdm_i4",
 			"name": "Subaru Impreza WRX STi",
@@ -251,6 +311,36 @@ static func get_all_cars() -> Array[Dictionary]:
 			"rear_lateral_grip": 7.9,
 			"brake_force_max": 12600.0,
 			"suspension_rest_dist": 0.40
+		},
+		{
+			"id": "evo9_mr",
+			"sound_profile": "jdm_i4",
+			"name": "Mitsubishi Lancer Evo IX MR",
+			"tagline": Loc.t("car_tagline_evo9"),
+			"price": 760000,
+			"req_level": 13,
+			"upgrade_pct": 0.44,
+			"perk_type": "rain_touge",
+			"perk_bonus": 0.38,
+			"perk_key": "perk_evo9",
+			"perk_short_key": "perk_short_evo9",
+			"perk_accent": "gold",
+			"custom_model_path": "res://assets/custom_vehicles/evo9_mr/scene.gltf",
+			"model_yaw_deg": 180.0,
+			"target_length": 4.49,
+			"target_width": 1.92,
+			"showroom_cam_dist": 6.7,
+			"preserve_livery": true,
+			"mass": 1380.0,
+			"peak_engine_torque": 525.0,
+			"final_drive": 4.02,
+			"max_rpm": 8200.0,
+			"redline_rpm": 7700.0,
+			"aero_drag_coeff": 0.31,
+			"front_lateral_grip": 8.1,
+			"rear_lateral_grip": 8.0,
+			"brake_force_max": 13200.0,
+			"suspension_rest_dist": 0.39
 		},
 		{
 			"id": "lotus_evora_s",
@@ -283,6 +373,36 @@ static func get_all_cars() -> Array[Dictionary]:
 			"suspension_rest_dist": 0.34
 		},
 		{
+			"id": "gtr_r34",
+			"sound_profile": "v6_sport",
+			"name": "Nissan Skyline GT-R (R34)",
+			"tagline": Loc.t("car_tagline_gtr_r34"),
+			"price": 1250000,
+			"req_level": 16,
+			"upgrade_pct": 0.44,
+			"perk_type": "all_races",
+			"perk_bonus": 0.42,
+			"perk_key": "perk_gtr_r34",
+			"perk_short_key": "perk_short_gtr_r34",
+			"perk_accent": "gold",
+			"custom_model_path": "res://assets/custom_vehicles/gtr_r34/scene.gltf",
+			"model_yaw_deg": 180.0,
+			"target_length": 4.60,
+			"target_width": 1.92,
+			"showroom_cam_dist": 6.8,
+			"preserve_livery": true,
+			"mass": 1430.0,
+			"peak_engine_torque": 625.0,
+			"final_drive": 3.82,
+			"max_rpm": 8600.0,
+			"redline_rpm": 8100.0,
+			"aero_drag_coeff": 0.28,
+			"front_lateral_grip": 8.5,
+			"rear_lateral_grip": 8.6,
+			"brake_force_max": 14800.0,
+			"suspension_rest_dist": 0.35
+		},
+		{
 			"id": "lamborghini_murcielago_lp640",
 			"sound_profile": "v6_sport",
 			"name": "Lamborghini Murcielago LP640",
@@ -291,7 +411,7 @@ static func get_all_cars() -> Array[Dictionary]:
 			"req_level": 18,
 			"upgrade_pct": 0.54,
 			"perk_type": "all_races",
-			"perk_bonus": 0.45,
+			"perk_bonus": 0.48,
 			"perk_key": "perk_murcielago",
 			"perk_short_key": "perk_short_murcielago",
 			"perk_accent": "gold",
@@ -313,6 +433,36 @@ static func get_all_cars() -> Array[Dictionary]:
 			"suspension_rest_dist": 0.32
 		},
 		{
+			"id": "gtr_r35",
+			"sound_profile": "v6_sport",
+			"name": "Nissan GT-R (R35)",
+			"tagline": Loc.t("car_tagline_gtr_r35"),
+			"price": 2200000,
+			"req_level": 20,
+			"upgrade_pct": 0.54,
+			"perk_type": "all_races",
+			"perk_bonus": 0.54,
+			"perk_key": "perk_gtr_r35",
+			"perk_short_key": "perk_short_gtr_r35",
+			"perk_accent": "gold",
+			"custom_model_path": "res://assets/custom_vehicles/gtr_r35/scene.gltf",
+			"model_yaw_deg": 180.0,
+			"target_length": 4.66,
+			"target_width": 1.96,
+			"showroom_cam_dist": 6.8,
+			"preserve_livery": true,
+			"mass": 1600.0,
+			"peak_engine_torque": 825.0,
+			"final_drive": 3.55,
+			"max_rpm": 8600.0,
+			"redline_rpm": 8100.0,
+			"aero_drag_coeff": 0.25,
+			"front_lateral_grip": 9.0,
+			"rear_lateral_grip": 9.1,
+			"brake_force_max": 17200.0,
+			"suspension_rest_dist": 0.33
+		},
+		{
 			"id": "pagani_zonda_f",
 			"sound_profile": "v6_sport",
 			"name": "Pagani Zonda F",
@@ -321,7 +471,7 @@ static func get_all_cars() -> Array[Dictionary]:
 			"req_level": 23,
 			"upgrade_pct": 0.54,
 			"perk_type": "all_races",
-			"perk_bonus": 0.60,
+			"perk_bonus": 0.65,
 			"perk_key": "perk_zonda_f",
 			"perk_short_key": "perk_short_zonda_f",
 			"perk_accent": "gold",
@@ -778,7 +928,7 @@ static func _round_clean_cash(val: float) -> int:
 	return int(round(val / 1000.0)) * 1000
 
 
-# Phase 1 Model A: Dynamic Upgrade Pricing (Tier 1 = 18% -> Tier 5 = 54% of vehicle price across 4 stats)
+# Model A: Dynamic Upgrade Pricing (Tier 1 = 18% -> Tier 5 = 54% of vehicle price across 4 stats)
 static func get_upgrade_cost(current_stage: int, car_id: String = DEFAULT_CAR_ID) -> int:
 	if current_stage < 0 or current_stage >= MAX_UPGRADE_STAGE:
 		return 0
@@ -797,7 +947,7 @@ static func get_upgrade_cost(current_stage: int, car_id: String = DEFAULT_CAR_ID
 	return _round_clean_cash(per_stat_full * stage_w)
 
 
-# Phase 1 Option 2: Balanced Sleeper-Capable Upgrade Curve (+13% torque, -4% mass, +250 RPM per stage)
+# Option 2: Balanced Sleeper-Capable Upgrade Curve (+13% torque, -4% mass, +250 RPM per stage)
 static func compute_upgraded_profile(car_id: String, custom: Dictionary) -> Dictionary:
 	var base: Dictionary = get_car_by_id(car_id)
 	var eng_lvl: int = clampi(int(custom.get("engine_lvl", 0)), 0, MAX_UPGRADE_STAGE)
@@ -822,7 +972,7 @@ static func compute_upgraded_profile(car_id: String, custom: Dictionary) -> Dict
 	return out
 
 
-# Phase 1 Recalibrated 0..100 Garage stat bars (prevents early 100-saturation; Pagani Zonda F Max 4 hits peak)
+# Recalibrated 0..100 Garage stat bars across all 16 vehicles (Pagani Zonda F Max 4 hits peak)
 static func compute_stat_bars(car_id: String, custom: Dictionary) -> Dictionary:
 	var prof: Dictionary = compute_upgraded_profile(car_id, custom)
 	var torque: float = float(prof["peak_engine_torque"])
