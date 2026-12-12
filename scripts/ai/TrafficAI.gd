@@ -7,6 +7,8 @@ signal horn_requested(world_pos: Vector3)
 
 const POOL_PARK_POS := Vector3(9000.0, 0.0, 9000.0)
 const MAX_ACTIVE_DEBRIS := 4
+const SENSOR_ENABLE_DIST_SQ := 9025.0   # 95 m: full raycast + hit area enabled
+const SENSOR_DISABLE_DIST_SQ := 11025.0 # 105 m: hysteresis to prevent toggling jitter
 
 var graph: WaypointGraph
 var player_car: CarPhysics
@@ -15,6 +17,7 @@ var rng: RandomNumberGenerator
 
 var vehicle_id: String = "npc_vehicle"
 var vehicle_name: String = "Kenderaan NPC"
+var spec_index: int = 0
 var model_yaw_deg: float = 0.0
 var target_length: float = 4.75
 var target_width: float = 1.92
@@ -35,6 +38,9 @@ var _horn_cooldown: float = 0.0
 var _hit_cooldown: float = 0.0
 var _wobble_timer: float = 0.0
 var _stalled_timer: float = 0.0
+var _sensor_active: bool = false
+var _ai_tick_accum: float = 0.0
+var _cached_red_light: bool = false
 
 var _visual_width: float = 1.92
 var _visual_height: float = 1.85
@@ -75,10 +81,12 @@ func setup(
 	vehicle_spec: Dictionary,
 	shared_shadow_mat: StandardMaterial3D,
 	seed_offset: int,
-	shared_packed_scene: PackedScene = null
+	shared_packed_scene: PackedScene = null,
+	in_spec_index: int = 0
 ) -> void:
 	graph = wp_graph
 	player_car = target_player
+	spec_index = in_spec_index
 	rng = RandomNumberGenerator.new()
 	rng.seed = 4000 + seed_offset
 
@@ -764,7 +772,53 @@ func _get_weather_speed_factor() -> float:
 	return 1.0
 
 
+func _set_sensors_enabled(enable: bool) -> void:
+	if _sensor_active == enable:
+		return
+	_sensor_active = enable
+	_ray_front.enabled = enable
+	_hit_area.monitoring = enable
+
+
+func update_lod_distance(dist_sq: float) -> void:
+	if not is_active:
+		return
+	if dist_sq <= SENSOR_ENABLE_DIST_SQ:
+		_set_sensors_enabled(true)
+	elif dist_sq >= SENSOR_DISABLE_DIST_SQ:
+		_set_sensors_enabled(false)
+
+
+func can_demote_to_proxy() -> bool:
+	return is_active and _stalled_timer <= 0.0 and current_hp >= max_hp * 0.95 and _active_debris.is_empty()
+
+
+func get_proxy_state() -> Dictionary:
+	return {
+		"edge_idx": current_edge_idx,
+		"progress": edge_progress,
+		"speed": maxf(current_speed, 6.0),
+		"cruise_speed": cruise_speed,
+		"yaw": _current_yaw,
+		"spec_idx": spec_index,
+		"length": _visual_length,
+		"width": _visual_width,
+		"height": _visual_height,
+		"color": _fallback_color,
+		"speed_mult": speed_mult
+	}
+
+
 func spawn_on_edge(edge_idx: int, progress: float) -> void:
+	if graph == null or edge_idx < 0 or edge_idx >= graph.edges.size():
+		return
+	var ed: Dictionary = graph.edges[edge_idx]
+	var dir: Vector2 = ed["dir"]
+	var init_cruise: float = float(ed["speed"]) * speed_mult * _get_weather_speed_factor() * rng.randf_range(0.86, 1.06)
+	spawn_from_proxy(edge_idx, progress, init_cruise * 0.82, init_cruise, atan2(-dir.x, -dir.y))
+
+
+func spawn_from_proxy(edge_idx: int, progress: float, init_speed: float, target_cruise: float, init_yaw: float) -> void:
 	if graph == null or edge_idx < 0 or edge_idx >= graph.edges.size():
 		return
 	restore_all_parts()
@@ -775,14 +829,16 @@ func spawn_on_edge(edge_idx: int, progress: float) -> void:
 	var p0: Vector2 = ed["p0"]
 	var dir: Vector2 = ed["dir"]
 	var pos2d: Vector2 = p0 + dir * edge_progress
-	cruise_speed = float(ed["speed"]) * speed_mult * _get_weather_speed_factor() * rng.randf_range(0.86, 1.06)
-	current_speed = cruise_speed * 0.75
-	_current_yaw = atan2(-dir.x, -dir.y)
+	cruise_speed = target_cruise if target_cruise > 1.0 else (float(ed["speed"]) * speed_mult * _get_weather_speed_factor())
+	current_speed = clampf(init_speed, 0.0, cruise_speed * 1.15)
+	_current_yaw = init_yaw
 	_blocked_timer = 0.0
 	_horn_cooldown = 0.0
 	_hit_cooldown = 0.0
 	_wobble_timer = 0.0
 	_stalled_timer = 0.0
+	_ai_tick_accum = rng.randf_range(0.0, 0.08)
+	_cached_red_light = false
 
 	global_position = Vector3(pos2d.x, 0.03, pos2d.y)
 	global_rotation = Vector3(0.0, _current_yaw, 0.0)
@@ -792,14 +848,20 @@ func spawn_on_edge(edge_idx: int, progress: float) -> void:
 	visible = true
 	set_physics_process(true)
 	set_process(false)
-	_ray_front.enabled = true
-	_hit_area.monitoring = true
 	collision_layer = 1
+
+	var start_close: bool = true
+	if player_car != null:
+		var d2: float = Vector2(player_car.global_position.x - pos2d.x, player_car.global_position.z - pos2d.y).length_squared()
+		start_close = d2 <= SENSOR_DISABLE_DIST_SQ
+	_sensor_active = not start_close
+	_set_sensors_enabled(start_close)
 
 
 func deactivate() -> void:
 	is_active = false
 	visible = false
+	_sensor_active = false
 	_ray_front.enabled = false
 	_hit_area.monitoring = false
 	collision_layer = 0
@@ -826,7 +888,6 @@ func _get_on_foot_corridor_dist() -> float:
 	var half_w: float = _visual_width * 0.55 + 0.72
 	if absf(rel.y) > 2.4 or absf(rel.x) > half_w:
 		return -1.0
-	# TrafficAI faces -Z, so distance ahead of front bumper is (-rel.z - half_l)
 	var front_d: float = -rel.z - half_l
 	if front_d >= -0.75 and front_d <= _slow_distance:
 		return maxf(front_d, 0.0)
@@ -841,7 +902,6 @@ func _on_hit_area_body_entered(body: Node) -> void:
 		if not ch_node.visible:
 			return
 		var car_kmh: float = current_speed * 3.6
-		# Always stop immediately so NPC vehicle never runs over or clips through the player
 		current_speed = 0.0
 		_stalled_timer = maxf(_stalled_timer, 3.4)
 		if car_kmh >= 8.0 and _hit_cooldown <= 0.0:
@@ -902,7 +962,8 @@ func _physics_process(delta: float) -> void:
 
 	if _stalled_timer > 0.0:
 		target_speed = 0.0
-	else:
+	elif _sensor_active:
+		# Full near-field logic (< 95m): traffic light, front raycast, on-foot corridor & horn
 		var dist_to_end: float = seg_len - edge_progress
 		if dist_to_end < 11.5 and dist_to_end > 2.0 and not bool(ed["is_roundabout"]) and cruise_speed < 18.0:
 			var cycle_sec: float = fmod(float(Time.get_ticks_msec()) * 0.001, 14.0)
@@ -927,7 +988,6 @@ func _physics_process(delta: float) -> void:
 				var factor: float = clampf((d_hit - _stop_distance) / span, 0.0, 1.0)
 				target_speed = minf(target_speed, cruise_speed * factor)
 
-		# Dedicated forward-corridor check for On-Foot PlayerCharacter (catches off-center walkers & fallen player)
 		var ped_d: float = _get_on_foot_corridor_dist()
 		if ped_d >= 0.0:
 			var ped_kd: bool = player_character != null and player_character.has_method("is_knocked_down") and bool(player_character.call("is_knocked_down"))
@@ -947,6 +1007,21 @@ func _physics_process(delta: float) -> void:
 			_blocked_timer += delta
 		else:
 			_blocked_timer = 0.0
+	else:
+		# Mid-range LOD (95m..148m): staggered 12 Hz traffic-light check, zero raycasts!
+		_blocked_timer = 0.0
+		_ai_tick_accum += delta
+		if _ai_tick_accum >= 0.08:
+			_ai_tick_accum = 0.0
+			var dist_to_end_m: float = seg_len - edge_progress
+			if dist_to_end_m < 11.5 and dist_to_end_m > 2.0 and not bool(ed["is_roundabout"]) and cruise_speed < 18.0:
+				var cycle_sec_m: float = fmod(float(Time.get_ticks_msec()) * 0.001, 14.0)
+				var is_ns_m: bool = absf(dir.y) > absf(dir.x)
+				_cached_red_light = (is_ns_m and cycle_sec_m >= 7.0 and cycle_sec_m < 12.0) or ((not is_ns_m) and cycle_sec_m < 5.0)
+			else:
+				_cached_red_light = false
+		if _cached_red_light:
+			target_speed = 0.0
 
 	if _brake_light_mat != null:
 		var is_braking_now: bool = (target_speed < current_speed - 0.8) or (current_speed < 0.8)

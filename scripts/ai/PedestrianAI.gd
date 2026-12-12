@@ -7,6 +7,8 @@ enum PedState { WALK, PANIC_RUN, LAUNCHED, DOWNED }
 
 const INACTIVE_PARK_POS := Vector3(9000.0, 0.0, 9000.0)
 const GRAVITY := 24.0
+const LOD_NEAR_SQ := 1024.0 # 32 m: full 60 Hz skeleton animation
+const LOD_MID_SQ := 4225.0  # 65 m: 20 Hz bone updates; beyond 65 m: 10 Hz
 
 var player_car: CarPhysics
 var is_active: bool = false
@@ -23,6 +25,8 @@ var _walk_speed: float = 1.75
 var _panic_speed: float = 5.4
 var _current_yaw: float = 0.0
 var _anim_t: float = 0.0
+var _anim_interval: float = 0.0
+var _anim_accum: float = 0.0
 var _panic_timer: float = 0.0
 var _down_timer: float = 0.0
 var _hit_cooldown: float = 0.0
@@ -73,12 +77,12 @@ func setup(
 	seed_id: int,
 	model_scene: PackedScene = null,
 	target_height: float = 1.70,
-	variant_idx: int = 0
+	variant_idx: int = 0,
+	shared_mat_cache: Dictionary = {}
 ) -> void:
 	player_car = target_player
 	_rng.seed = 6100 + seed_id
 
-	# Grounded oval contact shadow (sits slightly above sidewalk surface)
 	_shadow_mesh = MeshInstance3D.new()
 	var splane := PlaneMesh.new()
 	splane.size = Vector2(0.85, 0.85)
@@ -91,13 +95,24 @@ func setup(
 	_body_root = Node3D.new()
 	add_child(_body_root)
 
-	if model_scene != null and _build_3d_character(model_scene, target_height, variant_idx):
+	if model_scene != null and _build_3d_character(model_scene, target_height, variant_idx, shared_mat_cache):
 		_use_3d_model = true
 	else:
 		_use_3d_model = false
 		_build_blocky_character(shirt_col, pants_col, skin_col)
 
 	deactivate()
+
+
+func update_lod(dist_sq: float) -> void:
+	if not is_active:
+		return
+	if dist_sq <= LOD_NEAR_SQ:
+		_anim_interval = 0.0
+	elif dist_sq <= LOD_MID_SQ:
+		_anim_interval = 0.05 # 20 Hz bone skinning update
+	else:
+		_anim_interval = 0.10 # 10 Hz bone skinning update
 
 
 func _collect_skeletons(node: Node, out_list: Array[Skeleton3D]) -> void:
@@ -133,7 +148,7 @@ func _get_transform_relative_to(node: Node3D, ancestor: Node3D) -> Transform3D:
 	return xf
 
 
-func _build_3d_character(model_scene: PackedScene, target_height: float, variant_idx: int) -> bool:
+func _build_3d_character(model_scene: PackedScene, target_height: float, variant_idx: int, shared_mat_cache: Dictionary) -> bool:
 	var inst: Node = model_scene.instantiate()
 	if inst == null or not (inst is Node3D):
 		if inst != null:
@@ -142,14 +157,12 @@ func _build_3d_character(model_scene: PackedScene, target_height: float, variant
 
 	var model_holder := Node3D.new()
 	model_holder.name = "ModelHolder"
-	# Sketchfab glTF models face +Z; rotate PI so character faces -Z (movement forward)
 	model_holder.rotation.y = PI
 	_body_root.add_child(model_holder)
 
 	var model_root: Node3D = inst as Node3D
 	model_holder.add_child(model_root)
 
-	# Find all skeletons (handles multi-rig glTF like Cop with 3 uniforms in 1 file)
 	var skeletons: Array[Skeleton3D] = []
 	_collect_skeletons(model_root, skeletons)
 	if skeletons.is_empty():
@@ -159,7 +172,6 @@ func _build_3d_character(model_scene: PackedScene, target_height: float, variant
 	var chosen_idx: int = variant_idx % skeletons.size()
 	_skeleton = skeletons[chosen_idx]
 
-	# Strip unused rig branches when multiple characters exist in one glTF (e.g., Cop 3-in-1)
 	if skeletons.size() > 1:
 		var branches_to_remove: Array[Node] = []
 		for i: int in range(skeletons.size()):
@@ -178,7 +190,7 @@ func _build_3d_character(model_scene: PackedScene, target_height: float, variant
 				b.get_parent().remove_child(b)
 			b.queue_free()
 
-	# Convert KHR_materials_unlit -> lit (day/night lighting) while keeping PS1 Nearest pixel filter
+	# Share converted lit PS1 materials across all 38 pool instances (zero material duplication!)
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mi: MeshInstance3D in meshes:
@@ -189,18 +201,22 @@ func _build_3d_character(model_scene: PackedScene, target_height: float, variant
 		for s: int in range(surf_cnt):
 			var src_mat: Material = mi.get_active_material(s)
 			if src_mat is BaseMaterial3D:
-				var dup_mat: BaseMaterial3D = (src_mat as BaseMaterial3D).duplicate() as BaseMaterial3D
-				dup_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-				dup_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-				dup_mat.roughness = 0.88
-				dup_mat.metallic = 0.0
-				dup_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-				mi.set_surface_override_material(s, dup_mat)
+				var cache_key: int = src_mat.get_instance_id()
+				var shared_mat: BaseMaterial3D = null
+				if shared_mat_cache.has(cache_key):
+					shared_mat = shared_mat_cache[cache_key] as BaseMaterial3D
+				else:
+					shared_mat = (src_mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+					shared_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+					shared_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					shared_mat.roughness = 0.88
+					shared_mat.metallic = 0.0
+					shared_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+					shared_mat_cache[cache_key] = shared_mat
+				mi.set_surface_override_material(s, shared_mat)
 
-	# Map bones dynamically across vinrax PSX rigs (Secretary, Scientist, Cop)
 	_map_skeleton_bones()
 
-	# Normalize height using Skeleton3D rest bones (prevents 0.01/100 glTF "ant scale" bug)
 	var skel_xf: Transform3D = _get_transform_relative_to(_skeleton, model_root)
 	var bone_cnt: int = _skeleton.get_bone_count()
 	var min_y: float = 999999.0
@@ -237,7 +253,6 @@ func _build_3d_character(model_scene: PackedScene, target_height: float, variant
 
 	model_root.position = Vector3(-center_x * scale_f, -min_y * scale_f, -center_z * scale_f)
 
-	# Precompute character-space rotation axes in _body_root space (character faces -Z, +X right, +Y up)
 	var skel_to_char_basis: Basis = _get_transform_relative_to(_skeleton, _body_root).basis.orthonormalized()
 	var candidate_bones: Array[int] = [
 		_b_hips, _b_spine, _b_chest, _b_head,
@@ -441,6 +456,8 @@ func spawn_on_sidewalk(seg_a: Vector2, seg_b: Vector2, t_pos: float, forward_dir
 	_down_timer = 0.0
 	_hit_cooldown = 0.0
 	_anim_t = _rng.randf_range(0.0, TAU)
+	_anim_interval = 0.05
+	_anim_accum = _rng.randf_range(0.0, 0.08)
 
 	var p2: Vector2 = _seg_a.lerp(_seg_b, clampf(t_pos, 0.05, 0.95))
 	var dir: Vector2 = _seg_dir if _walk_forward else -_seg_dir
@@ -535,7 +552,6 @@ func _trigger_hit_knockback(car_vel: Vector3, car_pos: Vector3, car_spd_kmh: flo
 	_tumble_axis = Vector3(-push.z, 0.25, push.x).normalized()
 	_tumble_speed = clampf(5.5 + car_spd_kmh * 0.12, 6.0, 15.0)
 
-	# Flail limbs on impact (+pitch swings downward limbs forward/up; -pitch bends knees back)
 	if _use_3d_model:
 		_set_bone_angles(_b_arm_l, 2.0, 0.35)
 		_set_bone_angles(_b_arm_r, 2.0, -0.35)
@@ -558,11 +574,17 @@ func _update_procedural_anim(delta: float, is_sprinting: bool) -> void:
 	var anim_rate: float = 12.5 if is_sprinting else 5.8
 	var swing_amp: float = 0.80 if is_sprinting else 0.45
 	_anim_t += delta * anim_rate
+
+	# Animation LOD: skip redundant Skeleton3D bone pose updates for medium/far pedestrians
+	if not is_sprinting and _anim_interval > 0.0:
+		_anim_accum += delta
+		if _anim_accum < _anim_interval:
+			return
+		_anim_accum = 0.0
+
 	var sw: float = sin(_anim_t) * swing_amp
 
 	if _use_3d_model:
-		# Right-hand rule around +X (model faces -Z):
-		# +pitch swings downward limbs FORWARD (-Z); -pitch bends knees BACKWARD (+Z).
 		_set_bone_angles(_b_leg_l, sw)
 		_set_bone_angles(_b_leg_r, -sw)
 		var knee_l_bend: float = maxf(0.0, -sin(_anim_t)) * (0.95 if is_sprinting else 0.45)
@@ -570,20 +592,17 @@ func _update_procedural_anim(delta: float, is_sprinting: bool) -> void:
 		_set_bone_angles(_b_knee_l, -knee_l_bend)
 		_set_bone_angles(_b_knee_r, -knee_r_bend)
 
-		# Torso slight forward lean (-pitch tilts +Y forward toward -Z)
 		var lean: float = -0.16 if is_sprinting else -0.04
 		_set_bone_angles(_b_spine, lean, 0.0, sw * 0.14)
 		_set_bone_angles(_b_chest, lean * 0.5, 0.0, sw * 0.10)
 
 		if is_sprinting:
-			# Panic sprint: arms tucked in and pumping forward with bent elbows
 			_set_bone_angles(_b_arm_l, 0.45 - sw * 0.75, -0.18)
 			_set_bone_angles(_b_arm_r, 0.45 + sw * 0.75, 0.18)
 			_set_bone_angles(_b_forearm_l, 1.05)
 			_set_bone_angles(_b_forearm_r, 1.05)
 			_body_root.position.y = absf(sin(_anim_t)) * 0.09
 		else:
-			# Calm walk: natural A-pose relax + opposite arm swing
 			_set_bone_angles(_b_arm_l, -sw * 0.65, -0.22)
 			_set_bone_angles(_b_arm_r, sw * 0.65, 0.22)
 			_set_bone_angles(_b_forearm_l, 0.22 + maxf(0.0, -sw) * 0.35)
@@ -608,7 +627,6 @@ func _physics_process(delta: float) -> void:
 
 	_hit_cooldown = maxf(0.0, _hit_cooldown - delta)
 
-	# --- State 1: Arcade Knockback Flight ---
 	if state == PedState.LAUNCHED:
 		_launch_vel.y -= GRAVITY * delta
 		var next_p: Vector3 = global_position + _launch_vel * delta
@@ -631,7 +649,6 @@ func _physics_process(delta: float) -> void:
 		_shadow_mesh.global_position = Vector3(next_p.x, _ground_y + 0.018, next_p.z)
 		return
 
-	# --- State 2: Lying Down Briefly -> Stand Up & Retreat to Sidewalk ---
 	if state == PedState.DOWNED:
 		_down_timer -= delta
 		if _down_timer <= 0.0:
@@ -651,13 +668,14 @@ func _physics_process(delta: float) -> void:
 				_dodge_dir = _seg_dir
 		return
 
-	# --- Collision & Danger Check Against PlayerCar (Ultra-lightweight math check) ---
+	# Fast proximity early-out for car collision & dodge check (< 10 m only)
 	if player_car != null and _hit_cooldown <= 0.0:
 		var cp: Vector3 = player_car.global_position
-		if absf(cp.y - global_position.y) < 2.2:
-			var rel_world: Vector3 = global_position - cp
-			var rel_xz_sq: float = rel_world.x * rel_world.x + rel_world.z * rel_world.z
-
+		var dx: float = global_position.x - cp.x
+		var dz: float = global_position.z - cp.z
+		var rel_xz_sq: float = dx * dx + dz * dz
+		if rel_xz_sq < 64.0 and absf(cp.y - global_position.y) < 2.2:
+			var rel_world := Vector3(dx, global_position.y - cp.y, dz)
 			if rel_xz_sq < 9.0:
 				var local_x: float = rel_world.dot(player_car.global_transform.basis.x)
 				var local_z: float = rel_world.dot(player_car.global_transform.basis.z)
@@ -667,18 +685,17 @@ func _physics_process(delta: float) -> void:
 						_trigger_hit_knockback(player_car.linear_velocity, cp, hit_spd)
 						return
 
-			if rel_xz_sq < 64.0 and player_car.speed_kmh > 24.0:
+			if player_car.speed_kmh > 24.0:
 				var car_vel_xz := Vector2(player_car.linear_velocity.x, player_car.linear_velocity.z)
-				var to_ped := Vector2(rel_world.x, rel_world.z)
+				var to_ped := Vector2(dx, dz)
 				var heading_at_ped: bool = false
-				if car_vel_xz.length_squared() > 1.0 and to_ped.length_squared() > 0.25:
+				if car_vel_xz.length_squared() > 1.0 and rel_xz_sq > 0.25:
 					heading_at_ped = car_vel_xz.normalized().dot(to_ped.normalized()) > 0.55
 				if (heading_at_ped and rel_xz_sq < 49.0) or (player_car.is_drifting and rel_xz_sq < 56.0) or rel_xz_sq < 20.25:
 					state = PedState.PANIC_RUN
 					_panic_timer = 2.4
 					_dodge_dir = _pick_safe_panic_dir(to_ped)
 
-	# --- State 3 & 4: Sidewalk-Constrained Panic Run or Calm Patrol ---
 	var cur2 := Vector2(global_position.x, global_position.z)
 	var nearest_sw: Vector2 = _nearest_sidewalk_point(cur2)
 	var off_sidewalk_sq: float = cur2.distance_squared_to(nearest_sw)
