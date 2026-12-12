@@ -176,12 +176,18 @@ var _btn_diag_verify: Button
 var _diag_overlay: ColorRect
 var _lbl_diag_title: Label
 var _btn_diag_credit: Button
+var _btn_diag_add_lvl: Button
 var _btn_diag_chassis: Button
 var _btn_diag_patrol: Button
 var _btn_diag_boost: Button
 var _btn_diag_restore: Button
+var _btn_diag_reset_save: Button
 var _btn_diag_close: Button
 var _lbl_diag_status: Label
+var _diag_reset_confirm_timer: float = 0.0
+var _diag_style_add_lvl: StyleBoxFlat
+var _diag_style_reset_idle: StyleBoxFlat
+var _diag_style_reset_confirm: StyleBoxFlat
 
 var btn_pay_fine: Button
 var lbl_lang_row: Label
@@ -1066,7 +1072,7 @@ func _build_diag_overlay() -> void:
 	_diag_overlay.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(540, 0)
+	panel.custom_minimum_size = Vector2(560, 0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.08, 0.14, 0.97)
 	sb.border_width_left = 2
@@ -1083,72 +1089,113 @@ func _build_diag_overlay() -> void:
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 22)
-	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_top", 14)
 	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_bottom", 18)
+	margin.add_theme_constant_override("margin_bottom", 14)
 	panel.add_child(margin)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 8)
 	margin.add_child(vbox)
+
+	_diag_style_add_lvl = _make_flat_style(
+		Color(0.36, 0.24, 0.05, 0.96),
+		Color(1.0, 0.78, 0.24, 0.94),
+		10,
+		2
+	)
+	_diag_style_reset_idle = _make_flat_style(
+		Color(0.42, 0.10, 0.12, 0.95),
+		Color(0.92, 0.34, 0.34, 0.88),
+		10,
+		2
+	)
+	_diag_style_reset_confirm = _make_flat_style(
+		Color(0.78, 0.12, 0.12, 0.98),
+		Color(1.0, 0.78, 0.28, 0.98),
+		10,
+		2
+	)
 
 	_lbl_diag_title = Label.new()
 	_lbl_diag_title.text = Loc.t("diag_title")
 	_lbl_diag_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_diag_title.add_theme_font_size_override("font_size", 22)
+	_lbl_diag_title.add_theme_font_size_override("font_size", 21)
 	_lbl_diag_title.add_theme_color_override("font_color", Color(0.62, 0.84, 1.0))
 	vbox.add_child(_lbl_diag_title)
 
 	_btn_diag_credit = Button.new()
 	_btn_diag_credit.text = Loc.t("diag_btn_credit")
-	_btn_diag_credit.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_credit.custom_minimum_size = Vector2(0, 40)
 	_btn_diag_credit.focus_mode = Control.FOCUS_NONE
-	_btn_diag_credit.add_theme_font_size_override("font_size", 16)
+	_btn_diag_credit.add_theme_font_size_override("font_size", 15)
 	_btn_diag_credit.pressed.connect(_on_diag_add_credit)
 	vbox.add_child(_btn_diag_credit)
 
+	_btn_diag_add_lvl = Button.new()
+	_btn_diag_add_lvl.text = Loc.t("diag_btn_add_lvl")
+	_btn_diag_add_lvl.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_add_lvl.focus_mode = Control.FOCUS_NONE
+	_btn_diag_add_lvl.add_theme_font_size_override("font_size", 15)
+	_btn_diag_add_lvl.add_theme_stylebox_override("normal", _diag_style_add_lvl)
+	_btn_diag_add_lvl.add_theme_stylebox_override("hover", _diag_style_add_lvl)
+	_btn_diag_add_lvl.add_theme_stylebox_override("pressed", _diag_style_add_lvl)
+	_btn_diag_add_lvl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.74))
+	_btn_diag_add_lvl.pressed.connect(_on_diag_add_level)
+	vbox.add_child(_btn_diag_add_lvl)
+
 	_btn_diag_chassis = Button.new()
-	_btn_diag_chassis.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_chassis.custom_minimum_size = Vector2(0, 40)
 	_btn_diag_chassis.focus_mode = Control.FOCUS_NONE
-	_btn_diag_chassis.add_theme_font_size_override("font_size", 16)
+	_btn_diag_chassis.add_theme_font_size_override("font_size", 15)
 	_btn_diag_chassis.pressed.connect(_on_diag_toggle_chassis)
 	vbox.add_child(_btn_diag_chassis)
 
 	_btn_diag_patrol = Button.new()
-	_btn_diag_patrol.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_patrol.custom_minimum_size = Vector2(0, 40)
 	_btn_diag_patrol.focus_mode = Control.FOCUS_NONE
-	_btn_diag_patrol.add_theme_font_size_override("font_size", 16)
+	_btn_diag_patrol.add_theme_font_size_override("font_size", 15)
 	_btn_diag_patrol.pressed.connect(_on_diag_toggle_patrol)
 	vbox.add_child(_btn_diag_patrol)
 
 	_btn_diag_boost = Button.new()
-	_btn_diag_boost.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_boost.custom_minimum_size = Vector2(0, 40)
 	_btn_diag_boost.focus_mode = Control.FOCUS_NONE
-	_btn_diag_boost.add_theme_font_size_override("font_size", 16)
+	_btn_diag_boost.add_theme_font_size_override("font_size", 15)
 	_btn_diag_boost.pressed.connect(_on_diag_toggle_boost)
 	vbox.add_child(_btn_diag_boost)
 
 	_btn_diag_restore = Button.new()
 	_btn_diag_restore.text = Loc.t("diag_btn_restore")
-	_btn_diag_restore.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_restore.custom_minimum_size = Vector2(0, 40)
 	_btn_diag_restore.focus_mode = Control.FOCUS_NONE
-	_btn_diag_restore.add_theme_font_size_override("font_size", 16)
+	_btn_diag_restore.add_theme_font_size_override("font_size", 15)
 	_btn_diag_restore.pressed.connect(_on_diag_restore_now)
 	vbox.add_child(_btn_diag_restore)
+
+	_btn_diag_reset_save = Button.new()
+	_btn_diag_reset_save.text = Loc.t("diag_btn_reset_save")
+	_btn_diag_reset_save.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_reset_save.focus_mode = Control.FOCUS_NONE
+	_btn_diag_reset_save.add_theme_font_size_override("font_size", 15)
+	_btn_diag_reset_save.add_theme_color_override("font_color", Color(1.0, 0.92, 0.90))
+	_btn_diag_reset_save.pressed.connect(_on_diag_reset_save_pressed)
+	vbox.add_child(_btn_diag_reset_save)
 
 	_lbl_diag_status = Label.new()
 	_lbl_diag_status.text = Loc.t("diag_status_session")
 	_lbl_diag_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_diag_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_diag_status.add_theme_font_size_override("font_size", 14)
 	_lbl_diag_status.add_theme_color_override("font_color", Color(0.74, 0.84, 0.94))
 	vbox.add_child(_lbl_diag_status)
 
 	_btn_diag_close = Button.new()
 	_btn_diag_close.text = Loc.t("diag_btn_close")
-	_btn_diag_close.custom_minimum_size = Vector2(0, 44)
+	_btn_diag_close.custom_minimum_size = Vector2(0, 40)
 	_btn_diag_close.focus_mode = Control.FOCUS_NONE
-	_btn_diag_close.add_theme_font_size_override("font_size", 16)
-	_btn_diag_close.pressed.connect(func(): _diag_overlay.visible = false)
+	_btn_diag_close.add_theme_font_size_override("font_size", 15)
+	_btn_diag_close.pressed.connect(_close_diag_panel)
 	vbox.add_child(_btn_diag_close)
 
 	_refresh_diag_ui()
@@ -1159,6 +1206,13 @@ func _refresh_diag_ui() -> void:
 		_lbl_diag_title.text = Loc.t("diag_title")
 	if _btn_diag_credit != null:
 		_btn_diag_credit.text = Loc.t("diag_btn_credit")
+	if _btn_diag_add_lvl != null:
+		if GameData.is_max_level():
+			_btn_diag_add_lvl.text = "%s  [MAX]" % Loc.t("diag_btn_add_lvl")
+			_btn_diag_add_lvl.modulate = Color(0.74, 0.78, 0.84)
+		else:
+			_btn_diag_add_lvl.text = "%s  (LVL %d -> %d)" % [Loc.t("diag_btn_add_lvl"), GameData.get_level(), GameData.get_level() + 1]
+			_btn_diag_add_lvl.modulate = Color(1.0, 1.0, 1.0)
 	if _btn_diag_chassis != null:
 		_btn_diag_chassis.text = Loc.t("diag_btn_chassis_on") if GameData.cheat_god_mode else Loc.t("diag_btn_chassis_off")
 		_btn_diag_chassis.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_god_mode else Color(0.84, 0.88, 0.94)
@@ -1170,6 +1224,14 @@ func _refresh_diag_ui() -> void:
 		_btn_diag_boost.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_unlimited_nos else Color(0.84, 0.88, 0.94)
 	if _btn_diag_restore != null:
 		_btn_diag_restore.text = Loc.t("diag_btn_restore")
+	if _btn_diag_reset_save != null:
+		var confirming: bool = _diag_reset_confirm_timer > 0.0
+		_btn_diag_reset_save.text = Loc.t("diag_btn_reset_confirm") if confirming else Loc.t("diag_btn_reset_save")
+		var rsb: StyleBoxFlat = _diag_style_reset_confirm if confirming else _diag_style_reset_idle
+		if rsb != null:
+			_btn_diag_reset_save.add_theme_stylebox_override("normal", rsb)
+			_btn_diag_reset_save.add_theme_stylebox_override("hover", rsb)
+			_btn_diag_reset_save.add_theme_stylebox_override("pressed", rsb)
 	if _btn_diag_close != null:
 		_btn_diag_close.text = Loc.t("diag_btn_close")
 
@@ -1203,20 +1265,47 @@ func _open_diag_panel() -> void:
 		return
 	settings_overlay.visible = false
 	_clear_inputs()
+	_diag_reset_confirm_timer = 0.0
 	if _lbl_diag_status != null:
 		_lbl_diag_status.text = Loc.t("diag_status_session")
 	_refresh_diag_ui()
 	_diag_overlay.visible = true
 
 
+func _close_diag_panel() -> void:
+	_diag_reset_confirm_timer = 0.0
+	if _diag_overlay != null:
+		_diag_overlay.visible = false
+	_refresh_diag_ui()
+
+
 func _on_diag_add_credit() -> void:
+	_diag_reset_confirm_timer = 0.0
 	GameData.add_cash(1000000)
+	_refresh_diag_ui()
 	if _lbl_diag_status != null:
 		_lbl_diag_status.text = Loc.t("diag_credit_added") % GameData.cash
 	_show_toast(Loc.t("diag_toast_credit"))
 
 
+func _on_diag_add_level() -> void:
+	_diag_reset_confirm_timer = 0.0
+	var res: Dictionary = GameData.add_one_level_xp()
+	_refresh_diag_ui()
+	if bool(res.get("ok", false)):
+		var new_lvl: int = int(res.get("level", GameData.get_level()))
+		var xp_added: int = int(res.get("xp_added", 0))
+		if _lbl_diag_status != null:
+			_lbl_diag_status.text = Loc.t("diag_status_lvl_added") % [new_lvl, xp_added]
+		_show_toast(Loc.t("diag_toast_lvl_added") % new_lvl)
+	else:
+		if _lbl_diag_status != null:
+			_lbl_diag_status.text = Loc.t("diag_status_lvl_max")
+		_show_toast(Loc.t("diag_status_lvl_max"))
+
+
 func _on_diag_toggle_chassis() -> void:
+	_diag_reset_confirm_timer = 0.0
 	GameData.cheat_god_mode = not GameData.cheat_god_mode
 	if GameData.cheat_god_mode and car != null:
 		car.repair_vehicle()
@@ -1227,6 +1316,7 @@ func _on_diag_toggle_chassis() -> void:
 
 
 func _on_diag_toggle_patrol() -> void:
+	_diag_reset_confirm_timer = 0.0
 	GameData.cheat_never_wanted = not GameData.cheat_never_wanted
 	if GameData.cheat_never_wanted and wanted_sys != null and wanted_sys.wanted_level > 0:
 		wanted_sys.clear_wanted(false)
@@ -1237,6 +1327,7 @@ func _on_diag_toggle_patrol() -> void:
 
 
 func _on_diag_toggle_boost() -> void:
+	_diag_reset_confirm_timer = 0.0
 	GameData.cheat_unlimited_nos = not GameData.cheat_unlimited_nos
 	if GameData.cheat_unlimited_nos and car != null:
 		car.nos_charge = 100.0
@@ -1247,11 +1338,32 @@ func _on_diag_toggle_boost() -> void:
 
 
 func _on_diag_restore_now() -> void:
+	_diag_reset_confirm_timer = 0.0
 	if car != null:
 		car.repair_vehicle()
+	_refresh_diag_ui()
 	if _lbl_diag_status != null:
 		_lbl_diag_status.text = Loc.t("diag_status_restored")
 	_show_toast(Loc.t("diag_toast_restored"))
+
+
+func _on_diag_reset_save_pressed() -> void:
+	if _diag_reset_confirm_timer <= 0.0:
+		_diag_reset_confirm_timer = 3.0
+		_refresh_diag_ui()
+		if _lbl_diag_status != null:
+			_lbl_diag_status.text = Loc.t("diag_status_reset_confirm")
+		return
+
+	_diag_reset_confirm_timer = 0.0
+	if mission_mgr != null and mission_mgr.active_mission_id != "":
+		mission_mgr.cancel_active_mission()
+	if wanted_sys != null and wanted_sys.wanted_level > 0:
+		wanted_sys.clear_wanted(false)
+	GameData.reset_save_keep_language()
+	_close_diag_panel()
+	_show_toast(Loc.t("diag_toast_reset_done"))
+	get_tree().change_scene_to_file("res://scenes/main/MainMenu.tscn")
 
 
 func _ready() -> void:
@@ -2001,7 +2113,7 @@ func _input(event: InputEvent) -> void:
 			elif _diag_auth_overlay != null and _diag_auth_overlay.visible:
 				_close_diag_auth_panel()
 			elif _diag_overlay != null and _diag_overlay.visible:
-				_diag_overlay.visible = false
+				_close_diag_panel()
 			elif update_overlay.visible:
 				update_overlay.visible = false
 			elif world_map_overlay.visible:
@@ -2253,6 +2365,13 @@ func _process(delta: float) -> void:
 		_diag_tap_reset_timer -= delta
 		if _diag_tap_reset_timer <= 0.0:
 			_diag_tap_count = 0
+	if _diag_reset_confirm_timer > 0.0:
+		_diag_reset_confirm_timer -= delta
+		if _diag_reset_confirm_timer <= 0.0:
+			_diag_reset_confirm_timer = 0.0
+			_refresh_diag_ui()
+			if _diag_overlay != null and _diag_overlay.visible and _lbl_diag_status != null:
+				_lbl_diag_status.text = Loc.t("diag_status_session")
 	if _diag_auth_overlay != null and _diag_auth_overlay.visible:
 		var rem_lock: int = _get_diag_lockout_remaining_sec()
 		if rem_lock != _diag_last_lock_sec:
