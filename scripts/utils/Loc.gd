@@ -69,6 +69,8 @@ const DICT_EN: Dictionary = {
 	"car_tagline_kenworth": "Classic heavy rig with monstrous torque and a rugged highway chassis.",
 	"car_tagline_wrx_sti": "Iconic AWD turbocharged rally sedan with relentless cornering grip & crisp Touge launch.",
 	"car_tagline_lotus": "Lightweight supercharged V6 sports coupe with razor-sharp cornering & blistering top speed.",
+	"car_tagline_murcielago": "Exotic Italian V12 AWD supercar with fierce highway speed & custom street livery.",
+	"car_tagline_zonda_f": "Ultra-light carbon V12 hypercar finale with blistering top speed & razor-sharp downforce.",
 
 	# Paint swatch names
 	"paint_marine_blue": "Marine Blue",
@@ -515,6 +517,8 @@ const DICT_MS: Dictionary = {
 	"car_tagline_kenworth": "Kepala treler berat klasik bertork raksasa dan casis kebal di lebuh raya.",
 	"car_tagline_wrx_sti": "Sedan rali turbo AWD ikonik dengan cengkaman selekoh padu & pecutan awal Touge yang mantap.",
 	"car_tagline_lotus": "Kereta sport V6 supercharged ringan dengan cengkaman selekoh tajam & kelajuan puncak menggerunkan.",
+	"car_tagline_murcielago": "Supercar eksotik V12 AWD Itali dengan kelajuan lebuh raya mengganas & corak vinyl jalanan.",
+	"car_tagline_zonda_f": "Hypercar kemuncak karbon V12 ultra-ringan dengan kelajuan puncak menggerunkan & cengkaman luar biasa.",
 
 	# Nama Warna Cat
 	"paint_marine_blue": "Biru Marin",
