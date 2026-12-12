@@ -1,15 +1,15 @@
 {
   "versionCode": 122,
   "versionName": "1.2.2",
-  "latestVersion": "1.3.1",
+  "latestVersion": "1.3.3",
   "apkVersionCode": 122,
   "apkVersionName": "1.2.2",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "size": 84164912,
-  "patchVersion": 131,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.3.1/AsphaltOutlaw-patch-v1.3.1.pck",
-  "pckSize": 1294836,
-  "releaseNotes": "- Hotfix 6.36b: Fix PS1 Hero character scale using Skeleton3D rest bounds (~1.78m)",
+  "patchVersion": 133,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.3.3/AsphaltOutlaw-patch-v1.3.3.pck",
+  "pckSize": 1304436,
+  "releaseNotes": "- Hotfix 6.36c: Natural 3-phase jump, grounded shadow, car-hit knockdown & NPC traffic stopping",
   "updatedAt": "2026-12-12"
 }
