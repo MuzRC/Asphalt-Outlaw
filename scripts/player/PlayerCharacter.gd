@@ -117,10 +117,10 @@ func _load_character_model() -> void:
 				var n3: Node3D = inst as Node3D
 				_model_root.add_child(n3)
 				_convert_materials_to_lit_ps1(n3)
+				_skeleton = _find_skeleton(n3)
 				_normalize_model_scale_and_ground(n3)
 				# Model toes face +Z in glTF; rotate PI so character faces -Z (Godot forward)
 				_model_root.rotation.y = PI
-				_skeleton = _find_skeleton(n3)
 				if _skeleton != null:
 					_cache_skeleton_bones()
 				loaded_ok = true
@@ -178,20 +178,46 @@ func _collect_aabb_bounds(node: Node, root_inv: Transform3D, bounds: Dictionary)
 		_collect_aabb_bounds(ch, root_inv, bounds)
 
 
+func _collect_skeleton_bounds(skel: Skeleton3D, root_inv: Transform3D, bounds: Dictionary) -> void:
+	if skel == null:
+		return
+	var bone_cnt: int = skel.get_bone_count()
+	if bone_cnt <= 0:
+		return
+	var skel_rel: Transform3D = root_inv * skel.global_transform
+	for b_idx: int in range(bone_cnt):
+		var bone_rest: Transform3D = skel.get_bone_global_rest(b_idx)
+		var pt: Vector3 = skel_rel * bone_rest.origin
+		if not bool(bounds["valid"]):
+			bounds["min_y"] = pt.y
+			bounds["max_y"] = pt.y
+			bounds["valid"] = true
+		else:
+			bounds["min_y"] = minf(float(bounds["min_y"]), pt.y)
+			bounds["max_y"] = maxf(float(bounds["max_y"]), pt.y)
+
+
 func _normalize_model_scale_and_ground(inst: Node3D) -> void:
 	var bounds: Dictionary = {"valid": false, "min_y": 0.0, "max_y": 1.9}
 	var root_inv: Transform3D = _model_root.global_transform.affine_inverse()
-	_collect_aabb_bounds(inst, root_inv, bounds)
+
+	# Hotfix 6.36b: For skinned glTF rigs, measure true post-skinning height from Skeleton3D rest bones
+	# (MeshInstance3D.get_aabb() reads unskinned raw cm vertices ~191.0 before inverseBindMatrices!)
+	if _skeleton != null and _skeleton.get_bone_count() > 0:
+		_collect_skeleton_bounds(_skeleton, root_inv, bounds)
+	else:
+		_collect_aabb_bounds(inst, root_inv, bounds)
+
 	if bool(bounds["valid"]):
 		var min_y: float = float(bounds["min_y"])
 		var max_y: float = float(bounds["max_y"])
 		var raw_h: float = max_y - min_y
 		if raw_h > 0.05:
-			var sc: float = clampf(TARGET_HEIGHT_M / raw_h, 0.005, 5.0)
+			var sc: float = clampf(TARGET_HEIGHT_M / raw_h, 0.005, 50.0)
 			inst.scale = inst.scale * sc
 			inst.position.y -= min_y * sc
 			return
-	# Safe fallback scale if AABB was unavailable before entering tree
+	# Safe fallback scale if bounds were unavailable
 	inst.scale = Vector3(0.935, 0.935, 0.935)
 
 
