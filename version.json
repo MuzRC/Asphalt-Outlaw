@@ -1,15 +1,15 @@
 {
   "versionCode": 122,
   "versionName": "1.2.2",
-  "latestVersion": "1.2.4",
+  "latestVersion": "1.2.6",
   "apkVersionCode": 122,
   "apkVersionName": "1.2.2",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "size": 84164912,
-  "patchVersion": 124,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.2.4/AsphaltOutlaw-patch-v1.2.4.pck",
-  "pckSize": 1203444,
-  "releaseNotes": "- Patch 6.34: Auto Acceleration (MANUAL/AUTO) with touch-to-go joystick throttle",
+  "patchVersion": 126,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.2.6/AsphaltOutlaw-patch-v1.2.6.pck",
+  "pckSize": 1209876,
+  "releaseNotes": "- Patch 6.35: Low-speed joystick reverse, display safe area cutout margin & fairer police collision sensitivity",
   "updatedAt": "2026-12-12"
 }
