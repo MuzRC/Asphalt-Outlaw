@@ -146,7 +146,9 @@ const DICT_EN: Dictionary = {
 	"cam_hood": "CAM: HOOD",
 
 	# Settings Panel (In-Game)
-	"set_title": "DRIVING, WEATHER & UPDATE SETTINGS",
+	"set_title": "GAME SETTINGS",
+	"set_tab_controls": "CONTROLS",
+	"set_tab_world": "GRAPHICS & WORLD",
 	"set_lang_label": "Language",
 	"set_lang_en": "ENGLISH",
 	"set_lang_ms": "BAHASA MELAYU",
@@ -572,7 +574,9 @@ const DICT_MS: Dictionary = {
 	"cam_hood": "CAM: BONET",
 
 	# Panel Tetapan (Dalam Permainan)
-	"set_title": "TETAPAN PEMANDUAN, CUACA & KEMAS KINI",
+	"set_title": "TETAPAN PERMAINAN",
+	"set_tab_controls": "KAWALAN",
+	"set_tab_world": "GRAFIK & DUNIA",
 	"set_lang_label": "Bahasa",
 	"set_lang_en": "ENGLISH",
 	"set_lang_ms": "BAHASA MELAYU",

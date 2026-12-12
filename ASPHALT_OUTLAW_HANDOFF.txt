@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : PATCH 6.33 SIAP (JOYSTICK TERAPUNG GAYA MLBB + 4 MOD KAWALAN SETTINGS + TALAAN FIZIK STERENG ANALOG)
+Fasa Terkini     : HOTFIX 6.33b SIAP (SETTINGS 2 TAB + HUD BESAR + FIX CACHE LOC.GD) — SEDIA BINA FULL APK PASCA-6.33b
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -73,7 +73,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
                                 20 peti wang tersembunyi baharu (40 peti keseluruhan) & laluan pejalan kaki zon baharu.
 
 --------------------------------------------------------------------------------
-3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.33)
+3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA HOTFIX 6.33b)
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
@@ -131,6 +131,21 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     4. `ASPHALT_OUTLAW_HANDOFF.txt`:
        - Rekod status Patch 6.33 dikemas kini.
 
+[SIAP] HOTFIX 6.33b: Settings 2 Tab (Pilihan A), HUD Atas Besar & Fix Cache `Loc.gd` Untuk Full APK
+  Status: SIAP DIJANA (`Asphalt-Outlaw-Hotfix6.33b.zip` — 5 fail; sedia bina `full_apk`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Ringkasan Perubahan:
+    1. `scripts/autoload/GameConfig.gd`:
+       - Buang `const Loc = preload("res://scripts/utils/Loc.gd")` dan tukar kepada muatan dinamik selepas `patch.pck` dipasang (serta reset `_loc_script = null` bila patch dimuat/dibersihkan).
+       - Memastikan semua `pck_patch` baharu selepas Full APK Pasca-6.33b (Patch 6.34+) sentiasa membaca kunci `Loc.gd` baharu tanpa tersekat pada cache APK lama, dan patch lama dibersihkan automatik bila APK lebih baharu dipasang.
+    2. `scripts/ui/HUDController.gd` & `scenes/ui/DrivingHUD.tscn`:
+       - **Pilihan A (Settings 2 Tab):** Panel Settings dilebarkan ke `840 px` dengan 2 tab (`CONTROLS / KAWALAN` — 4 baris; `GRAPHICS & WORLD / GRAFIK & DUNIA` — 5 baris termasuk pencetus 7-ketikan Diagnostik), jarak baris `14 px`, fon `17–24 px`, dan butang `44–50 px`.
+       - **HUD Besar:** Fon bar atas (`TopLeftBar` & `TopRightBar`), label zon Minimap, status kluster, NOS, dan sepanduk Polis/Misi dibesarkan (`14–20 px`) dengan tinggi butang atas `42 px` tanpa bertindih.
+       - Tambah fungsi sandaran dwibahasa `_tr(key)` supaya kunci mentah (`hud_ctrl_joy`, `set_ctrl_label`, dll.) tidak pernah terpapar.
+    3. `scripts/utils/Loc.gd`:
+       - Tambah kunci tab `set_tab_controls` & `set_tab_world`, serta ringkaskan tajuk `set_title` (`GAME SETTINGS` / `TETAPAN PERMAINAN`).
+    4. `ASPHALT_OUTLAW_HANDOFF.txt`:
+       - Rekod Hotfix 6.33b dan pelan Full APK Pasca-6.33b dikemas kini.
+
 --------------------------------------------------------------------------------
 4. REKOD LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -142,12 +157,14 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-12] FULL APK PASCA-6.32 — Binaan penuh merangkumi semua perubahan sehingga Patch 6.32 (kiraan kereta baharu 0/5).
 - [2026-12-12] HOTFIX CI WORKFLOW — Tambah `VERSION_OFFSET=110` dalam `.github/workflows/build-apk.yml` untuk menyambung nombor versi melebihi `#113` (`v1.1.6+`).
 - [2026-12-12] PATCH 6.33 — Siap dijana: Joystick terapung gaya MLBB (190 px, ±74 px, tombol 68 px paksi mendatar sahaja, titik tengah 14 px, deadzone 8% lancar), baris 4 mod kawalan dalam Settings & talaan fizik stereng analog (`analog_steer_direct`, 10.5° @ 175 km/j) (`pck_patch`).
+- [2026-12-12] HOTFIX 6.33b — Settings 2 Tab (Pilihan A, 840 px, fon 17–24 px), HUD atas besar (fon 16–20 px, tinggi butang 42 px), fix cache preload `Loc.gd` dalam `GameConfig.gd` & sandaran dwibahasa `_tr()` (sedia bina Full APK Pasca-6.33b).
 
 --------------------------------------------------------------------------------
 5. STATUS BASELINE SEMASA & PANDUAN PATCH SETERUSNYA
 --------------------------------------------------------------------------------
 - Status Baseline Semasa:
-  * Full APK Pasca-6.32 + Hotfix CI `VERSION_OFFSET=110` + Patch 6.33 (`pck_patch`).
+  * Full APK Pasca-6.33b (merangkumi Patch 6.33 + Hotfix 6.33b + Hotfix CI `VERSION_OFFSET=110`).
+  * Patch lama (`patch.pck`) akan dibersihkan secara automatik semasa pelancaran pertama Full APK baharu, supaya kemas kini selepas ini (Patch 6.34+) bermula bersih sebagai `pck_patch` baharu sahaja.
   * Preset `[preset.1]` (`AndroidPatch`) mengecualikan 12 folder kenderaan sedia ada,
     `assets/icons/*`, dan `assets/ui/*`. Kiraan kereta baharu sebelum Full APK seterusnya: **0/5**.
   * `SAVE_SCHEMA_VERSION = 2` kekal selamat.

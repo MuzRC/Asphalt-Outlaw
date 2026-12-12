@@ -1,8 +1,10 @@
 extends Node
 
-const Loc = preload("res://scripts/utils/Loc.gd")
-
 signal settings_changed(new_settings: Dictionary)
+
+# Hotfix 6.33b: Lazy-load Loc.gd AFTER patch.pck is mounted so future pck_patch
+# updates always override localization cleanly without APK preload cache lock.
+static var _loc_script: GDScript = null
 
 enum WeatherMode {
 	PAGI,
@@ -38,7 +40,7 @@ var settings: Dictionary = {
 	"graphics_quality": 1, # 0 = Rendah, 1 = Sederhana, 2 = Tinggi
 	"audio_enabled": true,
 	"audio_volume": 0.85,
-	"steer_mode": 0,       # 0 = Butang, 1 = Stereng Virtual, 2 = Gyro
+	"steer_mode": 0,       # 0 = Butang, 1 = Stereng Virtual, 2 = Joystick, 3 = Gyro
 	"transmission_mode": 0,# 0 = Auto, 1 = Manual
 	"traffic_enabled": true,
 	"weather_mode": WeatherMode.PETANG
@@ -76,8 +78,17 @@ static func parse_version_to_code(ver_str: String) -> int:
 	return 1
 
 
+static func _get_loc_script() -> GDScript:
+	if _loc_script == null:
+		_loc_script = load("res://scripts/utils/Loc.gd") as GDScript
+	return _loc_script
+
+
 static func get_weather_label(mode: int) -> String:
-	return Loc.weather_label(mode)
+	var loc_s: GDScript = _get_loc_script()
+	if loc_s != null:
+		return str(loc_s.call("weather_label", mode))
+	return "Weather %d" % posmod(mode, WEATHER_COUNT)
 
 
 static func get_weather_grip_multiplier(mode: int) -> float:
@@ -120,6 +131,7 @@ func clear_local_patch_files() -> void:
 	loaded_patch = false
 	loaded_patch_version = 0
 	app_version = apk_version
+	_loc_script = null
 
 
 func try_load_local_patch(force_mount: bool = false) -> bool:
@@ -144,6 +156,7 @@ func try_load_local_patch(force_mount: bool = false) -> bool:
 		return false
 
 	var ok: bool = ProjectSettings.load_resource_pack(PATCH_FILE_PATH, true)
+	_loc_script = null
 	loaded_patch = ok
 	if ok:
 		loaded_patch_version = meta_patch_ver

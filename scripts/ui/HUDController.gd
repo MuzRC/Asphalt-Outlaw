@@ -15,6 +15,30 @@ const JOY_DEADZONE_RATIO: float = 0.08
 const JOY_REST_ALPHA: float = 0.42
 const JOY_ACTIVE_ALPHA: float = 0.96
 
+const HOTFIX_LOC_EN: Dictionary = {
+	"hud_ctrl_joy": "CTRL: JOYSTICK",
+	"set_title": "GAME SETTINGS",
+	"set_tab_controls": "CONTROLS",
+	"set_tab_world": "GRAPHICS & WORLD",
+	"set_ctrl_label": "Control Mode",
+	"set_ctrl_btn": "BUTTONS",
+	"set_ctrl_wheel": "WHEEL",
+	"set_ctrl_joy": "JOYSTICK",
+	"set_ctrl_gyro": "GYRO"
+}
+
+const HOTFIX_LOC_MS: Dictionary = {
+	"hud_ctrl_joy": "KAWAL: JOYSTICK",
+	"set_title": "TETAPAN PERMAINAN",
+	"set_tab_controls": "KAWALAN",
+	"set_tab_world": "GRAFIK & DUNIA",
+	"set_ctrl_label": "Mod Kawalan",
+	"set_ctrl_btn": "BUTANG",
+	"set_ctrl_wheel": "STERENG",
+	"set_ctrl_joy": "JOYSTICK",
+	"set_ctrl_gyro": "GYRO"
+}
+
 const DRIVE_EARN_METERS: float = 1000.0
 const DRIVE_EARN_CASH: int = 10
 const MILESTONE_5KM_BONUS: int = 250
@@ -106,6 +130,9 @@ var btn_lang_en: Button
 var btn_lang_ms: Button
 var lbl_ctrl_row: Label
 var _btn_ctrl_modes: Array[Button] = []
+var _settings_active_tab: int = 0 # 0 = Controls, 1 = Graphics & World
+var _btn_set_tab_ctrl: Button
+var _btn_set_tab_world: Button
 
 # Patch 6.33: Floating MLBB-Style Horizontal Steering Joystick
 var _joy_zone: Control
@@ -347,6 +374,18 @@ func _get_weather_bonus_suffix(mult: float) -> String:
 	return ""
 
 
+func _tr(key: String) -> String:
+	var val: String = Loc.t(key)
+	if val != key:
+		return val
+	var use_ms: bool = (GameData.get_language() == "ms")
+	if use_ms and HOTFIX_LOC_MS.has(key):
+		return str(HOTFIX_LOC_MS[key])
+	if HOTFIX_LOC_EN.has(key):
+		return str(HOTFIX_LOC_EN[key])
+	return key
+
+
 func _ensure_lang_row() -> void:
 	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
 	if vbox == null:
@@ -406,7 +445,7 @@ func _ensure_ctrl_row() -> void:
 
 	var row := HBoxContainer.new()
 	row.name = "CtrlRow"
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 10)
 	vbox.add_child(row)
 	var lang_node: Node = vbox.get_node_or_null("LangRow")
 	var target_idx: int = (lang_node.get_index() + 1) if lang_node != null else 1
@@ -414,9 +453,9 @@ func _ensure_ctrl_row() -> void:
 
 	lbl_ctrl_row = Label.new()
 	lbl_ctrl_row.name = "Lbl"
-	lbl_ctrl_row.custom_minimum_size = Vector2(200, 0)
-	lbl_ctrl_row.add_theme_font_size_override("font_size", 17)
-	lbl_ctrl_row.text = Loc.t("set_ctrl_label")
+	lbl_ctrl_row.custom_minimum_size = Vector2(230, 0)
+	lbl_ctrl_row.add_theme_font_size_override("font_size", 19)
+	lbl_ctrl_row.text = _tr("set_ctrl_label")
 	row.add_child(lbl_ctrl_row)
 
 	var ctrl_keys: Array[String] = ["set_ctrl_btn", "set_ctrl_wheel", "set_ctrl_joy", "set_ctrl_gyro"]
@@ -424,15 +463,188 @@ func _ensure_ctrl_row() -> void:
 	for idx: int in range(4):
 		var b := Button.new()
 		b.name = "BtnCtrlMode%d" % idx
-		b.custom_minimum_size = Vector2(90, 36)
+		b.custom_minimum_size = Vector2(115, 44)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 14)
-		b.text = Loc.t(ctrl_keys[idx])
+		b.add_theme_font_size_override("font_size", 16)
+		b.text = _tr(ctrl_keys[idx])
 		var mode_val: int = idx
 		b.pressed.connect(func(): _set_steer_mode(mode_val))
 		row.add_child(b)
 		_btn_ctrl_modes.append(b)
+
+
+func _ensure_settings_tabs() -> void:
+	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var existing: HBoxContainer = vbox.get_node_or_null("SettingsTabRow") as HBoxContainer
+	if existing != null:
+		_btn_set_tab_ctrl = existing.get_node_or_null("BtnTabControls") as Button
+		_btn_set_tab_world = existing.get_node_or_null("BtnTabWorld") as Button
+		return
+
+	var tab_row := HBoxContainer.new()
+	tab_row.name = "SettingsTabRow"
+	tab_row.add_theme_constant_override("separation", 12)
+	vbox.add_child(tab_row)
+	vbox.move_child(tab_row, 1)
+
+	_btn_set_tab_ctrl = Button.new()
+	_btn_set_tab_ctrl.name = "BtnTabControls"
+	_btn_set_tab_ctrl.custom_minimum_size = Vector2(0, 46)
+	_btn_set_tab_ctrl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_set_tab_ctrl.focus_mode = Control.FOCUS_NONE
+	_btn_set_tab_ctrl.add_theme_font_size_override("font_size", 18)
+	_btn_set_tab_ctrl.text = _tr("set_tab_controls")
+	_btn_set_tab_ctrl.pressed.connect(func(): _select_settings_tab(0))
+	tab_row.add_child(_btn_set_tab_ctrl)
+
+	_btn_set_tab_world = Button.new()
+	_btn_set_tab_world.name = "BtnTabWorld"
+	_btn_set_tab_world.custom_minimum_size = Vector2(0, 46)
+	_btn_set_tab_world.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_set_tab_world.focus_mode = Control.FOCUS_NONE
+	_btn_set_tab_world.add_theme_font_size_override("font_size", 18)
+	_btn_set_tab_world.text = _tr("set_tab_world")
+	_btn_set_tab_world.pressed.connect(func(): _select_settings_tab(1))
+	tab_row.add_child(_btn_set_tab_world)
+
+
+func _select_settings_tab(tab_idx: int) -> void:
+	_settings_active_tab = clampi(tab_idx, 0, 1)
+	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
+	if vbox != null:
+		var ctrl_rows: Array[String] = ["LangRow", "CtrlRow", "SensRow", "ReturnRow"]
+		var world_rows: Array[String] = ["GfxRow", "AudioRow", "TrafficRow", "WeatherRow", "UpdateRow"]
+		for rname: String in ctrl_rows:
+			var rn: Control = vbox.get_node_or_null(rname) as Control
+			if rn != null:
+				rn.visible = (_settings_active_tab == 0)
+		for rname: String in world_rows:
+			var rn: Control = vbox.get_node_or_null(rname) as Control
+			if rn != null:
+				rn.visible = (_settings_active_tab == 1)
+
+	var active_sb: StyleBoxFlat = _make_flat_style(Color(0.24, 0.14, 0.05, 0.96), Color(0.98, 0.56, 0.16, 0.96), 10, 2)
+	var idle_sb: StyleBoxFlat = _make_flat_style(Color(0.08, 0.12, 0.20, 0.90), Color(0.32, 0.42, 0.56, 0.60), 10, 1)
+	if _btn_set_tab_ctrl != null:
+		var sb0: StyleBoxFlat = active_sb if _settings_active_tab == 0 else idle_sb
+		_btn_set_tab_ctrl.add_theme_stylebox_override("normal", sb0)
+		_btn_set_tab_ctrl.add_theme_stylebox_override("hover", sb0)
+		_btn_set_tab_ctrl.add_theme_stylebox_override("pressed", sb0)
+		_btn_set_tab_ctrl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.68) if _settings_active_tab == 0 else Color(0.74, 0.80, 0.88))
+	if _btn_set_tab_world != null:
+		var sb1: StyleBoxFlat = active_sb if _settings_active_tab == 1 else idle_sb
+		_btn_set_tab_world.add_theme_stylebox_override("normal", sb1)
+		_btn_set_tab_world.add_theme_stylebox_override("hover", sb1)
+		_btn_set_tab_world.add_theme_stylebox_override("pressed", sb1)
+		_btn_set_tab_world.add_theme_color_override("font_color", Color(1.0, 0.88, 0.68) if _settings_active_tab == 1 else Color(0.74, 0.80, 0.88))
+
+
+func _apply_spacious_ui_theme() -> void:
+	# HUD Besar: Top Left & Top Right bars, Minimap zone, Cluster & Wanted/Mission readability
+	var top_left: Control = get_node_or_null("TopLeftBar") as Control
+	if top_left != null:
+		top_left.offset_left = 14.0
+		top_left.offset_top = 12.0
+		top_left.offset_right = 566.0
+		top_left.offset_bottom = 72.0
+	var top_right: Control = get_node_or_null("TopRightBar") as Control
+	if top_right != null:
+		top_right.offset_left = -640.0
+		top_right.offset_top = 12.0
+		top_right.offset_right = -14.0
+		top_right.offset_bottom = 72.0
+	var map_frame: Control = get_node_or_null("MinimapFrame") as Control
+	if map_frame != null:
+		map_frame.offset_left = 14.0
+		map_frame.offset_top = 80.0
+		map_frame.offset_right = 212.0
+		map_frame.offset_bottom = 296.0
+
+	lbl_meta.add_theme_font_size_override("font_size", 16)
+	lbl_cash.add_theme_font_size_override("font_size", 18)
+	btn_trans.custom_minimum_size = Vector2(56, 42)
+	btn_trans.add_theme_font_size_override("font_size", 17)
+	btn_ctrl.custom_minimum_size = Vector2(162, 42)
+	btn_ctrl.add_theme_font_size_override("font_size", 16)
+
+	btn_map.custom_minimum_size = Vector2(74, 42)
+	btn_mission_quick.custom_minimum_size = Vector2(88, 42)
+	btn_garage.custom_minimum_size = Vector2(92, 42)
+	btn_cam.custom_minimum_size = Vector2(126, 42)
+	btn_reset.custom_minimum_size = Vector2(84, 42)
+	btn_settings.custom_minimum_size = Vector2(114, 42)
+	var top_btns: Array[Button] = [btn_map, btn_mission_quick, btn_garage, btn_cam, btn_reset, btn_settings]
+	for tb: Button in top_btns:
+		tb.add_theme_font_size_override("font_size", 16)
+
+	lbl_zone.add_theme_font_size_override("font_size", 14)
+	lbl_unit.add_theme_font_size_override("font_size", 16)
+	lbl_status.add_theme_font_size_override("font_size", 15)
+	lbl_nos.add_theme_font_size_override("font_size", 20)
+	lbl_gyro_title.add_theme_font_size_override("font_size", 16)
+	lbl_wanted_stars.add_theme_font_size_override("font_size", 19)
+	lbl_wanted_state.add_theme_font_size_override("font_size", 16)
+	lbl_mission_title.add_theme_font_size_override("font_size", 16)
+	lbl_mission_detail.add_theme_font_size_override("font_size", 15)
+
+	# Settings Panel: Pilihan A (Wider, taller tap targets, crisp large typography)
+	var set_panel: Control = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel") as Control
+	if set_panel != null:
+		set_panel.custom_minimum_size = Vector2(840, 0)
+	var set_margin: MarginContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin") as MarginContainer
+	if set_margin != null:
+		set_margin.add_theme_constant_override("margin_left", 28)
+		set_margin.add_theme_constant_override("margin_top", 22)
+		set_margin.add_theme_constant_override("margin_right", 28)
+		set_margin.add_theme_constant_override("margin_bottom", 22)
+	var set_vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
+	if set_vbox != null:
+		set_vbox.add_theme_constant_override("separation", 14)
+
+	lbl_set_title.add_theme_font_size_override("font_size", 24)
+	var set_lbls: Array[Label] = [lbl_lang_row, lbl_ctrl_row, lbl_set_sens, lbl_set_return, lbl_set_gfx, lbl_set_audio, lbl_set_traffic, lbl_set_weather]
+	for sl: Label in set_lbls:
+		if sl != null:
+			sl.custom_minimum_size = Vector2(230, 0)
+			sl.add_theme_font_size_override("font_size", 19)
+
+	lbl_sens_val.custom_minimum_size = Vector2(70, 0)
+	lbl_sens_val.add_theme_font_size_override("font_size", 19)
+	lbl_return_val.custom_minimum_size = Vector2(70, 0)
+	lbl_return_val.add_theme_font_size_override("font_size", 19)
+	lbl_weather.add_theme_font_size_override("font_size", 18)
+	lbl_ver_info.custom_minimum_size = Vector2(0, 44)
+	lbl_ver_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl_ver_info.add_theme_font_size_override("font_size", 17)
+
+	if btn_lang_en != null:
+		btn_lang_en.custom_minimum_size = Vector2(180, 44)
+		btn_lang_en.add_theme_font_size_override("font_size", 17)
+	if btn_lang_ms != null:
+		btn_lang_ms.custom_minimum_size = Vector2(180, 44)
+		btn_lang_ms.add_theme_font_size_override("font_size", 17)
+	for cb: Button in _btn_ctrl_modes:
+		cb.custom_minimum_size = Vector2(115, 44)
+		cb.add_theme_font_size_override("font_size", 16)
+	var gfx_btns: Array[Button] = [btn_gfx_low, btn_gfx_med, btn_gfx_high]
+	for gb: Button in gfx_btns:
+		gb.custom_minimum_size = Vector2(120, 44)
+		gb.add_theme_font_size_override("font_size", 17)
+	btn_audio_toggle.custom_minimum_size = Vector2(150, 44)
+	btn_audio_toggle.add_theme_font_size_override("font_size", 17)
+	btn_traffic_toggle.custom_minimum_size = Vector2(240, 44)
+	btn_traffic_toggle.add_theme_font_size_override("font_size", 17)
+	btn_weather_prev.custom_minimum_size = Vector2(58, 44)
+	btn_weather_prev.add_theme_font_size_override("font_size", 20)
+	btn_weather_next.custom_minimum_size = Vector2(58, 44)
+	btn_weather_next.add_theme_font_size_override("font_size", 20)
+	btn_check_update.custom_minimum_size = Vector2(230, 46)
+	btn_check_update.add_theme_font_size_override("font_size", 17)
+	btn_close_settings.custom_minimum_size = Vector2(0, 50)
+	btn_close_settings.add_theme_font_size_override("font_size", 20)
 
 
 func _ensure_pay_fine_button() -> void:
@@ -889,10 +1101,11 @@ func _on_diag_restore_now() -> void:
 func _ready() -> void:
 	Loc.set_lang(GameData.get_language())
 	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 3)
-	if btn_ctrl != null:
-		btn_ctrl.custom_minimum_size.x = 154.0
 	_ensure_lang_row()
 	_ensure_ctrl_row()
+	_ensure_settings_tabs()
+	_apply_spacious_ui_theme()
+	_select_settings_tab(0)
 	_build_floating_joystick()
 	_ensure_pay_fine_button()
 	_build_diag_auth_overlay()
@@ -999,7 +1212,11 @@ func _apply_static_texts() -> void:
 	lbl_brake.text = Loc.t("hud_pedal_brake")
 	lbl_gas.text = Loc.t("hud_pedal_gas")
 
-	lbl_set_title.text = Loc.t("set_title")
+	lbl_set_title.text = _tr("set_title")
+	if _btn_set_tab_ctrl != null:
+		_btn_set_tab_ctrl.text = _tr("set_tab_controls")
+	if _btn_set_tab_world != null:
+		_btn_set_tab_world.text = _tr("set_tab_world")
 	if lbl_lang_row != null:
 		lbl_lang_row.text = Loc.t("set_lang_label")
 	if btn_lang_en != null:
@@ -1007,10 +1224,10 @@ func _apply_static_texts() -> void:
 	if btn_lang_ms != null:
 		btn_lang_ms.text = Loc.t("set_lang_ms")
 	if lbl_ctrl_row != null:
-		lbl_ctrl_row.text = Loc.t("set_ctrl_label")
+		lbl_ctrl_row.text = _tr("set_ctrl_label")
 	var ctrl_keys: Array[String] = ["set_ctrl_btn", "set_ctrl_wheel", "set_ctrl_joy", "set_ctrl_gyro"]
 	for idx: int in range(mini(_btn_ctrl_modes.size(), ctrl_keys.size())):
-		_btn_ctrl_modes[idx].text = Loc.t(ctrl_keys[idx])
+		_btn_ctrl_modes[idx].text = _tr(ctrl_keys[idx])
 	lbl_set_sens.text = Loc.t("set_sens_label")
 	lbl_set_return.text = Loc.t("set_return_label")
 	lbl_set_gfx.text = Loc.t("set_gfx_label")
@@ -1067,11 +1284,11 @@ func _refresh_pay_fine_button() -> void:
 
 
 func _layout_top_center_panels() -> void:
-	var next_y: float = 14.0
+	var next_y: float = 12.0
 	if wanted_panel.visible:
-		next_y = 122.0
+		next_y = 128.0
 	else:
-		next_y = 74.0
+		next_y = 80.0
 
 	if _race_badge_panel != null and _race_badge_panel.visible:
 		_race_badge_panel.offset_top = next_y
@@ -1367,6 +1584,7 @@ func _sync_settings_ui() -> void:
 func _on_open_settings() -> void:
 	_clear_inputs()
 	_sync_settings_ui()
+	_select_settings_tab(_settings_active_tab)
 	settings_overlay.visible = true
 
 
@@ -1477,7 +1695,7 @@ func _apply_steer_mode_ui() -> void:
 		SteerMode.WHEEL:
 			btn_ctrl.text = Loc.t("hud_ctrl_wheel")
 		SteerMode.JOYSTICK:
-			btn_ctrl.text = Loc.t("hud_ctrl_joy")
+			btn_ctrl.text = _tr("hud_ctrl_joy")
 		SteerMode.GYRO:
 			btn_ctrl.text = Loc.t("hud_ctrl_gyro")
 	_sync_ctrl_settings_buttons()
@@ -2711,7 +2929,7 @@ func _build_floating_joystick() -> void:
 	_joy_zone.anchor_right = 0.48
 	_joy_zone.anchor_bottom = 1.0
 	_joy_zone.offset_left = 0.0
-	_joy_zone.offset_top = 292.0
+	_joy_zone.offset_top = 302.0
 	_joy_zone.offset_right = 0.0
 	_joy_zone.offset_bottom = 0.0
 	add_child(_joy_zone)
