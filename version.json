@@ -1,15 +1,15 @@
 {
   "versionCode": 122,
   "versionName": "1.2.2",
-  "latestVersion": "1.4.1",
+  "latestVersion": "1.4.4",
   "apkVersionCode": 122,
   "apkVersionName": "1.2.2",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "size": 84164912,
-  "patchVersion": 141,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.4.1/AsphaltOutlaw-patch-v1.4.1.pck",
-  "pckSize": 1747592,
-  "releaseNotes": "- Fix Patch 6.37: Pulihkan format tab/komen PedestrianAI & PedestrianManager\n- Update ASPHALT_OUTLAW_HANDOFF.txt\n- Patch 6.37: Ganti NPC pejalan kaki ke model 3D PS1 (Secretary, Scientist, Cop) & kemaskini handoff\n- Delete Ringkasan Handoff Asphalt Outlaw.txt\n- Add files via upload\n- Enhance PedestrianAI with skeleton support and refactor\n- Add NPC models and enhance pedestrian spawning",
+  "patchVersion": 144,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.4.4/AsphaltOutlaw-patch-v1.4.4.pck",
+  "pckSize": 3443696,
+  "releaseNotes": "- Patch 6.38: Nissan Silvia S15 (1/5) & Harga Cadangan B\n- Add files via upload",
   "updatedAt": "2026-12-12"
 }
