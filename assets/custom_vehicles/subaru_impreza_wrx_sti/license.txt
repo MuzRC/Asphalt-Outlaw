@@ -1,0 +1,11 @@
+Model Information:
+* title:	Subaru Impreza WRX STi 4
+* source:	https://sketchfab.com/3d-models/subaru-impreza-wrx-sti-4-7df4c5cd6a644ed9be450e525b736a2a
+* author:	SidewalkNZ (https://sketchfab.com/SidewalkNZ)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Subaru Impreza WRX STi 4" (https://sketchfab.com/3d-models/subaru-impreza-wrx-sti-4-7df4c5cd6a644ed9be450e525b736a2a) by SidewalkNZ (https://sketchfab.com/SidewalkNZ) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
