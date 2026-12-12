@@ -137,6 +137,7 @@ func setup(
 
 	# Bumper contact Area3D for PIT/Ram feedback & police damage
 	_hit_area = Area3D.new()
+	_hit_area.collision_mask = 3
 	_hit_area.monitorable = false
 	_hit_area.monitoring = false
 	_hit_col = CollisionShape3D.new()
@@ -903,7 +904,23 @@ func deactivate() -> void:
 
 
 func _on_hit_body_entered(body: Node) -> void:
-	if not is_active or _ram_cooldown > 0.0:
+	if not is_active:
+		return
+	if body.has_method("trigger_knockdown") and body is Node3D:
+		var ch_node: Node3D = body as Node3D
+		if ch_node.visible:
+			var cruiser_kmh: float = current_speed * 3.6
+			current_speed = 0.0
+			_disabled_timer = maxf(_disabled_timer, 2.0)
+			if cruiser_kmh >= 8.0 and _ram_cooldown <= 0.0:
+				_ram_cooldown = 2.4
+				var fwd_vec: Vector3 = -global_transform.basis.z
+				var away: Vector3 = ch_node.global_position - global_position
+				away.y = 0.0
+				var push_dir: Vector3 = (fwd_vec * 0.70 + (away.normalized() if away.length_squared() > 0.01 else fwd_vec) * 0.30).normalized()
+				ch_node.call("trigger_knockdown", push_dir, maxf(cruiser_kmh, 22.0))
+		return
+	if _ram_cooldown > 0.0:
 		return
 	if body == player_car and player_car != null:
 		_ram_cooldown = 2.4

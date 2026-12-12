@@ -378,8 +378,17 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 
 func bind_player_character(target_char: CharacterBody3D) -> void:
 	player_char = target_char
+	if player_char != null and player_char.has_signal("knocked_down"):
+		if not player_char.is_connected("knocked_down", _on_player_char_knocked_down):
+			player_char.connect("knocked_down", _on_player_char_knocked_down)
 	is_on_foot = false
 	_refresh_on_foot_ui_visibility()
+
+
+func _on_player_char_knocked_down(impact_kmh: float) -> void:
+	_foot_jump_queued = false
+	if follow_cam != null:
+		follow_cam.add_camera_shake(clampf(impact_kmh / 55.0, 0.45, 1.0))
 
 
 func bind_wanted_system(target_wanted: WantedSystem) -> void:
@@ -3868,6 +3877,8 @@ func _try_exit_car() -> void:
 func _try_enter_car() -> void:
 	if not is_on_foot or car == null or player_char == null:
 		return
+	if player_char.has_method("is_knocked_down") and bool(player_char.call("is_knocked_down")):
+		return
 	var d_car: float = player_char.global_position.distance_to(car.global_position)
 	if d_car > 5.5:
 		_show_toast(_tr("hud_toast_too_far_car"))
@@ -3952,7 +3963,8 @@ func _process_on_foot(delta: float) -> void:
 	if _pad_foot_jump != null:
 		_pad_foot_jump.modulate.a = 1.0 if _has_action("foot_jump") else 0.78
 	if _btn_enter_car != null:
+		var kd_now: bool = player_char.has_method("is_knocked_down") and bool(player_char.call("is_knocked_down"))
 		var dist_to_car: float = player_char.global_position.distance_to(car.global_position)
-		_btn_enter_car.visible = (dist_to_car <= 5.2)
+		_btn_enter_car.visible = (not kd_now) and (dist_to_car <= 5.2)
 
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]

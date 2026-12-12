@@ -2,6 +2,7 @@ extends AnimatableBody3D
 class_name TrafficAI
 
 signal hit_by_player(impact_speed_kmh: float, hit_pos: Vector3)
+signal hit_player_on_foot(impact_speed_kmh: float, hit_pos: Vector3)
 signal horn_requested(world_pos: Vector3)
 
 const POOL_PARK_POS := Vector3(9000.0, 0.0, 9000.0)
@@ -9,6 +10,7 @@ const MAX_ACTIVE_DEBRIS := 4
 
 var graph: WaypointGraph
 var player_car: CarPhysics
+var player_character: Node3D = null
 var rng: RandomNumberGenerator
 
 var vehicle_id: String = "npc_vehicle"
@@ -108,11 +110,13 @@ func setup(
 	_ray_front = RayCast3D.new()
 	_ray_front.position = Vector3(0.0, clampf(hitbox_height * 0.38, 0.65, 1.25), -(target_length * 0.5 + 0.18))
 	_ray_front.target_position = Vector3(0.0, 0.0, -12.0)
+	_ray_front.collision_mask = 3
 	_ray_front.enabled = false
 	_ray_front.exclude_parent = true
 	add_child(_ray_front)
 
 	_hit_area = Area3D.new()
+	_hit_area.collision_mask = 3
 	_hit_area.monitorable = false
 	_hit_area.monitoring = false
 	_hit_col = CollisionShape3D.new()
@@ -810,8 +814,49 @@ func deactivate() -> void:
 	set_process(false)
 
 
+func set_player_character(ch: Node3D) -> void:
+	player_character = ch
+
+
+func _get_on_foot_corridor_dist() -> float:
+	if player_character == null or not player_character.visible:
+		return -1.0
+	var rel: Vector3 = global_transform.affine_inverse() * player_character.global_position
+	var half_l: float = _visual_length * 0.5
+	var half_w: float = _visual_width * 0.55 + 0.72
+	if absf(rel.y) > 2.4 or absf(rel.x) > half_w:
+		return -1.0
+	# TrafficAI faces -Z, so distance ahead of front bumper is (-rel.z - half_l)
+	var front_d: float = -rel.z - half_l
+	if front_d >= -0.75 and front_d <= _slow_distance:
+		return maxf(front_d, 0.0)
+	return -1.0
+
+
 func _on_hit_area_body_entered(body: Node) -> void:
-	if not is_active or _hit_cooldown > 0.0:
+	if not is_active:
+		return
+	if (body == player_character or body.has_method("trigger_knockdown")) and body is Node3D:
+		var ch_node: Node3D = body as Node3D
+		if not ch_node.visible:
+			return
+		var car_kmh: float = current_speed * 3.6
+		# Always stop immediately so NPC vehicle never runs over or clips through the player
+		current_speed = 0.0
+		_stalled_timer = maxf(_stalled_timer, 3.4)
+		if car_kmh >= 8.0 and _hit_cooldown <= 0.0:
+			_hit_cooldown = 1.8
+			var fwd_vec: Vector3 = -global_transform.basis.z
+			var away: Vector3 = ch_node.global_position - global_position
+			away.y = 0.0
+			var push_dir: Vector3 = (fwd_vec * 0.70 + (away.normalized() if away.length_squared() > 0.01 else fwd_vec) * 0.30).normalized()
+			if ch_node.has_method("trigger_knockdown"):
+				ch_node.call("trigger_knockdown", push_dir, maxf(car_kmh, 20.0))
+			emit_signal("hit_player_on_foot", car_kmh, ch_node.global_position + Vector3(0.0, 0.9, 0.0))
+			emit_signal("horn_requested", global_position)
+		return
+
+	if _hit_cooldown > 0.0:
 		return
 	if body == player_car and player_car != null:
 		var spd: float = player_car.speed_kmh
@@ -866,20 +911,40 @@ func _physics_process(delta: float) -> void:
 			if red_light:
 				target_speed = 0.0
 
+		var any_blocked: bool = false
 		if _ray_front.is_colliding():
 			var hit_pt: Vector3 = _ray_front.get_collision_point()
 			var d_hit: float = _ray_front.global_position.distance_to(hit_pt)
+			var collider: Object = _ray_front.get_collider()
 			if d_hit < _stop_distance:
 				target_speed = 0.0
-				_blocked_timer += delta
-				var collider: Object = _ray_front.get_collider()
-				if collider == player_car and _blocked_timer > 0.85 and _horn_cooldown <= 0.0:
+				any_blocked = true
+				if (collider == player_car or collider == player_character) and _blocked_timer > 0.85 and _horn_cooldown <= 0.0:
 					_horn_cooldown = 3.2
 					emit_signal("horn_requested", global_position)
 			elif d_hit < _slow_distance:
 				var span: float = maxf(_slow_distance - _stop_distance, 1.0)
 				var factor: float = clampf((d_hit - _stop_distance) / span, 0.0, 1.0)
 				target_speed = minf(target_speed, cruise_speed * factor)
+
+		# Dedicated forward-corridor check for On-Foot PlayerCharacter (catches off-center walkers & fallen player)
+		var ped_d: float = _get_on_foot_corridor_dist()
+		if ped_d >= 0.0:
+			var ped_kd: bool = player_character != null and player_character.has_method("is_knocked_down") and bool(player_character.call("is_knocked_down"))
+			var ped_stop: float = 5.8 if ped_kd else 3.6
+			if ped_d < ped_stop:
+				target_speed = 0.0
+				any_blocked = true
+				if not ped_kd and _blocked_timer > 0.85 and _horn_cooldown <= 0.0:
+					_horn_cooldown = 3.2
+					emit_signal("horn_requested", global_position)
+			elif ped_d < _slow_distance:
+				var p_span: float = maxf(_slow_distance - ped_stop, 1.0)
+				var p_fac: float = clampf((ped_d - ped_stop) / p_span, 0.0, 1.0)
+				target_speed = minf(target_speed, cruise_speed * p_fac)
+
+		if any_blocked:
+			_blocked_timer += delta
 		else:
 			_blocked_timer = 0.0
 
@@ -892,7 +957,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			_brake_light_mat.emission_energy_multiplier = 0.22
 
-	var accel_rate: float = 16.5 if target_speed < current_speed else 6.8
+	var accel_rate: float = 24.0 if target_speed < current_speed else 6.8
 	current_speed = move_toward(current_speed, target_speed, accel_rate * delta)
 	edge_progress += current_speed * delta
 

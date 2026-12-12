@@ -2,7 +2,7 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : HOTFIX 6.36b SIAP (BAIKI SKALA SKELETON3D KARAKTER PS1 HERO 1.78m) [UJIAN PCK_PATCH]
+Fasa Terkini     : HOTFIX 6.36c SIAP (LOMPATAN 3-FASA + JATUH BILA DILANGGAR + KERETA NPC BERHENTI) [UJIAN PCK_PATCH]
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -73,7 +73,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
                                 20 peti wang tersembunyi baharu (40 peti keseluruhan) & laluan pejalan kaki zon baharu.
 
 --------------------------------------------------------------------------------
-3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA HOTFIX 6.36b)
+3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA HOTFIX 6.36c)
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
@@ -216,6 +216,22 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
     2. `ASPHALT_OUTLAW_HANDOFF.txt`:
        - Rekod status Hotfix 6.36b dikemas kini.
 
+[SIAP — UJIAN PCK_PATCH] HOTFIX 6.36c: Lompatan 3-Fasa Natural, Auto Jatuh Bila Dilanggar Kereta & Kereta NPC Berhenti
+  Status: SIAP DIJANA (`Asphalt-Outlaw-Hotfix6.36c.zip` — 8 fail; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Ringkasan Perubahan:
+    1. `scripts/player/PlayerCharacter.gd`:
+       - **Lompatan GTA Natural:** Laras `JUMP_VELOCITY = 5.15`, `GRAVITY = 21.5` (tinggi puncak ~0.62 m yang padu, tidak terapung), dengan *coyote time* (0.08 s) dan *jump buffer* (0.10 s).
+       - **Animasi Lompat 3-Fasa & Bayang Tanah:** Bezakan pose **naik** (satu lutut naik, tangan terbuka untuk imbangan), **turun** (kaki bersedia mendarat), dan **hentakan mendarat** (lutut bengkok 0.16 s), serta tambah `_ray_shadow` supaya bayang kekal rata di atas jalan semasa melompat.
+       - **Auto Jatuh & Bangun (`trigger_knockdown`):** Bila dilanggar kereta (`>= 8 km/j`), watak terpelanting mengikut arah hentaman, terbaring di atas jalan (`1.25 s`) dengan kunci kawalan sementara, bangun semula (`0.55 s`), dan mendapat tempoh kebal sementara (`1.60 s`) supaya tidak dilanggar berturut-turut.
+    2. `scripts/ai/TrafficAI.gd` & `scripts/ai/TrafficManager.gd`:
+       - Tambah sokongan Layer 2 (`collision_mask = 3`) pada `_ray_front` dan `_hit_area`, serta koridor pengesanan hadapan `_get_on_foot_corridor_dist()`.
+       - Kereta NPC memperlahankan kelajuan dan berhenti awal jika watak berdiri di laluan (sambil membunyikan hon jika terus dihalang), dan terus **berhenti penuh** (`_stalled_timer = 3.4 s` + menunggu sehingga watak bangun) sekiranya berlaku pelanggaran supaya tidak melenyek watak.
+       - `TrafficManager` memainkan bunyi hentaman tanpa menambah bintang polis apabila pemain dilanggar semasa berjalan kaki, dan menjejak posisi aktif watak untuk gelembung trafik.
+    3. `scripts/ai/PoliceAI.gd`:
+       - `_hit_area.collision_mask = 3` supaya peronda polis turut mencetuskan *knockdown* dan berhenti seketika jika melanggar watak jalan kaki.
+    4. `scripts/vehicle/FollowCamera.gd`, `scripts/world/OpenWorldBuilder.gd`, `scripts/ui/HUDController.gd` & `ASPHALT_OUTLAW_HANDOFF.txt`:
+       - Tambah gegaran kamera (`add_camera_shake`) apabila watak jatuh dilanggar, sambungkan `player_character` kepada `TrafficManager`, sekat butang `MASUK` semasa watak sedang terbaring, dan kemas kini rekod projek.
+
 --------------------------------------------------------------------------------
 4. REKOD LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
@@ -232,12 +248,13 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 - [2026-12-12] PATCH 6.35 — Joystick Undur kelajuan rendah (`<= 28 km/j` dalam mod AUTO), perlindungan Safe Area kamera depan Pilihan 1 (`DisplayServer.get_display_safe_area` + margin minimum 76 px) & talaan sensitiviti polis (abaikan geselan < 50 km/j, buffer 2-langgar sederhana, jeda bintang 6s) (`pck_patch`).
 - [2026-12-12] PATCH 6.36 — Fasa 1 Karakter GTA (`Male Character PS1-Style` 33-tulang animasi prosedural, suis `IN_CAR <-> ON_FOOT`, Joystick 360° jalan kaki, kamera orbit 360°, audio enjin senyap bila parkir, minimap/peta/peti sokong jalan kaki) (`pck_patch` ujian).
 - [2026-12-12] HOTFIX 6.36b — Baiki skala karakter PS1 Hero dengan mengukur tinggi sebenar daripada `Skeleton3D.get_bone_global_rest()` (~1.78 m tepat, baiki pepijat saiz semut 1.8 cm) (`pck_patch` ujian).
+- [2026-12-12] HOTFIX 6.36c — Baiki fizik & animasi lompatan 3-fasa + bayang kekal di jalan, sistem jatuh/bangun (`trigger_knockdown`) + gegaran kamera bila dilanggar kereta, serta kereta NPC berhenti awal & berhenti penuh selepas langgar (`pck_patch` ujian).
 
 --------------------------------------------------------------------------------
 5. STATUS BASELINE SEMASA & PANDUAN PATCH SETERUSNYA
 --------------------------------------------------------------------------------
 - Status Baseline Semasa:
-  * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 + Patch 6.36 + Hotfix 6.36b (`pck_patch` ujian — Fasa 1 Karakter GTA skala 1.78 m).
+  * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 + Patch 6.36 + Hotfix 6.36b + Hotfix 6.36c (`pck_patch` ujian — Fasa 1 Karakter GTA + lompatan 3-fasa + knockdown & trafik berhenti).
   * Aset `assets/custom_characters/male_hero/*` sudah berada di repositori & disertakan dalam `pck_patch` untuk ujian; ingat untuk tambah ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) pada binaan Full APK seterusnya.
   * Patch lama (`patch.pck`) akan dibersihkan secara automatik semasa pelancaran pertama Full APK baharu, supaya kemas kini selepas ini (Patch 6.34+) bermula bersih sebagai `pck_patch` baharu sahaja.
   * Preset `[preset.1]` (`AndroidPatch`) mengecualikan 12 folder kenderaan sedia ada,

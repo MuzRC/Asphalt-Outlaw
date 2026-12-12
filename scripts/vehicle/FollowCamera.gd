@@ -79,6 +79,10 @@ func add_orbit_delta(dx_px: float, dy_px: float) -> void:
 	_orbit_pitch = clampf(_orbit_pitch - dy_px * 0.0052, deg_to_rad(-42.0), deg_to_rad(18.0))
 
 
+func add_camera_shake(amount: float) -> void:
+	_shake_trauma = clampf(_shake_trauma + amount, 0.0, 1.0)
+
+
 func get_active_yaw() -> float:
 	if _on_foot_target != null:
 		return _orbit_yaw
@@ -96,11 +100,17 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if _on_foot_target != null:
-		var focus_pt: Vector3 = _on_foot_target.global_position + Vector3(0.0, 1.48, 0.0)
+		var foot_shake := Vector3.ZERO
+		if _shake_trauma > 0.005:
+			_shake_t += delta * 52.0
+			var f_mag: float = _shake_trauma * _shake_trauma * 0.28
+			foot_shake = Vector3(sin(_shake_t * 1.3) * f_mag, cos(_shake_t * 1.9) * f_mag * 0.7, 0.0)
+			_shake_trauma = maxf(0.0, _shake_trauma - delta * 2.4)
+		var focus_pt: Vector3 = _on_foot_target.global_position + Vector3(0.0, 1.42, 0.0)
 		_smoothed_pos = _smoothed_pos.lerp(focus_pt, clampf(delta * 15.0, 0.0, 1.0))
 		global_position = _smoothed_pos
 		global_rotation = Vector3(_orbit_pitch, _orbit_yaw, 0.0)
-		camera.position = Vector3(0.0, 0.16, _orbit_dist)
+		camera.position = Vector3(0.0, 0.16, _orbit_dist) + foot_shake
 		camera.rotation = Vector3.ZERO
 		camera.fov = lerpf(camera.fov, 66.0, clampf(delta * 8.0, 0.0, 1.0))
 		return

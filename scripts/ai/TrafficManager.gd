@@ -11,6 +11,7 @@ const MIN_SPAWN_CLEARANCE_SQ := 361.0 # 19m clearance for buses & trailers
 
 var graph: WaypointGraph
 var player_car: CarPhysics
+var player_character: Node3D = null
 var _pool: Array[TrafficAI] = []
 var _scene_cache: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
@@ -42,6 +43,18 @@ func setup(wp_graph: WaypointGraph, target_player: CarPhysics) -> void:
 
 	if _traffic_enabled:
 		_fill_traffic_bubble(true)
+
+
+func set_player_character(ch: Node3D) -> void:
+	player_character = ch
+	for car: TrafficAI in _pool:
+		car.set_player_character(ch)
+
+
+func _get_active_player_node() -> Node3D:
+	if player_character != null and player_character.visible:
+		return player_character
+	return player_car
 
 
 func _exit_tree() -> void:
@@ -215,7 +228,9 @@ func _build_pool() -> void:
 		var mpath: String = str(spec.get("model_path", ""))
 		var packed_scene: PackedScene = _get_cached_scene(mpath)
 		car.setup(graph, player_car, spec, shared_shadow, i, packed_scene)
+		car.set_player_character(player_character)
 		car.hit_by_player.connect(_on_traffic_hit)
+		car.hit_player_on_foot.connect(_on_traffic_hit_on_foot)
 		car.horn_requested.connect(_on_horn_requested)
 		_pool.append(car)
 
@@ -228,10 +243,18 @@ func _on_traffic_hit(impact_speed_kmh: float, hit_pos: Vector3) -> void:
 	emit_signal("player_hit_traffic", impact_speed_kmh, hit_pos)
 
 
+func _on_traffic_hit_on_foot(_impact_speed_kmh: float, _hit_pos: Vector3) -> void:
+	if _audio_enabled and _master_volume > 0.01 and _crash_player != null:
+		_crash_player.pitch_scale = _rng.randf_range(0.76, 0.92)
+		_crash_player.volume_db = 1.5 + linear_to_db(maxf(_master_volume, 0.02))
+		_crash_player.play()
+
+
 func _on_horn_requested(world_pos: Vector3) -> void:
-	if not _audio_enabled or _master_volume <= 0.01 or _horn_player == null or player_car == null:
+	var ref_node: Node3D = _get_active_player_node()
+	if not _audio_enabled or _master_volume <= 0.01 or _horn_player == null or ref_node == null:
 		return
-	var d: float = player_car.global_position.distance_to(world_pos)
+	var d: float = ref_node.global_position.distance_to(world_pos)
 	if d > 65.0:
 		return
 	if not _horn_player.playing:
@@ -296,9 +319,12 @@ func _collect_inactive_pool() -> Array[TrafficAI]:
 
 
 func _fill_traffic_bubble(initial_burst: bool) -> void:
-	var p3: Vector3 = player_car.global_position
+	var ref_node: Node3D = _get_active_player_node()
+	if ref_node == null:
+		return
+	var p3: Vector3 = ref_node.global_position
 	var player_xz := Vector2(p3.x, p3.z)
-	var fwd3: Vector3 = -player_car.global_transform.basis.z
+	var fwd3: Vector3 = -ref_node.global_transform.basis.z
 	var fwd_xz := Vector2(fwd3.x, fwd3.z).normalized()
 
 	var active_count: int = 0

@@ -186,6 +186,8 @@ func _setup_phase4_ai() -> void:
 	traffic_manager.name = "TrafficManager"
 	add_child(traffic_manager)
 	traffic_manager.setup(waypoint_graph, player_car)
+	if player_character != null:
+		traffic_manager.set_player_character(player_character)
 
 	wanted_system = WantedSystem.new()
 	wanted_system.name = "WantedSystem"
