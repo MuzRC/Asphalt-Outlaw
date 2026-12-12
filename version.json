@@ -1,15 +1,15 @@
 {
   "versionCode": 164,
   "versionName": "1.6.4",
-  "latestVersion": "1.6.6",
+  "latestVersion": "1.6.9",
   "apkVersionCode": 164,
   "apkVersionName": "1.6.4",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "size": 102783448,
-  "patchVersion": 166,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.6.6/AsphaltOutlaw-patch-v1.6.6.pck",
-  "pckSize": 19674360,
-  "releaseNotes": "- Fasa M1: Ekspansi peta 8x6 km (48 zon), 4 jambatan selat & Lazy Chunk Streaming 3x3",
+  "patchVersion": 169,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.6.9/AsphaltOutlaw-patch-v1.6.9.pck",
+  "pckSize": 1338124,
+  "releaseNotes": "- chore: kecualikan semua assets/* dalam preset AndroidPatch supaya saiz .pck kecil\n- Fasa N1: Trafik 2-lapisan MultiMesh (22/34/50) & Pejalan kaki 8x6 LOD (16/26/38)",
   "updatedAt": "2026-12-12"
 }
