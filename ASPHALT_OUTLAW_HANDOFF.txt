@@ -2,7 +2,11 @@
 ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
 ================================================================================
 Tarikh Kemaskini : 2026-12-12
+<<<<<<< Updated upstream
 Fasa Terkini     : PATCH 6.37 SIAP (GANTI SEMUA NPC PEJALAN KAKI KE MODEL 3D PS1) [UJIAN PCK_PATCH]
+=======
+Fasa Terkini     : PATCH 6.38 SIAP (NISSAN SILVIA S15 — KERETA BAHARU 1/5 & HARGA CADANGAN B) | SEDIA PATCH 6.39 (KERETA BAHARU 2/5 — TIER 3 MUSCLE V8)
+>>>>>>> Stashed changes
 Pencipta         : Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Package ID       : my.muzrc.asphaltoutlaw
@@ -29,6 +33,7 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
    - Untuk fungsi `-> Array[T]`, simpan dalam `var out: Array[T] = [...]` sebelum `return out`.
    - Elakkan menamakan pemboleh ubah tempatan sama dengan sifat Node3D (`basis`, `size`).
    - Unit pool tidak aktif disimpan di `(9000, 0, 9000)` dengan `set_physics_process(false)`.
+   - Jangan guna `class_name` pada skrip baharu yang dihantar melalui `pck_patch` (muat via `preload()`).
 7. Semua fail ZIP hendaklah berstruktur sedia ekstrak terus ke root repositori
    GitHub MuzRC/Asphalt-Outlaw (`C:\Projek\Asphalt-Outlaw` di laptop / `~/Asphalt-Outlaw` di Termux).
 8. Fasa 6 (6.1 hingga 6.10) telah dibina sebagai `full_apk` (v1.0.61). Kemas kini
@@ -73,7 +78,11 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
                                 20 peti wang tersembunyi baharu (40 peti keseluruhan) & laluan pejalan kaki zon baharu.
 
 --------------------------------------------------------------------------------
+<<<<<<< Updated upstream
 3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.37)
+=======
+3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.38)
+>>>>>>> Stashed changes
 --------------------------------------------------------------------------------
 [SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
 [SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
@@ -96,12 +105,20 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
 [SIAP] PATCH 6.27b — UI pilih tahap kesukaran lumba, menu senarai misi/lumba AI, GPS & penanda peta AI (`pck_patch`).
 [SIAP] PATCH 6.28a — Fix bug auto-reverse Settings (`ui_hold_brake`), Rumah Pemain Tepi Pantai S4 & Balai Polis IPD (`pck_patch`).
 [SIAP] PATCH 6.28b — Cabaran spontan lumba haram lebuhraya (`CABAR LUMBA!`) semasa Free Roam Malam/Hujan (`pck_patch`).
-[SIAP] PATCH 6.29 — Kenderaan pemain ke-5: 2010 Ford F-150 SVT Raptor (RM 110,000 | Bonus Kargo +45%) (`pck_patch`).
-[SIAP] PATCH 6.30a — Kereta sport eksklusif pemain ke-6: Lotus Evora S (RM 250,000) + Raptor AI & tapisan cat (`pck_patch`).
+[SIAP] PATCH 6.29 — Kenderaan pemain ke-5: 2010 Ford F-150 SVT Raptor (Bonus Kargo +45%) (`pck_patch`).
+[SIAP] PATCH 6.30a — Kereta sport eksklusif pemain ke-6: Lotus Evora S + Raptor AI & tapisan cat (`pck_patch`).
 [SIAP] PATCH 6.30b — Audio enjin prosedural 4 profil (V6 Supercharged / V8 / Diesel / JDM), fix NOS 1-ibu-jari & FOV kamera NOS (`pck_patch`).
 [SIAP] PATCH 6.31 — Sistem Cat, Kemasan & 5 Corak Vinyl Prosedural 3D Berbayar Cara A + pratonton 360 Garaj (`pck_patch`).
-[SIAP] PATCH 6.32 — Panel Diagnostik Sesi Dilindungi Digest SHA-256 64-Pusingan (`salt: AO_632_K9x#7mQ2`), pintu masuk senyap 7 ketikan, kunci 60 saat statik, label neutral EN/MY, serta pengecualian folder Raptor 2010 & Lotus Evora S daripada `AndroidPatch` (jimat ~12.3 MB; kiraan kereta baharu 0/5). Terbina penuh dalam Full APK Pasca-6.32.
+[SIAP] PATCH 6.32 — Panel Diagnostik Sesi Dilindungi Digest SHA-256 64-Pusingan (`salt: AO_632_K9x#7mQ2`), pintu masuk senyap 7 ketikan, kunci 60 saat statik, label neutral EN/MY, serta pengecualian folder Raptor 2010 & Lotus Evora S daripada `AndroidPatch` (jimat ~12.3 MB). Terbina penuh dalam Full APK Pasca-6.32.
+[SIAP] HOTFIX CI (PASCA-6.32) — Penyelarasan `VERSION_OFFSET=110` Dalam Workflow GitHub Actions.
+[SIAP] PATCH 6.33 — Joystick Terapung Gaya MLBB, 4 Pilihan Kawalan Di Settings & Talaan Fizik Stereng Analog (`pck_patch`).
+[SIAP] HOTFIX 6.33b — Settings 2 Tab (Pilihan A), HUD Atas Besar & Fix Cache `Loc.gd` Untuk Full APK (`full_apk`).
+[SIAP] PATCH 6.34 — Pilihan Auto Acceleration (MANUAL / AUTO) & Sentuh Joystick Auto Minyak (`pck_patch`).
+[SIAP] PATCH 6.35 — Joystick Undur Kelajuan Rendah, Perlindungan Safe Area Kamera (Pilihan 1) & Talaan Sensitiviti Polis (`pck_patch`).
+[SIAP — UJIAN PCK_PATCH] PATCH 6.36 + HOTFIX 6.36b & 6.36c — Fasa 1 Karakter Gaya GTA (`Male Character PS1-Style`), suis keluar/masuk kereta, baiki skala via `Skeleton3D`, lompatan 3-fasa, `trigger_knockdown` & kereta NPC/Polis berhenti bila kesan watak.
+[SIAP — UJIAN PCK_PATCH] PATCH 6.37 (v5) — Ganti semua NPC pejalan kaki kepada model 3D PS1 (`secretary`, `scientist`, `cop` 3 variasi; aset khas `ninja` disimpan untuk Boss/Skin) dengan animasi rangka prosedural universal dalam ruang `_body_root`.
 
+<<<<<<< Updated upstream
 [SIAP] HOTFIX CI (PASCA-6.32): Penyelarasan `VERSION_OFFSET=110` Dalam Workflow GitHub Actions
 [SIAP] PATCH 6.33: Joystick Terapung Gaya MLBB, 4 Pilihan Kawalan Di Settings & Talaan Fizik Stereng Analog (`pck_patch`).
 [SIAP] HOTFIX 6.33b: Settings 2 Tab (Pilihan A), HUD Atas Besar & Fix Cache `Loc.gd` Untuk Full APK (`full_apk`).
@@ -127,26 +144,81 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
        - Animasi rangka prosedural universal (mengesan nama tulang secara dinamik merentasi rig berbeza) untuk `WALK`, `PANIC_RUN`, `LAUNCHED`, dan `DOWNED`.
     3. `ASPHALT_OUTLAW_HANDOFF.txt`:
        - Rekod status Patch 6.37 & aset karakter baharu dikemas kini.
+=======
+[SIAP — UJIAN PCK_PATCH] PATCH 6.38: Nissan Silvia S15 (Kereta Baharu 1/5, Eksklusif Pemain) & Pelarasan Harga Kenderaan Cadangan B
+  Status: SIAP DIJANA (`Asphalt-Outlaw-Patch6.38.zip` — 3 fail lengkap sedia ekstrak ke root repo; `pck_patch`; `SAVE_SCHEMA_VERSION = 2` dikekalkan).
+  Ringkasan Perubahan:
+    1. `scripts/data/CarDatabase.gd`:
+       - Daftarkan kenderaan pemain ke-7 `nissan_silvia_s15` ("Nissan Silvia S15", Tier 2 Tuner/Drift, RM 115,000, profil audio `jdm_i4`, `model_yaw_deg: 180.0`, skala 4.44m x 1.88m, talaan RWD drift lincah: `mass: 1210.0`, `peak_engine_torque: 345.0`, `final_drive: 4.15`, `max_rpm: 8000.0`, `redline_rpm: 7500.0`, `aero_drag_coeff: 0.33`, `front_lateral_grip: 7.2`, `rear_lateral_grip: 6.4`, `brake_force_max: 9600.0`, `suspension_rest_dist: 0.35`).
+       - Pelarasan harga penuh **Cadangan B** (ekonomi jangka panjang untuk Mod Cerita 4 Babak / 20 Wilayah):
+         * Mitsubishi Galant 1993       : RM 0
+         * Toyota Hiace 2005            : RM 35,000  (sebelum: RM 30,000)
+         * Ford F-150 2015              : RM 85,000  (sebelum: RM 70,000)
+         * Nissan Silvia S15 [BAHARU]   : RM 115,000 (Kereta Baharu 1/5 — Eksklusif Pemain)
+         * Ford F-150 SVT Raptor 2010   : RM 165,000 (sebelum: RM 110,000)
+         * Kenworth W900                : RM 240,000 (sebelum: RM 150,000)
+         * Lotus Evora S                : RM 420,000 (sebelum: RM 250,000)
+    2. `scripts/utils/Loc.gd`:
+       - Tambah kunci terjemahan dwibahasa EN/MY `car_tagline_silvia` (tanpa `class_name`, serasi `pck_patch`).
+    3. Semakan Keserasian Tanpa Ubah Suai:
+       - `GarageController.gd` & `CarVisuals.gd`: Penapis `"paint"` sudah menapis tepat bahan `Paint_Lightning_Yellow*` pada S15 sambil mengecualikan kaca/tayar/rim untuk sistem Cat & 5 Vinyl 3D.
+       - `CarAudio.gd`: Profil `"jdm_i4"` sudah lengkap (turbo spool + exhaust pop).
+       - `MissionManager.gd`: S15 dikekalkan eksklusif pemain buat masa ini (belum dimasukkan dalam pool AI).
+  NOTA ASET WAJIB SEBELUM PUSH `pck_patch`:
+    - Pastikan folder model 3D `assets/custom_vehicles/nissan_silvia_s15/scene.gltf` (model `Nissan Silvia (S15) 11` oleh SidewalkNZ, CC-BY-4.0) telah disalin masuk ke repositori dan semak saiz 23 tekstur `.png` (`du -sh assets/custom_vehicles/nissan_silvia_s15/` — mampatkan/kecilkan PNG jika >5 MB).
+>>>>>>> Stashed changes
 
 --------------------------------------------------------------------------------
-4. REKOD LOG PERUBAHAN TERKINI
+4. TUGASAN AKTIF SETERUSNYA: PATCH 6.39 — KERETA BAHARU 2/5 (TIER 3 MUSCLE V8)
+--------------------------------------------------------------------------------
+Matlamat Seterusnya (Ikut Urutan Satu Persatu):
+1. Uji & sahkan Patch 6.38 (`nissan_silvia_s15` dalam Garaj 360, Cat/Vinyl 3D, fizik drift RWD, bunyi `jdm_i4`, dan semakan saiz aset `.gltf`/PNG).
+2. Pilih & semak aset `.gltf` (CC-BY-4.0 / CC0) untuk **Kereta Baharu 2/5: Tier 3 Muscle V8** (Cadangan B: **RM 210,000**, profil audio `v8_raptor` atau `v8_truck`, diletak di antara `ford_f150_raptor_2010` RM 165k dan `kenworth_w900` RM 240k).
+3. Teruskan satu persatu untuk melengkapkan kuota 5 kereta baharu sebelum binaan Full APK besar seterusnya:
+   - [SIAP — 1/5] Patch 6.38 : Tier 2 Tuner/Drift — Nissan Silvia S15 (RM 115,000 | `jdm_i4`)
+   - [SETERUSNYA — 2/5] Patch 6.39 : Tier 3 Muscle V8 (RM 210,000 | `v8_raptor` / `v8_truck`)
+   - [AKAN DATANG — 3/5] Patch 6.40 : Tier 3.5 AWD Rali (RM 285,000 | `jdm_i4`)
+   - [AKAN DATANG — 4/5] Patch 6.41 : Tier 5 Supercar (RM 750,000 | `v6_sport` / `v8_raptor`)
+   - [AKAN DATANG — 5/5] Patch 6.42 : Tier 6 Hypercar Finale (RM 1,500,000)
+
+Pelan Pemetaan Kereta (Cadangan B) Dalam Mod Cerita 4 Babak / 20 Wilayah (~50–72 Jam):
+- Babak 1 (Rank #20–#16): Galant (RM 0), Hiace (RM 35k), F-150 (RM 85k), Nissan Silvia S15 (RM 115k) [+ pilihan Tier 1.5 ~RM 55k–65k kemudian jika perlu].
+- Babak 2 (Rank #15–#11): SVT Raptor (RM 165k), Muscle V8 (RM 210k), Kenworth W900 (RM 240k), AWD Rali (RM 285k).
+- Babak 3 (Rank #10–#6) : Lotus Evora S (RM 420k), Supercar (RM 750k) [+ pilihan kereta hadiah Boss / Pink Slip].
+- Babak 4 (Rank #5–#1 + NG+): Hypercar Finale (RM 1,500,000) [+ pilihan Tier 5.5 ~RM 1.05 Juta / Pink Slip Boss].
+
+--------------------------------------------------------------------------------
+5. REKOD LOG PERUBAHAN TERKINI
 --------------------------------------------------------------------------------
 - [2026-12-11] FASA 6.1..6.29 — Selesai penuh (Peta 16 Zon 8km x 2km, 12 Misi, 40 Peti, Dwibahasa EN/MY, Enjin Lumba AI Rasmi/Haram, Rumah Tepi Pantai, Balai Polis IPD, Cabaran Spontan, Ford F-150 SVT Raptor).
 - [2026-12-12] PATCH 6.30a..6.32 — Lotus Evora S, 4 profil audio enjin, Cat & 5 Vinyl 3D, Panel Diagnostik Digest SHA-256, Full APK Pasca-6.32 & Hotfix CI `VERSION_OFFSET=110`.
 - [2026-12-12] PATCH 6.33 & HOTFIX 6.33b — Joystick terapung MLBB, Settings 2 Tab, HUD besar & fix cache preload `Loc.gd` (Full APK Pasca-6.33b).
 - [2026-12-12] PATCH 6.34 & 6.35 — Auto Acceleration (MANUAL/AUTO), Joystick Undur kelajuan rendah, perlindungan Safe Area kamera depan (76 px) & talaan sensitiviti polis (`pck_patch`).
 - [2026-12-12] PATCH 6.36 + HOTFIX 6.36b & 6.36c — Fasa 1 Karakter GTA (`male_hero`), baiki skala via `Skeleton3D`, lompatan 3-fasa, `trigger_knockdown` & kereta NPC/Polis berhenti bila kesan watak (`pck_patch`).
+<<<<<<< Updated upstream
 - [2026-12-12] PATCH 6.37 — Ganti semua NPC pejalan kaki kepada model 3D PS1 (`secretary`, `scientist`, `cop` 3 variasi) dengan animasi rangka prosedural universal & simpan aset khas `ninja` untuk Boss/Skin (`pck_patch` ujian).
+=======
+- [2026-12-12] PATCH 6.37 (v5) — Ganti semua NPC pejalan kaki kepada model 3D PS1 (`secretary`, `scientist`, `cop` 3 variasi) dengan animasi rangka prosedural universal & simpan aset khas `ninja` untuk Boss/Skin (`pck_patch` ujian).
+- [2026-12-12] PATCH 6.38 — Daftarkan Nissan Silvia S15 (Kereta Baharu 1/5, RM 115,000, eksklusif pemain, `jdm_i4`, talaan drift RWD) & selaraskan harga semua 7 kenderaan ke tangga Cadangan B untuk progresi jangka panjang Mod Cerita 4 Babak (`Asphalt-Outlaw-Patch6.38.zip`, `pck_patch`).
+>>>>>>> Stashed changes
 
 --------------------------------------------------------------------------------
-5. STATUS BASELINE SEMASA & PANDUAN PATCH SETERUSNYA
+6. STATUS BASELINE SEMASA & PELAN INDUK JANGKA PANJANG
 --------------------------------------------------------------------------------
 - Status Baseline Semasa:
+<<<<<<< Updated upstream
   * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 + Patch 6.36 (b/c) + Patch 6.37 (`pck_patch` ujian — Fasa 1 Karakter GTA + NPC Pejalan Kaki 3D PS1).
   * Aset `assets/custom_characters/*` (`male_hero`, `npcs/secretary`, `npcs/scientist`, `npcs/cop`, `special/ninja`) sudah berada di repositori & disertakan dalam `pck_patch` untuk ujian; WAJIB tambah `assets/custom_characters/*` ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) pada binaan Full APK seterusnya.
   * Preset `[preset.1]` (`AndroidPatch`) mengecualikan 12 folder kenderaan sedia ada, `assets/icons/*`, dan `assets/ui/*`. Kiraan kereta baharu sebelum Full APK seterusnya: **0/5**.
   * `SAVE_SCHEMA_VERSION = 2` kekal selamat.
   * Workflow CI mengekalkan `VERSION_OFFSET=110` supaya nombor versi menyambung melebihi `#113` (`v1.1.6+`).
+=======
+  * Full APK Pasca-6.33b + Patch 6.34 + Patch 6.35 + Patch 6.36 (b/c) + Patch 6.37 v5 + Patch 6.38 (`pck_patch` ujian).
+  * Aset `assets/custom_characters/*` (`male_hero`, `npcs/secretary`, `npcs/scientist`, `npcs/cop`, `special/ninja`) & `assets/custom_vehicles/nissan_silvia_s15/*` (serta baki 4 kereta baharu nanti) perlu ditambah ke `exclude_filter` preset `AndroidPatch` (`export_presets.cfg`) pada binaan Full APK besar seterusnya.
+  * Preset `[preset.1]` (`AndroidPatch`) kini mengecualikan 12 folder kenderaan sedia ada, `assets/icons/*`, dan `assets/ui/*`.
+  * Kiraan Kereta Baharu Sebelum Full APK Seterusnya: **1/5 SIAP** (Nissan Silvia S15 — RM 115,000). Baki **4/5**: Tier 3 Muscle V8 (RM 210k), Tier 3.5 AWD Rali (RM 285k), Tier 5 Supercar (RM 750k), Tier 6 Hypercar Finale (RM 1.5 Juta).
+  * `SAVE_SCHEMA_VERSION = 2` kekal selamat; `VERSION_OFFSET=110` dikekalkan.
+>>>>>>> Stashed changes
 
 - Pelan Induk Pembangunan Jangka Panjang (Dipersetujui Pada 2026-12-12):
   1. **Karakter Gaya GTA (3 Fasa):**
@@ -158,11 +230,20 @@ Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (buk
      - Struktur: 4 Babak merentasi semua zon (misi cerita + dialog radio + syarat REP/Bounty + pertarungan Boss berperingkat + serangan rampasan wilayah *Turf Defense* + Mod *Outlaw Legend* New Game+). Model `ninja` dikhaskan sebagai Boss Touge/Bandar Neon.
   3. **Sistem Virtual Player (Offline Lobby Hidup):**
      - 30–50 profil pelumba unik dengan nama, tag kelab, cat/vinyl tersuai, dan papan rekod; 3–4 unit aktif serentak (object pool `(9000,0,9000)`), cabaran spontan 1v1 24 jam, dan sistem *Nemesis*.
-  4. **Peluasan Peta & 5 Kereta Baharu (Kuota 0/5 Sebelum Full APK Besar):**
+  4. **Peluasan Peta & 5 Kereta Baharu (Kuota 1/5 Siap — Cadangan B):**
      - Cadangan zon baharu (Baris Utara `Z: -2520..-1520` & Laut): `Zone_U1` (Pangkalan Udara Terbiar), `Zone_U2` (Lembah Gurun & Ngarai), `Zone_U3` (Bandar Neon & Lebuhraya Bertingkat), `Zone_U4` (Litar GP Antarabangsa), `Zone_U5` (Genting Kabus / Touge 3), `Zone_S9` (Jambatan Laut & Pulau Marina).
+<<<<<<< Updated upstream
      - Cadangan tangga 5 kereta baharu (RM 65k – RM 1.1 Juta): Tier 2 Tuner/Drift, Tier 3 Muscle V8, Tier 3.5 AWD Rali, Tier 5 Supercar, Tier 6 Hypercar Finale.
 
 - Nota Untuk Fasa / Patch Seterusnya (Patch 6.38+):
   * Semak fail sumber terkini yang berkaitan daripada repositori sebelum menjana sebarang fail baharu.
   * Kekalkan peraturan kod GDScript 4.6 ketat (Step 5b CI) dan kemas kini `ASPHALT_OUTLAW_HANDOFF.txt` pada setiap arkib ZIP.
+=======
+     - Tangga 5 Kereta Baharu (Cadangan B: RM 115k – RM 1.5 Juta):
+       * [1/5 SIAP — PATCH 6.38] Tier 2 Tuner/Drift: Nissan Silvia S15 (RM 115,000, `jdm_i4`).
+       * [2/5 SETERUSNYA — PATCH 6.39] Tier 3 Muscle V8 (RM 210,000, `v8_raptor` / `v8_truck`).
+       * [3/5 BELUM] Tier 3.5 AWD Rali (RM 285,000, `jdm_i4`).
+       * [4/5 BELUM] Tier 5 Supercar (RM 750,000, `v6_sport` / `v8_raptor`).
+       * [5/5 BELUM] Tier 6 Hypercar Finale (RM 1,500,000).
+>>>>>>> Stashed changes
 ================================================================================
