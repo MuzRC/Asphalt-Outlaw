@@ -397,7 +397,7 @@ func buy_upgrade(car_id: String, stat_key: String) -> bool:
 	var next_stage: int = cur_lvl + 1
 	if not is_upgrade_stage_unlocked(next_stage):
 		return false
-	var cost: int = CarDatabase.get_upgrade_cost(cur_lvl)
+	var cost: int = CarDatabase.get_upgrade_cost(cur_lvl, car_id)
 	if not spend_cash(cost):
 		return false
 	c[stat_key] = next_stage

@@ -822,10 +822,12 @@ func _refresh_garage_view() -> void:
 			btn_buy_select.text = Loc.t("garage_btn_buy_locked_lvl") % [req_lvl, _format_int(price)]
 			_apply_buy_button_style(_buy_style_red, Color(1.0, 0.90, 0.88))
 		elif GameData.cash >= price:
-			btn_buy_select.text = Loc.t("garage_btn_buy") % price
+			var raw_buy_ok: String = Loc.t("garage_btn_buy") % price
+			btn_buy_select.text = raw_buy_ok.replace("RM %d" % price, "RM %s" % _format_int(price))
 			_apply_buy_button_style(_buy_style_green, Color(0.98, 1.0, 0.98))
 		else:
-			btn_buy_select.text = Loc.t("garage_btn_buy") % price
+			var raw_buy_no: String = Loc.t("garage_btn_buy") % price
+			btn_buy_select.text = raw_buy_no.replace("RM %d" % price, "RM %s" % _format_int(price))
 			_apply_buy_button_style(_buy_style_red, Color(1.0, 0.92, 0.90))
 
 	lbl_progress_info.text = Loc.t("garage_progress") % [
@@ -939,11 +941,11 @@ func _refresh_garage_view() -> void:
 				else:
 					btn_cosmetic_buy.modulate = Color(1.0, 0.52, 0.44)
 
-	# Upgrade Buttons (with Stage 3/4 Level Lock Status)
-	_update_upgrade_btn(btn_upg_eng, Loc.t("upg_engine"), int(custom.get("engine_lvl", 0)), owned)
-	_update_upgrade_btn(btn_upg_tire, Loc.t("upg_tire"), int(custom.get("tire_lvl", 0)), owned)
-	_update_upgrade_btn(btn_upg_brake, Loc.t("upg_brake"), int(custom.get("brake_lvl", 0)), owned)
-	_update_upgrade_btn(btn_upg_weight, Loc.t("upg_weight"), int(custom.get("weight_lvl", 0)), owned)
+	# Upgrade Buttons (with Stage 3/4 Level Lock Status & Model A Car-Scaled Pricing)
+	_update_upgrade_btn(btn_upg_eng, Loc.t("upg_engine"), int(custom.get("engine_lvl", 0)), owned, car_id)
+	_update_upgrade_btn(btn_upg_tire, Loc.t("upg_tire"), int(custom.get("tire_lvl", 0)), owned, car_id)
+	_update_upgrade_btn(btn_upg_brake, Loc.t("upg_brake"), int(custom.get("brake_lvl", 0)), owned, car_id)
+	_update_upgrade_btn(btn_upg_weight, Loc.t("upg_weight"), int(custom.get("weight_lvl", 0)), owned, car_id)
 
 	# Dynamically frame showroom camera & turntable ring
 	var cam_dist: float = float(info.get("showroom_cam_dist", 6.8))
@@ -965,7 +967,7 @@ func _refresh_garage_view() -> void:
 	)
 
 
-func _update_upgrade_btn(btn: Button, title: String, lvl: int, owned: bool) -> void:
+func _update_upgrade_btn(btn: Button, title: String, lvl: int, owned: bool, car_id: String) -> void:
 	if lvl >= CarDatabase.MAX_UPGRADE_STAGE:
 		btn.text = Loc.t("upg_btn_max") % title
 		btn.disabled = true
@@ -978,8 +980,9 @@ func _update_upgrade_btn(btn: Button, title: String, lvl: int, owned: bool) -> v
 		btn.disabled = not owned
 		btn.modulate = Color(1.0, 0.62, 0.56)
 		return
-	var cost: int = CarDatabase.get_upgrade_cost(lvl)
-	btn.text = Loc.t("upg_btn_step") % [title, lvl, next_stage, cost]
+	var cost: int = CarDatabase.get_upgrade_cost(lvl, car_id)
+	var raw_txt: String = Loc.t("upg_btn_step") % [title, lvl, next_stage, cost]
+	btn.text = raw_txt.replace("RM %d" % cost, "RM %s" % _format_int(cost))
 	btn.disabled = (not owned) or (GameData.cash < cost)
 	btn.modulate = Color(1.0, 1.0, 1.0)
 
