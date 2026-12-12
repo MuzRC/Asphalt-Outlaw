@@ -1,15 +1,15 @@
 {
   "versionCode": 122,
   "versionName": "1.2.2",
-  "latestVersion": "1.2.9",
+  "latestVersion": "1.3.1",
   "apkVersionCode": 122,
   "apkVersionName": "1.2.2",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.2.2/AsphaltOutlaw-v1.2.2-signed.apk",
   "size": 84164912,
-  "patchVersion": 129,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.2.9/AsphaltOutlaw-patch-v1.2.9.pck",
-  "pckSize": 1294228,
-  "releaseNotes": "- Patch 6.36: Phase 1 GTA Character (PS1 Hero, exit/enter car, 360 joystick & orbit camera)\n- Add files via upload",
+  "patchVersion": 131,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.3.1/AsphaltOutlaw-patch-v1.3.1.pck",
+  "pckSize": 1294836,
+  "releaseNotes": "- Hotfix 6.36b: Fix PS1 Hero character scale using Skeleton3D rest bounds (~1.78m)",
   "updatedAt": "2026-12-12"
 }
