@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S1c)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S1d — BAB 1 SIAP)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -7,88 +7,71 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 --------------------------------------------------------------------------------
 - KEMAS KINI HANDOFF SETIAP PUSH (WAJIB):
   Setiap kali ada patch / push kemas kini baharu, fail ASPHALT_OUTLAW_HANDOFF.txt
-  MESTI dikemas kini serentak (disertakan sekali dalam pakej ZIP & commit)
-  supaya konteks projek sentiasa tepat walaupun tukar sesi atau peranti.
+  MESTI dikemas kini serentak (disertakan sekali dalam pakej ZIP & commit).
 - PENDEKATAN BERFASA MIKRO:
-  Bincang dan sahkan skop dahulu sebelum jana fail. Pecahkan kerja kepada
-  sub-fasa kecil (2-5 fail setiap patch) supaya bebas ralat sintaks & mudah uji.
+  Bincang & sahkan skop dahulu sebelum jana fail; kekalkan patch kecil (2-5 fail).
 - MOD BINAAN HARIAN (.PCK KECIL < 1.5 MB):
   * Full APK asas terkini: v1.6.4 (versionCode 164, ~98 MB). Semua 74 MB folder
-    assets/ (16 kereta pemain, 7 trafik NPC, 1 polis, 4 watak PS1) sudah
-    tertanam penuh dalam Full APK.
-  * export_presets.cfg [preset.1] (AndroidPatch) menggunakan:
-    exclude_filter="assets/*" -> semua patch skrip/babak kekal < 1.5 MB.
-  * Hanya bina Full APK semula jika ada penambahan fail aset 3D/tekstur baharu.
-- DASAR SKRIP .PCK (ELAK RALAT GLOBAL CLASS CACHE):
-  Semua skrip baharu yang dihantar melalui pck_patch MESTI dimuat guna preload()
-  dan DILARANG guna `class_name` (kecuali kelas sedia ada dalam Full APK).
+    assets/ (16 kereta pemain, 7 trafik NPC, 1 polis, 4 watak PS1) sudah tertanam.
+  * export_presets.cfg [preset.1] (AndroidPatch): exclude_filter="assets/*".
+- DASAR SKRIP .PCK:
+  Semua skrip baharu dimuat guna preload() dan DILARANG guna `class_name`.
 - KESELAMATAN SIMPANAN PEMAIN:
-  JANGAN naikkan SAVE_SCHEMA_VERSION = 2 dalam GameData.gd. Semua medan baharu
-  mesti backwards-compatible dengan nilai lalai dalam load_save().
+  JANGAN naikkan SAVE_SCHEMA_VERSION = 2 dalam GameData.gd.
 - BAHASA & TERMUX:
-  * Dwi-bahasa 1:1 EN & MS (Bahasa Melayu Malaysia — JANGAN guna bahasa Indonesia).
-  * Arahan Termux guna Bash tulen & folder $HOME/_tmp_patch (tiada /tmp, tiada Python).
-  * Setiap push ke GitHub guna `git pull --rebase --autostash origin main` sebelum
-    `git push origin main` kerana CI auto-commit version.json.
+  * Dwi-bahasa 1:1 EN & MS (Bahasa Melayu Malaysia — TIADA bahasa Indonesia).
+  * Arahan Termux guna Bash tulen & $HOME/_tmp_patch (tiada /tmp, tiada Python).
+  * Sentiasa guna `git pull --rebase --autostash origin main` sebelum `git push`.
 
 2. RINGKASAN PENCAPAIAN SIAP (SEHINGGA 2026-12-13)
 --------------------------------------------------------------------------------
-[SIAP & LULUS] Fasa M1 — Ekspansi Peta 8x6 km (48 Zon, 4 Jambatan Selat, Lazy Chunk 3x3).
-[SIAP & LULUS] Fasa N1 — Optimasi NPC Thermal-Safe (Trafik 22/34/50 + Pejalan Kaki 16/26/38).
-[SIAP & LULUS] Pembaikan Saiz Patch .pck (< 1 MB) & Dev Mode MAX LVL 25 (XP).
+[SIAP & LULUS] Fasa M1 — Peta 8x6 km (48 Zon, 4 Jambatan Selat, Lazy Chunk 3x3).
+[SIAP & LULUS] Fasa N1 — Optimasi NPC Thermal-Safe (Trafik 22/34/50 + Ped 16/26/38).
+[SIAP & LULUS] Pembaikan Saiz .pck (< 1 MB) & Dev Mode MAX LVL 25 (XP).
 [SIAP & LULUS] Fasa S1a — Simpanan Storyline/Turf (Schema v2), Boss AI 400+ km/j & StoryNPC 3D.
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
+[SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa S1c — Enjin StoryManager & Penjana Kontrak Wilayah 48 Zon:
-  - scripts/story/StoryContractGen.gd (BAHARU, tanpa class_name):
-    * Penjana kontrak dinamik bagi kesemua 48 zon (4 kontrak per bab: Turf Sprint,
-      Drift Takeover, Smuggler Run + Police Escape, dan Crew Lieutenant 1v1 Duel)
-      berasaskan koordinat jalan raya rata WorldMapData + Pertarungan 1v1 Boss Bab
-      (190..415 km/j merentasi Bab 1..12).
-  - scripts/story/StoryManager.gd (BAHARU, tanpa class_name):
-    * Enjin misi berbilang fasa penuh (dialog, meet_npc jalan kaki/kereta, drive_to,
-      delivery, sprint, drift, getaway polis, crew_race, boss_race) dengan slot
-      StoryNPC & Boss RacerAI dinamik, ganjaran RM/XP/Turf%, banner takluk zon,
-      dan sokongan register_chapter_missions() untuk Fasa S1d..S5.
-  - scripts/world/MissionManager.gd:
-    * Tambah set_story_manager(), kunci konflik dua hala supaya suar misi bebas
-      dan pelumba spontan disembunyikan/disekat sepanjang misi cerita aktif, serta
-      is_race_active() kini mengesan perlumbaan Boss cerita.
-  - scripts/world/OpenWorldBuilder.gd:
-    * Daftar StoryManager dalam _setup_phase5_missions(), hubungkan ke MissionManager
-      & HUDController, serta gabungkan penanda Boss AI ke dalam Minimap2D & Peta Dunia.
+[SIAP & DIJANA] Fasa S1d — Kempen Penuh Bab 1 (NEON ROOKIES — 5 Besar + 3 Kecil):
+  - scripts/story/StoryAct1.gd (BAHARU, tanpa class_name):
+    * 5 Misi Besar berbilang fasa berturutan (buka langkah demi langkah):
+      1. ch01_m1_first_spark  — Temui Vex (Safehouse) -> Sprint S4 (+35% S4)
+      2. ch01_m2_elena_intel  — Jalan kaki temui Elena (Dockyard) -> Kargo S5 -> Duel 1v1 Scout (+40% S5)
+      3. ch01_m3_suburb_heat  — Temui Det. Vance (Plaza N4) -> Sapu 5 titik N4 -> Lari Polis 2-Bintang (+45% N4)
+      4. ch01_m4_village_drift— Temui Elena (S6) -> Drift 520 mata -> Lumba Malam 1v1 (+45% S6)
+      5. ch01_m5_neon_gauntlet— Jalan kaki temui Vex -> Sprint Rentas 4 Zon -> Lari Polis 2-Bintang (+35% S4)
+    * 3 Misi Kecil Bab 1 (terbuka bila-bila masa untuk tambah RM, XP & Turf%):
+      - ch01_s1_vex_parts (+30% N4), ch01_s2_airstrip_tune (+35% S5), ch01_s3_village_supply (+35% S6).
+    * Gabungan Bab 1 + Kontrak Wilayah membuka Pertarungan 1v1 Boss Rico (Galant Tuned).
+  - scripts/story/StoryManager.gd:
+    * Muat StoryAct1 secara dinamik (tukar bahasa EN/MS terus dikemas kini hidup),
+      sokong kunci urutan misi & pancar banner Zon Dikuasai 100% / Boss Dibuka.
   - scripts/utils/Loc.gd:
-    * Tambah 42 kunci dwi-bahasa baharu (574 EN == 574 MS).
+    * Tambah 46 kunci dwi-bahasa Bab 1 (620 EN == 620 MS).
 
 3. PELAN INDUK STORYLINE 72 JAM — "SYNDICATE OF THE ARCHIPELAGO"
 --------------------------------------------------------------------------------
 Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
-  - Akta 1 · Bab 1  (LVL 1-2)   | Zon: S4, S5, N4, S6 | Neon Rookies     — Rico   (Galant 1993 Tuned)
-  - Akta 1 · Bab 2  (LVL 3-5)   | Zon: S1, S2, S3, N3 | Harbor Drift     — Kira   (Nissan Silvia S15)
-  - Akta 1 · Bab 3  (LVL 6-7)   | Zon: S7, S8, N5, N6 | Midnight Rotary  — Ren    (Mazda RX-7 FD3S)
-  - Akta 2 · Bab 4  (LVL 8-9)   | Zon: N1, N2, M1, M2 | Iron Haulers     — Torque (F-150 Raptor / Kenworth)
-  - Akta 2 · Bab 5  (LVL 10-11) | Zon: M3, M4, M5, M6 | Highway V8       — Vega   (Ford Mustang GT '03)
-  - Akta 2 · Bab 6  (LVL 12-13) | Zon: M7, M8, H1, H2 | Chrome Outlaws   — Brick  (Plymouth Hemi Cuda)
-  - Akta 3 · Bab 7  (LVL 14-15) | Zon: N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru WRX STi)
-  - Akta 3 · Bab 8  (LVL 16-17) | Zon: H5, H6, H7, H8 | Alpine Apex      — Kuro   (Lancer Evo IX MR)
-  - Akta 3 · Bab 9  (LVL 18-19) | Zon: B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S)
-  - Akta 4 · Bab 10 (LVL 20-21) | Zon: B5, B6, B7, B8 | Showdown Kings   — Dante  (Skyline GT-R R34)
-  - Akta 4 · Bab 11 (LVL 22-23) | Zon: P1, P2, P3, P4 | Apex Guard       — Zane   (Murcielago -> GT-R R35)
-  - Akta 4 · Bab 12 (LVL 24-25) | Zon: P5, P6, P7, P8 | Crown of Asphalt — Viktor (Pagani Zonda F Finale)
+  - [SIAP] Akta 1 · Bab 1  (LVL 1-2)   | S4, S5, N4, S6 | Neon Rookies     — Rico   (Galant Tuned)
+  - [NEXT] Akta 1 · Bab 2  (LVL 3-5)   | S1, S2, S3, N3 | Harbor Drift     — Kira   (Nissan Silvia S15)
+  - [NEXT] Akta 1 · Bab 3  (LVL 6-7)   | S7, S8, N5, N6 | Midnight Rotary  — Ren    (Mazda RX-7 FD3S)
+  - [KIV]  Akta 2 · Bab 4  (LVL 8-9)   | N1, N2, M1, M2 | Iron Haulers     — Torque (F-150 Raptor / Kenworth)
+  - [KIV]  Akta 2 · Bab 5  (LVL 10-11) | M3, M4, M5, M6 | Highway V8       — Vega   (Ford Mustang GT '03)
+  - [KIV]  Akta 2 · Bab 6  (LVL 12-13) | M7, M8, H1, H2 | Chrome Outlaws   — Brick  (Plymouth Hemi Cuda)
+  - [KIV]  Akta 3 · Bab 7  (LVL 14-15) | N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru WRX STi)
+  - [KIV]  Akta 3 · Bab 8  (LVL 16-17) | H5, H6, H7, H8 | Alpine Apex      — Kuro   (Lancer Evo IX MR)
+  - [KIV]  Akta 3 · Bab 9  (LVL 18-19) | B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S)
+  - [KIV]  Akta 4 · Bab 10 (LVL 20-21) | B5, B6, B7, B8 | Showdown Kings   — Dante  (Skyline GT-R R34)
+  - [KIV]  Akta 4 · Bab 11 (LVL 22-23) | P1, P2, P3, P4 | Apex Guard       — Zane   (Murcielago -> GT-R R35)
+  - [KIV]  Akta 4 · Bab 12 (LVL 24-25) | P5, P6, P7, P8 | Crown of Asphalt — Viktor (Pagani Zonda F Finale)
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA] Fasa S1d — Kandungan Penuh Bab 1 (Neon Rookies — 5 Besar + 3 Kecil):
-   Fail: scripts/story/StoryAct1.gd (baharu, tanpa class_name — 5 misi berbilang
-         fasa bersama Vex, Elena, Det. Vance & Rico + 3 misi sampingan Bab 1),
-         scripts/story/StoryManager.gd (muat StoryAct1 secara automatik),
-         scripts/utils/Loc.gd (dialog & tajuk misi penuh Bab 1 EN/MS),
-         ASPHALT_OUTLAW_HANDOFF.txt.
-
--> [KIV SELEPAS S1d]
-   * Fasa S2: Bab 2 & Bab 3 (Tamat Akta 1 — Silvia S15 & RX-7 FD3S)
-   * Fasa S3: Akta 2 (StoryAct2.gd — Bab 4, 5, 6)
-   * Fasa S4: Akta 3 (StoryAct3.gd — Bab 7, 8, 9)
-   * Fasa S5: Akta 4 (StoryAct4.gd — Bab 10, 11, 12 Finale + Turf Defense/Rematch)
-   * Fasa M2 (Opsyenal): Mercu tanda 3D terperinci 32 zon baharu.
+-> [SETERUSNYA] Fasa S2a — Bab 2 Penuh (Harbor Drift — Boss Kira, Nissan Silvia S15):
+   Tambah 5 Misi Besar berbilang fasa + 3 Misi Kecil Bab 2 (S1, S2, S3, N3) dalam
+   StoryAct1.gd + Loc.gd + ASPHALT_OUTLAW_HANDOFF.txt.
+-> [SETERUSNYA] Fasa S2b — Bab 3 Penuh (Midnight Rotary — Boss Ren, Mazda RX-7 FD3S):
+   Tamat Akta 1 (S7, S8, N5, N6) dalam StoryAct1.gd + Loc.gd + Handoff.
+-> [AKAN DATANG] Fasa S3 (Akta 2: StoryAct2.gd Bab 4-6), Fasa S4 (Akta 3: StoryAct3.gd Bab 7-9),
+   Fasa S5 (Akta 4: StoryAct4.gd Bab 10-12 Finale + Turf Defense & Apex Rematch).
 ================================================================================

@@ -630,7 +630,60 @@ const DICT_EN: Dictionary = {
 	"story_banner_all_turf_sub": "Chapter %d Boss Showdown is now UNLOCKED in Mission -> STORY!",
 	"story_banner_boss_win_title": "BOSS DEFEATED: %s!",
 	"story_banner_king_title": "APEX KING OF THE ARCHIPELAGO!",
-	"story_banner_king_sub": "All 12 Chapters & 48 Zones conquered! Replay Bosses anytime."
+	"story_banner_king_sub": "All 12 Chapters & 48 Zones conquered! Replay Bosses anytime.",
+	# Phase S1d: Chapter 1 Full Campaign (Neon Rookies — 5 Major + 3 Side Missions)
+	"story_req_prev_mission": "LOCKED — Finish previous Chapter mission first",
+	"ch1_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch1_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch1_talk_vex": "TALK TO VEX",
+	"ch1_talk_elena": "TALK TO ELENA",
+	"ch1_talk_vance": "TALK TO DET. VANCE",
+	"ch1_role_scout": "NEON ROOKIES SCOUT",
+
+	"ch1_m1_title": "CH 01-1: FIRST SPARK (VEX)",
+	"ch1_m1_stage_meet": "Meet Vex outside your Coastal Safehouse",
+	"ch1_m1_d1": "So you finally rolled that Galant out of the safehouse. Welcome to the Archipelago underground, rookie.",
+	"ch1_m1_d2": "Twelve street crews split all 48 zones here. Right outside your gate, Rico and his Neon Rookies tax every driver who dares push past 100 km/h.",
+	"ch1_m1_d3": "Before we touch their turf, run a shakedown loop around City Center so I can log your suspension and boost.",
+	"ch1_m1_d4": "Clean lines! That chassis still has fight in it. Take the cash and keep upgrading in your Garage whenever you can.",
+	"ch1_m1_d5": "Vex wasn't kidding about you. I'm Elena — come find me on foot at the Dockyard pad when you're ready for real intel.",
+
+	"ch1_m2_title": "CH 01-2: STREET INTEL (ELENA)",
+	"ch1_m2_stage_meet": "Walk up to Elena at the S4 Dockyard pad",
+	"ch1_m2_d1": "Good, you left the engine running. Neon Rookies are moving black-market turbo manifolds out of the S5 Airstrip tonight.",
+	"ch1_m2_d2": "Deliver these spoofed manifest tags to the runway before their scout locks the gate. Keep your eyes peeled — they don't share asphalt.",
+	"ch1_m2_d3": "Hey! Nobody touches Neon Rookies' runway without Rico's stamp. Line it up right now — loser leaves S5!",
+	"ch1_m2_d4": "That's Rico's lead scout. Bury him off the runway and take S5 out from under them!",
+	"ch1_m2_d5": "Smooth win. Word is already spreading across S4 and S5 — and guess who just noticed? Detective Vance wants a word in the Suburbs.",
+
+	"ch1_m3_title": "CH 01-3: SUBURB HEAT (DET. VANCE)",
+	"ch1_m3_stage_meet": "Meet Det. Vance at the N4 Suburbs plaza",
+	"ch1_m3_d1": "Fresh plates, loud exhaust, and two complaints from the Airstrip already. I'm Detective Vance — and you're on my radar.",
+	"ch1_m3_d2": "Here's the deal: Neon Rookies stashed illegal nitrous crates all over N4 Suburbs. Sweep those drops out of my residential district, or I impound your ride.",
+	"ch1_m3_d3": "Watch your mirrors! Vance is playing both sides — the second you touch the last crate, his patrol cruisers are going to swarm you.",
+	"ch1_m3_d4": "Haha, clean getaway! You left half the Suburbs precinct eating tire smoke.",
+	"ch1_m3_d5": "Impressive driving, kid. Don't get comfortable — Rico knows someone raided his N4 supply, and I'm still watching.",
+
+	"ch1_m4_title": "CH 01-4: EAST SIDE SMOKE (S6)",
+	"ch1_m4_stage_meet": "Meet Elena on the S6 East Village avenue",
+	"ch1_m4_d1": "Rico sent his East Village crew to lock down S6 before nightfall. They think nobody outside Neon Rookies can hold a drift through these lanes.",
+	"ch1_m4_d2": "Lay down a 520-point drift show right in their backyard to bait their runner out — then beat him under the streetlights!",
+	"ch1_m4_d3": "Enough games! You hit my Airstrip, raided N4, and now you're burning rubber in S6? Finish my crew's turf if you dare — I'm tuning my Galant for you.",
+	"ch1_m4_d4": "We rattled him! Come back to the Safehouse and talk to me on foot — one last gauntlet and Rico will have nowhere left to hide.",
+
+	"ch1_m5_title": "CH 01-5: NEON GAUNTLET (FINALE PREP)",
+	"ch1_m5_stage_meet": "Talk to Vex on foot at the Safehouse",
+	"ch1_m5_d1": "This is the big push for Chapter 1. Rico locked checkpoints across S4, S5, S6, and N4 to prove he still owns the core island.",
+	"ch1_m5_d2": "Blitz all four zones in one nonstop run and shake the patrol response they called in. After this, finish any remaining Turf to 100% and trigger Rico's Boss Showdown!",
+	"ch1_m5_d3": "You actually cleared the whole Neon Gauntlet... Fine! Bring your best setup to my Showdown marker once the turf hits 100%. Winner rules the Core!",
+	"ch1_m5_d4": "Chapter 1 storyline complete! Check your STORY tab — top up any zone under 100% with Turf Contracts, then take down Rico 1v1!",
+
+	"ch1_s1_title": "SIDE 01: LATE NIGHT SPARES (N4)",
+	"ch1_s1_d1": "Got a rush order of forged pistons sitting on the North Ring. Run them around N4 Suburbs before the shops close — good cash and extra N4 turf!",
+	"ch1_s2_title": "SIDE 02: RUNWAY CALIBRATION (S5)",
+	"ch1_s2_d1": "Need fresh top-speed telemetry from the S5 Airstrip. Blast down the tarmac and loop the perimeter flat-out!",
+	"ch1_s3_title": "SIDE 03: EAST VILLAGE SUPPLY (S6)",
+	"ch1_s3_d1": "My village contacts need discreet parts dropped off along the S6 backroads. Fast hands, clean corners, easy money."
 }
 
 const DICT_MS: Dictionary = {
@@ -1257,7 +1310,60 @@ const DICT_MS: Dictionary = {
 	"story_banner_all_turf_sub": "Pertarungan Boss Bab %d kini DIBUKA dalam Misi -> CERITA!",
 	"story_banner_boss_win_title": "BOSS TEWAS: %s!",
 	"story_banner_king_title": "RAJA APEX KEPULAUAN!",
-	"story_banner_king_sub": "Semua 12 Bab & 48 Zon dikuasai! Cabar semula Boss bila-bila masa."
+	"story_banner_king_sub": "Semua 12 Bab & 48 Zon dikuasai! Cabar semula Boss bila-bila masa.",
+	# Fasa S1d: Kempen Penuh Bab 1 (Neon Rookies — 5 Misi Besar + 3 Misi Kecil)
+	"story_req_prev_mission": "TERKUNCI — Selesaikan misi Bab sebelumnya dahulu",
+	"ch1_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch1_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch1_talk_vex": "BERCAKAP DENGAN VEX",
+	"ch1_talk_elena": "BERCAKAP DENGAN ELENA",
+	"ch1_talk_vance": "BERCAKAP DENGAN DET. VANCE",
+	"ch1_role_scout": "PENINJAU NEON ROOKIES",
+
+	"ch1_m1_title": "BAB 01-1: PERCIKAN PERTAMA (VEX)",
+	"ch1_m1_stage_meet": "Temui Vex di luar Rumah Pantai (Safehouse)",
+	"ch1_m1_d1": "Akhirnya keluar juga Galant tu dari garaj. Selamat datang ke dunia jalanan Kepulauan, pelumba baharu.",
+	"ch1_m1_d2": "Dua belas krew pegang kesemua 48 zon di sini. Di depan pintu kau sendiri, Rico dan Neon Rookies kawal sesiapa saja yang berani pecut lebih 100 km/j.",
+	"ch1_m1_d3": "Sebelum kita sentuh wilayah mereka, buat satu pusingan ujian di Pusat Bandar supaya aku boleh semak suspensi dan kuasa enjin kau.",
+	"ch1_m1_d4": "Garisan selekoh yang kemas! Casis kereta tu memang padu. Ambil bayaran ni dan rajin-rajin naik taraf di Garaj bila cukup modal.",
+	"ch1_m1_d5": "Betullah kata Vex pasal kau. Aku Elena — datang jumpa aku dengan berjalan kaki di Pelabuhan S4 bila kau sedia nak dengar maklumat sebenar.",
+
+	"ch1_m2_title": "BAB 01-2: MAKLUMAT JALANAN (ELENA)",
+	"ch1_m2_stage_meet": "Berjalan kaki temui Elena di Pelabuhan S4",
+	"ch1_m2_d1": "Bagus, kau datang cepat. Neon Rookies sedang gerakkan alat ganti turbo haram keluar dari Landasan S5 malam ni.",
+	"ch1_m2_d2": "Hantar tag penghantaran palsu ni ke landasan sebelum peninjau mereka kunci laluan. Hati-hati — mereka tak suka orang luar masuk kawasan.",
+	"ch1_m2_d3": "Woi! Tiada siapa boleh masuk landasan Neon Rookies tanpa izin Rico. Masuk petak mula sekarang — yang kalah keluar dari S5!",
+	"ch1_m2_d4": "Itu peninjau utama Rico. Tinggalkan dia jauh dari landasan dan rampas pengaruh S5 daripada mereka!",
+	"ch1_m2_d5": "Kemenangan yang bersih. Nama kau dah mula disebut di S4 dan S5 — dan teka siapa yang baru perasan? Detektif Vance mahu jumpa di Pinggir Bandar.",
+
+	"ch1_m3_title": "BAB 01-3: PANAS PINGGIR BANDAR (DET. VANCE)",
+	"ch1_m3_stage_meet": "Temui Det. Vance di plaza Pinggir Bandar N4",
+	"ch1_m3_d1": "Plat baharu, ekzos bising, dan sudah ada dua aduan dari Landasan. Aku Detektif Vance — dan kereta kau kini dalam radar aku.",
+	"ch1_m3_d2": "Begini perjanjiannya: Neon Rookies sorok peti nitrous haram merata di Pinggir Bandar N4. Sapu bersih semua titik tu dari kawasan perumahan aku, atau kereta kau disita.",
+	"ch1_m3_d3": "Awas cermin sisi! Vance main dua muka — sebaik kau sentuh titik terakhir, peronda dia tetap akan kepung kau.",
+	"ch1_m3_d4": "Haha, memang licin! Separuh balai Pinggir Bandar kau tinggalkan makan asap tayar.",
+	"ch1_m3_d5": "Pemanduan yang cekap. Jangan selesa sangat — Rico tahu ada orang serbu bekalan N4 dia, dan aku masih memerhati.",
+
+	"ch1_m4_title": "BAB 01-4: ASAP DESA TIMUR (S6)",
+	"ch1_m4_stage_meet": "Temui Elena di laluan Desa Timur S6",
+	"ch1_m4_d1": "Rico hantar krew Desa Timur dia untuk tutup S6 sebelum malam. Mereka fikir tiada siapa luar Neon Rookies mampu kawal drift di lorong sini.",
+	"ch1_m4_d2": "Tunjukkan kombo 520 mata drift di depan mata mereka untuk pancing pelumba mereka keluar — lepas tu kalahkan dia di bawah lampu jalan!",
+	"ch1_m4_d3": "Cukup main-main! Kau kacau Landasan aku, serbu N4, sekarang bakar tayar di S6? Sapu habis wilayah krew aku kalau berani — aku sedang tala Galant aku khas untuk kau.",
+	"ch1_m4_d4": "Dia sudah mula panas! Balik ke Safehouse dan jumpa aku dengan berjalan kaki — satu ujian terakhir lagi dan Rico tiada tempat nak lari.",
+
+	"ch1_m5_title": "BAB 01-5: UJIAN NEON (PRA-BOSS)",
+	"ch1_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Safehouse",
+	"ch1_m5_d1": "Ini langkah penentuan Bab 1. Rico pasang laluan semakan merentasi S4, S5, S6, dan N4 untuk tunjuk dia masih kuasai pulau teras.",
+	"ch1_m5_d2": "Redah keempat-empat zon tanpa henti dan loloskan diri daripada polis yang mereka panggil. Lepas ni, cukupkan mana-mana Wilayah ke 100% dan cabar Boss Rico!",
+	"ch1_m5_d3": "Kau betul-betul lepasi seluruh Ujian Neon... Baik! Bawa kereta terbaik kau ke lokasi Pertarungan Boss sebaik wilayah cukup 100%. Yang menang kuasai teras pulau!",
+	"ch1_m5_d4": "Jalan cerita Bab 1 selesai! Semak tab CERITA — cukupkan mana-mana zon bawah 100% guna Kontrak Wilayah, kemudian tumbangkan Rico 1v1!",
+
+	"ch1_s1_title": "MISI KECIL 01: ALAT GANTI MALAM (N4)",
+	"ch1_s1_d1": "Ada pesanan segera piston tempa di Lingkaran Utara. Hantar keliling Pinggir Bandar N4 sebelum bengkel tutup — upah lumayan dan tambah wilayah N4!",
+	"ch1_s2_title": "MISI KECIL 02: KALIBRASI LANDASAN (S5)",
+	"ch1_s2_d1": "Aku perlukan bacaan kelajuan puncak baharu dari Landasan S5. Pecut habis di tar landasan dan pusing litar luar tanpa lepas gas!",
+	"ch1_s3_title": "MISI KECIL 03: BEKALAN DESA TIMUR (S6)",
+	"ch1_s3_d1": "Kontak aku di kampung perlukan penghantaran alat ganti senyap di jalan belakang S6. Tangan pantas, selekoh kemas, duit mudah."
 }
 
 

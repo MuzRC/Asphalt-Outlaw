@@ -10,6 +10,7 @@ const StoryUIScript = preload("res://scripts/story/StoryUI.gd")
 const StoryNPCScript = preload("res://scripts/story/StoryNPC.gd")
 const StoryContractGen = preload("res://scripts/story/StoryContractGen.gd")
 const RacerAIScript = preload("res://scripts/ai/RacerAI.gd")
+const StoryAct1 = preload("res://scripts/story/StoryAct1.gd")
 
 signal story_state_changed(active: bool, title: String, detail: String, target_xz: Vector2)
 signal story_announcement(message: String)
@@ -244,20 +245,31 @@ func _get_active_player_pos() -> Vector3:
 # ==============================================================================
 # STORY TAB CATALOG (CALLED BY StoryUI.populate_story_tab)
 # ==============================================================================
-func get_story_tab_entries() -> Array[Dictionary]:
-	var ch: int = GameData.get_story_chapter()
+func _get_live_chapter_missions(ch: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-
-	# 1. Scripted Storyline Missions for current chapter (populated in S1d..S5)
+	if ch >= 1 and ch <= 3:
+		var act1_list: Array[Dictionary] = StoryAct1.get_chapter_missions(ch)
+		for m: Dictionary in act1_list:
+			out.append(m)
 	if _scripted_missions_by_chapter.has(ch):
 		var raw_list: Array = _scripted_missions_by_chapter[ch] as Array
 		for m_v: Variant in raw_list:
 			if typeof(m_v) == TYPE_DICTIONARY:
-				var md: Dictionary = (m_v as Dictionary).duplicate()
-				var mid: String = str(md.get("id", ""))
-				md["completed"] = GameData.is_story_mission_done(mid)
-				md["is_contract"] = false
-				out.append(md)
+				out.append((m_v as Dictionary).duplicate())
+	return out
+
+
+func get_story_tab_entries() -> Array[Dictionary]:
+	var ch: int = GameData.get_story_chapter()
+	var out: Array[Dictionary] = []
+
+	# 1. Scripted Storyline Missions for current chapter (live localized from Act Packs)
+	var ch_missions: Array[Dictionary] = _get_live_chapter_missions(ch)
+	for md: Dictionary in ch_missions:
+		var mid: String = str(md.get("id", ""))
+		md["completed"] = GameData.is_story_mission_done(mid)
+		md["is_contract"] = false
+		out.append(md)
 
 	# 2. Chapter Boss 1v1 Showdown (unlocked once all 4 zones of current chapter reach 100%)
 	var boss_def: Dictionary = StoryContractGen.build_chapter_boss_showdown(ch)
@@ -289,17 +301,14 @@ func start_story_mission(mission_id: String) -> bool:
 	var ch: int = GameData.get_story_chapter()
 
 	# Check scripted chapter missions first
-	if _scripted_missions_by_chapter.has(ch):
-		var raw_list: Array = _scripted_missions_by_chapter[ch] as Array
-		for m_v: Variant in raw_list:
-			if typeof(m_v) == TYPE_DICTIONARY:
-				var md: Dictionary = m_v as Dictionary
-				if str(md.get("id", "")) == mission_id:
-					if bool(md.get("locked", false)):
-						emit_signal("story_announcement", Loc.t("story_locked_notice"))
-						return false
-					_begin_story_def(md)
-					return true
+	var ch_missions: Array[Dictionary] = _get_live_chapter_missions(ch)
+	for md: Dictionary in ch_missions:
+		if str(md.get("id", "")) == mission_id:
+			if bool(md.get("locked", false)):
+				emit_signal("story_announcement", Loc.t("story_locked_notice"))
+				return false
+			_begin_story_def(md)
+			return true
 
 	# Check Chapter Boss Showdown
 	var boss_def: Dictionary = StoryContractGen.build_chapter_boss_showdown(ch)
@@ -587,9 +596,19 @@ func _complete_active_story() -> void:
 		var zone_turf_id: String = str(def.get("bonus_turf_zone", ""))
 		var zone_turf_pct: int = int(def.get("bonus_turf_gain", 0))
 
+		var prev_z_pct: int = GameData.get_zone_turf(zone_turf_id) if zone_turf_id != "" else 100
 		GameData.complete_story_mission(mid, final_cash, base_xp, boss_id, adv_ch, mark_done)
 		if zone_turf_id != "" and zone_turf_pct > 0:
-			GameData.add_zone_turf(zone_turf_id, zone_turf_pct, true)
+			var new_z_pct: int = GameData.add_zone_turf(zone_turf_id, zone_turf_pct, true)
+			if (not is_boss) and prev_z_pct < 100 and new_z_pct >= 100:
+				var cur_c: int = GameData.get_story_chapter()
+				var c_zones: Array[String] = StoryUIScript.get_chapter_zone_ids(cur_c)
+				var ts: Dictionary = GameData.get_chapter_turf_summary(c_zones)
+				if bool(ts.get("ready", false)):
+					emit_signal("banner_requested", Loc.t("story_banner_all_turf_title"), Loc.t("story_banner_all_turf_sub") % cur_c, Color(1.0, 0.78, 0.18))
+				else:
+					var zn_lbl: String = Loc.t("zone_%s" % zone_turf_id.to_lower())
+					emit_signal("banner_requested", Loc.t("story_banner_zone_clear_title") % zone_turf_id, Loc.t("story_banner_zone_clear_sub") % [zn_lbl, int(ts["conquered"]), int(ts["total"])], Color(0.24, 0.96, 0.56))
 
 		emit_signal("story_announcement", Loc.t("story_mis_complete") % [title_txt, final_cash, base_xp])
 		if is_boss:
