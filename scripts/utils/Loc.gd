@@ -1210,7 +1210,58 @@ const DICT_EN: Dictionary = {
 	"ch10_s2_title": "SIDE 29: AZURE LAGOON TIME ATTACK (B7)",
 	"ch10_s2_d1": "My resort spotters cleared B7 Azure Lagoon's perimeter expressways for a high-speed blast. Shatter Showdown Kings' record time to claim more B7 territory!",
 	"ch10_s3_title": "SIDE 30: EAST BAY MARINA DRIFT (B8)",
-	"ch10_s3_d1": "Supercar enthusiasts are crowding B8 East Bay Marina tonight. Throw down a 1,420-point drift combo and steal Dante's waterfront spotlight!"
+	"ch10_s3_d1": "Supercar enthusiasts are crowding B8 East Bay Marina tonight. Throw down a 1,420-point drift combo and steal Dante's waterfront spotlight!",
+	# Phase S5b: Act 4 · Chapter 11 Full Campaign (Apex Guard — Boss Zane, Murcielago LP640 & GT-R R35)
+	"ch11_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch11_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch11_role_boss": "APEX GUARD COMMANDER",
+	"ch11_role_vanguard": "APEX GUARD VANGUARD (MURCIELAGO V12)",
+	"ch11_role_kai": "APEX GUARD LIEUTENANT (GT-R R35)",
+
+	"ch11_m1_title": "CH 11-1: CAPE SENTINEL (P1)",
+	"ch11_m1_stage_meet": "Meet Elena at P1 Southwest Lighthouse Cape",
+	"ch11_m1_d1": "Dante is out, and only two names stand between you and the Crown of Asphalt — Viktor's personal shield, Zane, and his elite Apex Guard supercar division.",
+	"ch11_m1_d2": "They patrol the entire western Southern Peninsula from P1 Lighthouse Cape and P2 Coral Cliff to P4 Sunset Peninsula in V12 Murcielagos and twin-turbo GT-R R35s.",
+	"ch11_m1_d3": "Let's punch straight through their outer perimeter! Blast around the P1 Lighthouse Cape midnight loop and trigger Zane's alarm.",
+	"ch11_m1_d4": "So you're the outsider who swept ten crews? My Apex Guard exists for one purpose — to crush challengers before they ever lay eyes on Viktor's Zonda F. Turn back.",
+	"ch11_m1_d5": "Zane just deployed his V12 vanguard along the southern cliffs. Head east to P2 Coral Cliff Drive — Vex is waiting on foot to ambush their patrol.",
+
+	"ch11_m2_title": "CH 11-2: CORAL CLIFF ROAR (P2)",
+	"ch11_m2_stage_meet": "Walk up to Vex on P2 Coral Cliff Drive",
+	"ch11_m2_d1": "Apex Guard's Murcielago LP640 interceptors hold court right here on P2 Coral Cliff Drive. They think no street build can match Italian V12 thunder on coastal corners.",
+	"ch11_m2_d2": "Drop a 1,550-point drift combo across the cliff avenue to lure their V12 vanguard onto the grid — then beat his Murcielago in the rain!",
+	"ch11_m2_d3": "Daring to challenge Apex Guard on Coral Cliff?! Line up next to my V12 Murcielago LP640 — nobody breaches Viktor's western wall!",
+	"ch11_m2_d4": "That V12 pulls hard above 300 km/h — nail every apex and fire your NOS coming out of the southern bends!",
+	"ch11_m2_d5": "You just outran a Murcielago LP640! Detective Vance just flagged an Apex Guard security blackout in P3 Southern Ridge Estates — head east fast.",
+
+	"ch11_m3_title": "CH 11-3: RIDGE LOCKDOWN (P3)",
+	"ch11_m3_stage_meet": "Meet Det. Vance at P3 Southern Ridge Estates",
+	"ch11_m3_d1": "We're at the edge of Viktor's inner fortress now. Zane's Apex Guard planted five armored chase-override beacons across P3 Southern Ridge Estates to hijack police dispatch.",
+	"ch11_m3_d2": "Tear down all five relays before they lock the peninsula bridges. Even my best South Island units are caught in their trap — once you move, expect relentless 3-star heat.",
+	"ch11_m3_d3": "Sweep all five P3 relays at full speed, then blast along the southern ridge expressways to break the 3-star pursuit!",
+	"ch11_m3_d4": "You shut down Zane's override grid and still outran my entire division... Listen kid — finish Zane, and end Viktor's Syndicate once and for all.",
+	"ch11_m3_d5": "Three zones shaken, one left. Meet me at P4 Sunset Peninsula — Zane's top lieutenant Kai is waiting in a heavy storm with a full-spec Nissan GT-R R35.",
+
+	"ch11_m4_title": "CH 11-4: SUNSET APEX STORM (P4)",
+	"ch11_m4_stage_meet": "Meet Elena on P4 Sunset Peninsula",
+	"ch11_m4_d1": "A violent ocean squall just hit P4 Sunset Peninsula, and Kai brought Zane's twin-turbo GT-R R35 to lock down the gateway to Viktor's Grand Outlaw Circuit.",
+	"ch11_m4_d2": "Zane engineered this GT-R R35 to launch through heavy rain at 385 km/h. Show me if your machine can survive Apex Guard's finest!",
+	"ch11_m4_d3": "Kai defeated in torrential rain?! Unbelievable... Survive my 4-Zone Peninsula Gauntlet and I'll bring my custom GT-R R35 to the Showdown myself.",
+	"ch11_m4_d4": "Zane finally stepped onto the grid! Head back to the P2/P3 Peninsula Gate and talk to me on foot — one last gauntlet before Viktor!",
+
+	"ch11_m5_title": "CH 11-5: APEX GUARD GAUNTLET (PRE-BOSS)",
+	"ch11_m5_stage_meet": "Talk to Vex on foot at the P2/P3 Peninsula Gate",
+	"ch11_m5_d1": "Zane sealed off the entire western peninsula — a ruthless midnight sprint across P3 Southern Ridge, P4 Sunset Peninsula, P2 Coral Cliff, and P1 Lighthouse Cape.",
+	"ch11_m5_d2": "Smash all six peninsula checkpoints nonstop and shake the 3-star police swarm at the finish. Then push all 4 zones to 100% and take down Commander Zane 1v1!",
+	"ch11_m5_d3": "You shattered my entire Apex Guard perimeter with 3-star heat right on your bumper... Respect. Max your turf to 100% and meet my GT-R R35 at the Showdown!",
+	"ch11_m5_d4": "Chapter 11 storyline complete! Top up any zone under 100% in your STORY tab, beat Boss Zane's GT-R R35, and prepare for the Grand Finale — Chapter 12 against Viktor & his Pagani Zonda F!",
+
+	"ch11_s1_title": "SIDE 31: CORAL CLIFF CERAMIC BRAKES (P2)",
+	"ch11_s1_d1": "Got a rush crate of carbon-ceramic V12 brake kits waiting on P2 Coral Cliff Drive. Loop the coastal avenues fast for huge Act 4 cash and extra P2 turf!",
+	"ch11_s2_title": "SIDE 32: SOUTHERN RIDGE TIME ATTACK (P3)",
+	"ch11_s2_d1": "My peninsula spotters cleared P3 Southern Ridge Estates for an all-out supercar sprint. Beat Apex Guard's record time to claim more P3 territory!",
+	"ch11_s3_title": "SIDE 33: SUNSET PENINSULA DRIFT KING (P4)",
+	"ch11_s3_d1": "High-stakes Syndicate spectators are watching P4 Sunset Peninsula tonight. Drop a 1,520-point drift combo and win over their tarmac!"
 }
 
 const DICT_MS: Dictionary = {
@@ -2417,7 +2468,58 @@ const DICT_MS: Dictionary = {
 	"ch10_s2_title": "MISI KECIL 29: PECUT MASA LAGUN BIRU (B7)",
 	"ch10_s2_d1": "Pemerhati resort aku sudah kosongkan lebuh raya luar Lagun Biru B7 untuk pecutan laju. Pecahkan rekod masa Showdown Kings untuk rampas lebih banyak wilayah B7!",
 	"ch10_s3_title": "MISI KECIL 30: DRIFT MARINA TELUK TIMUR (B8)",
-	"ch10_s3_d1": "Peminat supercar sedang membanjiri Marina Teluk Timur B8 malam ni. Tunjukkan kombo 1,420 mata drift dan rampas tumpuan pesisir Dante!"
+	"ch10_s3_d1": "Peminat supercar sedang membanjiri Marina Teluk Timur B8 malam ni. Tunjukkan kombo 1,420 mata drift dan rampas tumpuan pesisir Dante!",
+	# Fasa S5b: Akta 4 · Kempen Penuh Bab 11 (Apex Guard — Boss Zane, Murcielago LP640 & GT-R R35)
+	"ch11_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch11_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch11_role_boss": "KOMANDER APEX GUARD",
+	"ch11_role_vanguard": "PENGAWAL HADAPAN APEX GUARD (MURCIELAGO V12)",
+	"ch11_role_kai": "ORANG KANAN APEX GUARD (GT-R R35)",
+
+	"ch11_m1_title": "BAB 11-1: PENGAWAL TANJUNG (P1)",
+	"ch11_m1_stage_meet": "Temui Elena di Tanjung Rumah Api Barat Daya P1",
+	"ch11_m1_d1": "Dante sudah tumbang, dan kini tinggal dua nama saja lagi antara kau dan Mahkota Asfalt — perisai peribadi Viktor iaitu Zane, bersama divisyen supercar elit Apex Guard.",
+	"ch11_m1_d2": "Mereka meronda seluruh barat Semenanjung Selatan dari Tanjung Rumah Api P1 dan Tebing Karang P2 hingga Semenanjung Senja P4 dengan Murcielago V12 dan GT-R R35 twin-turbo.",
+	"ch11_m1_d3": "Kita pecahkan barisan luar mereka sekarang! Redah litar tengah malam Tanjung Rumah Api P1 dan gegarkan penggera Zane.",
+	"ch11_m1_d4": "Jadi kaulah orang luar yang sapu sepuluh krew? Apex Guard aku wujud untuk satu tujuan — lenyekkan pencabar sebelum sempat pandang Zonda F milik Viktor. Berpatah balik.",
+	"ch11_m1_d5": "Zane baru kerahkan barisan V12 dia sepanjang tebing selatan. Bergerak ke timur di Laluan Tebing Karang P2 — Vex sedang tunggu secara jalan kaki untuk serang hendap peronda mereka.",
+
+	"ch11_m2_title": "BAB 11-2: GURUH TEBING KARANG (P2)",
+	"ch11_m2_stage_meet": "Berjalan kaki temui Vex di Laluan Tebing Karang P2",
+	"ch11_m2_d1": "Skuad pemintas Murcielago LP640 milik Apex Guard berkumpul di Laluan Tebing Karang P2 ni. Mereka yakin tiada kereta jalanan mampu tandingi guruh V12 Itali di selekoh pantai.",
+	"ch11_m2_d2": "Catat kombo 1,550 mata drift di laluan tebing untuk pancing pengawal V12 mereka turun — lepas tu kalahkan Murcielago dia dalam hujan!",
+	"ch11_m2_d3": "Berani kau cabar Apex Guard di Tebing Karang?! Masuk petak mula sebelah Murcielago LP640 V12 aku — tiada siapa boleh tembus dinding barat Viktor!",
+	"ch11_m2_d4": "Enjin V12 tu sangat buas atas 300 km/j — ambil setiap apeks tepat dan tekan NOS habis masa keluar selekoh selatan!",
+	"ch11_m2_d5": "Kau baru tumpaskan Murcielago LP640! Detektif Vance baru kesan gangguan keselamatan Apex Guard di Estet Permatang Selatan P3 — gerak ke timur cepat.",
+
+	"ch11_m3_title": "BAB 11-3: SEKATAN PERMATANG (P3)",
+	"ch11_m3_stage_meet": "Temui Det. Vance di Estet Permatang Selatan P3",
+	"ch11_m3_d1": "Kita sudah di ambang kubu dalaman Viktor sekarang. Apex Guard milik Zane pasang lima suar pemintas berperisai merata di Estet Permatang Selatan P3 untuk godam saluran polis.",
+	"ch11_m3_d2": "Tumbangkan kelima-lima suar tu sebelum mereka kunci jambatan semenanjung. Unit terbaik Pulau Selatan aku pun terperangkap dalam sistem mereka — bersedia untuk kejaran 3 bintang tanpa henti.",
+	"ch11_m3_d3": "Sapu pantas lima titik P3 habis-habisan, lepas tu pecut di lebuh raya permatang selatan untuk loloskan diri dari polis 3 bintang!",
+	"ch11_m3_d4": "Kau matikan jaringan godam Zane dan tetap bolos daripada seluruh divisyen aku... Dengar sini — selesaikan Zane, dan tamatkan Sindiket Viktor sampai ke akar.",
+	"ch11_m3_d5": "Tiga zon sudah goyah, tinggal satu saja lagi. Jumpa aku di Semenanjung Senja P4 — orang kanan Zane bernama Kai sedang menunggu dalam ribut dengan Nissan GT-R R35 talaan penuh.",
+
+	"ch11_m4_title": "BAB 11-4: RIBUT SEMENANJUNG SENJA (P4)",
+	"ch11_m4_stage_meet": "Temui Elena di Semenanjung Senja P4",
+	"ch11_m4_d1": "Ribut laut ganas baru melanda Semenanjung Senja P4, dan Kai bawa GT-R R35 twin-turbo milik Zane untuk tutup laluan masuk ke Litar Mega Outlaw Viktor.",
+	"ch11_m4_d2": "Zane tala GT-R R35 ni untuk meluncur dalam hujan lebat pada 385 km/j. Tunjukkan jentera kau mampu bertahan menentang yang terbaik dalam Apex Guard!",
+	"ch11_m4_d3": "Kai tewas dalam hujan lebat?! Sukar dipercaya... Lepasi Ujian Semenanjung 4 Zon aku dan aku sendiri bawa GT-R R35 khas aku turun 1v1.",
+	"ch11_m4_d4": "Zane akhirnya sahut cabaran! Balik ke Gerbang Semenanjung P2/P3 dan jumpa aku secara jalan kaki — satu ujian terakhir sebelum berdepan Viktor!",
+
+	"ch11_m5_title": "BAB 11-5: UJIAN APEX GUARD (PRA-BOSS)",
+	"ch11_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Gerbang P2/P3",
+	"ch11_m5_d1": "Zane kunci seluruh semenanjung barat — pecutan tengah malam ganas merentasi Permatang Selatan P3, Semenanjung Senja P4, Tebing Karang P2, dan Tanjung Rumah Api P1.",
+	"ch11_m5_d2": "Redah kesemua enam checkpoint semenanjung tanpa henti dan loloskan diri dari kepungan polis 3 bintang di penamat. Lepas tu cukupkan semua 4 zon ke 100% dan tumbangkan Komander Zane 1v1!",
+	"ch11_m5_d3": "Kau pecahkan seluruh benteng Apex Guard sambil dikejar polis 3 bintang rapat di belakang... Tabik. Cukupkan wilayah ke 100% dan temui GT-R R35 aku di Pertarungan Boss!",
+	"ch11_m5_d4": "Jalan cerita Bab 11 selesai! Cukupkan mana-mana zon bawah 100% di tab CERITA, kalahkan GT-R R35 milik Boss Zane, dan bersedia untuk Grand Finale — Bab 12 menentang Viktor & Pagani Zonda F!",
+
+	"ch11_s1_title": "MISI KECIL 31: BREK SERAMIK KARANG (P2)",
+	"ch11_s1_d1": "Ada peti kit brek karbon-seramik V12 menunggu di Laluan Tebing Karang P2. Pusing bulevar pantai pantas untuk bayaran lumayan Akta 4 dan tambah wilayah P2!",
+	"ch11_s2_title": "MISI KECIL 32: PECUT MASA PERMATANG (P3)",
+	"ch11_s2_d1": "Pemerhati semenanjung aku sudah kosongkan Estet Permatang Selatan P3 untuk pecutan supercar penuh. Pecahkan rekod masa Apex Guard untuk rampas lebih banyak wilayah P3!",
+	"ch11_s3_title": "MISI KECIL 33: RAJA DRIFT SENJA (P4)",
+	"ch11_s3_d1": "Penonton taruhan tinggi Sindiket sedang berkumpul di Semenanjung Senja P4 malam ni. Tunjukkan kombo 1,520 mata drift dan tawan laluan mereka!"
 }
 
 
