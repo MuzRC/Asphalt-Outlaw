@@ -6,8 +6,13 @@ signal data_changed
 signal cash_changed(new_cash: int, delta_amount: int)
 signal language_changed(new_lang: String)
 signal story_changed
+signal profile_changed
+signal slot_changed(slot_idx: int)
 
 const SAVE_FILE_PATH: String = "user://save_data.json"
+const SAVE_META_PATH: String = "user://save_slots_meta.json"
+const SAVE_SLOT_PREFIX: String = "user://save_slot_"
+const MAX_SAVE_SLOTS: int = 3
 # Patch 6.25 one-time reset for pre-schema-2 saves.
 # DO NOT increment SAVE_SCHEMA_VERSION in future patches — preserve user saves going forward!
 const SAVE_SCHEMA_VERSION: int = 2
@@ -70,6 +75,20 @@ var story_defeated_bosses: Array[String] = []
 var turf_zones: Dictionary = {} # zone_id (e.g. "S4") -> int (0..100)
 var story_completed_campaign: bool = false
 
+# Phase P1a: 3-Slot Save System, Player Profile, Career Stats & Last World Resume State
+var active_slot: int = 1
+var player_name: String = "OUTLAW"
+var avatar_color_idx: int = 0
+var total_playtime_sec: float = 0.0
+var total_km_driven: float = 0.0
+var top_speed_kmh: float = 0.0
+var last_saved_at: String = ""
+var has_last_world_pos: bool = false
+var last_world_pos: Vector3 = WorldMapData.PLAYER_HOUSE_SPAWN
+var last_world_yaw: float = WorldMapData.PLAYER_HOUSE_YAW
+var last_world_zone: String = "S4"
+var last_weather_mode: int = -1
+
 # Hidden Dev Mode session-only cheat flags (not saved to save_data.json)
 var dev_mode_unlocked: bool = false
 var cheat_god_mode: bool = false
@@ -78,6 +97,8 @@ var cheat_unlimited_nos: bool = false
 
 
 func _ready() -> void:
+	_load_slots_meta()
+	_migrate_legacy_save_if_needed()
 	load_save()
 
 
@@ -119,6 +140,17 @@ func _reset_to_fresh_save() -> void:
 	story_defeated_bosses.clear()
 	turf_zones.clear()
 	story_completed_campaign = false
+	player_name = "OUTLAW"
+	avatar_color_idx = 0
+	total_playtime_sec = 0.0
+	total_km_driven = 0.0
+	top_speed_kmh = 0.0
+	last_saved_at = ""
+	has_last_world_pos = false
+	last_world_pos = WorldMapData.PLAYER_HOUSE_SPAWN
+	last_world_yaw = WorldMapData.PLAYER_HOUSE_YAW
+	last_world_zone = "S4"
+	last_weather_mode = -1
 	get_car_custom(CarDatabase.DEFAULT_CAR_ID)
 	car_healths[CarDatabase.DEFAULT_CAR_ID] = 100.0
 
@@ -676,10 +708,364 @@ func get_active_visual_config() -> Dictionary:
 	return out
 
 
+# ==============================================================================
+# PHASE P1a — 3-SLOT SAVE SYSTEM, PLAYER PROFILE, CAREER STATS & LAST LOCATION
+# ==============================================================================
+static func get_avatar_colors() -> Array[Color]:
+	var out: Array[Color] = [
+		Color(0.98, 0.52, 0.14), # Outlaw Orange
+		Color(0.18, 0.88, 0.98), # Street Cyan
+		Color(0.24, 0.94, 0.52), # Drift Green
+		Color(0.96, 0.24, 0.62), # Neon Magenta
+		Color(0.98, 0.80, 0.18), # Apex Gold
+		Color(0.46, 0.58, 1.00)  # Midnight Blue
+	]
+	return out
+
+
+func get_slot_file_path(slot_idx: int = -1) -> String:
+	var idx: int = clampi(active_slot if slot_idx < 0 else slot_idx, 1, MAX_SAVE_SLOTS)
+	return "%s%d.json" % [SAVE_SLOT_PREFIX, idx]
+
+
+func slot_exists(slot_idx: int) -> bool:
+	return FileAccess.file_exists(get_slot_file_path(slot_idx))
+
+
+func _load_slots_meta() -> void:
+	active_slot = 1
+	if not FileAccess.file_exists(SAVE_META_PATH):
+		return
+	var f: FileAccess = FileAccess.open(SAVE_META_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) == TYPE_DICTIONARY:
+		var d: Dictionary = parsed as Dictionary
+		active_slot = clampi(int(d.get("active_slot", 1)), 1, MAX_SAVE_SLOTS)
+
+
+func _save_slots_meta() -> void:
+	var f: FileAccess = FileAccess.open(SAVE_META_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	var meta: Dictionary = {
+		"active_slot": clampi(active_slot, 1, MAX_SAVE_SLOTS)
+	}
+	f.store_string(JSON.stringify(meta, "\t"))
+	f.close()
+
+
+func _migrate_legacy_save_if_needed() -> void:
+	var slot1_path: String = get_slot_file_path(1)
+	if FileAccess.file_exists(slot1_path):
+		return
+	if not FileAccess.file_exists(SAVE_FILE_PATH):
+		return
+	var f_in: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.READ)
+	if f_in == null:
+		return
+	var raw_txt: String = f_in.get_as_text()
+	f_in.close()
+	var parsed: Variant = JSON.parse_string(raw_txt)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	var f_out: FileAccess = FileAccess.open(slot1_path, FileAccess.WRITE)
+	if f_out == null:
+		return
+	f_out.store_string(raw_txt)
+	f_out.close()
+	active_slot = 1
+	_save_slots_meta()
+
+
+func _sanitize_callsign(raw_name: String) -> String:
+	var clean: String = raw_name.strip_edges()
+	if clean == "":
+		return "OUTLAW"
+	if clean.length() > 18:
+		clean = clean.substr(0, 18)
+	return clean
+
+
+func set_player_profile(new_name: String, color_idx: int = -1, persist: bool = true) -> void:
+	player_name = _sanitize_callsign(new_name)
+	if color_idx >= 0:
+		avatar_color_idx = posmod(color_idx, get_avatar_colors().size())
+	if persist:
+		save_game()
+	emit_signal("profile_changed")
+	emit_signal("data_changed")
+
+
+func get_player_rank_key(chapter_val: int = -1, campaign_done: bool = false) -> String:
+	var ch: int = get_story_chapter() if chapter_val < 0 else clampi(chapter_val, 1, STORY_MAX_CHAPTER)
+	var done_all: bool = story_completed_campaign if chapter_val < 0 else campaign_done
+	if done_all:
+		return "rank_apex_king"
+	if ch >= 11:
+		return "rank_syndicate_legend"
+	if ch >= 9:
+		return "rank_bay_phantom"
+	if ch >= 7:
+		return "rank_touge_master"
+	if ch >= 5:
+		return "rank_highway_outlaw"
+	if ch >= 3:
+		return "rank_midnight_runner"
+	if ch == 2:
+		return "rank_harbor_challenger"
+	return "rank_street_rookie"
+
+
+static func format_playtime(sec_val: float) -> String:
+	var total_min: int = maxi(int(floor(sec_val / 60.0)), 0)
+	var hrs: int = int(total_min / 60)
+	var mins: int = total_min % 60
+	return Loc.t("prof_playtime_fmt") % [hrs, mins]
+
+
+func record_world_session_stats(dt_sec: float, dist_km: float, cur_speed_kmh: float) -> void:
+	if dt_sec > 0.0 and dt_sec < 2.0:
+		total_playtime_sec += dt_sec
+	if dist_km > 0.0 and dist_km < 0.5:
+		total_km_driven += dist_km
+	if cur_speed_kmh > top_speed_kmh and cur_speed_kmh < 700.0:
+		top_speed_kmh = cur_speed_kmh
+
+
+func _is_position_safe_for_resume(pos: Vector3) -> bool:
+	if pos.y < -0.5 or pos.y > 70.0:
+		return false
+	if WorldMapData.is_out_of_bounds(pos):
+		return false
+	if WorldMapData.is_in_strait_water(pos):
+		return false
+	return true
+
+
+func save_world_resume_state(pos: Vector3, yaw: float, weather_mode: int, car_hp: float, persist: bool = true) -> bool:
+	set_car_health(selected_car_id, car_hp, false)
+	if _is_position_safe_for_resume(pos):
+		has_last_world_pos = true
+		last_world_pos = Vector3(pos.x, maxf(pos.y, 0.36), pos.z)
+		last_world_yaw = yaw
+		last_world_zone = WorldMapData.get_zone_name(pos)
+		last_weather_mode = posmod(weather_mode, GameConfig.WEATHER_COUNT)
+	if persist:
+		save_game()
+	return has_last_world_pos
+
+
+func get_safe_resume_transform() -> Dictionary:
+	if has_last_world_pos and _is_position_safe_for_resume(last_world_pos):
+		var res_ok: Dictionary = {
+			"pos": Vector3(last_world_pos.x, maxf(last_world_pos.y, 0.36), last_world_pos.z),
+			"yaw": last_world_yaw,
+			"resumed": true,
+			"weather": last_weather_mode
+		}
+		return res_ok
+	var fallback: Dictionary = {
+		"pos": WorldMapData.PLAYER_HOUSE_SPAWN,
+		"yaw": WorldMapData.PLAYER_HOUSE_YAW,
+		"resumed": false,
+		"weather": -1
+	}
+	return fallback
+
+
+func clear_last_world_pos() -> void:
+	has_last_world_pos = false
+	last_world_pos = WorldMapData.PLAYER_HOUSE_SPAWN
+	last_world_yaw = WorldMapData.PLAYER_HOUSE_YAW
+	last_world_zone = "S4"
+	last_weather_mode = -1
+
+
+func _level_from_xp_value(xp_val: int) -> int:
+	var clean_xp: int = maxi(xp_val, 0)
+	var lvl: int = 1
+	for i: int in range(1, _level_xp_thresholds.size()):
+		if clean_xp >= _level_xp_thresholds[i]:
+			lvl = i + 1
+		else:
+			break
+	return clampi(lvl, 1, MAX_LEVEL)
+
+
+func get_slot_summary(slot_idx: int) -> Dictionary:
+	var idx: int = clampi(slot_idx, 1, MAX_SAVE_SLOTS)
+	if idx == active_slot:
+		var active_out: Dictionary = {
+			"slot": idx,
+			"exists": true,
+			"is_active": true,
+			"player_name": player_name,
+			"avatar_color_idx": avatar_color_idx,
+			"level": get_level(),
+			"cash": cash,
+			"story_chapter": get_story_chapter(),
+			"story_completed_campaign": story_completed_campaign,
+			"conquered_zones": get_total_conquered_zones(),
+			"bosses_defeated": story_defeated_bosses.size(),
+			"owned_cars_count": owned_cars.size(),
+			"selected_car_id": selected_car_id,
+			"playtime_sec": total_playtime_sec,
+			"total_km": total_km_driven,
+			"top_speed_kmh": top_speed_kmh,
+			"last_saved_at": last_saved_at,
+			"last_world_zone": last_world_zone
+		}
+		return active_out
+
+	var path: String = get_slot_file_path(idx)
+	if not FileAccess.file_exists(path):
+		var empty_out: Dictionary = {
+			"slot": idx,
+			"exists": false,
+			"is_active": false,
+			"player_name": "",
+			"avatar_color_idx": (idx - 1) % get_avatar_colors().size(),
+			"level": 1,
+			"cash": 2500,
+			"story_chapter": 1,
+			"story_completed_campaign": false,
+			"conquered_zones": 0,
+			"bosses_defeated": 0,
+			"owned_cars_count": 1,
+			"selected_car_id": CarDatabase.DEFAULT_CAR_ID,
+			"playtime_sec": 0.0,
+			"total_km": 0.0,
+			"top_speed_kmh": 0.0,
+			"last_saved_at": "",
+			"last_world_zone": ""
+		}
+		return empty_out
+
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {"slot": idx, "exists": false, "is_active": false}
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {"slot": idx, "exists": false, "is_active": false}
+
+	var d: Dictionary = parsed as Dictionary
+	var conq: int = 0
+	var raw_t: Variant = d.get("turf_zones", {})
+	if typeof(raw_t) == TYPE_DICTIONARY:
+		var td: Dictionary = raw_t as Dictionary
+		for tk: Variant in td.keys():
+			if int(td[tk]) >= 100:
+				conq += 1
+
+	var bosses_cnt: int = 0
+	var raw_b: Variant = d.get("story_defeated_bosses", [])
+	if typeof(raw_b) == TYPE_ARRAY:
+		bosses_cnt = (raw_b as Array).size()
+
+	var owned_cnt: int = 1
+	var raw_o: Variant = d.get("owned_cars", [])
+	if typeof(raw_o) == TYPE_ARRAY:
+		owned_cnt = maxi((raw_o as Array).size(), 1)
+
+	var out: Dictionary = {
+		"slot": idx,
+		"exists": true,
+		"is_active": false,
+		"player_name": _sanitize_callsign(str(d.get("player_name", "OUTLAW"))),
+		"avatar_color_idx": posmod(int(d.get("avatar_color_idx", 0)), get_avatar_colors().size()),
+		"level": _level_from_xp_value(int(d.get("xp", 0))),
+		"cash": maxi(int(d.get("cash", 2500)), 0),
+		"story_chapter": clampi(int(d.get("story_chapter", 1)), 1, STORY_MAX_CHAPTER),
+		"story_completed_campaign": bool(d.get("story_completed_campaign", false)),
+		"conquered_zones": conq,
+		"bosses_defeated": bosses_cnt,
+		"owned_cars_count": owned_cnt,
+		"selected_car_id": str(d.get("selected_car_id", CarDatabase.DEFAULT_CAR_ID)),
+		"playtime_sec": maxf(float(d.get("total_playtime_sec", 0.0)), 0.0),
+		"total_km": maxf(float(d.get("total_km_driven", 0.0)), 0.0),
+		"top_speed_kmh": maxf(float(d.get("top_speed_kmh", 0.0)), 0.0),
+		"last_saved_at": str(d.get("last_saved_at", "")),
+		"last_world_zone": str(d.get("last_world_zone", ""))
+	}
+	return out
+
+
+func select_slot(slot_idx: int, create_if_empty: bool = true) -> bool:
+	var target_slot: int = clampi(slot_idx, 1, MAX_SAVE_SLOTS)
+	if not create_if_empty and not slot_exists(target_slot):
+		return false
+	var prev_lang: String = language
+	active_slot = target_slot
+	_save_slots_meta()
+	if not slot_exists(active_slot):
+		_reset_to_fresh_save()
+		language = prev_lang
+		Loc.set_lang(language)
+		save_game()
+	else:
+		load_save()
+	emit_signal("slot_changed", active_slot)
+	emit_signal("profile_changed")
+	emit_signal("story_changed")
+	emit_signal("cash_changed", cash, 0)
+	emit_signal("data_changed")
+	return true
+
+
+func start_new_slot_game(slot_idx: int, callsign: String = "OUTLAW", color_idx: int = 0) -> void:
+	var keep_lang: String = language
+	active_slot = clampi(slot_idx, 1, MAX_SAVE_SLOTS)
+	_save_slots_meta()
+	_reset_to_fresh_save()
+	language = "ms" if keep_lang == "ms" else "en"
+	Loc.set_lang(language)
+	player_name = _sanitize_callsign(callsign)
+	avatar_color_idx = posmod(color_idx, get_avatar_colors().size())
+	save_game()
+	emit_signal("slot_changed", active_slot)
+	emit_signal("profile_changed")
+	emit_signal("story_changed")
+	emit_signal("cash_changed", cash, 0)
+	emit_signal("data_changed")
+
+
+func delete_slot(slot_idx: int) -> void:
+	var target: int = clampi(slot_idx, 1, MAX_SAVE_SLOTS)
+	var path: String = get_slot_file_path(target)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	if target == active_slot:
+		var keep_lang: String = language
+		_reset_to_fresh_save()
+		language = "ms" if keep_lang == "ms" else "en"
+		Loc.set_lang(language)
+		save_game()
+		emit_signal("story_changed")
+		emit_signal("cash_changed", cash, 0)
+	emit_signal("profile_changed")
+	emit_signal("data_changed")
+
+
 func save_game() -> void:
+	last_saved_at = Time.get_datetime_string_from_system(false, true).substr(0, 16)
 	var payload: Dictionary = {
 		"save_schema_version": SAVE_SCHEMA_VERSION,
 		"language": language,
+		"player_name": player_name,
+		"avatar_color_idx": avatar_color_idx,
+		"total_playtime_sec": snappedf(total_playtime_sec, 0.1),
+		"total_km_driven": snappedf(total_km_driven, 0.01),
+		"top_speed_kmh": snappedf(top_speed_kmh, 0.1),
+		"last_saved_at": last_saved_at,
+		"has_last_world_pos": has_last_world_pos,
+		"last_world_pos": {"x": snappedf(last_world_pos.x, 0.01), "y": snappedf(last_world_pos.y, 0.01), "z": snappedf(last_world_pos.z, 0.01)},
+		"last_world_yaw": snappedf(last_world_yaw, 0.001),
+		"last_world_zone": last_world_zone,
+		"last_weather_mode": last_weather_mode,
 		"cash": cash,
 		"xp": xp,
 		"owned_cars": owned_cars,
@@ -694,26 +1080,29 @@ func save_game() -> void:
 		"turf_zones": turf_zones,
 		"story_completed_campaign": story_completed_campaign
 	}
-	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.WRITE)
+	var slot_path: String = get_slot_file_path(active_slot)
+	var f: FileAccess = FileAccess.open(slot_path, FileAccess.WRITE)
 	if f == null:
 		return
 	f.store_string(JSON.stringify(payload, "\t"))
 	f.close()
+	_save_slots_meta()
 
 
 func load_save() -> void:
-	if not FileAccess.file_exists(SAVE_FILE_PATH):
+	var slot_path: String = get_slot_file_path(active_slot)
+	if not FileAccess.file_exists(slot_path):
 		_reset_to_fresh_save()
 		save_game()
 		return
-	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.READ)
+	var f: FileAccess = FileAccess.open(slot_path, FileAccess.READ)
 	if f == null:
 		_reset_to_fresh_save()
 		return
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	f.close()
 	if typeof(parsed) != TYPE_DICTIONARY:
-		DirAccess.remove_absolute(SAVE_FILE_PATH)
+		DirAccess.remove_absolute(slot_path)
 		_reset_to_fresh_save()
 		save_game()
 		return
@@ -721,7 +1110,7 @@ func load_save() -> void:
 	var data: Dictionary = parsed as Dictionary
 	var file_schema: int = int(data.get("save_schema_version", 1))
 	if file_schema < SAVE_SCHEMA_VERSION:
-		DirAccess.remove_absolute(SAVE_FILE_PATH)
+		DirAccess.remove_absolute(slot_path)
 		_reset_to_fresh_save()
 		save_game()
 		return
@@ -818,6 +1207,31 @@ func load_save() -> void:
 			var z_key: String = str(tk).strip_edges().to_upper()
 			if z_key != "":
 				turf_zones[z_key] = clampi(int(t_dict[tk]), 0, 100)
+
+	player_name = _sanitize_callsign(str(data.get("player_name", "OUTLAW")))
+	avatar_color_idx = posmod(int(data.get("avatar_color_idx", 0)), get_avatar_colors().size())
+	total_playtime_sec = maxf(float(data.get("total_playtime_sec", 0.0)), 0.0)
+	total_km_driven = maxf(float(data.get("total_km_driven", 0.0)), 0.0)
+	top_speed_kmh = maxf(float(data.get("top_speed_kmh", 0.0)), 0.0)
+	last_saved_at = str(data.get("last_saved_at", ""))
+	has_last_world_pos = bool(data.get("has_last_world_pos", false))
+	last_world_yaw = float(data.get("last_world_yaw", WorldMapData.PLAYER_HOUSE_YAW))
+	last_world_zone = str(data.get("last_world_zone", "S4"))
+	last_weather_mode = int(data.get("last_weather_mode", -1))
+
+	last_world_pos = WorldMapData.PLAYER_HOUSE_SPAWN
+	var raw_pos: Variant = data.get("last_world_pos", null)
+	if typeof(raw_pos) == TYPE_DICTIONARY:
+		var pd: Dictionary = raw_pos as Dictionary
+		var cand_p := Vector3(
+			float(pd.get("x", WorldMapData.PLAYER_HOUSE_SPAWN.x)),
+			float(pd.get("y", WorldMapData.PLAYER_HOUSE_SPAWN.y)),
+			float(pd.get("z", WorldMapData.PLAYER_HOUSE_SPAWN.z))
+		)
+		if _is_position_safe_for_resume(cand_p):
+			last_world_pos = cand_p
+		else:
+			has_last_world_pos = false
 
 	if migrated:
 		save_game()

@@ -259,6 +259,10 @@ var _lbl_home_sub: Label
 var _btn_home_garage: Button
 var _btn_home_night: Button
 var _btn_home_close: Button
+var _btn_home_save: Button
+var _lbl_set_save_row: Label
+var _btn_set_save_now: Button
+var _btn_set_quick_resume: Button
 
 # Patch 6.28b: Spontaneous Highway Race Challenge Pop-up Button
 var _btn_spont_challenge: Button
@@ -689,6 +693,57 @@ func _ensure_accel_row() -> void:
 	row.add_child(btn_accel_auto)
 
 
+func _ensure_save_resume_row() -> void:
+	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var existing: HBoxContainer = vbox.get_node_or_null("SaveResumeRow") as HBoxContainer
+	if existing != null:
+		_lbl_set_save_row = existing.get_node_or_null("Lbl") as Label
+		_btn_set_save_now = existing.get_node_or_null("BtnSaveNow") as Button
+		_btn_set_quick_resume = existing.get_node_or_null("BtnQuickResume") as Button
+		return
+
+	var row := HBoxContainer.new()
+	row.name = "SaveResumeRow"
+	row.add_theme_constant_override("separation", 10)
+	vbox.add_child(row)
+	var upd_node: Node = vbox.get_node_or_null("UpdateRow")
+	if upd_node != null:
+		vbox.move_child(row, upd_node.get_index())
+
+	_lbl_set_save_row = Label.new()
+	_lbl_set_save_row.name = "Lbl"
+	_lbl_set_save_row.custom_minimum_size = Vector2(230, 0)
+	_lbl_set_save_row.add_theme_font_size_override("font_size", 19)
+	_lbl_set_save_row.text = Loc.t("set_save_label")
+	row.add_child(_lbl_set_save_row)
+
+	_btn_set_save_now = Button.new()
+	_btn_set_save_now.name = "BtnSaveNow"
+	_btn_set_save_now.custom_minimum_size = Vector2(180, 44)
+	_btn_set_save_now.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_set_save_now.focus_mode = Control.FOCUS_NONE
+	_btn_set_save_now.add_theme_font_size_override("font_size", 16)
+	_btn_set_save_now.text = Loc.t("set_btn_save_now")
+	var save_sb: StyleBoxFlat = _make_flat_style(Color(0.08, 0.46, 0.26, 0.94), Color(0.36, 0.94, 0.60, 0.90), 10, 2)
+	_btn_set_save_now.add_theme_stylebox_override("normal", save_sb)
+	_btn_set_save_now.add_theme_stylebox_override("hover", save_sb)
+	_btn_set_save_now.add_theme_stylebox_override("pressed", save_sb)
+	_btn_set_save_now.pressed.connect(_on_manual_save_pressed)
+	row.add_child(_btn_set_save_now)
+
+	_btn_set_quick_resume = Button.new()
+	_btn_set_quick_resume.name = "BtnQuickResume"
+	_btn_set_quick_resume.custom_minimum_size = Vector2(200, 44)
+	_btn_set_quick_resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_set_quick_resume.focus_mode = Control.FOCUS_NONE
+	_btn_set_quick_resume.add_theme_font_size_override("font_size", 15)
+	_btn_set_quick_resume.text = Loc.t("set_quick_resume_off")
+	_btn_set_quick_resume.pressed.connect(_on_toggle_quick_resume)
+	row.add_child(_btn_set_quick_resume)
+
+
 func _ensure_settings_tabs() -> void:
 	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
 	if vbox == null:
@@ -731,7 +786,7 @@ func _select_settings_tab(tab_idx: int) -> void:
 	var vbox: VBoxContainer = get_node_or_null("SettingsOverlay/CenterBox/SettingsPanel/Margin/VBox") as VBoxContainer
 	if vbox != null:
 		var ctrl_rows: Array[String] = ["LangRow", "CtrlRow", "AccelRow", "SensRow", "ReturnRow"]
-		var world_rows: Array[String] = ["GfxRow", "AudioRow", "TrafficRow", "WeatherRow", "UpdateRow"]
+		var world_rows: Array[String] = ["GfxRow", "AudioRow", "TrafficRow", "WeatherRow", "SaveResumeRow", "UpdateRow"]
 		for rname: String in ctrl_rows:
 			var rn: Control = vbox.get_node_or_null(rname) as Control
 			if rn != null:
@@ -1567,6 +1622,7 @@ func _ready() -> void:
 	_ensure_lang_row()
 	_ensure_ctrl_row()
 	_ensure_accel_row()
+	_ensure_save_resume_row()
 	_ensure_settings_tabs()
 	_apply_spacious_ui_theme()
 	_select_settings_tab(0)
@@ -1723,6 +1779,10 @@ func _apply_static_texts() -> void:
 	lbl_set_audio.text = Loc.t("set_audio_label")
 	lbl_set_traffic.text = Loc.t("set_traffic_label")
 	lbl_set_weather.text = Loc.t("set_weather_label")
+	if _lbl_set_save_row != null:
+		_lbl_set_save_row.text = Loc.t("set_save_label")
+	if _btn_set_save_now != null:
+		_btn_set_save_now.text = Loc.t("set_btn_save_now")
 	if not btn_check_update.disabled:
 		btn_check_update.text = Loc.t("set_btn_check_upd")
 	btn_close_settings.text = Loc.t("set_btn_save_close")
@@ -1895,9 +1955,22 @@ func _on_go_garage() -> void:
 	if wanted_sys != null and wanted_sys.wanted_level > 0 and not GameData.cheat_never_wanted:
 		_show_toast(Loc.t("hud_garage_locked"))
 		return
+	var in_job: bool = (mission_mgr != null and mission_mgr.active_mission_id != "") or _is_story_busy()
 	if car != null:
-		GameData.set_car_health(GameData.selected_car_id, car.vehicle_health, false)
-	GameData.save_game()
+		if not in_job:
+			GameData.save_world_resume_state(
+				car.global_position,
+				car.global_rotation.y,
+				GameConfig.get_weather_mode(),
+				car.vehicle_health,
+				true
+			)
+		else:
+			GameData.set_car_health(GameData.selected_car_id, car.vehicle_health, false)
+			GameData.save_game()
+	else:
+		GameData.save_game()
+	GameConfig.open_garage_directly = true
 	get_tree().change_scene_to_file("res://scenes/main/MainMenu.tscn")
 
 
@@ -2080,6 +2153,10 @@ func _sync_settings_ui() -> void:
 	sld_vol.value = vol
 	btn_audio_toggle.text = Loc.t("set_audio_on") if aud else Loc.t("set_audio_off")
 	btn_traffic_toggle.text = Loc.t("set_traffic_on") if traf else Loc.t("set_traffic_off")
+	var qr_on: bool = GameConfig.is_quick_resume_enabled()
+	if _btn_set_quick_resume != null:
+		_btn_set_quick_resume.text = Loc.t("set_quick_resume_on") if qr_on else Loc.t("set_quick_resume_off")
+		_btn_set_quick_resume.modulate = Color(0.32, 0.98, 0.56) if qr_on else Color(0.84, 0.88, 0.94)
 
 	btn_gfx_low.modulate = Color(0.98, 0.58, 0.16) if gfx == 0 else Color(0.75, 0.80, 0.88)
 	btn_gfx_med.modulate = Color(0.98, 0.58, 0.16) if gfx == 1 else Color(0.75, 0.80, 0.88)
@@ -2132,6 +2209,43 @@ func _on_toggle_traffic() -> void:
 	var cur: bool = bool(GameConfig.get_setting("traffic_enabled", true))
 	GameConfig.set_setting("traffic_enabled", not cur, true)
 	_sync_settings_ui()
+
+
+func _on_toggle_quick_resume() -> void:
+	var cur: bool = GameConfig.is_quick_resume_enabled()
+	GameConfig.set_setting("quick_resume", not cur, true)
+	_sync_settings_ui()
+	_show_toast(Loc.t("toast_quick_resume_on") if not cur else Loc.t("toast_quick_resume_off"))
+
+
+func _perform_manual_save() -> bool:
+	if wanted_sys != null and wanted_sys.wanted_level > 0 and not GameData.cheat_never_wanted:
+		_show_toast(Loc.t("save_blocked_wanted"))
+		return false
+	if (mission_mgr != null and mission_mgr.active_mission_id != "") or _is_story_busy():
+		_show_toast(Loc.t("save_blocked_mission"))
+		return false
+	if car != null:
+		GameData.save_world_resume_state(
+			car.global_position,
+			car.global_rotation.y,
+			GameConfig.get_weather_mode(),
+			car.vehicle_health,
+			true
+		)
+	else:
+		GameData.save_game()
+	_show_toast(Loc.t("save_success_toast") % [GameData.active_slot, GameData.player_name])
+	return true
+
+
+func _on_manual_save_pressed() -> void:
+	_perform_manual_save()
+
+
+func _on_home_save_game() -> void:
+	_close_safehouse_overlay()
+	_perform_manual_save()
 
 
 func _on_vol_changed(val: float) -> void:
@@ -2517,6 +2631,7 @@ func _update_drive_distance_earnings() -> void:
 	if _has_prev_car_pos:
 		var step_m: float = cur_pos.distance_to(_prev_car_pos)
 		if car.grounded_wheels >= 1 and step_m > 0.01 and step_m < 25.0:
+			GameData.record_world_session_stats(0.0, step_m / 1000.0, car.speed_kmh)
 			_drive_dist_m += step_m
 			if _drive_dist_m >= DRIVE_EARN_METERS:
 				var km_gained: int = int(_drive_dist_m / DRIVE_EARN_METERS)
@@ -2679,6 +2794,7 @@ func _process(delta: float) -> void:
 			var glow: float = 0.86 + 0.14 * absf(sin(_spont_pulse_t))
 			_btn_spont_challenge.modulate = Color(1.0, glow, glow, 1.0)
 
+	GameData.record_world_session_stats(delta, 0.0, car.speed_kmh)
 	_update_drive_distance_earnings()
 	_update_bonus_income_trackers(delta)
 
@@ -3462,6 +3578,18 @@ func _build_safehouse_overlay() -> void:
 	_btn_home_night.pressed.connect(_on_home_rest_night)
 	vbox.add_child(_btn_home_night)
 
+	_btn_home_save = Button.new()
+	_btn_home_save.text = Loc.t("home_btn_save")
+	_btn_home_save.custom_minimum_size = Vector2(0, 46)
+	_btn_home_save.focus_mode = Control.FOCUS_NONE
+	_btn_home_save.add_theme_font_size_override("font_size", 16)
+	var hsave_sb: StyleBoxFlat = _make_flat_style(Color(0.08, 0.36, 0.56, 0.95), Color(0.32, 0.86, 1.0, 0.92), 10, 2)
+	_btn_home_save.add_theme_stylebox_override("normal", hsave_sb)
+	_btn_home_save.add_theme_stylebox_override("hover", hsave_sb)
+	_btn_home_save.add_theme_stylebox_override("pressed", hsave_sb)
+	_btn_home_save.pressed.connect(_on_home_save_game)
+	vbox.add_child(_btn_home_save)
+
 	_btn_home_close = Button.new()
 	_btn_home_close.text = Loc.t("home_btn_close")
 	_btn_home_close.custom_minimum_size = Vector2(0, 44)
@@ -3480,6 +3608,8 @@ func _refresh_safehouse_texts() -> void:
 		_btn_home_garage.text = Loc.t("home_btn_garage")
 	if _btn_home_night != null:
 		_btn_home_night.text = Loc.t("home_btn_night")
+	if _btn_home_save != null:
+		_btn_home_save.text = Loc.t("home_btn_save")
 	if _btn_home_close != null:
 		_btn_home_close.text = Loc.t("home_btn_close")
 
@@ -4315,6 +4445,7 @@ func _process_on_foot(delta: float) -> void:
 		_btn_spont_challenge.visible = false
 	if _story_ui != null:
 		_story_ui.call("set_interact_suppressed", false)
+	GameData.record_world_session_stats(delta, 0.0, 0.0)
 	_update_safehouse_pad_check(delta)
 	_update_joystick_visual(delta)
 

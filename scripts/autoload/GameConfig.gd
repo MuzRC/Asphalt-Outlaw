@@ -32,6 +32,7 @@ var app_version: String = "1.0.0"
 var loaded_patch: bool = false
 var loaded_patch_version: int = 0
 var cleaned_stale_patch: bool = false
+var open_garage_directly: bool = false # Session-only flag: true when returning from World to Garage
 
 # Default settings tuned for smooth FPS & gentle steering on Android
 var settings: Dictionary = {
@@ -44,7 +45,8 @@ var settings: Dictionary = {
 	"auto_accel": false,   # false = Manual Gas, true = Auto Acceleration
 	"transmission_mode": 0,# 0 = Auto, 1 = Manual
 	"traffic_enabled": true,
-	"weather_mode": WeatherMode.PETANG
+	"weather_mode": WeatherMode.PETANG,
+	"quick_resume": false   # false = Show Title Menu, true = Auto-enter World directly after Boot
 }
 
 
@@ -108,6 +110,10 @@ static func should_headlights_be_on(mode: int) -> bool:
 
 func get_weather_mode() -> int:
 	return posmod(int(settings.get("weather_mode", WeatherMode.PETANG)), WEATHER_COUNT)
+
+
+func is_quick_resume_enabled() -> bool:
+	return bool(settings.get("quick_resume", false))
 
 
 func _read_patch_meta() -> Dictionary:

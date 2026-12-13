@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: HOTFIX S1d-1 — BUTANG TALK STORY UI)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA P1a — ENJIN 3-SLOT SAVE, PROFIL & LOKASI TERAKHIR)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,30 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Hotfix S1d-1 — Baiki Butang TALK & Kotak Dialog StoryUI:
+[SIAP & DIJANA] Fasa P1a — Enjin 3-Slot Save, Profil Pelumba, Kerjaya & Lokasi Terakhir:
+  - scripts/autoload/GameData.gd:
+    * Sistem 3 Slot Simpanan (user://save_slot_1..3.json + save_slots_meta.json)
+      dengan auto-migrasi senyap daripada fail lama save_data.json -> Slot 1
+      sambil mengekalkan SAVE_SCHEMA_VERSION = 2.
+    * Medan Profil & Kerjaya: player_name (callsign), avatar_color_idx,
+      total_playtime_sec, total_km_driven, top_speed_kmh, last_saved_at, serta
+      lokasi sambung semula terakhir (last_world_pos, last_world_yaw, last_weather_mode).
+    * Helper penuh: get_slot_summary, select_slot, start_new_slot_game, delete_slot,
+      set_player_profile, get_player_rank_key, format_playtime, save_world_resume_state.
+  - scripts/autoload/GameConfig.gd:
+    * Tambah tetapan "quick_resume" (Auto-Pandu terus lepas Boot) + bendera sesi
+      open_garage_directly supaya tekan GARAJ dari dunia terus buka Garaj.
+  - scripts/world/OpenWorldBuilder.gd:
+    * Sambung pemain tepat di lokasi terakhir & cuaca tersimpan (dengan penapis
+      keselamatan selat/sempadan + _prime_initial_chunks pada lokasi sambung),
+      serta auto-simpan latar belakang setiap 45 saat & masa keluar babak.
+  - scripts/ui/HUDController.gd:
+    * Rekod masa main, jumlah KM & rekod laju tertinggi, butang SIMPAN SEKARANG
+      di Coastal Safehouse & Tetapan, serta suis AUTO-PANDU (Quick Resume).
+  - scripts/utils/Loc.gd:
+    * Tambah 19 kunci dwi-bahasa baharu (639 EN == 639 MS).
+
+[SIAP & LULUS] Hotfix S1d-1 — Baiki Butang TALK & Kotak Dialog StoryUI:
   - Punca ditemui: StoryUI._ready() memanggil set_anchors_preset(PRESET_FULL_RECT)
     selepas add_child(), menyebabkan Godot 4 mengekalkan saiz (0,0) dan menolak
     butang TALK & kotak dialog keluar dari bahagian atas skrin (y < 0).
@@ -75,7 +98,11 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA] Fasa S2a — Bab 2 Penuh (Harbor Drift — Boss Kira, Nissan Silvia S15):
+-> [SETERUSNYA] Fasa P1b — Paparan Menu Utama (Berlatar Garaj 3D), Kad Profil & 3 Slot:
+   Fail: scripts/ui/TitleMenuUI.gd (baharu, tanpa class_name),
+         scripts/ui/GarageController.gd (pasang overlay Title Menu + Quick Resume + butang MENU),
+         scripts/utils/Loc.gd, ASPHALT_OUTLAW_HANDOFF.txt.
+-> [SELEPAS P1b] Fasa S2a — Bab 2 Penuh (Harbor Drift — Boss Kira, Nissan Silvia S15):
    Tambah 5 Misi Besar berbilang fasa + 3 Misi Kecil Bab 2 (S1, S2, S3, N3) dalam
    StoryAct1.gd + Loc.gd + ASPHALT_OUTLAW_HANDOFF.txt.
 -> [SETERUSNYA] Fasa S2b — Bab 3 Penuh (Midnight Rotary — Boss Ren, Mazda RX-7 FD3S):

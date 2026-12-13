@@ -29,6 +29,7 @@ var _map_marker_timer: float = 0.0
 var _traffic_light_timer: float = 0.0
 var _chunk_stream_timer: float = 0.0
 var _water_rescue_timer: float = 0.0
+var _autosave_timer: float = 0.0
 
 # 48-Zone Lazy Chunk Streaming Registry & Time-Sliced Queues (6 Rows x 8 Cols)
 var _grid_col_xs: Array[float] = []
@@ -128,8 +129,18 @@ func _ready() -> void:
 	_build_outer_guardrails()
 	_setup_weather_rain_and_audio()
 
+	# Phase P1a: Resume from saved last location (or Coastal Safehouse on fresh slot)
+	var resume_info: Dictionary = GameData.get_safe_resume_transform()
+	var spawn_pos: Vector3 = resume_info["pos"] as Vector3
+	var spawn_yaw: float = float(resume_info["yaw"])
+	var saved_w: int = int(resume_info.get("weather", -1))
+	if saved_w >= 0 and saved_w < GameConfig.WEATHER_COUNT:
+		GameConfig.set_setting("weather_mode", saved_w, false)
+
 	player_car.place_on_race_grid(WorldMapData.PLAYER_HOUSE_SPAWN, WorldMapData.PLAYER_HOUSE_YAW)
 	player_car.set_spawn_transform(player_car.global_transform)
+	if bool(resume_info.get("resumed", false)):
+		player_car.place_on_race_grid(spawn_pos, spawn_yaw)
 	_apply_garage_vehicle_build()
 	hud.bind_vehicle(player_car)
 
@@ -139,7 +150,7 @@ func _ready() -> void:
 	player_character.call("setup", player_car)
 	hud.bind_player_character(player_character)
 
-	_prime_initial_chunks(WorldMapData.PLAYER_HOUSE_SPAWN)
+	_prime_initial_chunks(spawn_pos)
 
 	_setup_phase4_ai()
 	_setup_phase5_missions()
@@ -156,6 +167,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_try_save_world_snapshot(true)
 	if GameConfig.settings_changed.is_connected(_apply_graphics_settings):
 		GameConfig.settings_changed.disconnect(_apply_graphics_settings)
 	if GameData.language_changed.is_connected(_on_language_changed):
@@ -265,6 +277,29 @@ func _process(delta: float) -> void:
 		_check_water_rescue()
 
 	_update_weather_effects(delta)
+	_autosave_timer += delta
+	if _autosave_timer >= 45.0:
+		_autosave_timer = 0.0
+		_try_save_world_snapshot(false)
+
+
+func _try_save_world_snapshot(force_persist_stats: bool) -> void:
+	if player_car == null:
+		return
+	var wanted_busy: bool = (wanted_system != null and wanted_system.wanted_level > 0)
+	var mis_busy: bool = (mission_manager != null and mission_manager.active_mission_id != "")
+	var story_busy: bool = (story_manager != null and story_manager.has_method("has_active_story") and bool(story_manager.call("has_active_story")))
+	if not wanted_busy and not mis_busy and not story_busy:
+		GameData.save_world_resume_state(
+			player_car.global_position,
+			player_car.global_rotation.y,
+			GameConfig.get_weather_mode(),
+			player_car.vehicle_health,
+			true
+		)
+	elif force_persist_stats:
+		GameData.set_car_health(GameData.selected_car_id, player_car.vehicle_health, false)
+		GameData.save_game()
 
 
 func _check_water_rescue() -> void:

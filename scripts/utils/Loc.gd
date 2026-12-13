@@ -683,7 +683,27 @@ const DICT_EN: Dictionary = {
 	"ch1_s2_title": "SIDE 02: RUNWAY CALIBRATION (S5)",
 	"ch1_s2_d1": "Need fresh top-speed telemetry from the S5 Airstrip. Blast down the tarmac and loop the perimeter flat-out!",
 	"ch1_s3_title": "SIDE 03: EAST VILLAGE SUPPLY (S6)",
-	"ch1_s3_d1": "My village contacts need discreet parts dropped off along the S6 backroads. Fast hands, clean corners, easy money."
+	"ch1_s3_d1": "My village contacts need discreet parts dropped off along the S6 backroads. Fast hands, clean corners, easy money.",
+	# Phase P1a: 3-Slot Save System, Player Profile, Career Ranks & Quick Resume
+	"set_save_label": "Story Save & Boot",
+	"set_btn_save_now": "SAVE GAME NOW",
+	"set_quick_resume_on": "AUTO-DRIVE: ON",
+	"set_quick_resume_off": "AUTO-DRIVE: OFF",
+	"toast_quick_resume_on": "Quick Resume ON — Next launch enters the road directly.",
+	"toast_quick_resume_off": "Quick Resume OFF — Next launch opens Main Menu.",
+	"home_btn_save": "SAVE STORY & PROFILE",
+	"save_success_toast": "GAME SAVED! (Slot %d — %s)",
+	"save_blocked_wanted": "Lose the police before saving!",
+	"save_blocked_mission": "Finish or cancel your active mission before saving!",
+	"prof_playtime_fmt": "%dh %02dm",
+	"rank_street_rookie": "STREET ROOKIE",
+	"rank_harbor_challenger": "HARBOR CHALLENGER",
+	"rank_midnight_runner": "MIDNIGHT RUNNER",
+	"rank_highway_outlaw": "HIGHWAY OUTLAW",
+	"rank_touge_master": "TOUGE MASTER",
+	"rank_bay_phantom": "BAY PHANTOM",
+	"rank_syndicate_legend": "SYNDICATE LEGEND",
+	"rank_apex_king": "APEX KING"
 }
 
 const DICT_MS: Dictionary = {
@@ -1363,7 +1383,27 @@ const DICT_MS: Dictionary = {
 	"ch1_s2_title": "MISI KECIL 02: KALIBRASI LANDASAN (S5)",
 	"ch1_s2_d1": "Aku perlukan bacaan kelajuan puncak baharu dari Landasan S5. Pecut habis di tar landasan dan pusing litar luar tanpa lepas gas!",
 	"ch1_s3_title": "MISI KECIL 03: BEKALAN DESA TIMUR (S6)",
-	"ch1_s3_d1": "Kontak aku di kampung perlukan penghantaran alat ganti senyap di jalan belakang S6. Tangan pantas, selekoh kemas, duit mudah."
+	"ch1_s3_d1": "Kontak aku di kampung perlukan penghantaran alat ganti senyap di jalan belakang S6. Tangan pantas, selekoh kemas, duit mudah.",
+	# Fasa P1a: Sistem Simpanan 3-Slot, Profil Pelumba, Pangkat Kerjaya & Auto-Masuk
+	"set_save_label": "Simpanan & Mula",
+	"set_btn_save_now": "SIMPAN SEKARANG",
+	"set_quick_resume_on": "AUTO-PANDU: ON",
+	"set_quick_resume_off": "AUTO-PANDU: OFF",
+	"toast_quick_resume_on": "Auto-Pandu ON — Buka game seterusnya terus masuk jalan raya.",
+	"toast_quick_resume_off": "Auto-Pandu OFF — Buka game seterusnya singgah Menu Utama.",
+	"home_btn_save": "SIMPAN CERITA & PROFIL",
+	"save_success_toast": "PERMAINAN DISIMPAN! (Slot %d — %s)",
+	"save_blocked_wanted": "Loloskan diri dari polis sebelum menyimpan!",
+	"save_blocked_mission": "Selesaikan atau batalkan misi aktif sebelum menyimpan!",
+	"prof_playtime_fmt": "%dj %02dm",
+	"rank_street_rookie": "PELUMBA BAHARU",
+	"rank_harbor_challenger": "PENCABAR PELABUHAN",
+	"rank_midnight_runner": "PELUMBA TENGAH MALAM",
+	"rank_highway_outlaw": "OUTLAW LEBUH RAYA",
+	"rank_touge_master": "JAGUH TOUGE",
+	"rank_bay_phantom": "BAYANG TELUK",
+	"rank_syndicate_legend": "LEGENDA SINDIKET",
+	"rank_apex_king": "RAJA APEX"
 }
 
 
