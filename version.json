@@ -1,15 +1,15 @@
 {
   "versionCode": 164,
   "versionName": "1.6.4",
-  "latestVersion": "1.7.1",
+  "latestVersion": "1.7.3",
   "apkVersionCode": 164,
   "apkVersionName": "1.6.4",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "size": 102783448,
-  "patchVersion": 171,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.7.1/AsphaltOutlaw-patch-v1.7.1.pck",
-  "pckSize": 1339900,
-  "releaseNotes": "- feat(dev): tambah butang MAX LVL 25 (XP) dalam panel Diagnostik Sistem",
+  "patchVersion": 173,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.7.3/AsphaltOutlaw-patch-v1.7.3.pck",
+  "pckSize": 1364056,
+  "releaseNotes": "- Fasa S1a: Asas simpanan Storyline/Turf (Schema v2), Boss AI dinamik & modul StoryNPC 3D",
   "updatedAt": "2026-12-13"
 }
