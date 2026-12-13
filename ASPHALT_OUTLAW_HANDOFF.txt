@@ -1,134 +1,132 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN REKOD BUILD & PANDUAN PENYAMBUNGAN PROJEK (AI HANDOFF)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S1a)
+Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
-Tarikh Kemaskini : 2026-12-12
-Fasa Terkini     : PATCH 6.42 LENGKAP (6.42a..6.42d SIAP PENUH) | SEDIA UJIAN PCK_PATCH & PERANCANGAN 6.43+ / FULL APK BESAR
-Pencipta         : Musa Bin Sarudin
-Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
-Package ID       : my.muzrc.asphaltoutlaw
-Enjin & Sasaran  : Godot Engine 4.6 (GDScript) | Renderer: GL Compatibility | Android APK + PCK Patch
-Bahasa Utama     : Dwibahasa — English (Default) & Bahasa Melayu Malaysia (bukan Bahasa Indonesia)
 
+1. PERATURAN WAJIB PROJEK & ALIRAN KERJA
 --------------------------------------------------------------------------------
-1. PERATURAN WAJIB UNTUK AI YANG MENYAMBUNG PROJEK INI
---------------------------------------------------------------------------------
-1. JANGAN jana sebarang fail kod tanpa arahan jelas daripada pengguna (Musa).
-2. JANGAN jana ulang fail dari fasa-fasa sebelumnya KECUALI jika fail tersebut
-   benar-benar perlu diubah suai untuk kemas kini / hotfix baharu.
-3. WAJIB kemaskini fail teks ini (ASPHALT_OUTLAW_HANDOFF.txt) pada setiap fasa
-   atau hotfix baharu dan masukkan ke dalam arkib ZIP tersebut.
-4. ASET KENNEY TELAH DIBUANG SEPENUHNYA mulai Fasa 6.1. Semua kenderaan pemain,
-   NPC trafik, dan polis menggunakan model `.gltf` tersuai di dalam folder
-   `assets/custom_vehicles/<nama_folder>/scene.gltf`.
-5. Audio enjin, gelincir tayar, hon, siren, hentaman & hujan dijana secara
-   prosedural (pre-baked `AudioStreamWAV`) tanpa bergantung pada fail luaran.
-6. PERATURAN KOD GDSCRIPT 4.6 KETAT (WAJIB LULUS STEP 5b CI):
-   - JANGAN guna `var arr := [...]` atau `for x in [...]` untuk tatasusunan tidak
-     bertaip. Sentiasa taip eksplisit: `var arr: Array[T] = [...]`, `for x: T in arr:`.
-   - Guna `maxi()/maxf()/mini()/minf()` (JANGAN guna `max()/min()`).
-   - Untuk fungsi `-> Array[T]`, simpan dalam `var out: Array[T] = [...]` sebelum `return out`.
-   - Elakkan menamakan pemboleh ubah tempatan sama dengan sifat Node3D (`basis`, `size`).
-   - Unit pool tidak aktif disimpan di `(9000, 0, 9000)` dengan `set_physics_process(false)`.
-   - Jangan guna `class_name` pada skrip baharu yang dihantar melalui `pck_patch` (muat via `preload()`).
-7. Semua fail ZIP hendaklah berstruktur sedia ekstrak terus ke root repositori
-   GitHub MuzRC/Asphalt-Outlaw (`C:\Projek\Asphalt-Outlaw` di laptop / `~/Asphalt-Outlaw` di Termux).
-8. Fasa 6 (6.1 hingga 6.10) telah dibina sebagai `full_apk` (v1.0.61). Kemas kini
-   skrip GDScript selepas ini dihantar pantas sebagai `pck_patch`.
-9. SAVE SCHEMA v2 (JANGAN PADAM SAVE LAGI): Reset fail `save_data.json` lama
-   HANYA dilakukan sekali pada Patch 6.25 (`SAVE_SCHEMA_VERSION = 2`). JANGAN
-   naikkan `SAVE_SCHEMA_VERSION` atau padam fail save pengguna pada patch akan datang.
-10. CI VERSION OFFSET: Workflow `.github/workflows/build-apk.yml` menggunakan
-    `VERSION_OFFSET=110` supaya nombor versi sentiasa menyambung melebihi `#113`
-    (`v1.1.3`). JANGAN padam `VERSION_OFFSET=110`.
-11. BAHASA PERBUALAN & TEKS GAME: Kekal gunakan Bahasa Melayu Malaysia / Sabahan
-    dan English sahaja. JANGAN gunakan perkataan Bahasa Indonesia.
+- KEMAS KINI HANDOFF SETIAP PUSH (WAJIB):
+  Setiap kali ada patch / push kemas kini baharu, fail ASPHALT_OUTLAW_HANDOFF.txt
+  MESTI dikemas kini serentak (disertakan sekali dalam pakej ZIP atau commit)
+  supaya konteks projek sentiasa tepat walaupun tukar sesi atau peranti.
+- PENDEKATAN BERFASA MIKRO:
+  Bincang dan sahkan skop dahulu sebelum jana fail. Pecahkan kerja kepada
+  sub-fasa kecil (2-4 fail setiap patch) supaya bebas ralat sintaks & mudah uji.
+- MOD BINAAN HARIAN (.PCK KECIL < 1.5 MB):
+  * Full APK asas terkini: v1.6.4 (versionCode 164, ~98 MB). Semua 74 MB folder
+    assets/ (16 kereta pemain, 7 trafik NPC, 1 polis, 4 watak PS1) sudah
+    tertanam penuh dalam Full APK.
+  * export_presets.cfg [preset.1] (AndroidPatch) menggunakan:
+    exclude_filter="assets/*" -> semua patch skrip/babak kekal < 1.5 MB.
+  * Hanya bina Full APK semula jika ada penambahan fail aset 3D/tekstur baharu.
+- DASAR SKRIP .PCK (ELAK RALAT GLOBAL CLASS CACHE):
+  Semua skrip baharu yang dihantar melalui pck_patch MESTI dimuat guna preload()
+  dan DILARANG guna `class_name` (kecuali kelas sedia ada dalam Full APK).
+- KESELAMATAN SIMPANAN PEMAIN:
+  JANGAN naikkan SAVE_SCHEMA_VERSION = 2 dalam GameData.gd. Semua medan baharu
+  mesti backwards-compatible dengan nilai lalai dalam load_save().
+- BAHASA & TERMUX:
+  * Dwi-bahasa 1:1 EN & MS (Bahasa Melayu Malaysia — JANGAN guna bahasa Indonesia).
+  * Arahan Termux guna Bash tulen & folder $HOME/_tmp_patch (tiada /tmp, tiada Python).
+  * Setiap push ke GitHub guna `git pull --rebase --autostash origin main` sebelum
+    `git push origin main` kerana CI auto-commit version.json.
 
+2. RINGKASAN PENCAPAIAN SIAP (SEHINGGA 2026-12-13)
 --------------------------------------------------------------------------------
-2. PELAN INDUK PETA 8 KM x 2 KM — 16/16 ZON & 4/4 FASA SELESAI PENUH!
---------------------------------------------------------------------------------
-- Sempadan Pulau : X = -3520m .. +4520m (8,040m), Z = -1520m .. +520m (2,040m).
-- Semua objek 3D setiap zon dibina dengan MultiMesh + 2D 16-Zone Culling untuk FPS stabil.
-- Status 16 Zon (2 Baris x 8 Lajur — SEMUA SIAP):
-  * Baris Utara (`Z: -1520 .. -500`):
-    - Zone_N1 (`-3520..-2500`) : Empangan & Tasik Barat Laut   — [SIAP: Patch 6.20]
-    - Zone_N2 (`-2500..-1500`) : Kuari & Tapak Pembinaan       — [SIAP: Patch 6.20]
-    - Zone_N3 (`-1500.. -500`) : Taman Perindustrian Utara     — [SIAP: Patch 6.20]
-    - Zone_N4 (` -500.. +500`) : Pinggir Bandar & Perumahan    — [SIAP: Patch 6.19]
-    - Zone_N5 (` +500..+1500`) : Ladang & Hutan Simpan         — [SIAP: Patch 6.21]
-    - Zone_N6 (`+1500..+2500`) : Lembah Desa & Sungai          — [SIAP: Patch 6.21]
-    - Zone_N7 (`+2500..+3500`) : Kaki Bukit & Hutan Rimba      — [SIAP: Patch 6.21]
-    - Zone_N8 (`+3500..+4520`) : Puncak Timur Laut (Touge 2)   — [SIAP: Patch 6.21]
-  * Baris Selatan (`Z: -500 .. +520`):
-    - Zone_S1 (`-3520..-2500`) : Tanjung Barat & Rumah Api     — [SIAP: Patch 6.20]
-    - Zone_S2 (`-2500..-1500`) : Depoh Kontena & Loji Minyak   — [SIAP: Patch 6.20]
-    - Zone_S3 (`-1500.. -500`) : Pelabuhan Barat               — [SIAP: Patch 6.19]
-    - Zone_S4 (` -500.. +500`) : Pusat Bandar (0,0) & Touge 1  — [SIAP PENUH]
-    - Zone_S5 (` +500..+1500`) : Landasan Terbang (Airstrip)   — [SIAP: Patch 6.19]
-    - Zone_S6 (`+1500..+2500`) : Desa Timur                    — [SIAP: Patch 6.19]
-    - Zone_S7 (`+2500..+3500`) : Pekan Pantai & Resort         — [SIAP: Patch 6.21]
-    - Zone_S8 (`+3500..+4520`) : Tanjung Timur & Litar Drift   — [SIAP: Patch 6.21]
+[SIAP & LULUS] Fasa M1 — Ekspansi Peta 8x6 km (Kepulauan Jambatan, 48 Zon):
+  - 6 baris daratan x 8 lajur = 48 zon (H1..H8, M1..M8, N1..N8, S1..S8, B1..B8, P1..P8).
+  - Selat Laut Selatan (Z = +520..+820) direntasi 4 Jambatan Tambak Laut rata
+    pada X = -2420, -420, +1500, +3420; 21 stesen Pay & Spray.
+  - Enjin Lazy Chunk Streaming 3x3 + velocity look-ahead 2 saat + pra-bakar material.
+  - Fail utama: WorldMapData.gd, OpenWorldBuilder.gd, ZonePackCore.gd (baharu),
+    ZonePackNorth.gd (baharu), ZonePackSouth.gd (baharu), WaypointGraph.gd,
+    Minimap2D.gd, WorldMapOverlay.gd, Loc.gd.
 
---------------------------------------------------------------------------------
-3. STATUS FASA 6 & PATCH TERKINI (SEHINGGA PATCH 6.42d — LENGKAP)
---------------------------------------------------------------------------------
-[SIAP] FASA 1..5 + PATCH 5.1..5.13 (Asas, Fizik, Dunia 4 Zon, AI, Garaj 3D, Kerosakan Pemain)
-[SIAP] FASA 6.1..6.10 — Selesai penuh & dibina dalam Full APK v1.0.61.
-[SIAP] PATCH 6.11..6.22 — Yaw Galant, baiki kereta berbayar, Touge/stunt, kaki lima/zebra, 16 zon penuh (8 km x 2 km), 12 misi & 40 peti.
-[SIAP] PATCH 6.23..6.26 — Ikon baharu, skrin pelancaran 10s, Dwibahasa EN Default / MY Malaysia & `SAVE_SCHEMA_VERSION = 2` (`full_apk`).
-[SIAP] PATCH 6.27a..6.32 — Enjin Lumba AI, Rumah Pantai S4, Balai Polis IPD, Cabaran Spontan, SVT Raptor, Lotus Evora S, 4 profil audio enjin, Cat & 5 Vinyl 3D, Panel Diagnostik SHA-256 & `VERSION_OFFSET=110`.
-[SIAP] PATCH 6.33..6.35 — Joystick MLBB, Settings 2 Tab, Auto Acceleration, Joystick Undur, Safe Area kamera & talaan polis (Full APK Pasca-6.33b + `pck_patch`).
-[SIAP — UJIAN PCK_PATCH] PATCH 6.36..6.37 (v5) — Fasa 1 Karakter GTA (`male_hero` 33 tulang) & NPC pejalan kaki 3D PS1 (`secretary`, `scientist`, `cop`; `ninja` disimpan untuk Boss/Skin).
-[SIAP — UJIAN PCK_PATCH] PATCH 6.38..6.41 — 5/5 Kereta Baharu Lengkap (Silvia S15, Mustang GT '03, WRX STi, Murcielago LP640, Pagani Zonda F — jumlah 11 kenderaan pemain).
-[SIAP — UJIAN PCK_PATCH] PATCH 6.42 (6.42a..6.42d LENGKAP — EKONOMI CARA 1):
-  - 6.42a: `scripts/utils/Loc.gd` & `scripts/data/CarDatabase.gd` — Teks dwibahasa EN/MY penuh, talaan 11 kenderaan, harga tepat 2x (RM 0..RM 3,000,000), syarat LVL 1-23, metadata 11 *Vehicle Perk*, had Stage 3/4, & kalibrasi `compute_stat_bars()`.
-  - 6.42b: `scripts/autoload/GameData.gd` & `scripts/world/MissionManager.gd` — Progresi LVL 1..25 tepat 3x XP (MAX 308,700 XP), `SAVE_SCHEMA_VERSION = 2` kekal, bonus pasif `+0%..+25% RM`, sekatan LVL kereta & Stage 3/4, fungsi sokongan Dev Mode, & integrasi semua 11 *Vehicle Perk* dalam misi/lumba AI/spontan.
-  - 6.42c: `scripts/ui/GarageController.gd` — Kapsul XP Terapung Pilihan A (`440 x 50 px`, `LVL X`, bar progres emas-jingga + `+X% RM` / `LVL 25 | MAX`), anjakan `ToastLabel`, perluasan `LeftPanel`, butang `BUY` besar `52 px` `StyleBoxFlat` padu, lencana *Vehicle Perk* (emas/sian), & paparan kunci Stage 3/4.
-  - 6.42d: `scripts/ui/HUDController.gd` — Kawalan Dev Mode baharu dalam panel Diagnostik: butang `+1 LVL (XP)` (papar langkah tahap semasa -> seterusnya & had MAX) dan butang `RESET SAVE` (pengesahan 2 kali tekan dalam 3 saat -> `CONFIRM RESET?`, kekal bahasa semasa EN/MY, reset ke RM 2,500 & LVL 1 `0 / 1,200 XP`, dan pulang ke Garaj untuk muat semula Galant secara bersih).
+[SIAP & LULUS] Fasa N1 — Optimasi Kepadatan NPC (Versi Thermal-Safe):
+  - Trafik 2-lapisan: 10/14/18 glTF penuh (< 125 m, Sensor LOD < 95 m) +
+    12/20/32 proxy MultiMesh jarak jauh (125-455 m, 3 draw calls) = 22/34/50 trafik.
+  - Tukar ganti senyap Promote/Demote & fokus spawn ~80% hadapan kamera.
+  - Pejalan kaki 3D PS1: 16/26/38 orang (shared material cache, 3-peringkat
+    Skeleton3D Animation LOD, laluan kaki lima penuh seluruh peta 8x6 km).
+  - Fail: TrafficAI.gd, TrafficManager.gd, PedestrianAI.gd, PedestrianManager.gd.
+  - Nota rujukan: docs/PELAN_OPTIMASI_NPC.md.
 
---------------------------------------------------------------------------------
-4. RINGKASAN EKONOMI & KENDERAAN AKTIF (PASCA-PATCH 6.42)
---------------------------------------------------------------------------------
-A. 11 Kenderaan Pemain (Harga 2x | Syarat LVL | Stock P/S/G/B | Perk):
-    1. Mitsubishi Galant 1993       | RM 0         | LVL 1  | 25/50/37/37  | Kereta Permulaan Seimbang
-    2. Toyota Hiace 2005            | RM 70,000    | LVL 2  | 33/39/28/44  | Misi Kargo +25%
-    3. Ford F-150 2015              | RM 170,000   | LVL 4  | 46/49/40/52  | Misi Kargo +40%
-    4. Nissan Silvia S15            | RM 230,000   | LVL 5  | 36/66/48/47  | Lumba Haram / Malam +20%
-    5. Ford F-150 SVT Raptor 2010   | RM 330,000   | LVL 7  | 56/53/50/62  | Misi Kargo +50% & Off-Road
-    6. Ford Mustang GT '03          | RM 420,000   | LVL 8  | 53/67/50/56  | Lumba Jalanan & Spontan +25%
-    7. Kenworth W900                | RM 480,000   | LVL 9  | 79/35/27/83  | Misi Kargo Berat +70%
-    8. Subaru Impreza WRX STi       | RM 570,000   | LVL 11 | 48/70/67/60  | Lumba Hujan / Touge +30%
-    9. Lotus Evora S                | RM 840,000   | LVL 14 | 50/76/72/64  | Semua Perlumbaan +35%
-   10. Lamborghini Murcielago LP640 | RM 1,500,000 | LVL 18 | 65/82/79/75  | Semua Perlumbaan +45%
-   11. Pagani Zonda F               | RM 3,000,000 | LVL 23 | 73/100/88/84 | Semua Perlumbaan +60%
+[SIAP & LULUS] Pembaikan Saiz Patch .pck:
+  - export_presets.cfg [preset.1] -> exclude_filter="assets/*" (saiz .pck turun
+    daripada 18.8 MB ke < 1 MB).
 
-B. Progresi LVL 1..25 (3x XP, MAX = 308,700 XP | Stage 3 di LVL 5 | Stage 4 MAX di LVL 10):
-   - LVL 1: 0 (+0%) | LVL 2: 1,200 (+1%) | LVL 3: 2,850 (+2%) | LVL 4: 5,100 (+3%) | LVL 5: 7,950 (+4%)
-   - LVL 6: 11,550 (+5%) | LVL 7: 15,900 (+6%) | LVL 8: 21,150 (+7%) | LVL 9: 27,300 (+8%) | LVL 10: 34,350 (+9%)
-   - LVL 11: 42,450 (+10%) | LVL 12: 51,750 (+11%) | LVL 13: 62,250 (+12%) | LVL 14: 74,100 (+13%) | LVL 15: 87,300 (+14%)
-   - LVL 16: 101,850 (+15%) | LVL 17: 117,900 (+16%) | LVL 18: 135,450 (+17%) | LVL 19: 154,650 (+18%) | LVL 20: 175,650 (+19%)
-   - LVL 21: 198,450 (+20%) | LVL 22: 223,050 (+21%) | LVL 23: 249,600 (+22%) | LVL 24: 278,100 (+23%) | LVL 25: 308,700 (MAX, +25%)
+[SIAP & LULUS] Dev Mode — Butang MAX LVL 25 (XP):
+  - GameData.gd: tambah set_max_level_xp() (MAX_XP = 308,700 = LVL 25).
+  - HUDController.gd: butang +1 LVL & MAX LVL 25 (XP) disusun sebelah-menyebelah.
+  - Loc.gd: 495 kunci EN == 495 kunci MS.
 
+[SIAP & DIJANA] Fasa S1a — Teras Data Storyline, Boss AI & Modul StoryNPC 3D:
+  - scripts/autoload/GameData.gd (823 baris):
+    Medan simpanan Schema v2: story_chapter (1..12), story_completed_missions,
+    story_defeated_bosses, turf_zones (48 zon 0..100%), story_completed_campaign.
+    Helper: get_story_chapter, is_story_mission_done, is_boss_defeated,
+    get_zone_turf, is_zone_conquered, add_zone_turf, set_zone_turf,
+    get_chapter_turf_summary, get_total_conquered_zones, complete_story_mission,
+    record_story_rematch_reward, dev_advance_story_chapter, dev_reset_story_only.
+  - scripts/ai/RacerAI.gd (962 baris):
+    Tambah reconfigure_vehicle() (tukar mana-mana 16 kereta CarDatabase secara
+    dinamik) & activate_for_boss_race() (had laju Boss 190..400+ km/j, pecutan
+    khas Boss, look-ahead corner braking jarak jauh).
+  - scripts/story/StoryNPC.gd (564 baris, BAHARU, tanpa class_name):
+    NPC 3D berdiri guna aset PS1 sedia ada dalam Full APK (scientist=Vex,
+    secretary=Elena, cop=Det. Vance, male_hero=Boss/Krew), normalisasi ketinggian
+    tulang, animasi idle, pusing menghadap pemain, suar interaksi & parkir kereta
+    ikonik Boss di sebelah NPC.
+
+3. PELAN INDUK STORYLINE 72 JAM — "SYNDICATE OF THE ARCHIPELAGO"
 --------------------------------------------------------------------------------
-5. TUGASAN SETERUSNYA: PILIHAN KERETA BAHARU (6.43+), FULL APK BESAR & PELAN INDUK
+Gaya: Street Racing Antarabangsa | Sekutu Tetap: Vex (Mekanik), Elena (Informan),
+Det. Vance (Detektif Trafik). Tiada aset 3D baharu diperlukan.
+
+Formula 72 Jam (24 jam x 3 hari):
+  1. 12 Bab Utama: 60 Misi Besar (berbilang fasa 2-4 tahap) + 36 Misi Kecil = 96 misi.
+  2. Sistem Penguasaan 48 Zon (Turf Control): 4 zon setiap bab; kontrak wilayah
+     dinamik dijana oleh enjin untuk buka cabaran Boss setiap bab.
+  3. Ekonomi 16 Kereta (LVL 1..25) + Endgame Turf Defense & Apex Rematch.
+
+Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
+  - Akta 1 · Bab 1  (LVL 1-2)   | Zon: S4, S5, N4, S6 | Neon Rookies     — Rico   (Galant 1993 Tuned)
+  - Akta 1 · Bab 2  (LVL 3-5)   | Zon: S1, S2, S3, N3 | Harbor Drift     — Kira   (Nissan Silvia S15)
+  - Akta 1 · Bab 3  (LVL 6-7)   | Zon: S7, S8, N5, N6 | Midnight Rotary  — Ren    (Mazda RX-7 FD3S)
+  - Akta 2 · Bab 4  (LVL 8-9)   | Zon: N1, N2, M1, M2 | Iron Haulers     — Torque (F-150 Raptor / Kenworth)
+  - Akta 2 · Bab 5  (LVL 10-11) | Zon: M3, M4, M5, M6 | Highway V8       — Vega   (Ford Mustang GT '03)
+  - Akta 2 · Bab 6  (LVL 12-13) | Zon: M7, M8, H1, H2 | Chrome Outlaws   — Brick  (Plymouth Hemi Cuda)
+  - Akta 3 · Bab 7  (LVL 14-15) | Zon: N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru WRX STi)
+  - Akta 3 · Bab 8  (LVL 16-17) | Zon: H5, H6, H7, H8 | Alpine Apex      — Kuro   (Lancer Evo IX MR)
+  - Akta 3 · Bab 9  (LVL 18-19) | Zon: B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S)
+  - Akta 4 · Bab 10 (LVL 20-21) | Zon: B5, B6, B7, B8 | Showdown Kings   — Dante  (Skyline GT-R R34)
+  - Akta 4 · Bab 11 (LVL 22-23) | Zon: P1, P2, P3, P4 | Apex Guard       — Zane   (Murcielago -> GT-R R35)
+  - Akta 4 · Bab 12 (LVL 24-25) | Zon: P5, P6, P7, P8 | Crown of Asphalt — Viktor (Pagani Zonda F Finale)
+
+4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
-1. Opsyen Tambahan Kereta (6.43+ sebelum Full APK jika mahu isi jurang LVL 1-25):
-   - Cadangan teratas dari senarai model Musa: Nissan 240SX (S13) (LVL 3), Mazda RX-7 (LVL 10),
-     Mitsubishi Lancer Evo IX MR (LVL 12), Nissan Skyline GT-R (R34) (LVL 13),
-     Nissan GT-R (R35) (LVL 16), serta simpanan Boss/Hadiah Mod Cerita (R34 Showdown King / Apex Glide).
-2. BINA FULL APK BESAR (Pasca-6.42 / Pasca-6.43) & kemaskini `exclude_filter` preset `[preset.1]` (`AndroidPatch`)
-   dalam `export_presets.cfg` untuk mengecualikan:
-   - `assets/custom_characters/*`
-   - `assets/custom_vehicles/nissan_silvia_s15/*`
-   - `assets/custom_vehicles/ford_mustang_gt_2003/*`
-   - `assets/custom_vehicles/subaru_impreza_wrx_sti/*`
-   - `assets/custom_vehicles/lamborghini_murcielago_lp640/*`
-   - `assets/custom_vehicles/pagani_zonda_f/*`
-   (dan mana-mana folder kereta baharu 6.43+ jika ditambah sebelum Full APK).
-3. Pelan Induk Pembangunan Jangka Panjang:
-   - **Karakter Gaya GTA Fasa 2 & 3:** Interaksi fizikal NPC cerita/Boss/pintu Safehouse & Garaj,
-     polis kejar/tangkap jalan kaki + Roadblock `cop`, parkir berbilang kereta, skin `ninja` & carjacking.
-   - **Mod Cerita Panjang (4 Babak / 20 Wilayah — ~50–72 Jam):** *Asphalt Outlaw — Kebangkitan 20 Wilayah*
-     (Rank #20 -> #1 Raja Outlaw) dengan barisan kenderaan dipetakan merentasi Babak 1–4.
-   - **Sistem Virtual Player (Offline Lobby Hidup):** 30–50 profil pelumba unik, 3–4 unit aktif
-     serentak (object pool `(9000,0,9000)`), cabaran spontan 24 jam & sistem *Nemesis*.
+-> [SETERUSNYA] Fasa S1b — UI Dialog Street Racing, Tab STORY & Dev Mode Story:
+   Fail: scripts/story/StoryUI.gd (baharu, tanpa class_name),
+         scripts/ui/HUDController.gd (sambungan nipis sahaja),
+         scripts/utils/Loc.gd (kunci UI dialog, Tab STORY, bar Turf & Dev Mode),
+         ASPHALT_OUTLAW_HANDOFF.txt (kemas kini wajib).
+
+-> [AKAN DATANG] Fasa S1c — Enjin StoryManager & Penjana Kontrak 48 Zon:
+   Fail: scripts/story/StoryManager.gd (baharu),
+         scripts/story/StoryContractGen.gd (baharu),
+         scripts/world/MissionManager.gd (kunci konflik misi cerita vs bebas),
+         scripts/world/OpenWorldBuilder.gd (daftar & hubungkan StoryManager),
+         ASPHALT_OUTLAW_HANDOFF.txt.
+
+-> [AKAN DATANG] Fasa S1d — Kandungan Penuh Bab 1 (Neon Rookies):
+   Fail: scripts/story/StoryAct1.gd (baharu — 5 Misi Besar berbilang fasa +
+         3 Misi Kecil + Boss Rico), scripts/utils/Loc.gd, StoryManager.gd,
+         ASPHALT_OUTLAW_HANDOFF.txt.
+
+-> [KIV SELEPAS S1d]
+   * Fasa S2: Bab 2 & Bab 3 (Tamat Akta 1 — Silvia S15 & RX-7 FD3S)
+   * Fasa S3: Akta 2 (StoryAct2.gd — Bab 4, 5, 6)
+   * Fasa S4: Akta 3 (StoryAct3.gd — Bab 7, 8, 9)
+   * Fasa S5: Akta 4 (StoryAct4.gd — Bab 10, 11, 12 Finale + Turf Defense/Rematch)
+   * Fasa M2 (Opsyenal bila-bila masa): Mercu tanda 3D terperinci 32 zon baharu.
 ================================================================================
