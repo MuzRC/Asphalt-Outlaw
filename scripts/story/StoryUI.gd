@@ -169,7 +169,11 @@ static func _make_style(bg_col: Color, border_col: Color, radius: int = 12, bord
 
 func _ready() -> void:
 	name = "StoryUI"
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	offset_left = 0.0
+	offset_top = 0.0
+	offset_right = 0.0
+	offset_bottom = 0.0
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_build_banner()
@@ -211,7 +215,11 @@ func _build_dialog_overlay() -> void:
 	_dialog_overlay = ColorRect.new()
 	_dialog_overlay.name = "StoryDialogOverlay"
 	_dialog_overlay.visible = false
-	_dialog_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dialog_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dialog_overlay.offset_left = 0.0
+	_dialog_overlay.offset_top = 0.0
+	_dialog_overlay.offset_right = 0.0
+	_dialog_overlay.offset_bottom = 0.0
 	_dialog_overlay.color = Color(0.01, 0.02, 0.05, 0.42)
 	_dialog_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_dialog_overlay)
@@ -449,10 +457,10 @@ func _build_interact_button() -> void:
 	_btn_interact.anchor_right = 0.5
 	_btn_interact.anchor_top = 1.0
 	_btn_interact.anchor_bottom = 1.0
-	_btn_interact.offset_left = -195.0
-	_btn_interact.offset_right = 195.0
-	_btn_interact.offset_top = -142.0
-	_btn_interact.offset_bottom = -82.0
+	_btn_interact.offset_left = -205.0
+	_btn_interact.offset_right = 205.0
+	_btn_interact.offset_top = -152.0
+	_btn_interact.offset_bottom = -86.0
 	_btn_interact.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_btn_interact.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_btn_interact.add_theme_font_size_override("font_size", 19)
@@ -481,6 +489,16 @@ func set_interact_suppressed(suppressed: bool) -> void:
 	if _btn_interact == null:
 		return
 	_btn_interact.visible = _interact_visible and (not suppressed) and (not _dialog_open)
+
+
+func is_interact_visible() -> bool:
+	return _btn_interact != null and _btn_interact.visible
+
+
+func is_point_on_interact_button(pos: Vector2) -> bool:
+	if _btn_interact == null or not _btn_interact.visible:
+		return false
+	return _btn_interact.get_global_rect().grow(8.0).has_point(pos)
 
 
 # ==============================================================================

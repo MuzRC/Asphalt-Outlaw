@@ -1583,6 +1583,7 @@ func _ready() -> void:
 	_build_safehouse_overlay()
 	_build_spontaneous_challenge_button()
 	_story_ui = StoryUIScript.new()
+	_story_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_story_ui)
 	_story_ui.connect("interact_pressed", _on_story_ui_interact_pressed)
 	_story_ui.connect("dialog_finished", _on_story_ui_dialog_finished)
@@ -2452,9 +2453,13 @@ func _input(event: InputEvent) -> void:
 			_on_pay_fine_pressed()
 		elif ke.keycode == KEY_H and _spont_available and not is_on_foot:
 			_on_spontaneous_challenge_pressed()
+		elif (ke.keycode == KEY_T or (ke.keycode == KEY_E and is_on_foot)) and _story_ui != null and bool(_story_ui.call("is_interact_visible")):
+			_on_story_ui_interact_pressed()
 
 
 func _hit_test_pad(pos: Vector2) -> String:
+	if _story_ui != null and bool(_story_ui.call("is_point_on_interact_button", pos)):
+		return ""
 	if is_on_foot:
 		if _pad_foot_jump != null and _pad_foot_jump.visible and _pad_foot_jump.get_global_rect().has_point(pos):
 			return "foot_jump"
@@ -3839,6 +3844,8 @@ func _is_point_in_joystick_zone(pos: Vector2) -> bool:
 	if _btn_spont_challenge != null and _btn_spont_challenge.visible:
 		if _btn_spont_challenge.get_global_rect().has_point(pos):
 			return false
+	if _story_ui != null and bool(_story_ui.call("is_point_on_interact_button", pos)):
+		return false
 	return _joy_zone.get_global_rect().has_point(pos)
 
 
@@ -4150,6 +4157,8 @@ func _is_point_in_camera_orbit_area(pos: Vector2) -> bool:
 	if _pad_foot_jump != null and _pad_foot_jump.visible and _pad_foot_jump.get_global_rect().has_point(pos):
 		return false
 	if _pad_foot_sprint != null and _pad_foot_sprint.visible and _pad_foot_sprint.get_global_rect().has_point(pos):
+		return false
+	if _story_ui != null and bool(_story_ui.call("is_point_on_interact_button", pos)):
 		return false
 	return true
 

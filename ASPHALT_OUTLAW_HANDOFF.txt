@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S1d — BAB 1 SIAP)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: HOTFIX S1d-1 — BUTANG TALK STORY UI)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,15 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa S1d — Kempen Penuh Bab 1 (NEON ROOKIES — 5 Besar + 3 Kecil):
+[SIAP & DIJANA] Hotfix S1d-1 — Baiki Butang TALK & Kotak Dialog StoryUI:
+  - Punca ditemui: StoryUI._ready() memanggil set_anchors_preset(PRESET_FULL_RECT)
+    selepas add_child(), menyebabkan Godot 4 mengekalkan saiz (0,0) dan menolak
+    butang TALK & kotak dialog keluar dari bahagian atas skrin (y < 0).
+  - Pembaikan: StoryUI.gd & HUDController.gd kini guna set_anchors_and_offsets_preset()
+    + reset offset ke 0.0, dan mengecualikan kawasan butang TALK daripada kawasan
+    sentuhan Joystick & seret kamera 360 supaya sentuhan tidak bertindih.
+
+[SIAP & LULUS] Fasa S1d — Kempen Penuh Bab 1 (NEON ROOKIES — 5 Besar + 3 Kecil):
   - scripts/story/StoryAct1.gd (BAHARU, tanpa class_name):
     * 5 Misi Besar berbilang fasa berturutan (buka langkah demi langkah):
       1. ch01_m1_first_spark  — Temui Vex (Safehouse) -> Sprint S4 (+35% S4)
