@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA P1b-2 — MENU UTAMA SKRIN PENUH)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S2a — BAB 2 HARBOR DRIFT SIAP)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,22 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa P1b-2 — Menu Utama Skrin Penuh (Full-Screen Street Racing Dashboard):
+[SIAP & DIJANA] Fasa S2a — Kempen Penuh Bab 2 (HARBOR DRIFT — Boss Kira, Nissan Silvia S15):
+  - scripts/story/StoryAct1.gd:
+    * Tambah 5 Misi Besar berbilang fasa Bab 2 merentasi Sektor Barat (S1, S2, S3, N3):
+      1. ch02_m1_harbor_welcome   — Temui Elena + Silvia S15 (Pelabuhan S3) -> Litar Malam S3 (+35% S3)
+      2. ch02_m2_refinery_burn    — Jalan kaki temui Vex (Depoh S2) -> Drift 650 mata -> Duel 1v1 Enforcer F-150 (+40% S2)
+      3. ch02_m3_industrial_raid  — Temui Det. Vance (Industri N3) -> Sapu 5 titik gudang -> Lari Polis 2-Bintang (+45% N3)
+      4. ch02_m4_cape_midnight    — Temui Elena (Tanjung Barat S1) -> Lumba Hujan 1v1 vs Kenji (Silvia S15) (+45% S1)
+      5. ch02_m5_harbor_gauntlet  — Jalan kaki temui Vex (Pelabuhan S3) -> Pecut Malam 4 Zon -> Lari Polis 3-Bintang (+35% S3)
+    * Tambah 3 Misi Kecil Bab 2 (terbuka bila-bila masa untuk RM, XP & Turf%):
+      - ch02_s1_industrial_cargo (+35% N3), ch02_s2_refinery_octane (+35% S2), ch02_s3_cape_drift_run (+35% S1).
+    * Gabungan misi Bab 2 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Kira (Silvia S15 ~211 km/j).
+    * StoryManager.gd tidak perlu diubah (sudah memuatkan Bab 1-3 secara automatik dari StoryAct1.gd).
+  - scripts/utils/Loc.gd:
+    * Tambah 44 kunci dwi-bahasa Bab 2 (727 EN == 727 MS, sifar duplikat).
+
+[SIAP & LULUS] Fasa P1b-2 — Menu Utama Skrin Penuh (Full-Screen Street Racing Dashboard):
   - scripts/ui/TitleMenuUI.gd:
     * Tukar susun atur dock kiri kepada Paparan Menu Utama Skrin Penuh (100% ruang
       skrin 16:9 hingga 21:9, latar gelap penuh dengan jalur neon jingga di atas):
@@ -137,7 +152,7 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 --------------------------------------------------------------------------------
 Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
   - [SIAP] Akta 1 · Bab 1  (LVL 1-2)   | S4, S5, N4, S6 | Neon Rookies     — Rico   (Galant Tuned)
-  - [NEXT] Akta 1 · Bab 2  (LVL 3-5)   | S1, S2, S3, N3 | Harbor Drift     — Kira   (Nissan Silvia S15)
+  - [SIAP] Akta 1 · Bab 2  (LVL 3-5)   | S1, S2, S3, N3 | Harbor Drift     — Kira   (Nissan Silvia S15)
   - [NEXT] Akta 1 · Bab 3  (LVL 6-7)   | S7, S8, N5, N6 | Midnight Rotary  — Ren    (Mazda RX-7 FD3S)
   - [KIV]  Akta 2 · Bab 4  (LVL 8-9)   | N1, N2, M1, M2 | Iron Haulers     — Torque (F-150 Raptor / Kenworth)
   - [KIV]  Akta 2 · Bab 5  (LVL 10-11) | M3, M4, M5, M6 | Highway V8       — Vega   (Ford Mustang GT '03)
@@ -151,9 +166,6 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA] Fasa S2a — Bab 2 Penuh (Harbor Drift — Boss Kira, Nissan Silvia S15):
-   Tambah 5 Misi Besar berbilang fasa + 3 Misi Kecil Bab 2 (S1, S2, S3, N3) dalam
-   StoryAct1.gd + Loc.gd + ASPHALT_OUTLAW_HANDOFF.txt.
 -> [SETERUSNYA] Fasa S2b — Bab 3 Penuh (Midnight Rotary — Boss Ren, Mazda RX-7 FD3S):
    Tamat Akta 1 (S7, S8, N5, N6) dalam StoryAct1.gd + Loc.gd + Handoff.
 -> [AKAN DATANG] Fasa S3 (Akta 2: StoryAct2.gd Bab 4-6), Fasa S4 (Akta 3: StoryAct3.gd Bab 7-9),

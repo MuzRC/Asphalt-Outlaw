@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Phase S1d — Act 1 Storyline Campaign Pack (Chapter 1: Neon Rookies)
-# Structured cleanly for expansion: Fasa S2 will append Chapters 2 & 3 here.
+# Phase S2a — Act 1 Storyline Campaign Pack (Chapter 1: Neon Rookies + Chapter 2: Harbor Drift)
+# Structured cleanly for expansion: Fasa S2b will append Chapter 3 (Midnight Rotary) here.
 # Every coordinate sits strictly on verified flat roads & open concrete pads in WorldMapData.
 # Kept intentionally without class_name so pck_patch hot-loads cleanly via preload().
 
@@ -11,6 +11,8 @@ const Loc = preload("res://scripts/utils/Loc.gd")
 static func get_chapter_missions(chapter_num: int) -> Array[Dictionary]:
 	if chapter_num == 1:
 		return _build_chapter_1_missions()
+	if chapter_num == 2:
+		return _build_chapter_2_missions()
 	var empty_arr: Array[Dictionary] = []
 	return empty_arr
 
@@ -520,6 +522,487 @@ static func _build_chapter_1_missions() -> Array[Dictionary]:
 		]
 	}
 	_apply_lock_meta(s3, "", Loc.t("ch1_side_sub_fmt") % ["S6", 35, 3600, 460])
+
+	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
+	return out
+
+
+# ==============================================================================
+# CHAPTER 2: HARBOR DRIFT (Zones S1, S2, S3, N3 | Boss: KIRA - Nissan Silvia S15)
+#   - 5 Multi-Stage Major Missions (ch02_m1 .. ch02_m5)
+#   - 3 Bonus Side Missions (ch02_s1 .. ch02_s3)
+# ==============================================================================
+static func _build_chapter_2_missions() -> Array[Dictionary]:
+	var col_ch2 := Color(0.96, 0.34, 0.72)
+	var col_side := Color(0.32, 0.92, 0.62)
+	var col_kira := Color(0.98, 0.22, 0.66)
+
+	# --- MAJOR 1: Harbor Gatecrash (Meet Elena at S3 Port -> Night Port Circuit Sprint -> Dialog) ---
+	var m1_pts: Array[Vector2] = [
+		Vector2(-1420.0, 180.0),
+		Vector2(-1420.0, -420.0),
+		Vector2(-620.0, -420.0),
+		Vector2(-620.0, 180.0),
+		Vector2(-960.0, 180.0)
+	]
+	var m1: Dictionary = {
+		"id": "ch02_m1_harbor_welcome",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 2,
+		"title": Loc.t("ch2_m1_title"),
+		"start": Vector2(-952.0, 168.0),
+		"cash": 7500,
+		"xp": 950,
+		"bonus_turf_zone": "S3",
+		"bonus_turf_gain": 35,
+		"color": col_ch2,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch2_elena_s3",
+					"role": "elena",
+					"pos": Vector3(-952.0, 0.05, 168.0),
+					"yaw": 0.3,
+					"accent_color": col_ch2,
+					"car_id": "nissan_silvia_s15",
+					"car_offset": Vector3(3.3, 0.0, -0.5),
+					"car_yaw_offset": 0.22,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch2_m1_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m1_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch2_m1_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch2_m1_d2"),
+					_line("VEX", "vex", "story_role_vex", "ch2_m1_d3")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m1_pts,
+				"time": 135.0,
+				"force_weather": GameConfig.WeatherMode.MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m1_post",
+				"lines": [
+					_line("KIRA", "boss", "ch2_role_boss", "ch2_m1_d4", col_kira),
+					_line("ELENA", "elena", "story_role_elena", "ch2_m1_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m1, "", Loc.t("ch2_major_sub_fmt") % [1, "S3", 35, 7500, 950])
+
+	# --- MAJOR 2: Refinery Smoke (Walk up to Vex at S2 Depot -> 650 Drift -> 1v1 Harbor Enforcer) ---
+	var m2_race_pts: Array[Vector2] = [
+		Vector2(-1420.0, 0.0),
+		Vector2(-1420.0, -420.0),
+		Vector2(-2420.0, -420.0),
+		Vector2(-2420.0, 420.0),
+		Vector2(-1920.0, 420.0)
+	]
+	var m2: Dictionary = {
+		"id": "ch02_m2_refinery_burn",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 2,
+		"title": Loc.t("ch2_m2_title"),
+		"start": Vector2(-1912.0, 14.0),
+		"cash": 9200,
+		"xp": 1200,
+		"bonus_turf_zone": "S2",
+		"bonus_turf_gain": 40,
+		"color": col_ch2,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch2_vex_s2",
+					"role": "vex",
+					"pos": Vector3(-1912.0, 0.05, 14.0),
+					"yaw": -0.5,
+					"accent_color": Color(0.20, 0.90, 0.98),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch2_m2_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m2_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch2_m2_d1"),
+					_line("VEX", "vex", "story_role_vex", "ch2_m2_d2")
+				]
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(-1920.0, 0.0)],
+				"target_drift": 650,
+				"time": 80.0,
+				"prompt_key": "story_stage_drift"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m2_mid",
+				"lines": [
+					_line("HARBOR ENFORCER", "crew", "ch2_role_enforcer", "ch2_m2_d3", col_kira),
+					_line("VEX", "vex", "story_role_vex", "ch2_m2_d4")
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "ford_f150_2015",
+				"racer_name": "HARBOR ENFORCER",
+				"accent_color": col_kira,
+				"player_grid": Vector2(-1900.0, -3.5),
+				"rival_grid": Vector2(-1900.0, 3.5),
+				"points": m2_race_pts,
+				"laps": 1,
+				"time": 165.0,
+				"top_speed_kmh": 196.0,
+				"accel_mps2": 17.5,
+				"force_weather": -1
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m2_post",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch2_m2_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m2, "ch02_m1_harbor_welcome", Loc.t("ch2_major_sub_fmt") % [2, "S2", 40, 9200, 1200])
+
+	# --- MAJOR 3: Industrial Lockdown (Meet Det. Vance in N3 -> Sweep 5 N3 Drops -> 2-Star Police Escape) ---
+	var m3_pts: Array[Vector2] = [
+		Vector2(-1420.0, -960.0),
+		Vector2(-1420.0, -1420.0),
+		Vector2(-420.0, -1420.0),
+		Vector2(-420.0, -960.0),
+		Vector2(-420.0, -420.0)
+	]
+	var m3: Dictionary = {
+		"id": "ch02_m3_industrial_raid",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 2,
+		"title": Loc.t("ch2_m3_title"),
+		"start": Vector2(-952.0, -948.0),
+		"cash": 10800,
+		"xp": 1400,
+		"bonus_turf_zone": "N3",
+		"bonus_turf_gain": 45,
+		"color": col_ch2,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch2_vance_n3",
+					"role": "vance",
+					"variant_idx": 1,
+					"pos": Vector3(-952.0, 0.05, -948.0),
+					"yaw": 0.6,
+					"accent_color": Color(0.32, 0.62, 1.0),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vance"),
+				"require_on_foot": false,
+				"prompt_key": "ch2_m3_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m3_pre",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch2_m3_d1"),
+					_line("DET. VANCE", "vance", "story_role_vance", "ch2_m3_d2"),
+					_line("ELENA", "elena", "story_role_elena", "ch2_m3_d3")
+				]
+			},
+			{
+				"type": "delivery",
+				"points": m3_pts,
+				"time": 175.0,
+				"prompt_key": "story_stage_delivery"
+			},
+			{
+				"type": "getaway",
+				"heat": 105.0,
+				"stars_label": 2,
+				"time": 130.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m3_post",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch2_m3_d4"),
+					_line("ELENA", "elena", "story_role_elena", "ch2_m3_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m3, "ch02_m2_refinery_burn", Loc.t("ch2_major_sub_fmt") % [3, "N3", 45, 10800, 1400])
+
+	# --- MAJOR 4: West Cape Midnight (Meet Elena at S1 -> Wet Road 1v1 vs Kenji's Silvia S15) ---
+	var m4_race_pts: Array[Vector2] = [
+		Vector2(-3420.0, 420.0),
+		Vector2(-3420.0, 0.0),
+		Vector2(-3420.0, -420.0),
+		Vector2(-2420.0, -420.0),
+		Vector2(-2420.0, 420.0)
+	]
+	var m4: Dictionary = {
+		"id": "ch02_m4_cape_midnight",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 2,
+		"title": Loc.t("ch2_m4_title"),
+		"start": Vector2(-2432.0, 408.0),
+		"cash": 12500,
+		"xp": 1650,
+		"bonus_turf_zone": "S1",
+		"bonus_turf_gain": 45,
+		"color": col_ch2,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch2_elena_s1",
+					"role": "elena",
+					"pos": Vector3(-2432.0, 0.05, 408.0),
+					"yaw": 1.2,
+					"accent_color": col_ch2,
+					"car_id": "nissan_silvia_s15",
+					"car_offset": Vector3(-3.2, 0.0, -0.5),
+					"car_yaw_offset": -0.2,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch2_m4_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m4_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch2_m4_d1"),
+					_line("KENJI", "crew", "ch2_role_kenji", "ch2_m4_d2", col_kira)
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "nissan_silvia_s15",
+				"racer_name": "KENJI",
+				"accent_color": col_kira,
+				"player_grid": Vector2(-2460.0, 416.0),
+				"rival_grid": Vector2(-2460.0, 424.0),
+				"points": m4_race_pts,
+				"laps": 1,
+				"time": 185.0,
+				"top_speed_kmh": 205.0,
+				"accel_mps2": 18.6,
+				"force_weather": GameConfig.WeatherMode.HUJAN_RENYAI
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m4_post",
+				"lines": [
+					_line("KIRA", "boss", "ch2_role_boss", "ch2_m4_d3", col_kira),
+					_line("VEX", "vex", "story_role_vex", "ch2_m4_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m4, "ch02_m3_industrial_raid", Loc.t("ch2_major_sub_fmt") % [4, "S1", 45, 12500, 1650])
+
+	# --- MAJOR 5: Harbor Drift Gauntlet (On-Foot Briefing Vex -> 4-Zone Night Blitz -> 3-Star Escape) ---
+	var m5_pts: Array[Vector2] = [
+		Vector2(-1420.0, -420.0),
+		Vector2(-1420.0, -1420.0),
+		Vector2(-2420.0, -420.0),
+		Vector2(-3420.0, 0.0),
+		Vector2(-2420.0, 420.0),
+		Vector2(-960.0, 180.0)
+	]
+	var m5: Dictionary = {
+		"id": "ch02_m5_harbor_gauntlet",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 2,
+		"title": Loc.t("ch2_m5_title"),
+		"start": Vector2(-952.0, 168.0),
+		"cash": 15000,
+		"xp": 2000,
+		"bonus_turf_zone": "S3",
+		"bonus_turf_gain": 35,
+		"color": col_kira,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch2_vex_gauntlet",
+					"role": "vex",
+					"pos": Vector3(-952.0, 0.05, 168.0),
+					"yaw": 0.0,
+					"accent_color": col_kira,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch2_m5_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m5_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch2_m5_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch2_m5_d2")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m5_pts,
+				"time": 230.0,
+				"force_weather": GameConfig.WeatherMode.MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "getaway",
+				"heat": 155.0,
+				"stars_label": 3,
+				"time": 145.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_m5_post",
+				"lines": [
+					_line("KIRA", "boss", "ch2_role_boss", "ch2_m5_d3", col_kira),
+					_line("ELENA", "elena", "story_role_elena", "ch2_m5_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m5, "ch02_m4_cape_midnight", Loc.t("ch2_major_sub_fmt") % [5, "S3", 35, 15000, 2000])
+
+	# ==========================================================================
+	# 3 CHAPTER 2 SIDE MISSIONS (Open anytime in Ch2 to earn Cash, XP & Turf%)
+	# ==========================================================================
+	var s1_pts: Array[Vector2] = [
+		Vector2(-1420.0, -420.0),
+		Vector2(-1420.0, -960.0),
+		Vector2(-420.0, -960.0),
+		Vector2(-420.0, -420.0)
+	]
+	var s1: Dictionary = {
+		"id": "ch02_s1_industrial_cargo",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 2,
+		"title": Loc.t("ch2_s1_title"),
+		"start": Vector2(-960.0, -420.0),
+		"cash": 5800,
+		"xp": 720,
+		"bonus_turf_zone": "N3",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_s1_pre",
+				"lines": [_line("VEX", "vex", "story_role_vex", "ch2_s1_d1")]
+			},
+			{
+				"type": "delivery",
+				"points": s1_pts,
+				"time": 135.0,
+				"prompt_key": "story_stage_delivery"
+			}
+		]
+	}
+	_apply_lock_meta(s1, "", Loc.t("ch2_side_sub_fmt") % ["N3", 35, 5800, 720])
+
+	var s2_pts: Array[Vector2] = [
+		Vector2(-2420.0, 0.0),
+		Vector2(-2420.0, -420.0),
+		Vector2(-1420.0, -420.0),
+		Vector2(-1420.0, 420.0)
+	]
+	var s2: Dictionary = {
+		"id": "ch02_s2_refinery_octane",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 2,
+		"title": Loc.t("ch2_s2_title"),
+		"start": Vector2(-1920.0, 0.0),
+		"cash": 6400,
+		"xp": 780,
+		"bonus_turf_zone": "S2",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_s2_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch2_s2_d1")]
+			},
+			{
+				"type": "sprint",
+				"points": s2_pts,
+				"time": 135.0,
+				"prompt_key": "story_stage_sprint"
+			}
+		]
+	}
+	_apply_lock_meta(s2, "", Loc.t("ch2_side_sub_fmt") % ["S2", 35, 6400, 780])
+
+	var s3: Dictionary = {
+		"id": "ch02_s3_cape_drift_run",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 2,
+		"title": Loc.t("ch2_s3_title"),
+		"start": Vector2(-2920.0, 420.0),
+		"cash": 6900,
+		"xp": 850,
+		"bonus_turf_zone": "S1",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch2_s3_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch2_s3_d1")]
+			},
+			{
+				"type": "drive_to",
+				"points": [Vector2(-2920.0, 420.0)],
+				"time": 120.0,
+				"prompt_key": "story_stage_arrive_zone"
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(-2920.0, 420.0)],
+				"target_drift": 600,
+				"time": 75.0,
+				"prompt_key": "story_stage_drift"
+			}
+		]
+	}
+	_apply_lock_meta(s3, "", Loc.t("ch2_side_sub_fmt") % ["S1", 35, 6900, 850])
 
 	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
 	return out

@@ -749,7 +749,58 @@ const DICT_EN: Dictionary = {
 	"title_active_car": "ACTIVE RIDE: %s",
 	"title_ready_tag": "READY TO HIT THE STREETS",
 	"title_last_saved": "Last Saved: %s",
-	"title_credit_full": "Asphalt Outlaw  |  Created by %s"
+	"title_credit_full": "Asphalt Outlaw  |  Created by %s",
+	# Phase S2a: Chapter 2 Full Campaign (Harbor Drift — Boss Kira, Nissan Silvia S15)
+	"ch2_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch2_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch2_role_boss": "HARBOR DRIFT CREW BOSS",
+	"ch2_role_enforcer": "HARBOR DRIFT ENFORCER",
+	"ch2_role_kenji": "HARBOR DRIFT ACE (SILVIA S15)",
+
+	"ch2_m1_title": "CH 02-1: HARBOR GATECRASH (S3)",
+	"ch2_m1_stage_meet": "Meet Elena at the S3 West Port boulevard",
+	"ch2_m1_d1": "Rico is history, so the whole Western Sector just woke up. Welcome to Harbor Drift territory — owned by Kira and her twin-cam Silvia S15.",
+	"ch2_m1_d2": "Her crew runs every shipping container lane from S3 West Port out to the S1 Lighthouse Cape. Nobody races past the cranes without paying tribute.",
+	"ch2_m1_d3": "Let's skip the tribute! Tear through their S3 Night Port circuit right now and put our tire marks across Kira's front door.",
+	"ch2_m1_d4": "So you're the rookie who embarrassed Rico? Cute lap time — but West Port asphalt eats amateurs alive. Stay off my docks.",
+	"ch2_m1_d5": "She's already tracking our frequency. Head west to the S2 Oil Refinery — Vex is waiting on foot with our next move.",
+
+	"ch2_m2_title": "CH 02-2: REFINERY SMOKE (S2)",
+	"ch2_m2_stage_meet": "Walk up to Vex at the S2 Oil Refinery depot",
+	"ch2_m2_d1": "Harbor Drift blends high-octane street fuel right here at the S2 Depot. If we disrupt their turf here, Kira's whole crew loses their edge.",
+	"ch2_m2_d2": "Burn a 650-point drift show through the refinery lanes to draw out their depot enforcer — then leave him in the dust!",
+	"ch2_m2_d3": "You're smoking up Kira's refinery depot?! My heavy-boost F-150 will smash you right off the expressway!",
+	"ch2_m2_d4": "Watch his weight in the corners — carry speed through the apex and beat him to the south highway!",
+	"ch2_m2_d5": "Boom! S2 Refinery just cracked wide open. Detective Vance pinged your plate from N3 Industrial Park — go hear what he wants.",
+
+	"ch2_m3_title": "CH 02-3: INDUSTRIAL LOCKDOWN (N3)",
+	"ch2_m3_stage_meet": "Meet Det. Vance at the N3 Industrial Park junction",
+	"ch2_m3_d1": "First the Suburbs, now West Port and the Refinery. Kira's Harbor Drift crew is moving contraband drift tires through N3 Industrial Park tonight.",
+	"ch2_m3_d2": "Hit all five warehouse drops before their trucks load out. Do it fast — my night shift units won't hold back once alarms trip.",
+	"ch2_m3_d3": "Classic Vance... grab all five N3 drops, then hit full boost and shake his 2-star patrol pack!",
+	"ch2_m3_d4": "You cleared N3 faster than my task force. Don't expect a thank-you card — next time we won't miss the spike strip.",
+	"ch2_m3_d5": "Three zones shaken up, one left. Meet me out on the S1 West Cape coast — Kira's top lieutenant Kenji is calling you out.",
+
+	"ch2_m4_title": "CH 02-4: WEST CAPE MIDNIGHT (S1)",
+	"ch2_m4_stage_meet": "Meet Elena on the S1 West Cape coastal highway",
+	"ch2_m4_d1": "Rain's rolling in over the lighthouse cliffs, and Kenji is already revving his Silvia S15 on the S1 coastal loop. Beat him here and Kira's crew folds.",
+	"ch2_m4_d2": "Kira taught me how to dance on wet tarmac. Keep up with my S15 around West Cape if your tires can hold!",
+	"ch2_m4_d3": "You beat Kenji in the rain?! Fine — you earned my attention. Survive my full Western Gauntlet and I'll line up my S15 against you myself.",
+	"ch2_m4_d4": "She took the bait! Come back to S3 West Port and talk to me on foot — one final 4-zone blitz and Kira is ours.",
+
+	"ch2_m5_title": "CH 02-5: HARBOR GAUNTLET (PRE-BOSS)",
+	"ch2_m5_stage_meet": "Talk to Vex on foot at the S3 West Port pier",
+	"ch2_m5_d1": "Every Harbor Drift lookout from S3 Port to N3 Industrial, S2 Refinery, and S1 West Cape is locked on your taillights tonight.",
+	"ch2_m5_d2": "Smash through all four western zones in one midnight run, then lose the 3-star police response. After that, top up any remaining Turf to 100% and face Kira 1v1!",
+	"ch2_m5_d3": "Impossible... you cleared the whole Western Sector with a 3-star tail?! Get your turf to 100% and meet me at the Showdown marker. Let's settle Harbor Drift on the asphalt!",
+	"ch2_m5_d4": "Chapter 2 storyline complete! Finish any zone under 100% with Turf Contracts in your STORY tab, then take down Boss Kira's Silvia S15!",
+
+	"ch2_s1_title": "SIDE 04: INDUSTRIAL NIGHT RUN (N3)",
+	"ch2_s1_d1": "Got a rush crate of coilovers sitting in N3 Industrial Park. Loop the factory grid fast for solid cash and extra N3 turf!",
+	"ch2_s2_title": "SIDE 05: REFINERY OCTANE SPRINT (S2)",
+	"ch2_s2_d1": "My depot buyers need high-octane fuel canisters blasted across S2 Refinery before shift change. Flat out!",
+	"ch2_s3_title": "SIDE 06: LIGHTHOUSE DRIFT SHOW (S1)",
+	"ch2_s3_d1": "West Cape street scouts are watching the coastal strip. Drop a 600-point drift combo on S1 tarmac to steal their crowd!"
 }
 
 const DICT_MS: Dictionary = {
@@ -1495,7 +1546,58 @@ const DICT_MS: Dictionary = {
 	"title_active_car": "KENDERAAN AKTIF: %s",
 	"title_ready_tag": "SEDIA TURUN KE JALAN RAYA",
 	"title_last_saved": "Terakhir Disimpan: %s",
-	"title_credit_full": "Asphalt Outlaw  |  Karya %s"
+	"title_credit_full": "Asphalt Outlaw  |  Karya %s",
+	# Fasa S2a: Kempen Penuh Bab 2 (Harbor Drift — Boss Kira, Nissan Silvia S15)
+	"ch2_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch2_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch2_role_boss": "KETUA KREW HARBOR DRIFT",
+	"ch2_role_enforcer": "PENGAWAL HARBOR DRIFT",
+	"ch2_role_kenji": "PELUMBA UTAMA HARBOR DRIFT (SILVIA S15)",
+
+	"ch2_m1_title": "BAB 02-1: SERBUAN PELABUHAN (S3)",
+	"ch2_m1_stage_meet": "Temui Elena di laluan Pelabuhan Barat S3",
+	"ch2_m1_d1": "Rico sudah tumbang, jadi seluruh Sektor Barat baru tersedar. Selamat datang ke wilayah Harbor Drift — dikuasai Kira bersama Nissan Silvia S15 dia.",
+	"ch2_m1_d2": "Krew dia pegang semua lorong kontena dari Pelabuhan Barat S3 sampai Tanjung Rumah Api S1. Tiada siapa berani memecut tanpa izin mereka.",
+	"ch2_m1_d3": "Tak payah minta izin! Redah litar malam Pelabuhan S3 sekarang dan tinggalkan kesan tayar kita depan pintu krew Kira.",
+	"ch2_m1_d4": "Jadi kaulah pelumba baharu yang malukan Rico? Masa pusingan boleh tahan — tapi tar Pelabuhan Barat telan amatur hidup-hidup. Jangan masuk kawasan aku.",
+	"ch2_m1_d5": "Dia sudah mula intip frekuensi kita. Bergerak ke barat di Loji Minyak S2 — Vex tunggu di sana secara jalan kaki untuk langkah seterusnya.",
+
+	"ch2_m2_title": "BAB 02-2: ASAP LOJI MINYAK (S2)",
+	"ch2_m2_stage_meet": "Berjalan kaki temui Vex di Depoh Loji Minyak S2",
+	"ch2_m2_d1": "Harbor Drift bancuh bahan api oktana tinggi di Depoh S2 ni. Kalau kita kacau wilayah sini, seluruh krew Kira hilang kelebihan pecutan mereka.",
+	"ch2_m2_d2": "Buat persembahan 650 mata drift di laluan loji untuk pancing pengawal depoh keluar — lepas tu tinggalkan dia jauh di belakang!",
+	"ch2_m2_d3": "Berani kau buat bising di depoh minyak Kira?! F-150 turbo aku akan sapu kereta kau keluar dari lebuh raya!",
+	"ch2_m2_d4": "Awas berat trak dia di selekoh — bawa kelajuan kemas keluar selekoh dan potong dia ke lebuh raya selatan!",
+	"ch2_m2_d5": "Mantap! Pengaruh mereka di Loji S2 sudah retak. Detektif Vance baru hantar isyarat dari Taman Perindustrian N3 — pergi dengar apa dia mahu.",
+
+	"ch2_m3_title": "BAB 02-3: SEKATAN INDUSTRI (N3)",
+	"ch2_m3_stage_meet": "Temui Det. Vance di persimpangan Industri N3",
+	"ch2_m3_d1": "Mula-mula Pinggir Bandar, sekarang Pelabuhan dan Loji Minyak. Krew Harbor Drift sedang seludup tayar drift haram melalui Taman Perindustrian N3 malam ni.",
+	"ch2_m3_d2": "Sapu semua lima titik gudang sebelum lori mereka bergerak keluar. Buat pantas — unit peronda malam aku takkan lepaskan kau sebaik penggera berbunyi.",
+	"ch2_m3_d3": "Biasalah Vance... sapu bersih lima titik N3 tu, lepas tu tekan habis dan loloskan diri daripada peronda polis 2 bintang!",
+	"ch2_m3_d4": "Kau bersihkan N3 lebih pantas dari pasukan aku. Jangan harap pujian — lain kali peronda aku takkan terlepas lagi.",
+	"ch2_m3_d5": "Tiga zon sudah goyah, tinggal satu lagi. Jumpa aku di pesisir Tanjung Barat S1 — orang kanan Kira bernama Kenji sedang tunggu untuk cabar kau.",
+
+	"ch2_m4_title": "BAB 02-4: TENGAH MALAM TANJUNG BARAT (S1)",
+	"ch2_m4_stage_meet": "Temui Elena di lebuh raya pesisir Tanjung Barat S1",
+	"ch2_m4_d1": "Hujan mula turun di tebing rumah api, dan Kenji sudah panaskan enjin Silvia S15 dia di litar pesisir S1. Kalahkan dia di sini dan krew Kira jatuh terus.",
+	"ch2_m4_d2": "Kira sendiri yang ajar aku menari atas jalan basah. Cuba kejar S15 aku keliling Tanjung Barat kalau tayar kau cukup melekat!",
+	"ch2_m4_d3": "Kau kalahkan Kenji dalam hujan?! Baik — kau sudah tarik perhatian aku. Lepasi seluruh Ujian Barat aku dan aku sendiri turun dengan S15 menentang kau.",
+	"ch2_m4_d4": "Dia sudah makan umpan! Balik ke Pelabuhan Barat S3 dan jumpa aku secara jalan kaki — satu pecutan terakhir rentas 4 zon dan Kira jadi milik kita.",
+
+	"ch2_m5_title": "BAB 02-5: UJIAN PELABUHAN (PRA-BOSS)",
+	"ch2_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Pelabuhan S3",
+	"ch2_m5_d1": "Semua pemerhati Harbor Drift dari Pelabuhan S3 ke Industri N3, Loji S2, dan Tanjung Barat S1 sedang kunci pergerakan lampu belakang kau malam ni.",
+	"ch2_m5_d2": "Redah keempat-empat zon barat dalam satu pecutan malam tanpa henti, kemudian loloskan diri daripada polis 3 bintang. Lepas tu cukupkan mana-mana Wilayah ke 100% dan cabar Kira 1v1!",
+	"ch2_m5_d3": "Mustahil... kau lepasi seluruh Sektor Barat sambil dikejar polis 3 bintang?! Cukupkan wilayah ke 100% dan jumpa aku di titik Pertarungan Boss. Kita tentukan siapa raja Harbor Drift!",
+	"ch2_m5_d4": "Jalan cerita Bab 2 selesai! Cukupkan mana-mana zon bawah 100% guna Kontrak Wilayah di tab CERITA, kemudian tumbangkan Silvia S15 milik Boss Kira!",
+
+	"ch2_s1_title": "MISI KECIL 04: KARGO MALAM INDUSTRI (N3)",
+	"ch2_s1_d1": "Ada peti penyerap hentak segera di Taman Perindustrian N3. Pusing grid kilang pantas untuk upah lumayan dan tambah wilayah N3!",
+	"ch2_s2_title": "MISI KECIL 05: PECUT OKTANA LOJI (S2)",
+	"ch2_s2_d1": "Pembeli depoh aku perlukan tong bahan api oktana dihantar merentasi Loji S2 sebelum tukar syif. Tekan habis!",
+	"ch2_s3_title": "MISI KECIL 06: DRIFT TANJUNG RUMAH API (S1)",
+	"ch2_s3_d1": "Peninjau jalanan Tanjung Barat sedang tengok laluan pantai. Tunjukkan kombo 600 mata drift di tar S1 untuk rampas pengaruh mereka!"
 }
 
 
