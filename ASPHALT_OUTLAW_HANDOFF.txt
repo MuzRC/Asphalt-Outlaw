@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S2a — BAB 2 HARBOR DRIFT SIAP)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S2b — BAB 3 MIDNIGHT ROTARY & AKTA 1 TAMAT)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,21 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa S2a — Kempen Penuh Bab 2 (HARBOR DRIFT — Boss Kira, Nissan Silvia S15):
+[SIAP & DIJANA] Fasa S2b — Kempen Penuh Bab 3 (MIDNIGHT ROTARY — Boss Ren, Mazda RX-7 FD3S | TAMAT AKTA 1):
+  - scripts/story/StoryAct1.gd (AKTA 1 LENGKAP — Bab 1, Bab 2 & Bab 3 = 15 Besar + 9 Kecil):
+    * Tambah 5 Misi Besar berbilang fasa Bab 3 merentasi Pantai Timur & Lembah Utara (S7, S8, N5, N6):
+      1. ch03_m1_resort_echo      — Temui Elena + RX-7 FD3S (Pekan Pantai S7) -> Pecut Malam S7 (+35% S7)
+      2. ch03_m2_cape_apex        — Jalan kaki temui Vex (Litar S8) -> Drift 800 mata -> 2-Pusingan Oval lwn Rotary Ace Silvia S15 (+40% S8)
+      3. ch03_m3_forest_intercept — Temui Det. Vance (Hutan Simpan N5) -> Sapu 5 titik ECU -> Lari Polis 2-Bintang (+45% N5)
+      4. ch03_m4_valley_storm     — Temui Elena (Lembah N6) -> Lumba Hujan Lebat 1v1 lwn Taka (RX-7 FD3S) (+45% N6)
+      5. ch03_m5_rotary_finale    — Jalan kaki temui Vex (S7) -> Pecut Tengah Malam 4 Zon -> Lari Polis 3-Bintang (+35% S7)
+    * Tambah 3 Misi Kecil Bab 3 (terbuka bebas untuk RM, XP & Turf%):
+      - ch03_s1_forest_parts (+35% N5), ch03_s2_valley_sprint (+35% N6), ch03_s3_cape_drift_king (+35% S8).
+    * Gabungan misi Bab 3 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Ren (Mazda RX-7 FD3S ~231 km/j) & melangkah ke Akta 2 (Bab 4).
+  - scripts/utils/Loc.gd:
+    * Tambah 44 kunci dwi-bahasa Bab 3 (771 EN == 771 MS, sifar duplikat).
+
+[SIAP & LULUS] Fasa S2a — Kempen Penuh Bab 2 (HARBOR DRIFT — Boss Kira, Nissan Silvia S15):
   - scripts/story/StoryAct1.gd:
     * Tambah 5 Misi Besar berbilang fasa Bab 2 merentasi Sektor Barat (S1, S2, S3, N3):
       1. ch02_m1_harbor_welcome   — Temui Elena + Silvia S15 (Pelabuhan S3) -> Litar Malam S3 (+35% S3)
@@ -153,8 +167,8 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
   - [SIAP] Akta 1 · Bab 1  (LVL 1-2)   | S4, S5, N4, S6 | Neon Rookies     — Rico   (Galant Tuned)
   - [SIAP] Akta 1 · Bab 2  (LVL 3-5)   | S1, S2, S3, N3 | Harbor Drift     — Kira   (Nissan Silvia S15)
-  - [NEXT] Akta 1 · Bab 3  (LVL 6-7)   | S7, S8, N5, N6 | Midnight Rotary  — Ren    (Mazda RX-7 FD3S)
-  - [KIV]  Akta 2 · Bab 4  (LVL 8-9)   | N1, N2, M1, M2 | Iron Haulers     — Torque (F-150 Raptor / Kenworth)
+  - [SIAP] Akta 1 · Bab 3  (LVL 6-7)   | S7, S8, N5, N6 | Midnight Rotary  — Ren    (Mazda RX-7 FD3S)
+  - [NEXT] Akta 2 · Bab 4  (LVL 8-9)   | N1, N2, M1, M2 | Iron Haulers     — Torque (F-150 Raptor / Kenworth)
   - [KIV]  Akta 2 · Bab 5  (LVL 10-11) | M3, M4, M5, M6 | Highway V8       — Vega   (Ford Mustang GT '03)
   - [KIV]  Akta 2 · Bab 6  (LVL 12-13) | M7, M8, H1, H2 | Chrome Outlaws   — Brick  (Plymouth Hemi Cuda)
   - [KIV]  Akta 3 · Bab 7  (LVL 14-15) | N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru WRX STi)
@@ -166,8 +180,10 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA] Fasa S2b — Bab 3 Penuh (Midnight Rotary — Boss Ren, Mazda RX-7 FD3S):
-   Tamat Akta 1 (S7, S8, N5, N6) dalam StoryAct1.gd + Loc.gd + Handoff.
--> [AKAN DATANG] Fasa S3 (Akta 2: StoryAct2.gd Bab 4-6), Fasa S4 (Akta 3: StoryAct3.gd Bab 7-9),
-   Fasa S5 (Akta 4: StoryAct4.gd Bab 10-12 Finale + Turf Defense & Apex Rematch).
+-> [SETERUSNYA] Fasa S3a — Akta 2 · Bab 4 (Iron Haulers — Boss Torque, F-150 Raptor / Kenworth di zon N1, N2, M1, M2):
+   Fail: scripts/story/StoryAct2.gd (baharu, tanpa class_name),
+         scripts/story/StoryManager.gd (preload & sambung StoryAct2 untuk Bab 4-6),
+         scripts/utils/Loc.gd, ASPHALT_OUTLAW_HANDOFF.txt.
+-> [AKAN DATANG] Fasa S3b (Bab 5 Highway V8 — Vega, Mustang GT '03), Fasa S3c (Bab 6 Chrome Outlaws — Brick, Hemi Cuda),
+   Fasa S4 (Akta 3: StoryAct3.gd Bab 7-9), Fasa S5 (Akta 4: StoryAct4.gd Bab 10-12 Finale + Turf Defense & Apex Rematch).
 ================================================================================

@@ -800,7 +800,58 @@ const DICT_EN: Dictionary = {
 	"ch2_s2_title": "SIDE 05: REFINERY OCTANE SPRINT (S2)",
 	"ch2_s2_d1": "My depot buyers need high-octane fuel canisters blasted across S2 Refinery before shift change. Flat out!",
 	"ch2_s3_title": "SIDE 06: LIGHTHOUSE DRIFT SHOW (S1)",
-	"ch2_s3_d1": "West Cape street scouts are watching the coastal strip. Drop a 600-point drift combo on S1 tarmac to steal their crowd!"
+	"ch2_s3_d1": "West Cape street scouts are watching the coastal strip. Drop a 600-point drift combo on S1 tarmac to steal their crowd!",
+	# Phase S2b: Chapter 3 Full Campaign (Midnight Rotary — Boss Ren, Mazda RX-7 FD3S | Act 1 Finale)
+	"ch3_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch3_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch3_role_boss": "MIDNIGHT ROTARY CREW BOSS",
+	"ch3_role_ace": "MIDNIGHT ROTARY OVAL ACE",
+	"ch3_role_taka": "MIDNIGHT ROTARY LIEUTENANT (RX-7)",
+
+	"ch3_m1_title": "CH 03-1: BEACHFRONT ECHO (S7)",
+	"ch3_m1_stage_meet": "Meet Elena on the S7 Beach Town boulevard",
+	"ch3_m1_d1": "With Kira's Harbor Drift out of the way, only one crew stands between you and ruling all of Act 1 — Midnight Rotary, led by Ren and his screaming Mazda RX-7 FD3S.",
+	"ch3_m1_d2": "They own every resort avenue from S7 Beach Town out to the S8 Drift Circuit and north into the forest valleys. They only come alive after sunset.",
+	"ch3_m1_d3": "Let's wake up the whole East Coast! Tear through the S7 midnight loop right now and let Ren hear our exhaust echo off the resort walls.",
+	"ch3_m1_d4": "Loud exhaust, decent pace... so you're the driver who swept Neon Rookies and Harbor Drift. Come to my East Cape Circuit if you think you can handle 8,500 RPM.",
+	"ch3_m1_d5": "Ren is watching from the eastern cape. Head over to S8 Drift Circuit and talk to Vex on foot — time to crash their drift showcase.",
+
+	"ch3_m2_title": "CH 03-2: EAST CAPE ROTARY (S8)",
+	"ch3_m2_stage_meet": "Walk up to Vex beside the S8 Drift Circuit",
+	"ch3_m2_d1": "Midnight Rotary treats the S8 East Cape Oval like sacred ground. Every driver here earns their spot with sideways smoke first, speed second.",
+	"ch3_m2_d2": "Drop an 800-point drift combo right inside their oval to pull their track ace onto the grid — then beat him across 2 flat-out laps!",
+	"ch3_m2_d3": "You're burning tires on Midnight Rotary's oval?! Two laps right now — nobody takes S8 from Ren's crew!",
+	"ch3_m2_d4": "Hold the inside curb on both sweeping bends and carry full boost down the back straight!",
+	"ch3_m2_d5": "Clean sweep on their home track! Detective Vance just flagged rotary smuggling up in N5 Forest Reserve — head north before his squad locks the valley.",
+
+	"ch3_m3_title": "CH 03-3: FOREST RESERVE SWEEP (N5)",
+	"ch3_m3_stage_meet": "Meet Det. Vance at the N5 Forest Reserve junction",
+	"ch3_m3_d1": "East Coast noise complaints all week, and now Midnight Rotary is stashing standalone turbo ECUs along the N5 Forest Reserve farm roads.",
+	"ch3_m3_d2": "Clear all five N5 drops before Ren's runners recover them. Don't expect a pass from my cruisers once you trip their perimeter sensors.",
+	"ch3_m3_d3": "Vance never changes... sweep all five N5 checkpoints fast, then shake his 2-star pursuit along the northern highway!",
+	"ch3_m3_d4": "Fast hands again. Keep tearing through Act 1 crews like this and the heavy haulers up in the North will come hunting for you next.",
+	"ch3_m3_d5": "Three zones shaken, one left. Meet me in N6 Rural Valley — Ren's top lieutenant Taka is waiting in the storm with an RX-7 FD3S.",
+
+	"ch3_m4_title": "CH 03-4: MIDNIGHT VALLEY STORM (N6)",
+	"ch3_m4_stage_meet": "Meet Elena on the N6 Rural Valley highway",
+	"ch3_m4_d1": "Heavy rain just slammed the valley, and Taka brought a twin-turbo RX-7 FD3S to defend N6. Win this wet-road duel and Ren has zero shield left.",
+	"ch3_m4_d2": "Ren built this FD3S to slice through valley storms. Show me if your car can stay planted at 220 km/h in heavy rain!",
+	"ch3_m4_d3": "Taka lost in the rain?! Alright... you've earned the right to challenge Act 1's crown. Clear my 4-Zone Midnight Gauntlet and face my FD3S 1v1.",
+	"ch3_m4_d4": "That's the call we waited for! Roll back to S7 Beach Town and talk to me on foot — one final gauntlet to close out Act 1!",
+
+	"ch3_m5_title": "CH 03-5: ACT 1 FINALE — ROTARY GAUNTLET",
+	"ch3_m5_stage_meet": "Talk to Vex on foot at the S7 Beach Town strip",
+	"ch3_m5_d1": "This is the final push of Act 1. Midnight Rotary set up a midnight sprint looping S7, S8 East Cape, N6 Valley, and N5 Forest Reserve.",
+	"ch3_m5_d2": "Blitz every checkpoint nonstop and escape the 3-star patrol heat at the finish. Then max all 4 zones to 100% and take Ren's crown to unlock Act 2!",
+	"ch3_m5_d3": "You tore across the entire East Coast at midnight with 3-star heat on your bumper... Respect. Hit 100% turf and meet me at the Showdown — winner owns Act 1!",
+	"ch3_m5_d4": "Chapter 3 storyline complete! Top up any zone under 100% in your STORY tab, beat Boss Ren's RX-7 FD3S, and get ready for Act 2 — Torque & the Iron Haulers!",
+
+	"ch3_s1_title": "SIDE 07: FOREST RESERVE PARTS (N5)",
+	"ch3_s1_d1": "Got a rush crate of apex seals and titanium exhausts waiting in N5 Forest Reserve. Deliver them across the northern grid for quick cash and N5 turf!",
+	"ch3_s2_title": "SIDE 08: VALLEY MIDNIGHT SPRINT (N6)",
+	"ch3_s2_d1": "My valley contacts are timing runs along the N6 expressway loop tonight. Post a blistering run to take a chunk of N6 turf!",
+	"ch3_s3_title": "SIDE 09: EAST CAPE DRIFT KING (S8)",
+	"ch3_s3_d1": "The S8 East Cape crowd is back out by the oval. Throw down a 780-point drift show and claim more S8 territory!"
 }
 
 const DICT_MS: Dictionary = {
@@ -1597,7 +1648,58 @@ const DICT_MS: Dictionary = {
 	"ch2_s2_title": "MISI KECIL 05: PECUT OKTANA LOJI (S2)",
 	"ch2_s2_d1": "Pembeli depoh aku perlukan tong bahan api oktana dihantar merentasi Loji S2 sebelum tukar syif. Tekan habis!",
 	"ch2_s3_title": "MISI KECIL 06: DRIFT TANJUNG RUMAH API (S1)",
-	"ch2_s3_d1": "Peninjau jalanan Tanjung Barat sedang tengok laluan pantai. Tunjukkan kombo 600 mata drift di tar S1 untuk rampas pengaruh mereka!"
+	"ch2_s3_d1": "Peninjau jalanan Tanjung Barat sedang tengok laluan pantai. Tunjukkan kombo 600 mata drift di tar S1 untuk rampas pengaruh mereka!",
+	# Fasa S2b: Kempen Penuh Bab 3 (Midnight Rotary — Boss Ren, Mazda RX-7 FD3S | Klimaks Akta 1)
+	"ch3_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch3_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch3_role_boss": "KETUA KREW MIDNIGHT ROTARY",
+	"ch3_role_ace": "JAGUH OVAL MIDNIGHT ROTARY",
+	"ch3_role_taka": "ORANG KANAN MIDNIGHT ROTARY (RX-7)",
+
+	"ch3_m1_title": "BAB 03-1: GEMA PESISIR PANTAI (S7)",
+	"ch3_m1_stage_meet": "Temui Elena di laluan Pekan Pantai S7",
+	"ch3_m1_d1": "Lepas Harbor Drift tumbang, tinggal satu krew saja lagi sebelum kau kuasai seluruh Akta 1 — Midnight Rotary, diketuai Ren bersama Mazda RX-7 FD3S dia.",
+	"ch3_m1_d2": "Mereka pegang semua laluan resort dari Pekan Pantai S7 ke Litar Drift S8 hingga ke lembah hutan utara. Mereka cuma muncul selepas matahari terbenam.",
+	"ch3_m1_d3": "Kita kejutkan seluruh Pantai Timur! Redah litar malam S7 sekarang dan biar deruman ekzos kita bergema sampai ke markas Ren.",
+	"ch3_m1_d4": "Ekzos garang, rentak boleh tahan... jadi kaulah pelumba yang sapu Neon Rookies dan Harbor Drift. Datang ke Litar Tanjung Timur kalau berani lawan 8,500 RPM.",
+	"ch3_m1_d5": "Ren sedang memerhati dari tanjung timur. Bergerak ke Litar Drift S8 dan jumpa Vex secara jalan kaki — masa untuk gegarkan gelanggang mereka.",
+
+	"ch3_m2_title": "BAB 03-2: ROTARI TANJUNG TIMUR (S8)",
+	"ch3_m2_stage_meet": "Berjalan kaki temui Vex di tepi Litar Drift S8",
+	"ch3_m2_d1": "Midnight Rotary anggap Oval Tanjung Timur S8 macam kubu keramat mereka. Sesiapa nak masuk sini kena tunjuk asap drift dulu, baru kelajuan.",
+	"ch3_m2_d2": "Catat kombo 800 mata drift di dalam oval mereka untuk pancing jaguh litar keluar — lepas tu kalahkan dia dalam perlumbaan 2 pusingan penuh!",
+	"ch3_m2_d3": "Kau bakar tayar atas oval Midnight Rotary?! Dua pusingan sekarang — tiada siapa boleh rampas S8 daripada krew Ren!",
+	"ch3_m2_d4": "Rapat ke sisi dalam kedua-dua selekoh panjang dan tekan boost habis di laluan lurus belakang!",
+	"ch3_m2_d5": "Kemenangan bersih di gelanggang mereka sendiri! Detektif Vance baru kesan penyeludupan ECU rotari di Hutan Simpan N5 — gerak ke utara sekarang.",
+
+	"ch3_m3_title": "BAB 03-3: SERBUAN HUTAN SIMPAN (N5)",
+	"ch3_m3_stage_meet": "Temui Det. Vance di persimpangan Hutan Simpan N5",
+	"ch3_m3_d1": "Aduan bunyi bising Pantai Timur sepanjang minggu, dan sekarang Midnight Rotary sorok kotak ECU turbo haram merata di jalan ladang Hutan Simpan N5.",
+	"ch3_m3_d2": "Sapu bersih lima titik N5 sebelum budak Ren datang kutip. Jangan harap peronda aku bagi laluan sebaik penggera kawasan berbunyi.",
+	"ch3_m3_d3": "Vance tetap sama... sapu pantas lima titik N5 tu, lepas tu loloskan diri daripada kejaran polis 2 bintang di lebuh raya utara!",
+	"ch3_m3_d4": "Pemanduan pantas lagi. Kalau kau terus sapu krew Akta 1 macam ni, geng trak berat di bahagian utara pula yang akan buru kau nanti.",
+	"ch3_m3_d5": "Tiga zon sudah goyah, tinggal satu saja lagi. Jumpa aku di Lembah Desa N6 — orang kanan Ren bernama Taka sudah menunggu dalam hujan dengan RX-7 FD3S.",
+
+	"ch3_m4_title": "BAB 03-4: RIBUT LEMBAH TENGAH MALAM (N6)",
+	"ch3_m4_stage_meet": "Temui Elena di lebuh raya Lembah Desa N6",
+	"ch3_m4_d1": "Hujan lebat baru melanda lembah, dan Taka bawa RX-7 FD3S twin-turbo untuk pertahankan N6. Menang pertarungan jalan basah ni dan Ren tiada pelindung lagi.",
+	"ch3_m4_d2": "Ren tala FD3S ni khas untuk membelah ribut lembah. Tunjukkan kalau kereta kau mampu bertahan pada 220 km/j dalam hujan lebat!",
+	"ch3_m4_d3": "Taka tewas dalam hujan?! Baik... kau memang layak cabar mahkota Akta 1. Lepasi Ujian Tengah Malam 4 Zon aku dan kita selesaikan 1v1 dengan FD3S aku.",
+	"ch3_m4_d4": "Itu dia panggilan yang kita tunggu! Balik ke Pekan Pantai S7 dan jumpa aku secara jalan kaki — satu ujian terakhir untuk tamatkan Akta 1!",
+
+	"ch3_m5_title": "BAB 03-5: KLIMAKS AKTA 1 — UJIAN ROTARI",
+	"ch3_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Pekan Pantai S7",
+	"ch3_m5_d1": "Ini pecutan penentuan Akta 1. Midnight Rotary pasang laluan tengah malam merentasi S7, Tanjung Timur S8, Lembah N6, dan Hutan Simpan N5.",
+	"ch3_m5_d2": "Redah setiap checkpoint tanpa henti dan loloskan diri daripada polis 3 bintang di penamat. Lepas tu cukupkan semua 4 zon ke 100% dan rampas mahkota Ren untuk buka Akta 2!",
+	"ch3_m5_d3": "Kau redah seluruh Pantai Timur tengah malam buta sambil dikejar polis 3 bintang... Tabik. Cukupkan wilayah 100% dan jumpa aku di Pertarungan Boss — pemenang kuasai Akta 1!",
+	"ch3_m5_d4": "Jalan cerita Bab 3 selesai! Cukupkan mana-mana zon bawah 100% di tab CERITA, tumbangkan RX-7 FD3S milik Boss Ren, dan bersedia untuk Akta 2 — Torque & Iron Haulers!",
+
+	"ch3_s1_title": "MISI KECIL 07: ALAT GANTI HUTAN SIMPAN (N5)",
+	"ch3_s1_d1": "Ada peti apex seal dan ekzos titanium segera menunggu di Hutan Simpan N5. Hantar keliling grid utara untuk tunai lumayan dan tambah wilayah N5!",
+	"ch3_s2_title": "MISI KECIL 08: PECUT TENGAH MALAM LEMBAH (N6)",
+	"ch3_s2_d1": "Kontak lembah aku sedang catat masa pecutan di lebuh raya N6 malam ni. Buat catatan terpantas untuk rampas pengaruh wilayah N6!",
+	"ch3_s3_title": "MISI KECIL 09: RAJA DRIFT TANJUNG TIMUR (S8)",
+	"ch3_s3_d1": "Penonton S8 Tanjung Timur sudah berkumpul semula di tepi oval. Tunjukkan kombo 780 mata drift dan tuntut lebih banyak wilayah S8!"
 }
 
 
