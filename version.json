@@ -1,15 +1,15 @@
 {
   "versionCode": 164,
   "versionName": "1.6.4",
-  "latestVersion": "1.9.2",
+  "latestVersion": "1.9.4",
   "apkVersionCode": 164,
   "apkVersionName": "1.6.4",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "size": 102783448,
-  "patchVersion": 192,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.9.2/AsphaltOutlaw-patch-v1.9.2.pck",
-  "pckSize": 1520412,
-  "releaseNotes": "- Fasa S2a: Kempen penuh Bab 2 Harbor Drift (5 Besar + 3 Kecil, Boss Kira Silvia S15) & Handoff",
+  "patchVersion": 194,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.9.4/AsphaltOutlaw-patch-v1.9.4.pck",
+  "pckSize": 1532828,
+  "releaseNotes": "- Fasa S2b: Kempen penuh Bab 3 Midnight Rotary (Boss Ren RX-7 FD3S, Tamat Akta 1) & Handoff",
   "updatedAt": "2026-12-13"
 }
