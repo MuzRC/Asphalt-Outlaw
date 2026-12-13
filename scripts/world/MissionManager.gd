@@ -18,6 +18,8 @@ var player_car: CarPhysics
 var player_character: Node3D = null
 var wanted_sys: WantedSystem
 var traffic_mgr: TrafficManager
+var story_mgr: Node = null
+var _beacons_suppressed_by_story: bool = false
 
 # Active mission / race runtime state
 var active_mission_id: String = ""
@@ -117,6 +119,14 @@ func setup(target_player: CarPhysics, target_wanted: WantedSystem, target_traffi
 
 func set_player_character(ch: Node3D) -> void:
 	player_character = ch
+
+
+func set_story_manager(mgr: Node) -> void:
+	story_mgr = mgr
+
+
+func _is_story_busy() -> bool:
+	return story_mgr != null and story_mgr.has_method("has_active_story") and bool(story_mgr.call("has_active_story"))
 
 
 func _is_player_on_foot() -> bool:
@@ -905,7 +915,9 @@ func get_active_racer_positions() -> Array[Vector2]:
 
 
 func is_race_active() -> bool:
-	return active_mission_id != "" and active_mission_type == "race"
+	if active_mission_id != "" and active_mission_type == "race":
+		return true
+	return story_mgr != null and story_mgr.has_method("is_story_race_active") and bool(story_mgr.call("is_story_race_active"))
 
 
 func set_gps_preview(target_xz: Vector2) -> void:
@@ -917,7 +929,7 @@ func clear_gps_preview() -> void:
 
 
 func start_mission_by_id(mission_id: String) -> bool:
-	if active_mission_id != "" or player_car == null:
+	if active_mission_id != "" or _is_story_busy() or player_car == null:
 		return false
 	for m: Dictionary in _mission_defs:
 		if str(m["id"]) == mission_id:
@@ -944,7 +956,7 @@ func can_enter_race(race_def: Dictionary, announce_reason: bool = true) -> bool:
 
 
 func start_race_by_id(race_id: String, difficulty: int = -1) -> bool:
-	if active_mission_id != "" or player_car == null:
+	if active_mission_id != "" or _is_story_busy() or player_car == null:
 		return false
 	var r_def: Dictionary = get_race_def_by_id(race_id)
 	if r_def.is_empty():
@@ -957,7 +969,7 @@ func start_race_by_id(race_id: String, difficulty: int = -1) -> bool:
 
 
 func request_race_entry(race_def: Dictionary) -> void:
-	if active_mission_id != "" or race_def.is_empty():
+	if active_mission_id != "" or _is_story_busy() or race_def.is_empty():
 		return
 	if not can_enter_race(race_def, true):
 		_race_lock_notice_cd = 4.0
@@ -972,7 +984,7 @@ func request_race_entry(race_def: Dictionary) -> void:
 
 
 func start_nearest_mission() -> void:
-	if active_mission_id != "" or player_car == null:
+	if active_mission_id != "" or _is_story_busy() or player_car == null:
 		return
 	var p2 := Vector2(player_car.global_position.x, player_car.global_position.z)
 	var best_is_race: bool = false
@@ -1513,8 +1525,17 @@ func _process(delta: float) -> void:
 				_trigger_repair_station()
 				break
 
-	# 3. Check Mission & AI Race Start Beacons (when no mission/race active)
+	# 3. Check Mission & AI Race Start Beacons (when no mission/race/story active)
 	if active_mission_id == "":
+		if _is_story_busy():
+			if not _beacons_suppressed_by_story:
+				_beacons_suppressed_by_story = true
+				_set_start_beacons_visible(false)
+				_clear_roaming_challenger()
+			return
+		elif _beacons_suppressed_by_story:
+			_beacons_suppressed_by_story = false
+			_set_start_beacons_visible(true)
 		if on_foot_now:
 			return
 		if _start_cooldown <= 0.0:
@@ -1775,7 +1796,7 @@ func _update_spontaneous_challenger(delta: float, p2: Vector2) -> void:
 
 
 func accept_spontaneous_challenge() -> bool:
-	if active_mission_id != "" or not _roam_active or _racer_pool.is_empty() or player_car == null:
+	if active_mission_id != "" or _is_story_busy() or not _roam_active or _racer_pool.is_empty() or player_car == null:
 		return false
 
 	var r: RacerAIScript = _racer_pool[0]

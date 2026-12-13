@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S1b)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S1c)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -11,7 +11,7 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
   supaya konteks projek sentiasa tepat walaupun tukar sesi atau peranti.
 - PENDEKATAN BERFASA MIKRO:
   Bincang dan sahkan skop dahulu sebelum jana fail. Pecahkan kerja kepada
-  sub-fasa kecil (2-4 fail setiap patch) supaya bebas ralat sintaks & mudah uji.
+  sub-fasa kecil (2-5 fail setiap patch) supaya bebas ralat sintaks & mudah uji.
 - MOD BINAAN HARIAN (.PCK KECIL < 1.5 MB):
   * Full APK asas terkini: v1.6.4 (versionCode 164, ~98 MB). Semua 74 MB folder
     assets/ (16 kereta pemain, 7 trafik NPC, 1 polis, 4 watak PS1) sudah
@@ -33,49 +33,35 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 
 2. RINGKASAN PENCAPAIAN SIAP (SEHINGGA 2026-12-13)
 --------------------------------------------------------------------------------
-[SIAP & LULUS] Fasa M1 — Ekspansi Peta 8x6 km (Kepulauan Jambatan, 48 Zon):
-  - 6 baris daratan x 8 lajur = 48 zon (H1..H8, M1..M8, N1..N8, S1..S8, B1..B8, P1..P8).
-  - Selat Laut Selatan (Z = +520..+820) direntasi 4 Jambatan Tambak Laut rata
-    pada X = -2420, -420, +1500, +3420; 21 stesen Pay & Spray.
-  - Enjin Lazy Chunk Streaming 3x3 + velocity look-ahead 2 saat + pra-bakar material.
+[SIAP & LULUS] Fasa M1 — Ekspansi Peta 8x6 km (48 Zon, 4 Jambatan Selat, Lazy Chunk 3x3).
+[SIAP & LULUS] Fasa N1 — Optimasi NPC Thermal-Safe (Trafik 22/34/50 + Pejalan Kaki 16/26/38).
+[SIAP & LULUS] Pembaikan Saiz Patch .pck (< 1 MB) & Dev Mode MAX LVL 25 (XP).
+[SIAP & LULUS] Fasa S1a — Simpanan Storyline/Turf (Schema v2), Boss AI 400+ km/j & StoryNPC 3D.
+[SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 
-[SIAP & LULUS] Fasa N1 — Optimasi Kepadatan NPC (Versi Thermal-Safe):
-  - Trafik 2-lapisan: 10/14/18 glTF penuh (< 125 m, Sensor LOD < 95 m) +
-    12/20/32 proxy MultiMesh jarak jauh (125-455 m, 3 draw calls) = 22/34/50 trafik.
-  - Pejalan kaki 3D PS1: 16/26/38 orang (shared material cache, 3-peringkat
-    Skeleton3D Animation LOD, laluan kaki lima penuh seluruh peta 8x6 km).
-
-[SIAP & LULUS] Pembaikan Saiz Patch .pck & Dev Mode MAX LVL 25:
-  - export_presets.cfg [preset.1] -> exclude_filter="assets/*" (< 1 MB).
-  - GameData.set_max_level_xp() + butang MAX LVL 25 (XP) dalam System Diagnostics.
-
-[SIAP & LULUS] Fasa S1a — Teras Data Storyline, Boss AI & Modul StoryNPC 3D:
-  - scripts/autoload/GameData.gd (823 baris): simpanan 12 Bab & 48 zon Turf (Schema v2).
-  - scripts/ai/RacerAI.gd (962 baris): reconfigure_vehicle() & activate_for_boss_race() (400+ km/j).
-  - scripts/story/StoryNPC.gd (564 baris, tanpa class_name): NPC 3D berdiri + parkir kereta Boss.
-
-[SIAP & DIJANA] Fasa S1b — UI Dialog Street Racing, Tab STORY & Dev Mode Story:
-  - scripts/story/StoryUI.gd (BAHARU, tanpa class_name):
-    * Kotak dialog Street Racing sinematik di bahagian bawah (badge nama watak ikut
-      warna krew/peranan, kaunter muka surat, butang LANGKAU & SETERUSNYA/TERUSKAN,
-      sokongan sentuh & papan kekunci Space/Enter/Esc).
-    * Butang terapung interaksi NPC (BERCAKAP DENGAN KONTAK / TALK TO CONTACT).
-    * Banner perayaan atas (Tamat Bab / Boss Tewas / Zon Dikuasai 100%).
-    * Pembina Tab CERITA/STORY lengkap dengan Kad Bab Aktif, bar Penguasaan Wilayah
-      (X/4 zon & X/48 zon kepulauan), grid 2x2 peratusan zon, senarai 12 Bab, dan
-      butang Pratonton Dialog (uji UI terus sebelum S1c siap).
-  - scripts/ui/HUDController.gd:
-    * Sambungan nipis bind_story_manager(), kunci _modal_open() semasa dialog aktif,
-      Menu Misi dinaik taraf kepada 5 Tab (STORY | ALL | OFFICIAL | ILLEGAL | CONTRACTS),
-      dan 1 baris padat Dev Mode Story (CH +1 | RESET STORY | TEST DIALOG).
+[SIAP & DIJANA] Fasa S1c — Enjin StoryManager & Penjana Kontrak Wilayah 48 Zon:
+  - scripts/story/StoryContractGen.gd (BAHARU, tanpa class_name):
+    * Penjana kontrak dinamik bagi kesemua 48 zon (4 kontrak per bab: Turf Sprint,
+      Drift Takeover, Smuggler Run + Police Escape, dan Crew Lieutenant 1v1 Duel)
+      berasaskan koordinat jalan raya rata WorldMapData + Pertarungan 1v1 Boss Bab
+      (190..415 km/j merentasi Bab 1..12).
+  - scripts/story/StoryManager.gd (BAHARU, tanpa class_name):
+    * Enjin misi berbilang fasa penuh (dialog, meet_npc jalan kaki/kereta, drive_to,
+      delivery, sprint, drift, getaway polis, crew_race, boss_race) dengan slot
+      StoryNPC & Boss RacerAI dinamik, ganjaran RM/XP/Turf%, banner takluk zon,
+      dan sokongan register_chapter_missions() untuk Fasa S1d..S5.
+  - scripts/world/MissionManager.gd:
+    * Tambah set_story_manager(), kunci konflik dua hala supaya suar misi bebas
+      dan pelumba spontan disembunyikan/disekat sepanjang misi cerita aktif, serta
+      is_race_active() kini mengesan perlumbaan Boss cerita.
+  - scripts/world/OpenWorldBuilder.gd:
+    * Daftar StoryManager dalam _setup_phase5_missions(), hubungkan ke MissionManager
+      & HUDController, serta gabungkan penanda Boss AI ke dalam Minimap2D & Peta Dunia.
   - scripts/utils/Loc.gd:
-    * Tambah 37 kunci dwi-bahasa baharu (532 EN == 532 MS, termasuk zone_s4, sifar duplikat).
+    * Tambah 42 kunci dwi-bahasa baharu (574 EN == 574 MS).
 
 3. PELAN INDUK STORYLINE 72 JAM — "SYNDICATE OF THE ARCHIPELAGO"
 --------------------------------------------------------------------------------
-Gaya: Street Racing Antarabangsa | Sekutu Tetap: Vex (Mekanik), Elena (Informan),
-Det. Vance (Detektif Trafik). Tiada aset 3D baharu diperlukan.
-
 Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
   - Akta 1 · Bab 1  (LVL 1-2)   | Zon: S4, S5, N4, S6 | Neon Rookies     — Rico   (Galant 1993 Tuned)
   - Akta 1 · Bab 2  (LVL 3-5)   | Zon: S1, S2, S3, N3 | Harbor Drift     — Kira   (Nissan Silvia S15)
@@ -92,16 +78,11 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA] Fasa S1c — Enjin StoryManager & Penjana Kontrak 48 Zon:
-   Fail: scripts/story/StoryManager.gd (baharu, tanpa class_name),
-         scripts/story/StoryContractGen.gd (baharu, tanpa class_name),
-         scripts/world/MissionManager.gd (kunci konflik misi cerita vs bebas),
-         scripts/world/OpenWorldBuilder.gd (daftar & hubungkan StoryManager ke HUD),
-         ASPHALT_OUTLAW_HANDOFF.txt.
-
--> [AKAN DATANG] Fasa S1d — Kandungan Penuh Bab 1 (Neon Rookies):
-   Fail: scripts/story/StoryAct1.gd (baharu — 5 Misi Besar berbilang fasa +
-         3 Misi Kecil + Boss Rico), scripts/utils/Loc.gd, StoryManager.gd,
+-> [SETERUSNYA] Fasa S1d — Kandungan Penuh Bab 1 (Neon Rookies — 5 Besar + 3 Kecil):
+   Fail: scripts/story/StoryAct1.gd (baharu, tanpa class_name — 5 misi berbilang
+         fasa bersama Vex, Elena, Det. Vance & Rico + 3 misi sampingan Bab 1),
+         scripts/story/StoryManager.gd (muat StoryAct1 secara automatik),
+         scripts/utils/Loc.gd (dialog & tajuk misi penuh Bab 1 EN/MS),
          ASPHALT_OUTLAW_HANDOFF.txt.
 
 -> [KIV SELEPAS S1d]
@@ -109,5 +90,5 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
    * Fasa S3: Akta 2 (StoryAct2.gd — Bab 4, 5, 6)
    * Fasa S4: Akta 3 (StoryAct3.gd — Bab 7, 8, 9)
    * Fasa S5: Akta 4 (StoryAct4.gd — Bab 10, 11, 12 Finale + Turf Defense/Rematch)
-   * Fasa M2 (Opsyenal bila-bila masa): Mercu tanda 3D terperinci 32 zon baharu.
+   * Fasa M2 (Opsyenal): Mercu tanda 3D terperinci 32 zon baharu.
 ================================================================================

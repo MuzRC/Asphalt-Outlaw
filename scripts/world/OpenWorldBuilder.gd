@@ -4,6 +4,7 @@ const PlayerCharacterScript = preload("res://scripts/player/PlayerCharacter.gd")
 const ZonePackCore = preload("res://scripts/world/ZonePackCore.gd")
 const ZonePackNorth = preload("res://scripts/world/ZonePackNorth.gd")
 const ZonePackSouth = preload("res://scripts/world/ZonePackSouth.gd")
+const StoryManagerScript = preload("res://scripts/story/StoryManager.gd")
 
 @onready var sun_light: DirectionalLight3D = $SunLight
 @onready var player_car: CarPhysics = $PlayerCar
@@ -19,6 +20,7 @@ var traffic_manager: TrafficManager
 var pedestrian_manager: PedestrianManager
 var wanted_system: WantedSystem
 var mission_manager: MissionManager
+var story_manager: Node3D = null
 var player_character: CharacterBody3D = null
 
 var _current_zone: String = ""
@@ -210,6 +212,14 @@ func _setup_phase5_missions() -> void:
 		mission_manager.set_player_character(player_character)
 	hud.bind_mission_manager(mission_manager)
 
+	story_manager = StoryManagerScript.new()
+	story_manager.name = "StoryManager"
+	add_child(story_manager)
+	story_manager.call("setup", player_car, wanted_system, traffic_manager, mission_manager, player_character)
+	mission_manager.set_story_manager(story_manager)
+	if hud.has_method("bind_story_manager"):
+		hud.call("bind_story_manager", story_manager)
+
 
 func _process(delta: float) -> void:
 	_zone_check_timer += delta
@@ -230,7 +240,13 @@ func _process(delta: float) -> void:
 		if mission_manager != null:
 			hud.update_world_map_extras(mission_manager.get_mission_start_markers(), mission_manager.get_remaining_crate_xz())
 			if hud.has_method("update_racer_minimap"):
-				hud.call("update_racer_minimap", mission_manager.get_active_racer_positions())
+				var racer_pts: Array[Vector2] = mission_manager.get_active_racer_positions()
+				if story_manager != null and story_manager.has_method("get_active_racer_positions"):
+					var s_pts: Array = story_manager.call("get_active_racer_positions") as Array
+					for sp_v: Variant in s_pts:
+						if sp_v is Vector2:
+							racer_pts.append(sp_v as Vector2)
+				hud.call("update_racer_minimap", racer_pts)
 
 	_traffic_light_timer += delta
 	if _traffic_light_timer >= 0.20:
