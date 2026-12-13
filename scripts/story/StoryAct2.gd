@@ -1,0 +1,542 @@
+extends RefCounted
+
+# Phase S3a — Act 2 Storyline Campaign Pack (Chapter 4: Iron Haulers)
+# Structured cleanly for expansion: Fasa S3b will append Chapter 5 (Highway V8)
+# and Fasa S3c will append Chapter 6 (Chrome Outlaws) here.
+# Every coordinate sits strictly on verified flat expressways in WorldMapData (y = 0.0).
+# Kept intentionally without class_name so pck_patch hot-loads cleanly via preload().
+
+const Loc = preload("res://scripts/utils/Loc.gd")
+
+
+static func get_chapter_missions(chapter_num: int) -> Array[Dictionary]:
+	if chapter_num == 4:
+		return _build_chapter_4_missions()
+	var empty_arr: Array[Dictionary] = []
+	return empty_arr
+
+
+static func _line(speaker: String, role: String, role_key: String, text_key: String, col: Color = Color(-1.0, -1.0, -1.0)) -> Dictionary:
+	var d: Dictionary = {
+		"speaker": speaker,
+		"role": role,
+		"role_key": role_key,
+		"text_key": text_key
+	}
+	if col.r >= 0.0:
+		d["color"] = col
+	return d
+
+
+static func _apply_lock_meta(def: Dictionary, req_id: String, base_sub: String) -> Dictionary:
+	var done: bool = GameData.is_story_mission_done(str(def["id"]))
+	var locked: bool = (req_id != "") and (not GameData.is_story_mission_done(req_id)) and (not done)
+	def["completed"] = done
+	def["locked"] = locked
+	if locked:
+		def["subtitle"] = Loc.t("story_req_prev_mission")
+	else:
+		def["subtitle"] = base_sub
+	return def
+
+
+# ==============================================================================
+# CHAPTER 4: IRON HAULERS (Zones N1, N2, M1, M2 | Boss: TORQUE - F-150 Raptor)
+#   - Act 2 Opener: 5 Multi-Stage Major Missions (ch04_m1 .. ch04_m5)
+#   - 3 Bonus Side Missions (ch04_s1 .. ch04_s3)
+# ==============================================================================
+static func _build_chapter_4_missions() -> Array[Dictionary]:
+	var col_ch4 := Color(0.94, 0.74, 0.16)
+	var col_side := Color(0.32, 0.92, 0.62)
+	var col_torque := Color(0.98, 0.58, 0.10)
+
+	# --- MAJOR 1: Dam Expressway Toll (Meet Elena at N1 -> Dam Perimeter Sprint -> Radio Taunt) ---
+	var m1_pts: Array[Vector2] = [
+		Vector2(-3420.0, -420.0),
+		Vector2(-3420.0, -1420.0),
+		Vector2(-2420.0, -1420.0),
+		Vector2(-2420.0, -420.0)
+	]
+	var m1: Dictionary = {
+		"id": "ch04_m1_dam_toll",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 4,
+		"title": Loc.t("ch4_m1_title"),
+		"start": Vector2(-2432.0, -432.0),
+		"cash": 22000,
+		"xp": 2800,
+		"bonus_turf_zone": "N1",
+		"bonus_turf_gain": 35,
+		"color": col_ch4,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch4_elena_n1",
+					"role": "elena",
+					"pos": Vector3(-2432.0, 0.05, -432.0),
+					"yaw": 0.45,
+					"accent_color": col_ch4,
+					"car_id": "ford_f150_raptor_2010",
+					"car_offset": Vector3(-3.4, 0.0, -0.5),
+					"car_yaw_offset": -0.22,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch4_m1_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m1_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch4_m1_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch4_m1_d2"),
+					_line("VEX", "vex", "story_role_vex", "ch4_m1_d3")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m1_pts,
+				"time": 150.0,
+				"force_weather": -1,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m1_post",
+				"lines": [
+					_line("TORQUE", "boss", "ch4_role_boss", "ch4_m1_d4", col_torque),
+					_line("ELENA", "elena", "story_role_elena", "ch4_m1_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m1, "", Loc.t("ch4_major_sub_fmt") % [1, "N1", 35, 22000, 2800])
+
+	# --- MAJOR 2: Quarry Thunder (On-Foot Vex at N2 -> Freight Sweep -> 1v1 vs Kenworth W900 Rig) ---
+	var m2_deliv_pts: Array[Vector2] = [
+		Vector2(-1420.0, -1420.0),
+		Vector2(-2420.0, -1420.0),
+		Vector2(-2420.0, -420.0),
+		Vector2(-1420.0, -420.0)
+	]
+	var m2_race_pts: Array[Vector2] = [
+		Vector2(-2420.0, -420.0),
+		Vector2(-2420.0, -1420.0),
+		Vector2(-1420.0, -1420.0),
+		Vector2(-1420.0, -420.0)
+	]
+	var m2: Dictionary = {
+		"id": "ch04_m2_quarry_thunder",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 4,
+		"title": Loc.t("ch4_m2_title"),
+		"start": Vector2(-1432.0, -948.0),
+		"cash": 26000,
+		"xp": 3300,
+		"bonus_turf_zone": "N2",
+		"bonus_turf_gain": 40,
+		"color": col_ch4,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch4_vex_n2",
+					"role": "vex",
+					"pos": Vector3(-1432.0, 0.05, -948.0),
+					"yaw": -0.4,
+					"accent_color": Color(0.20, 0.90, 0.98),
+					"car_id": "kenworth_w900",
+					"car_offset": Vector3(-4.2, 0.0, -0.6),
+					"car_yaw_offset": 0.18,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch4_m2_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m2_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch4_m2_d1"),
+					_line("VEX", "vex", "story_role_vex", "ch4_m2_d2")
+				]
+			},
+			{
+				"type": "delivery",
+				"points": m2_deliv_pts,
+				"time": 165.0,
+				"prompt_key": "story_stage_delivery"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m2_mid",
+				"lines": [
+					_line("IRON RIG", "crew", "ch4_role_rig", "ch4_m2_d3", col_torque),
+					_line("VEX", "vex", "story_role_vex", "ch4_m2_d4")
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "kenworth_w900",
+				"racer_name": "IRON RIG (W900)",
+				"accent_color": col_torque,
+				"player_grid": Vector2(-1460.0, -424.0),
+				"rival_grid": Vector2(-1460.0, -416.0),
+				"points": m2_race_pts,
+				"laps": 1,
+				"time": 175.0,
+				"top_speed_kmh": 228.0,
+				"accel_mps2": 21.0,
+				"force_weather": -1
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m2_post",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch4_m2_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m2, "ch04_m1_dam_toll", Loc.t("ch4_major_sub_fmt") % [2, "N2", 40, 26000, 3300])
+
+	# --- MAJOR 3: Gorge Contraband (Meet Det. Vance at M1 -> Sweep 5 Logging Stashes -> 3-Star Escape) ---
+	var m3_pts: Array[Vector2] = [
+		Vector2(-3420.0, -1420.0),
+		Vector2(-3420.0, -1960.0),
+		Vector2(-3420.0, -2420.0),
+		Vector2(-2420.0, -2420.0),
+		Vector2(-2420.0, -1960.0)
+	]
+	var m3: Dictionary = {
+		"id": "ch04_m3_gorge_contraband",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 4,
+		"title": Loc.t("ch4_m3_title"),
+		"start": Vector2(-2432.0, -1432.0),
+		"cash": 30000,
+		"xp": 3800,
+		"bonus_turf_zone": "M1",
+		"bonus_turf_gain": 45,
+		"color": col_ch4,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch4_vance_m1",
+					"role": "vance",
+					"variant_idx": 0,
+					"pos": Vector3(-2432.0, 0.05, -1432.0),
+					"yaw": 0.5,
+					"accent_color": Color(0.32, 0.62, 1.0),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vance"),
+				"require_on_foot": false,
+				"prompt_key": "ch4_m3_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m3_pre",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch4_m3_d1"),
+					_line("DET. VANCE", "vance", "story_role_vance", "ch4_m3_d2"),
+					_line("ELENA", "elena", "story_role_elena", "ch4_m3_d3")
+				]
+			},
+			{
+				"type": "delivery",
+				"points": m3_pts,
+				"time": 185.0,
+				"prompt_key": "story_stage_delivery"
+			},
+			{
+				"type": "getaway",
+				"heat": 165.0,
+				"stars_label": 3,
+				"time": 145.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m3_post",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch4_m3_d4"),
+					_line("ELENA", "elena", "story_role_elena", "ch4_m3_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m3, "ch04_m2_quarry_thunder", Loc.t("ch4_major_sub_fmt") % [3, "M1", 45, 30000, 3800])
+
+	# --- MAJOR 4: Ironstone Thunder (Meet Elena at M2 -> 900 Drift -> Heavy Fog 1v1 vs Diesel's Raptor) ---
+	var m4_race_pts: Array[Vector2] = [
+		Vector2(-1420.0, -1960.0),
+		Vector2(-1420.0, -2420.0),
+		Vector2(-2420.0, -2420.0),
+		Vector2(-2420.0, -1420.0),
+		Vector2(-1420.0, -1420.0)
+	]
+	var m4: Dictionary = {
+		"id": "ch04_m4_ironstone_duel",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 4,
+		"title": Loc.t("ch4_m4_title"),
+		"start": Vector2(-1920.0, -1948.0),
+		"cash": 34000,
+		"xp": 4300,
+		"bonus_turf_zone": "M2",
+		"bonus_turf_gain": 45,
+		"color": col_ch4,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch4_elena_m2",
+					"role": "elena",
+					"pos": Vector3(-1920.0, 0.05, -1948.0),
+					"yaw": -0.8,
+					"accent_color": col_ch4,
+					"car_id": "ford_f150_raptor_2010",
+					"car_offset": Vector3(3.5, 0.0, -0.5),
+					"car_yaw_offset": 0.25,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch4_m4_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m4_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch4_m4_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch4_m4_d2")
+				]
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(-1920.0, -1960.0)],
+				"target_drift": 900,
+				"time": 90.0,
+				"prompt_key": "story_stage_drift"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m4_mid",
+				"lines": [
+					_line("DIESEL", "crew", "ch4_role_diesel", "ch4_m4_d3", col_torque),
+					_line("ELENA", "elena", "story_role_elena", "ch4_m4_d4")
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "ford_f150_raptor_2010",
+				"racer_name": "DIESEL (RAPTOR)",
+				"accent_color": col_torque,
+				"player_grid": Vector2(-1900.0, -1964.0),
+				"rival_grid": Vector2(-1900.0, -1956.0),
+				"points": m4_race_pts,
+				"laps": 1,
+				"time": 185.0,
+				"top_speed_kmh": 242.0,
+				"accel_mps2": 22.5,
+				"force_weather": GameConfig.WeatherMode.KABUS_TEBAL
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m4_post",
+				"lines": [
+					_line("TORQUE", "boss", "ch4_role_boss", "ch4_m4_d5", col_torque),
+					_line("VEX", "vex", "story_role_vex", "ch4_m4_d6")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m4, "ch04_m3_gorge_contraband", Loc.t("ch4_major_sub_fmt") % [4, "M2", 45, 34000, 4300])
+
+	# --- MAJOR 5: Iron Convoy Gauntlet (On-Foot Vex at N1/M1 -> 4-Zone Night Blitz -> 3-Star Escape) ---
+	var m5_pts: Array[Vector2] = [
+		Vector2(-3420.0, -1420.0),
+		Vector2(-3420.0, -2420.0),
+		Vector2(-1420.0, -2420.0),
+		Vector2(-1420.0, -1420.0),
+		Vector2(-1420.0, -420.0),
+		Vector2(-2420.0, -420.0)
+	]
+	var m5: Dictionary = {
+		"id": "ch04_m5_convoy_gauntlet",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 4,
+		"title": Loc.t("ch4_m5_title"),
+		"start": Vector2(-2432.0, -1432.0),
+		"cash": 40000,
+		"xp": 5000,
+		"bonus_turf_zone": "N1",
+		"bonus_turf_gain": 35,
+		"color": col_torque,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch4_vex_gauntlet",
+					"role": "vex",
+					"pos": Vector3(-2432.0, 0.05, -1432.0),
+					"yaw": 0.0,
+					"accent_color": col_torque,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch4_m5_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m5_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch4_m5_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch4_m5_d2")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m5_pts,
+				"time": 245.0,
+				"force_weather": GameConfig.WeatherMode.MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "getaway",
+				"heat": 185.0,
+				"stars_label": 3,
+				"time": 155.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_m5_post",
+				"lines": [
+					_line("TORQUE", "boss", "ch4_role_boss", "ch4_m5_d3", col_torque),
+					_line("VEX", "vex", "story_role_vex", "ch4_m5_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m5, "ch04_m4_ironstone_duel", Loc.t("ch4_major_sub_fmt") % [5, "N1", 35, 40000, 5000])
+
+	# ==========================================================================
+	# 3 CHAPTER 4 SIDE MISSIONS (Open anytime in Ch4 to earn Cash, XP & Turf%)
+	# ==========================================================================
+	var s1_pts: Array[Vector2] = [
+		Vector2(-1420.0, -420.0),
+		Vector2(-2420.0, -420.0),
+		Vector2(-2420.0, -1420.0),
+		Vector2(-1420.0, -1420.0)
+	]
+	var s1: Dictionary = {
+		"id": "ch04_s1_quarry_spares",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 4,
+		"title": Loc.t("ch4_s1_title"),
+		"start": Vector2(-1420.0, -960.0),
+		"cash": 14500,
+		"xp": 1800,
+		"bonus_turf_zone": "N2",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_s1_pre",
+				"lines": [_line("VEX", "vex", "story_role_vex", "ch4_s1_d1")]
+			},
+			{
+				"type": "delivery",
+				"points": s1_pts,
+				"time": 145.0,
+				"prompt_key": "story_stage_delivery"
+			}
+		]
+	}
+	_apply_lock_meta(s1, "", Loc.t("ch4_side_sub_fmt") % ["N2", 35, 14500, 1800])
+
+	var s2_pts: Array[Vector2] = [
+		Vector2(-3420.0, -1960.0),
+		Vector2(-3420.0, -2420.0),
+		Vector2(-2420.0, -2420.0),
+		Vector2(-2420.0, -1420.0)
+	]
+	var s2: Dictionary = {
+		"id": "ch04_s2_gorge_timber_run",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 4,
+		"title": Loc.t("ch4_s2_title"),
+		"start": Vector2(-2920.0, -1960.0),
+		"cash": 16000,
+		"xp": 2000,
+		"bonus_turf_zone": "M1",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_s2_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch4_s2_d1")]
+			},
+			{
+				"type": "sprint",
+				"points": s2_pts,
+				"time": 145.0,
+				"prompt_key": "story_stage_sprint"
+			}
+		]
+	}
+	_apply_lock_meta(s2, "", Loc.t("ch4_side_sub_fmt") % ["M1", 35, 16000, 2000])
+
+	var s3: Dictionary = {
+		"id": "ch04_s3_ironstone_drift",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 4,
+		"title": Loc.t("ch4_s3_title"),
+		"start": Vector2(-1920.0, -1960.0),
+		"cash": 17500,
+		"xp": 2200,
+		"bonus_turf_zone": "M2",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch4_s3_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch4_s3_d1")]
+			},
+			{
+				"type": "drive_to",
+				"points": [Vector2(-1920.0, -1960.0)],
+				"time": 125.0,
+				"prompt_key": "story_stage_arrive_zone"
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(-1920.0, -1960.0)],
+				"target_drift": 880,
+				"time": 85.0,
+				"prompt_key": "story_stage_drift"
+			}
+		]
+	}
+	_apply_lock_meta(s3, "", Loc.t("ch4_side_sub_fmt") % ["M2", 35, 17500, 2200])
+
+	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
+	return out

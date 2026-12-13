@@ -851,7 +851,60 @@ const DICT_EN: Dictionary = {
 	"ch3_s2_title": "SIDE 08: VALLEY MIDNIGHT SPRINT (N6)",
 	"ch3_s2_d1": "My valley contacts are timing runs along the N6 expressway loop tonight. Post a blistering run to take a chunk of N6 turf!",
 	"ch3_s3_title": "SIDE 09: EAST CAPE DRIFT KING (S8)",
-	"ch3_s3_d1": "The S8 East Cape crowd is back out by the oval. Throw down a 780-point drift show and claim more S8 territory!"
+	"ch3_s3_d1": "The S8 East Cape crowd is back out by the oval. Throw down a 780-point drift show and claim more S8 territory!",
+	# Phase S3a: Act 2 · Chapter 4 Full Campaign (Iron Haulers — Boss Torque, F-150 Raptor & Kenworth W900)
+	"ch4_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch4_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch4_role_boss": "IRON HAULERS CREW BOSS",
+	"ch4_role_rig": "IRON HAULERS HEAVY RIG CAPTAIN",
+	"ch4_role_diesel": "IRON HAULERS LIEUTENANT (RAPTOR)",
+
+	"ch4_m1_title": "CH 04-1: DAM EXPRESSWAY TOLL (N1)",
+	"ch4_m1_stage_meet": "Meet Elena on the N1 West Dam expressway",
+	"ch4_m1_d1": "Act 1 is yours — welcome to the heavy leagues of Act 2. Up here in the Northwest, Torque and his Iron Haulers rule the freight corridors with supercharged V8 Raptors and Kenworth W900 rigs.",
+	"ch4_m1_d2": "They charge illegal tolls on every cargo run between N1 Dam, N2 Quarry, and the Midland logging gorges. Nobody crosses north without Torque's signal.",
+	"ch4_m1_d3": "Let's smash their toll gate first! Blast around the N1 Dam perimeter expressway and show Torque that lightweights aren't backing down.",
+	"ch4_m1_d4": "So the Act 1 champion wandered into Iron Haulers country? Cute toys don't survive steel bumpers up here. Stay out of my Dam and Quarry.",
+	"ch4_m1_d5": "Torque just put his entire freight network on alert. Head east to N2 Quarry — Vex is waiting on foot beside one of their Kenworth rigs.",
+
+	"ch4_m2_title": "CH 04-2: QUARRY THUNDER (N2)",
+	"ch4_m2_stage_meet": "Walk up to Vex at the N2 Quarry freight lane",
+	"ch4_m2_d1": "Iron Haulers move tuned V8 diesel crates through N2 Quarry every hour. Grab their four perimeter relay manifests before their heavy convoy rolls out.",
+	"ch4_m2_d2": "Keep your speed up on the straights — once their rig captain spots you cutting his route, he's going to charge straight at you.",
+	"ch4_m2_d3": "Hey! You're messing with Iron Haulers' N2 freight line?! Line up next to my Kenworth W900 — let's see if you can outrun 800 lb-ft of diesel thunder!",
+	"ch4_m2_d4": "Don't trade paint with that Kenworth! Out-brake him into the corners and pull away on exit!",
+	"ch4_m2_d5": "You just outran a tuned Kenworth around N2 Quarry! Detective Vance is calling from the M1 Gorge interchange — go hear his latest intel.",
+
+	"ch4_m3_title": "CH 04-3: GORGE CONTRABAND (M1)",
+	"ch4_m3_stage_meet": "Meet Det. Vance at the M1 West Gorge junction",
+	"ch4_m3_d1": "Act 1 wasn't enough for you, huh? Now you're colliding with Torque's Iron Haulers across the northern highways.",
+	"ch4_m3_d2": "They stashed armored ram-bars and illegal superchargers along five drops in M1 West Gorge. Sweep them off my logging roads — and don't expect mercy when my 3-star interceptors roll in.",
+	"ch4_m3_d3": "Grab all five M1 drops fast, then floor it down the gorge highway to shake Vance's 3-star pursuit!",
+	"ch4_m3_d4": "Three-star cordon broken in M1 Gorge... You're becoming a bigger headache than Torque himself.",
+	"ch4_m3_d5": "Three zones shaken, one left. Meet me in M2 Ironstone Depot — Torque's right-hand man Diesel is waiting in thick fog with a widebody F-150 SVT Raptor.",
+
+	"ch4_m4_title": "CH 04-4: IRONSTONE THUNDER (M2)",
+	"ch4_m4_stage_meet": "Meet Elena at the M2 Ironstone Depot crossroads",
+	"ch4_m4_d1": "Heavy fog is blanketing M2 Ironstone Depot, and Diesel parked his widebody Raptor right across the freight yard. He refuses to race anyone who can't control their slide.",
+	"ch4_m4_d2": "Lay down a 900-point drift combo in the depot yard to call him out — then beat his V8 Raptor through the fog!",
+	"ch4_m4_d3": "Not bad for a street kid! Let's see if your car can keep pace with my SVT Raptor when you can barely see 50 meters ahead!",
+	"ch4_m4_d4": "Keep your headlights on and watch the minimap corners — beat Diesel and Torque has to step up!",
+	"ch4_m4_d5": "You beat Diesel in heavy fog?! Alright, rookie — survive my 4-Zone Iron Convoy Gauntlet and I'll bring my custom Raptor to the Showdown myself.",
+	"ch4_m4_d6": "Torque finally took the challenge! Meet me on foot at the N1/M1 Freight Interchange — one final gauntlet and the Northwest belongs to us.",
+
+	"ch4_m5_title": "CH 04-5: IRON CONVOY GAUNTLET (PRE-BOSS)",
+	"ch4_m5_stage_meet": "Talk to Vex on foot at the N1/M1 Freight Interchange",
+	"ch4_m5_d1": "Torque locked down the entire northern freight loop spanning N1 Dam, M1 Gorge, M2 Ironstone, and N2 Quarry for tonight's run.",
+	"ch4_m5_d2": "Tear through all six freight checkpoints nonstop under the night sky and lose the 3-star police pursuit. Then max all 4 zones to 100% and dethrone Boss Torque 1v1!",
+	"ch4_m5_d3": "You blasted straight through the Iron Convoy Gauntlet with a 3-star swarm behind you... Respect. Push your turf to 100% and meet my Raptor at the Showdown!",
+	"ch4_m5_d4": "Chapter 4 storyline complete! Top up any zone under 100% in your STORY tab, beat Boss Torque's F-150 Raptor, and prepare for Chapter 5 — Vega & Highway V8!",
+
+	"ch4_s1_title": "SIDE 10: QUARRY HEAVY HAUL (N2)",
+	"ch4_s1_d1": "Got reinforced axles and forged diff gears waiting along the N2 Quarry grid. Run the freight loop fast for serious Act 2 cash and extra N2 turf!",
+	"ch4_s2_title": "SIDE 11: GORGE LOGGING SPRINT (M1)",
+	"ch4_s2_d1": "My logging road spotters cleared the M1 Gorge expressways for a timed blast. Hit every junction flat-out to claim more M1 territory!",
+	"ch4_s3_title": "SIDE 12: IRONSTONE YARD DRIFT (M2)",
+	"ch4_s3_d1": "Iron Haulers mechanics are watching the M2 Ironstone Depot tarmac. Drop an 880-point drift combo and win over their yard!"
 }
 
 const DICT_MS: Dictionary = {
@@ -1699,7 +1752,60 @@ const DICT_MS: Dictionary = {
 	"ch3_s2_title": "MISI KECIL 08: PECUT TENGAH MALAM LEMBAH (N6)",
 	"ch3_s2_d1": "Kontak lembah aku sedang catat masa pecutan di lebuh raya N6 malam ni. Buat catatan terpantas untuk rampas pengaruh wilayah N6!",
 	"ch3_s3_title": "MISI KECIL 09: RAJA DRIFT TANJUNG TIMUR (S8)",
-	"ch3_s3_d1": "Penonton S8 Tanjung Timur sudah berkumpul semula di tepi oval. Tunjukkan kombo 780 mata drift dan tuntut lebih banyak wilayah S8!"
+	"ch3_s3_d1": "Penonton S8 Tanjung Timur sudah berkumpul semula di tepi oval. Tunjukkan kombo 780 mata drift dan tuntut lebih banyak wilayah S8!",
+	# Fasa S3a: Akta 2 · Kempen Penuh Bab 4 (Iron Haulers — Boss Torque, F-150 Raptor & Kenworth W900)
+	"ch4_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch4_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch4_role_boss": "KETUA KREW IRON HAULERS",
+	"ch4_role_rig": "KAPTEN TRELER BERAT IRON HAULERS",
+	"ch4_role_diesel": "ORANG KANAN IRON HAULERS (RAPTOR)",
+
+	"ch4_m1_title": "BAB 04-1: TOL LEBUH RAYA EMPANGAN (N1)",
+	"ch4_m1_stage_meet": "Temui Elena di lebuh raya Empangan Barat N1",
+	"ch4_m1_d1": "Akta 1 kini milik kau — selamat datang ke liga berat Akta 2. Di barat laut ni, Torque dan krew Iron Haulers kuasai koridor kargo dengan V8 Raptor dan treler Kenworth W900.",
+	"ch4_m1_d2": "Mereka kutip tol haram bagi setiap penghantaran antara Empangan N1, Kuari N2, dan gaung pembalakan pedalaman. Tiada siapa berani redah utara tanpa isyarat Torque.",
+	"ch4_m1_d3": "Kita pecahkan sekatan tol mereka dulu! Pecut keliling lebuh raya luar Empangan N1 dan tunjuk pada Torque kita tak gentar dengan trak besar.",
+	"ch4_m1_d4": "Jadi juara Akta 1 berani menceroboh kawasan Iron Haulers? Kereta ringan tak tahan bumper besi di sini. Jauhkan diri dari Empangan dan Kuari aku.",
+	"ch4_m1_d5": "Torque baru gerakkan seluruh rangkaian kargo dia. Bergerak ke timur di Kuari N2 — Vex sedang tunggu secara jalan kaki di sebelah salah satu treler Kenworth mereka.",
+
+	"ch4_m2_title": "BAB 04-2: GURUH KUARI (N2)",
+	"ch4_m2_stage_meet": "Berjalan kaki temui Vex di laluan kargo Kuari N2",
+	"ch4_m2_d1": "Iron Haulers gerakkan peti enjin diesel talaan khas melalui Kuari N2 setiap jam. Sapu keempat-empat titik penghantaran luar sebelum konvoi berat mereka bergerak.",
+	"ch4_m2_d2": "Kekalkan kelajuan di laluan lurus — sebaik kapten treler mereka nampak kau potong laluan dia, dia pasti terus buru kau.",
+	"ch4_m2_d3": "Woi! Berani kau kacau laluan kargo N2 Iron Haulers?! Masuk petak mula sebelah Kenworth W900 aku — tengok kau mampu lawan tork raksasa diesel ni atau tidak!",
+	"ch4_m2_d4": "Jangan berlaga dengan Kenworth tu! Ambil titik brek kemas di selekoh dan pecut tinggalkan dia masa keluar selekoh!",
+	"ch4_m2_d5": "Kau baru kalahkan Kenworth talaan khas di Kuari N2! Detektif Vance baru panggil dari persimpangan Gaung M1 — pergi dengar maklumat terkini dia.",
+
+	"ch4_m3_title": "BAB 04-3: SELUDUP GAUNG BARAT (M1)",
+	"ch4_m3_stage_meet": "Temui Det. Vance di persimpangan Gaung Barat M1",
+	"ch4_m3_d1": "Akta 1 belum cukup untuk kau? Sekarang kau bertembung pula dengan krew Iron Haulers milik Torque di lebuh raya utara.",
+	"ch4_m3_d2": "Mereka sorok palang besi perisai dan supercharger haram di lima titik Gaung Barat M1. Sapu bersih dari jalan pembalakan aku — dan jangan harap belas bila peronda 3 bintang aku sampai.",
+	"ch4_m3_d3": "Sapu pantas kelima-lima titik M1 tu, lepas tu tekan habis di lebuh raya gaung untuk loloskan diri dari kejaran polis 3 bintang Vance!",
+	"ch4_m3_d4": "Kepungan 3 bintang di Gaung M1 kau pecahkan juga... Kau dah jadi masalah lagi besar daripada Torque sendiri.",
+	"ch4_m3_d5": "Tiga zon sudah goyah, tinggal satu lagi. Jumpa aku di Depoh Batu Besi M2 — orang kanan Torque bernama Diesel sedang tunggu dalam kabus tebal dengan F-150 SVT Raptor.",
+
+	"ch4_m4_title": "BAB 04-4: GURUH BATU BESI (M2)",
+	"ch4_m4_stage_meet": "Temui Elena di persimpangan Depoh Batu Besi M2",
+	"ch4_m4_d1": "Kabus tebal sedang melitupi Depoh Batu Besi M2, dan Diesel sudah parkir Raptor widebody dia melintang di depoh. Dia enggan berlumba dengan sesiapa yang tak pandai kawal drift.",
+	"ch4_m4_d2": "Catat kombo 900 mata drift di dataran depoh untuk pancing dia turun — kemudian kalahkan V8 Raptor dia dalam kabus tebal!",
+	"ch4_m4_d3": "Boleh tahan juga budak jalanan! Mari tengok kereta kau mampu ikut SVT Raptor aku atau tidak bila jarak penglihatan cuma 50 meter!",
+	"ch4_m4_d4": "Pastikan lampu hadapan menyala dan rujuk selekoh pada peta mini — kalahkan Diesel dan Torque terpaksa turun sendiri!",
+	"ch4_m4_d5": "Kau tewaskan Diesel dalam kabus tebal?! Baik — lepasi Ujian Konvoi Besi 4 Zon aku dan aku sendiri bawa Raptor khas aku ke garisan Pertarungan Boss.",
+	"ch4_m4_d6": "Torque akhirnya terima cabaran! Jumpa aku secara jalan kaki di Persimpangan Kargo N1/M1 — satu ujian terakhir lagi dan seluruh Barat Laut milik kita.",
+
+	"ch4_m5_title": "BAB 04-5: UJIAN KONVOI BESI (PRA-BOSS)",
+	"ch4_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Persimpangan N1/M1",
+	"ch4_m5_d1": "Torque kunci seluruh laluan kargo utara merentasi Empangan N1, Gaung M1, Depoh Batu Besi M2, dan Kuari N2 khas untuk malam ni.",
+	"ch4_m5_d2": "Redah kesemua enam checkpoint tanpa henti di bawah langit malam dan loloskan diri dari polis 3 bintang. Lepas tu cukupkan semua 4 zon ke 100% dan tumbangkan Boss Torque 1v1!",
+	"ch4_m5_d3": "Kau redah seluruh Ujian Konvoi Besi sambil dikejar polis 3 bintang... Tabik. Cukupkan wilayah ke 100% dan temui Raptor aku di titik Pertarungan Boss!",
+	"ch4_m5_d4": "Jalan cerita Bab 4 selesai! Cukupkan mana-mana zon bawah 100% di tab CERITA, kalahkan F-150 Raptor milik Boss Torque, dan bersedia untuk Bab 5 — Vega & Highway V8!",
+
+	"ch4_s1_title": "MISI KECIL 10: KARGO BERAT KUARI (N2)",
+	"ch4_s1_d1": "Ada gandar lasak dan gear pembezaan tempa menunggu di grid Kuari N2. Pusing laluan kargo pantas untuk bayaran tinggi Akta 2 dan tambah wilayah N2!",
+	"ch4_s2_title": "MISI KECIL 11: PECUT GAUNG BALAK (M1)",
+	"ch4_s2_d1": "Pemerhati jalan balak aku sudah kosongkan lebuh raya Gaung M1 untuk pecutan masa. Redah semua persimpangan habis-habisan untuk rampas lebih banyak wilayah M1!",
+	"ch4_s3_title": "MISI KECIL 12: DRIFT DEPOH BATU BESI (M2)",
+	"ch4_s3_d1": "Mekanik Iron Haulers sedang perhatikan tar Depoh Batu Besi M2. Tunjukkan kombo 880 mata drift dan tawan kawasan mereka!"
 }
 
 
