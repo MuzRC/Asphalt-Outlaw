@@ -263,6 +263,8 @@ var _btn_home_save: Button
 var _lbl_set_save_row: Label
 var _btn_set_save_now: Button
 var _btn_set_quick_resume: Button
+var _intro_checked_this_load: bool = false
+var _mission_btn_pulse_t: float = 0.0
 
 # Patch 6.28b: Spontaneous Highway Race Challenge Pop-up Button
 var _btn_spont_challenge: Button
@@ -451,6 +453,7 @@ func bind_story_manager(target_story: Node) -> void:
 		story_mgr.connect("interact_prompt_changed", _on_story_interact_prompt_changed)
 	if story_mgr.has_signal("banner_requested") and not story_mgr.is_connected("banner_requested", _on_story_banner_requested):
 		story_mgr.connect("banner_requested", _on_story_banner_requested)
+	call_deferred("_check_first_time_story_intro")
 
 
 func _on_story_dialog_requested(lines: Array[Dictionary], dialog_id: String) -> void:
@@ -475,7 +478,50 @@ func _on_story_ui_interact_pressed() -> void:
 		story_mgr.call("trigger_npc_interaction")
 
 
+func _check_first_time_story_intro() -> void:
+	if _intro_checked_this_load or _story_ui == null or story_mgr == null:
+		return
+	_intro_checked_this_load = true
+	if GameData.get_story_chapter() != 1 or not GameData.story_completed_missions.is_empty():
+		return
+	if _is_story_busy() or (mission_mgr != null and mission_mgr.active_mission_id != ""):
+		return
+	_clear_inputs()
+	_story_ui.call("show_intro_card")
+
+
+func _on_story_ui_intro_action(start_campaign: bool) -> void:
+	if not start_campaign:
+		_show_toast(Loc.t("intro_roam_toast"))
+		return
+	if _story_ui == null:
+		if story_mgr != null and story_mgr.has_method("start_story_mission"):
+			story_mgr.call("start_story_mission", "ch01_m1_first_spark")
+		return
+	var pname: String = GameData.player_name
+	var intro_lines: Array[Dictionary] = [
+		{
+			"speaker": "VEX",
+			"role": "vex",
+			"role_key": "story_role_vex",
+			"text": Loc.t("intro_vex_radio_1") % pname
+		},
+		{
+			"speaker": "VEX",
+			"role": "vex",
+			"role_key": "story_role_vex",
+			"text": Loc.t("intro_vex_radio_2")
+		}
+	]
+	_clear_inputs()
+	_story_ui.call("show_dialog", intro_lines, "intro_vex_radio", Callable())
+
+
 func _on_story_ui_dialog_finished(dialog_id: String) -> void:
+	if dialog_id == "intro_vex_radio":
+		if story_mgr != null and story_mgr.has_method("start_story_mission"):
+			story_mgr.call("start_story_mission", "ch01_m1_first_spark")
+		return
 	if story_mgr != null and story_mgr.has_method("on_dialog_finished"):
 		story_mgr.call("on_dialog_finished", dialog_id)
 
@@ -1644,6 +1690,7 @@ func _ready() -> void:
 	_story_ui.connect("interact_pressed", _on_story_ui_interact_pressed)
 	_story_ui.connect("dialog_finished", _on_story_ui_dialog_finished)
 	_story_ui.connect("dialog_state_changed", _on_story_ui_dialog_state_changed)
+	_story_ui.connect("intro_action_selected", _on_story_ui_intro_action)
 
 	if btn_pay_fine != null:
 		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
@@ -1940,6 +1987,18 @@ func _on_cancel_mission_pressed() -> void:
 		return
 	if mission_mgr != null:
 		mission_mgr.cancel_active_mission()
+
+
+func _update_mission_button_pulse(delta: float) -> void:
+	if btn_mission_quick == null:
+		return
+	var busy: bool = _is_story_busy() or (mission_mgr != null and mission_mgr.active_mission_id != "")
+	if busy or GameData.story_completed_campaign:
+		btn_mission_quick.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		return
+	_mission_btn_pulse_t += delta * 3.8
+	var t: float = 0.5 + 0.5 * sin(_mission_btn_pulse_t)
+	btn_mission_quick.modulate = Color(1.0, lerpf(0.76, 1.0, t), lerpf(0.28, 1.0, t), 1.0)
 
 
 func _on_quick_mission() -> void:
@@ -2435,7 +2494,8 @@ func _modal_open() -> bool:
 	var mm_open: bool = (_mission_menu_overlay != null and _mission_menu_overlay.visible)
 	var home_open: bool = (_safehouse_overlay != null and _safehouse_overlay.visible)
 	var story_dlg_open: bool = (_story_ui != null and bool(_story_ui.call("is_dialog_open")))
-	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or diag_auth_open or diag_open or rs_open or mm_open or home_open or story_dlg_open
+	var story_intro_open: bool = (_story_ui != null and bool(_story_ui.call("is_intro_open")))
+	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or diag_auth_open or diag_open or rs_open or mm_open or home_open or story_dlg_open or story_intro_open
 
 
 func _input(event: InputEvent) -> void:
@@ -2804,6 +2864,7 @@ func _process(delta: float) -> void:
 	GameData.record_world_session_stats(delta, 0.0, car.speed_kmh)
 	_update_drive_distance_earnings()
 	_update_bonus_income_trackers(delta)
+	_update_mission_button_pulse(delta)
 
 	var manual_gas: float = 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
 	var manual_brake: float = 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
@@ -4455,6 +4516,7 @@ func _process_on_foot(delta: float) -> void:
 	GameData.record_world_session_stats(delta, 0.0, 0.0)
 	_update_safehouse_pad_check(delta)
 	_update_joystick_visual(delta)
+	_update_mission_button_pulse(delta)
 
 	# Keyboard WASD + Arrow camera support for laptop/PC testing alongside mobile touch joystick
 	var mv: Vector2 = _joy_move_vec

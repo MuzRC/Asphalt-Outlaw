@@ -1330,7 +1330,18 @@ const DICT_EN: Dictionary = {
 	"eg_apex_d2": "Full Stage-4 hypercar pace across 2 wet laps! Everything you learned across 12 chapters comes down to this!",
 	"eg_apex_d3": "Unbelievable... Even at 435 km/h in a storm, nobody can touch you. The Crown of Asphalt truly belongs to you, Champion!",
 	"eg_banner_win_title": "APEX CHAMPION VICTORY!",
-	"eg_banner_win_sub": "%s cleared! Earned RM %d — Your 48-zone reign stands unbroken!"
+	"eg_banner_win_sub": "%s cleared! Earned RM %d — Your 48-zone reign stands unbroken!",
+	# Phase P2: First-Time Story Intro Card & Vex Radio Onboarding
+	"intro_card_badge": "STORY CAMPAIGN  |  12 CHAPTERS  ·  48 ZONES",
+	"intro_card_title": "SYNDICATE OF THE ARCHIPELAGO",
+	"intro_card_b1": "• 12 Street Crews & 48 Zones: The Archipelago is ruled by underground racing crews under Emperor Viktor.",
+	"intro_card_b2": "• How to Conquer: Complete Story Missions & Turf Contracts to hit 100% per zone, then beat each Chapter Boss 1v1.",
+	"intro_card_b3": "• First Objective: Vex is waiting right outside your Coastal Safehouse to kick off Chapter 01 — Neon Rookies!",
+	"intro_btn_start": "START CAMPAIGN  >>",
+	"intro_btn_roam": "FREE ROAM FIRST",
+	"intro_roam_toast": "Free Roam active! Tap the glowing MISSION button anytime to start Chapter 1.",
+	"intro_vex_radio_1": "Yo %s! This is Vex on channel 1. Twelve crews split all 48 zones here — and Rico's Neon Rookies own the streets right outside your gate.",
+	"intro_vex_radio_2": "I just dropped a blue beacon right outside your Coastal Safehouse. Roll up to me and let's start Chapter 1!"
 }
 
 const DICT_MS: Dictionary = {
@@ -2657,7 +2668,18 @@ const DICT_MS: Dictionary = {
 	"eg_apex_d2": "Kelajuan hypercar Tahap 4 penuh sepanjang 2 pusingan basah! Segala ilmu sepanjang 12 bab diuji di sini!",
 	"eg_apex_d3": "Mustahil... Walaupun pada 435 km/j dalam ribut, tiada siapa mampu sentuh kau. Mahkota Asfalt memang milik mutlak kau, Juara!",
 	"eg_banner_win_title": "KEMENANGAN JUARA APEX!",
-	"eg_banner_win_sub": "%s selesai! Raih RM %d — Pemerintahan 48 zon kau kekal kebal!"
+	"eg_banner_win_sub": "%s selesai! Raih RM %d — Pemerintahan 48 zon kau kekal kebal!",
+	# Fasa P2: Kad Pengenalan Cerita & Panggilan Radio Vex (Pemain Baharu)
+	"intro_card_badge": "KEMPEN CERITA  |  12 BAB  ·  48 ZON",
+	"intro_card_title": "SYNDICATE OF THE ARCHIPELAGO",
+	"intro_card_b1": "• 12 Krew & 48 Zon: Kepulauan ini dikuasai sindiket lumba haram di bawah Maharaja Viktor.",
+	"intro_card_b2": "• Cara Menang: Selesaikan Misi Cerita & Kontrak Wilayah hingga 100% setiap zon, kemudian tumbangkan Boss Bab 1v1.",
+	"intro_card_b3": "• Langkah Pertama: Vex sedang menunggu tepat di luar Rumah Pantai (Safehouse) untuk memulakan Bab 01 — Neon Rookies!",
+	"intro_btn_start": "MULAKAN KEMPEN  >>",
+	"intro_btn_roam": "RONDA BEBAS DULU",
+	"intro_roam_toast": "Mod Ronda Bebas aktif! Tekan butang MISSION yang berkelip bila-bila masa untuk mula Bab 1.",
+	"intro_vex_radio_1": "Woi %s! Ini Vex di saluran 1. Dua belas krew pegang kesemua 48 zon di sini — dan Neon Rookies milik Rico kuasai jalan depan pagar kau.",
+	"intro_vex_radio_2": "Aku sudah pasang suar biru tepat di luar Rumah Pantai kau. Pandu datang jumpa aku sekarang untuk mula Bab 1!"
 }
 
 

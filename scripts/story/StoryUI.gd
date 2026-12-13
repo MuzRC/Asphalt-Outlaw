@@ -13,6 +13,7 @@ const Loc = preload("res://scripts/utils/Loc.gd")
 signal interact_pressed
 signal dialog_finished(dialog_id: String)
 signal dialog_state_changed(is_open: bool)
+signal intro_action_selected(start_campaign: bool)
 
 # Canonical 12-Chapter x 4-Act Campaign Metadata (48/48 Zones + 16 Vehicles)
 const CHAPTER_META: Array[Dictionary] = [
@@ -135,6 +136,16 @@ var _banner_panel: PanelContainer
 var _lbl_banner_title: Label
 var _lbl_banner_sub: Label
 var _banner_timer: float = 0.0
+
+# Phase P2: First-Time Story Intro Card Overlay
+var _intro_overlay: ColorRect
+var _lbl_intro_badge: Label
+var _lbl_intro_title: Label
+var _lbl_intro_b1: Label
+var _lbl_intro_b2: Label
+var _lbl_intro_b3: Label
+var _btn_intro_start: Button
+var _btn_intro_roam: Button
 var _banner_total: float = 4.2
 
 
@@ -179,6 +190,7 @@ func _ready() -> void:
 	_build_banner()
 	_build_interact_button()
 	_build_dialog_overlay()
+	_build_intro_overlay()
 
 
 func _process(delta: float) -> void:
@@ -201,11 +213,16 @@ func is_dialog_open() -> bool:
 	return _dialog_open
 
 
+func is_intro_open() -> bool:
+	return _intro_overlay != null and _intro_overlay.visible
+
+
 func refresh_texts() -> void:
 	if _btn_skip != null:
 		_btn_skip.text = Loc.t("story_btn_skip")
 	if _dialog_open:
 		_render_current_dialog_line()
+	_refresh_intro_texts()
 
 
 # ==============================================================================
@@ -900,3 +917,156 @@ func _add_story_entry_row(
 					on_start_story.call(entry_id)
 		)
 		hb.add_child(btn_go)
+
+
+# ==============================================================================
+# 5. PHASE P2 — FIRST-TIME STORY INTRO CARD (NEW SLOT ONBOARDING)
+# ==============================================================================
+func _build_intro_overlay() -> void:
+	_intro_overlay = ColorRect.new()
+	_intro_overlay.name = "StoryIntroOverlay"
+	_intro_overlay.visible = false
+	_intro_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_intro_overlay.offset_left = 0.0
+	_intro_overlay.offset_top = 0.0
+	_intro_overlay.offset_right = 0.0
+	_intro_overlay.offset_bottom = 0.0
+	_intro_overlay.color = Color(0.02, 0.03, 0.07, 0.78)
+	_intro_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_intro_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_intro_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(700, 0)
+	panel.add_theme_stylebox_override("panel", _make_style(
+		Color(0.05, 0.08, 0.14, 0.97),
+		Color(0.98, 0.54, 0.14, 0.96),
+		16,
+		3
+	))
+	center.add_child(panel)
+
+	var mg := MarginContainer.new()
+	mg.add_theme_constant_override("margin_left", 26)
+	mg.add_theme_constant_override("margin_top", 20)
+	mg.add_theme_constant_override("margin_right", 26)
+	mg.add_theme_constant_override("margin_bottom", 20)
+	panel.add_child(mg)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	mg.add_child(vb)
+
+	_lbl_intro_badge = Label.new()
+	_lbl_intro_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_intro_badge.add_theme_font_size_override("font_size", 13)
+	_lbl_intro_badge.add_theme_color_override("font_color", Color(0.24, 0.90, 1.0))
+	vb.add_child(_lbl_intro_badge)
+
+	_lbl_intro_title = Label.new()
+	_lbl_intro_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_intro_title.add_theme_font_size_override("font_size", 26)
+	_lbl_intro_title.add_theme_color_override("font_color", Color(0.98, 0.62, 0.16))
+	_lbl_intro_title.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
+	_lbl_intro_title.add_theme_constant_override("outline_size", 3)
+	vb.add_child(_lbl_intro_title)
+
+	var info_box := PanelContainer.new()
+	info_box.add_theme_stylebox_override("panel", _make_style(
+		Color(0.08, 0.12, 0.21, 0.92),
+		Color(0.30, 0.44, 0.64, 0.72),
+		12,
+		1
+	))
+	vb.add_child(info_box)
+
+	var img := MarginContainer.new()
+	img.add_theme_constant_override("margin_left", 16)
+	img.add_theme_constant_override("margin_top", 12)
+	img.add_theme_constant_override("margin_right", 16)
+	img.add_theme_constant_override("margin_bottom", 12)
+	info_box.add_child(img)
+
+	var ivb := VBoxContainer.new()
+	ivb.add_theme_constant_override("separation", 9)
+	img.add_child(ivb)
+
+	_lbl_intro_b1 = Label.new()
+	_lbl_intro_b1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_intro_b1.add_theme_font_size_override("font_size", 15)
+	_lbl_intro_b1.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	ivb.add_child(_lbl_intro_b1)
+
+	_lbl_intro_b2 = Label.new()
+	_lbl_intro_b2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_intro_b2.add_theme_font_size_override("font_size", 15)
+	_lbl_intro_b2.add_theme_color_override("font_color", Color(0.86, 0.92, 0.98))
+	ivb.add_child(_lbl_intro_b2)
+
+	_lbl_intro_b3 = Label.new()
+	_lbl_intro_b3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_intro_b3.add_theme_font_size_override("font_size", 15)
+	_lbl_intro_b3.add_theme_color_override("font_color", Color(0.42, 0.96, 0.72))
+	ivb.add_child(_lbl_intro_b3)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 12)
+	vb.add_child(btn_row)
+
+	_btn_intro_roam = Button.new()
+	_btn_intro_roam.custom_minimum_size = Vector2(210, 52)
+	_btn_intro_roam.focus_mode = Control.FOCUS_NONE
+	_btn_intro_roam.add_theme_font_size_override("font_size", 16)
+	var rsb: StyleBoxFlat = _make_style(Color(0.14, 0.18, 0.28, 0.96), Color(0.44, 0.56, 0.72, 0.85), 12, 2)
+	_btn_intro_roam.add_theme_stylebox_override("normal", rsb)
+	_btn_intro_roam.add_theme_stylebox_override("hover", rsb)
+	_btn_intro_roam.add_theme_stylebox_override("pressed", rsb)
+	_btn_intro_roam.pressed.connect(func(): _on_intro_choice(false))
+	btn_row.add_child(_btn_intro_roam)
+
+	_btn_intro_start = Button.new()
+	_btn_intro_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_intro_start.custom_minimum_size = Vector2(0, 52)
+	_btn_intro_start.focus_mode = Control.FOCUS_NONE
+	_btn_intro_start.add_theme_font_size_override("font_size", 19)
+	_btn_intro_start.add_theme_color_override("font_color", Color(1.0, 0.99, 0.96))
+	var ssb: StyleBoxFlat = _make_style(Color(0.92, 0.38, 0.08, 0.98), Color(1.0, 0.82, 0.40, 0.98), 12, 2)
+	_btn_intro_start.add_theme_stylebox_override("normal", ssb)
+	_btn_intro_start.add_theme_stylebox_override("hover", ssb)
+	_btn_intro_start.add_theme_stylebox_override("pressed", ssb)
+	_btn_intro_start.pressed.connect(func(): _on_intro_choice(true))
+	btn_row.add_child(_btn_intro_start)
+
+	_refresh_intro_texts()
+
+
+func _refresh_intro_texts() -> void:
+	if _lbl_intro_title == null:
+		return
+	_lbl_intro_badge.text = Loc.t("intro_card_badge")
+	_lbl_intro_title.text = Loc.t("intro_card_title")
+	_lbl_intro_b1.text = Loc.t("intro_card_b1")
+	_lbl_intro_b2.text = Loc.t("intro_card_b2")
+	_lbl_intro_b3.text = Loc.t("intro_card_b3")
+	_btn_intro_start.text = Loc.t("intro_btn_start")
+	_btn_intro_roam.text = Loc.t("intro_btn_roam")
+
+
+func show_intro_card() -> void:
+	if _intro_overlay == null:
+		return
+	_refresh_intro_texts()
+	_intro_overlay.visible = true
+
+
+func hide_intro_card() -> void:
+	if _intro_overlay != null:
+		_intro_overlay.visible = false
+
+
+func _on_intro_choice(start_campaign: bool) -> void:
+	hide_intro_card()
+	emit_signal("intro_action_selected", start_campaign)
