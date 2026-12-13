@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S4c — BAB 9 BAY SYNDICATE & AKTA 3 TAMAT)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S5a — AKTA 4 · BAB 10 SHOWDOWN KINGS SIAP)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,23 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa S4c — Akta 3 · Bab 9 (BAY SYNDICATE — Boss Lukas, Lotus Evora S | TAMAT AKTA 3):
+[SIAP & DIJANA] Fasa S5a — Akta 4 · Bab 10 (SHOWDOWN KINGS — Boss Dante, Nissan Skyline GT-R R34):
+  - scripts/story/StoryAct4.gd (BAHARU, tanpa class_name):
+    * Pakej Akta 4 Finale dibuka dengan 5 Misi Besar berbilang fasa Bab 10 merentasi Pulau Selatan Timur (B5, B6, B7, B8):
+      1. ch10_m1_marina_flash      — Temui Elena + GT-R R34 (Menara Marina B5) -> Pecut Malam B5 (+35% B5)
+      2. ch10_m2_palm_cove_burn    — Jalan kaki temui Vex (Teluk Palma B6) -> Drift 1,450 mata -> Duel Hujan 1v1 lwn Showdown Ace Evora S (+40% B6)
+      3. ch10_m3_lagoon_intercept  — Temui Det. Vance (Lagun Biru B7) -> Sapu 5 titik nitrous -> Lari Polis 3-Bintang (+45% B7)
+      4. ch10_m4_east_bay_thunder  — Temui Elena (Marina Timur B8) -> Lumba Hujan Lebat 1v1 lwn Rei (Skyline GT-R R34) (+45% B8)
+      5. ch10_m5_showdown_gauntlet — Jalan kaki temui Vex (Plaza Jambatan B5/B6) -> Pecut Tengah Malam 4 Zon -> Lari Polis 3-Bintang (+35% B5)
+    * 3 Misi Kecil Bab 10 (terbuka bebas untuk RM, XP & Turf%):
+      - ch10_s1_palm_cove_parts (+35% B6), ch10_s2_lagoon_sprint (+35% B7), ch10_s3_east_bay_drift (+35% B8).
+    * Gabungan misi Bab 10 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Dante (Nissan Skyline GT-R R34 ~375 km/j).
+  - scripts/story/StoryManager.gd:
+    * Tambah preload StoryAct4.gd dan sambung Bab 10..12 dalam _get_live_chapter_missions() (Fasa S5b nanti tidak perlu sentuh StoryManager lagi).
+  - scripts/utils/Loc.gd:
+    * Tambah 44 kunci dwi-bahasa Bab 10 (1081 EN == 1081 MS, sifar duplikat).
+
+[SIAP & LULUS] Fasa S4c — Akta 3 · Bab 9 (BAY SYNDICATE — Boss Lukas, Lotus Evora S | TAMAT AKTA 3):
   - scripts/story/StoryAct3.gd (AKTA 3 LENGKAP — Bab 7, Bab 8 & Bab 9 = 15 Besar + 9 Kecil = 24 misi):
     * Tambah 5 Misi Besar berbilang fasa Bab 9 merentasi Pulau Selatan Barat (B1, B2, B3, B4):
       1. ch09_m1_bridge_landing     — Temui Elena + Lotus Evora S (Jambatan Selatan B1) -> Pecut Malam B1 (+35% B1)
@@ -264,16 +280,14 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
   - [SIAP] Akta 3 · Bab 7  (LVL 14-15) | N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru WRX STi)
   - [SIAP] Akta 3 · Bab 8  (LVL 16-17) | H5, H6, H7, H8 | Alpine Apex      — Kuro   (Lancer Evo IX MR)
   - [SIAP] Akta 3 · Bab 9  (LVL 18-19) | B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S)
-  - [NEXT] Akta 4 · Bab 10 (LVL 20-21) | B5, B6, B7, B8 | Showdown Kings   — Dante  (Skyline GT-R R34)
-  - [KIV]  Akta 4 · Bab 11 (LVL 22-23) | P1, P2, P3, P4 | Apex Guard       — Zane   (Murcielago -> GT-R R35)
+  - [SIAP] Akta 4 · Bab 10 (LVL 20-21) | B5, B6, B7, B8 | Showdown Kings   — Dante  (Skyline GT-R R34)
+  - [NEXT] Akta 4 · Bab 11 (LVL 22-23) | P1, P2, P3, P4 | Apex Guard       — Zane   (Murcielago -> GT-R R35)
   - [KIV]  Akta 4 · Bab 12 (LVL 24-25) | P5, P6, P7, P8 | Crown of Asphalt — Viktor (Pagani Zonda F Finale)
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA] Fasa S5a — Akta 4 · Bab 10 (Showdown Kings — Boss Dante, Nissan Skyline GT-R R34 di zon B5, B6, B7, B8):
-   Fail: scripts/story/StoryAct4.gd (baharu, tanpa class_name),
-         scripts/story/StoryManager.gd (preload & sambung StoryAct4 untuk Bab 10-12),
-         scripts/utils/Loc.gd, ASPHALT_OUTLAW_HANDOFF.txt.
--> [AKAN DATANG] Fasa S5b (Bab 11 Apex Guard — Zane, Murcielago / GT-R R35),
+-> [SETERUSNYA] Fasa S5b — Akta 4 · Bab 11 (Apex Guard — Boss Zane, Lamborghini Murcielago LP640 / GT-R R35 di zon P1, P2, P3, P4):
+   Fail: scripts/story/StoryAct4.gd, scripts/utils/Loc.gd, ASPHALT_OUTLAW_HANDOFF.txt.
+-> [AKAN DATANG]
    Fasa S5c (Bab 12 Crown of Asphalt Finale — Viktor, Pagani Zonda F + Endgame Turf Defense & Apex Rematch).
 ================================================================================

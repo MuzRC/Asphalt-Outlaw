@@ -1159,7 +1159,58 @@ const DICT_EN: Dictionary = {
 	"ch9_s2_title": "SIDE 26: SOUTH BAY EXPRESS SPRINT (B3)",
 	"ch9_s2_d1": "My downtown spotters cleared B3 South Bay's boulevard loop for a flat-out time attack. Smash Bay Syndicate's record to grab more B3 territory!",
 	"ch9_s3_title": "SIDE 27: HARBORVIEW DRIFT SHOW (B4)",
-	"ch9_s3_d1": "Exotic car collectors are lining B4 Harborview Boulevard tonight. Drop a 1,320-point drift combo and steal their waterfront crowd!"
+	"ch9_s3_d1": "Exotic car collectors are lining B4 Harborview Boulevard tonight. Drop a 1,320-point drift combo and steal their waterfront crowd!",
+	# Phase S5a: Act 4 Finale · Chapter 10 Full Campaign (Showdown Kings — Boss Dante, Nissan Skyline GT-R R34)
+	"ch10_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch10_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch10_role_boss": "SHOWDOWN KINGS CREW BOSS",
+	"ch10_role_ace": "SHOWDOWN KINGS ACE (EVORA S)",
+	"ch10_role_rei": "SHOWDOWN KINGS LIEUTENANT (GT-R R34)",
+
+	"ch10_m1_title": "CH 10-1: MARINA NEON FLASH (B5)",
+	"ch10_m1_stage_meet": "Meet Elena in the B5 Marina Tower District",
+	"ch10_m1_d1": "Act 3 is history — welcome to Act 4, the inner circle of the Archipelago Syndicate. First in line are the Showdown Kings, led by Dante and his twin-turbo Skyline GT-R R34.",
+	"ch10_m1_d2": "They own every luxury boulevard from B5 Marina Tower and B6 Palm Cove all the way to B8 East Bay Marina. Beat Dante and the southern peninsula opens straight to Viktor's throne.",
+	"ch10_m1_d3": "Let's light up the Marina Towers right now! Rip around the B5 midnight circuit and force Dante to show his face.",
+	"ch10_m1_d4": "So you're the driver who broke Lukas's syndicate? Impressive — but my Skyline GT-R R34 was built to humiliate challengers at 375 km/h. Stay out of Marina District.",
+	"ch10_m1_d5": "Dante just locked down the eastern resort boulevards. Head east to B6 Palm Cove Promenade — Vex is waiting on foot to crash their street showcase.",
+
+	"ch10_m2_title": "CH 10-2: PALM COVE BURNOUT (B6)",
+	"ch10_m2_stage_meet": "Walk up to Vex on B6 Palm Cove Promenade",
+	"ch10_m2_d1": "Showdown Kings host high-roller midnight meets right here along B6 Palm Cove Promenade. Nobody gets a seat at Dante's grid without putting on a show first.",
+	"ch10_m2_d2": "Burn a 1,450-point drift combo across the palm boulevard to bait their circuit ace out — then crush him on slick coastal asphalt!",
+	"ch10_m2_d3": "Crashing Dante's VIP promenade?! Line up right now — Showdown Kings don't lose on Palm Cove tarmac!",
+	"ch10_m2_d4": "Stay pinned through the sweeping waterfront corners and out-accelerate him onto the back straight!",
+	"ch10_m2_d5": "Palm Cove just went quiet! Detective Vance just intercepted an encrypted race-fuel manifest in B7 Azure Lagoon — head east fast.",
+
+	"ch10_m3_title": "CH 10-3: LAGOON INTERCEPT (B7)",
+	"ch10_m3_stage_meet": "Meet Det. Vance at B7 Azure Lagoon Resort",
+	"ch10_m3_d1": "Act 4 territory... you really don't know when to stop. Showdown Kings hid five racing-grade nitrous canisters and timing transponders across B7 Azure Lagoon Resort.",
+	"ch10_m3_d2": "Clear all five drops before Dante's high-speed runners collect them. My South Bay interceptor fleet is running full pursuit protocol — expect ruthless 3-star heat.",
+	"ch10_m3_d3": "Hit all five B7 lagoon drops at full boost, then blast down the coastal expressway to lose Vance's 3-star interceptors!",
+	"ch10_m3_d4": "Even our fastest South Island cruisers couldn't box you in... Careful once you cross south into the Peninsula — Zane and Viktor play by no rules.",
+	"ch10_m3_d5": "Three zones shaken, one left. Meet me at B8 East Bay Marina — Dante's top lieutenant Rei is waiting in pouring rain with a Stage-4 Skyline GT-R R34.",
+
+	"ch10_m4_title": "CH 10-4: EAST BAY THUNDER (B8)",
+	"ch10_m4_stage_meet": "Meet Elena at B8 East Bay Marina",
+	"ch10_m4_d1": "A heavy coastal storm just hit B8 East Bay Marina, and Rei brought an RB26 twin-turbo Skyline GT-R R34 to guard Dante's last marina pier. Beat him and Dante has to race you.",
+	"ch10_m4_d2": "Dante tuned this R34's ATTESA AWD to launch like lightning in heavy rain at 365 km/h. Show me if your car belongs in Act 4!",
+	"ch10_m4_d3": "Rei lost in a rainstorm?! Alright... you've earned my respect. Survive my 4-Zone Showdown Gauntlet and I'll line up my R34 against you 1v1.",
+	"ch10_m4_d4": "Dante finally threw down the gauntlet! Roll back to the B5/B6 Strait Bridge Plaza and talk to me on foot — one final midnight blitz to crack Showdown Kings!",
+
+	"ch10_m5_title": "CH 10-5: SHOWDOWN GAUNTLET (PRE-BOSS)",
+	"ch10_m5_stage_meet": "Talk to Vex on foot at the B5/B6 Bridge Plaza",
+	"ch10_m5_d1": "Dante lit up the entire eastern bay — a flat-out midnight sprint stretching across B6 Palm Cove, B7 Azure Lagoon, B8 East Bay Marina, and B5 Marina Tower.",
+	"ch10_m5_d2": "Smash all six waterfront checkpoints nonstop and escape the 3-star patrol swarm at the finish. Then push all 4 zones to 100% and challenge Boss Dante 1v1!",
+	"ch10_m5_d3": "You blasted through the entire Showdown Gauntlet with 3-star heat glued to your rear bumper... Respect. Hit 100% turf and meet my Skyline GT-R R34 at the Showdown!",
+	"ch10_m5_d4": "Chapter 10 storyline complete! Top up any zone under 100% in your STORY tab, beat Boss Dante's Skyline GT-R R34, and brace for Chapter 11 — Zane & the Apex Guard!",
+
+	"ch10_s1_title": "SIDE 28: PALM COVE TWIN-TURBO RUN (B6)",
+	"ch10_s1_d1": "Got a rush crate of forged RB26 twin-turbo kits sitting on B6 Palm Cove Promenade. Loop the bay grid fast for massive Act 4 cash and extra B6 turf!",
+	"ch10_s2_title": "SIDE 29: AZURE LAGOON TIME ATTACK (B7)",
+	"ch10_s2_d1": "My resort spotters cleared B7 Azure Lagoon's perimeter expressways for a high-speed blast. Shatter Showdown Kings' record time to claim more B7 territory!",
+	"ch10_s3_title": "SIDE 30: EAST BAY MARINA DRIFT (B8)",
+	"ch10_s3_d1": "Supercar enthusiasts are crowding B8 East Bay Marina tonight. Throw down a 1,420-point drift combo and steal Dante's waterfront spotlight!"
 }
 
 const DICT_MS: Dictionary = {
@@ -2315,7 +2366,58 @@ const DICT_MS: Dictionary = {
 	"ch9_s2_title": "MISI KECIL 26: PECUT EKSPRES TELUK SELATAN (B3)",
 	"ch9_s2_d1": "Pemerhati bandar aku sudah kosongkan litar bulevar Teluk Selatan B3 untuk pecutan masa penuh. Pecahkan rekod Bay Syndicate untuk rampas lebih banyak wilayah B3!",
 	"ch9_s3_title": "MISI KECIL 27: DRIFT BULEVAR PELABUHAN (B4)",
-	"ch9_s3_d1": "Pengumpul kereta eksotik sedang berkumpul di Bulevar Pelabuhan B4 malam ni. Tunjukkan kombo 1,320 mata drift dan tawan tumpuan pesisir mereka!"
+	"ch9_s3_d1": "Pengumpul kereta eksotik sedang berkumpul di Bulevar Pelabuhan B4 malam ni. Tunjukkan kombo 1,320 mata drift dan tawan tumpuan pesisir mereka!",
+	# Fasa S5a: Klimaks Akta 4 · Kempen Penuh Bab 10 (Showdown Kings — Boss Dante, Nissan Skyline GT-R R34)
+	"ch10_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch10_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch10_role_boss": "KETUA KREW SHOWDOWN KINGS",
+	"ch10_role_ace": "JAGUH SHOWDOWN KINGS (EVORA S)",
+	"ch10_role_rei": "ORANG KANAN SHOWDOWN KINGS (GT-R R34)",
+
+	"ch10_m1_title": "BAB 10-1: KILAT MENARA MARINA (B5)",
+	"ch10_m1_stage_meet": "Temui Elena di Daerah Menara Marina B5",
+	"ch10_m1_d1": "Akta 3 sudah tamat — selamat datang ke Akta 4, lingkaran dalaman Sindiket Kepulauan. Halangan pertama ialah Showdown Kings, dipimpin Dante bersama Nissan Skyline GT-R R34 twin-turbo dia.",
+	"ch10_m1_d2": "Mereka kuasai semua bulevar mewah dari Menara Marina B5 dan Teluk Palma B6 hingga Marina Teluk Timur B8. Tumbangkan Dante dan semenanjung selatan terus terbuka menuju takhta Viktor.",
+	"ch10_m1_d3": "Kita gegarkan Menara Marina malam ni! Redah litar tengah malam B5 dan paksa Dante tunjukkan muka.",
+	"ch10_m1_d4": "Jadi kaulah pelumba yang runtuhkan sindiket Lukas? Boleh tahan — tapi Skyline GT-R R34 aku dibina untuk malukan pencabar pada 375 km/j. Keluar dari Daerah Marina.",
+	"ch10_m1_d5": "Dante baru kunci semua bulevar resort timur. Bergerak ke timur di Persiaran Teluk Palma B6 — Vex sedang tunggu secara jalan kaki untuk serbu pentas jalanan mereka.",
+
+	"ch10_m2_title": "BAB 10-2: ASAP TELUK PALMA (B6)",
+	"ch10_m2_stage_meet": "Berjalan kaki temui Vex di Persiaran Teluk Palma B6",
+	"ch10_m2_d1": "Showdown Kings selalu anjurkan perjumpaan tengah malam VIP di Persiaran Teluk Palma B6 ni. Tiada siapa dapat masuk petak mula Dante tanpa tunjukkan persembahan padu dulu.",
+	"ch10_m2_d2": "Catat kombo 1,450 mata drift di bulevar palma untuk pancing jaguh litar mereka keluar — lepas tu kalahkan dia atas tar pantai yang licin!",
+	"ch10_m2_d3": "Berani kau kacau persiaran VIP Dante?! Masuk petak mula sekarang — Showdown Kings tak pernah kalah di tar Teluk Palma!",
+	"ch10_m2_d4": "Kekal rapat di selekoh panjang pesisir dan tekan boost habis untuk potong dia di laluan lurus belakang!",
+	"ch10_m2_d5": "Teluk Palma terus senyap! Detektif Vance baru pintas jadual penghantaran bahan api lumba haram di Resort Lagun Biru B7 — gerak ke timur cepat.",
+
+	"ch10_m3_title": "BAB 10-3: PINTASAN LAGUN BIRU (B7)",
+	"ch10_m3_stage_meet": "Temui Det. Vance di Resort Lagun Biru B7",
+	"ch10_m3_d1": "Wilayah Akta 4... kau memang tak tahu erti berhenti. Showdown Kings sorok lima tangki nitrous lumba dan pemancar catatan masa merata di Resort Lagun Biru B7.",
+	"ch10_m3_d2": "Sapu bersih lima titik sebelum pelumba laju Dante datang kutip. Armada pemintas Teluk Selatan aku guna protokol penuh — bersedia untuk kejaran 3 bintang yang ganas.",
+	"ch10_m3_d3": "Sapu pantas kelima-lima titik B7 habis-habisan, lepas tu pecut di lebuh raya pesisir untuk loloskan diri dari polis 3 bintang Vance!",
+	"ch10_m3_d4": "Peronda terpantas Pulau Selatan aku pun gagal kepung kau... Hati-hati bila kau turun ke Semenanjung nanti — Zane dan Viktor tak ikut sebarang peraturan.",
+	"ch10_m3_d5": "Tiga zon sudah goyah, tinggal satu lagi. Jumpa aku di Marina Teluk Timur B8 — orang kanan Dante bernama Rei sedang menunggu dalam hujan lebat dengan Skyline GT-R R34 Tahap 4.",
+
+	"ch10_m4_title": "BAB 10-4: GURUH TELUK TIMUR (B8)",
+	"ch10_m4_stage_meet": "Temui Elena di Marina Teluk Timur B8",
+	"ch10_m4_d1": "Ribut pesisir lebat baru melanda Marina Teluk Timur B8, dan Rei bawa Skyline GT-R R34 RB26 twin-turbo untuk jaga dermaga terakhir Dante. Kalahkan dia dan Dante terpaksa turun sendiri.",
+	"ch10_m4_d2": "Dante tala sistem AWD ATTESA pada R34 ni untuk memecut macam kilat dalam hujan pada 365 km/j. Tunjukkan kereta kau layak berada dalam Akta 4!",
+	"ch10_m4_d3": "Rei tewas dalam ribut hujan?! Baik... kau memang layak dapat hormat aku. Lepasi Ujian Showdown 4 Zon aku dan kita selesaikan 1v1 dengan R34 aku.",
+	"ch10_m4_d4": "Dante akhirnya sahut cabaran! Balik ke Plaza Jambatan B5/B6 dan jumpa aku secara jalan kaki — satu pecutan tengah malam terakhir untuk patahkan Showdown Kings!",
+
+	"ch10_m5_title": "BAB 10-5: UJIAN SHOWDOWN KINGS (PRA-BOSS)",
+	"ch10_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Plaza Jambatan B5/B6",
+	"ch10_m5_d1": "Dante sudah pasang laluan pecut tengah malam penuh merentasi seluruh teluk timur — dari Teluk Palma B6, Lagun Biru B7, Marina Teluk Timur B8, hingga Menara Marina B5.",
+	"ch10_m5_d2": "Redah kesemua enam checkpoint pesisir tanpa henti dan loloskan diri dari kepungan polis 3 bintang di penamat. Lepas tu cukupkan semua 4 zon ke 100% dan cabar Boss Dante 1v1!",
+	"ch10_m5_d3": "Kau redah seluruh Ujian Showdown sambil dikejar polis 3 bintang rapat di belakang... Tabik. Cukupkan wilayah ke 100% dan temui Skyline GT-R R34 aku di Pertarungan Boss!",
+	"ch10_m5_d4": "Jalan cerita Bab 10 selesai! Cukupkan mana-mana zon bawah 100% di tab CERITA, kalahkan Skyline GT-R R34 milik Boss Dante, dan bersedia untuk Bab 11 — Zane & Apex Guard!",
+
+	"ch10_s1_title": "MISI KECIL 28: KIT TWIN-TURBO PALMA (B6)",
+	"ch10_s1_d1": "Ada peti kit twin-turbo RB26 tempa menunggu di Persiaran Teluk Palma B6. Pusing grid teluk pantas untuk bayaran lumayan Akta 4 dan tambah wilayah B6!",
+	"ch10_s2_title": "MISI KECIL 29: PECUT MASA LAGUN BIRU (B7)",
+	"ch10_s2_d1": "Pemerhati resort aku sudah kosongkan lebuh raya luar Lagun Biru B7 untuk pecutan laju. Pecahkan rekod masa Showdown Kings untuk rampas lebih banyak wilayah B7!",
+	"ch10_s3_title": "MISI KECIL 30: DRIFT MARINA TELUK TIMUR (B8)",
+	"ch10_s3_d1": "Peminat supercar sedang membanjiri Marina Teluk Timur B8 malam ni. Tunjukkan kombo 1,420 mata drift dan rampas tumpuan pesisir Dante!"
 }
 
 
