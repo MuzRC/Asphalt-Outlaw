@@ -1057,7 +1057,58 @@ const DICT_EN: Dictionary = {
 	"ch7_s2_title": "SIDE 20: RADAR PEAK CALIBRATION (H3)",
 	"ch7_s2_d1": "My highland tech crew cleared H3 Radar Peaks for a flat-out telemetry sprint. Beat Mist Runners' benchmark time to grab more H3 territory!",
 	"ch7_s3_title": "SIDE 21: NORTH CROWN DRIFT SHOW (H4)",
-	"ch7_s3_d1": "AWD rally fans are lined up along the H4 North Crown expressway. Throw down a 1,120-point drift combo and claim their mountain strip!"
+	"ch7_s3_d1": "AWD rally fans are lined up along the H4 North Crown expressway. Throw down a 1,120-point drift combo and claim their mountain strip!",
+	# Phase S4b: Act 3 · Chapter 8 Full Campaign (Alpine Apex — Boss Kuro, Mitsubishi Lancer Evo IX MR)
+	"ch8_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch8_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch8_role_boss": "ALPINE APEX CREW BOSS",
+	"ch8_role_striker": "ALPINE APEX STRIKER (AWD)",
+	"ch8_role_ryu": "ALPINE APEX LIEUTENANT (EVO IX MR)",
+
+	"ch8_m1_title": "CH 08-1: PINE CANYON BLITZ (H5)",
+	"ch8_m1_stage_meet": "Meet Elena on the H5 Pine Canyon Highway",
+	"ch8_m1_d1": "Sora's Mist Runners just folded, and the highest peaks of the North are ours for the taking. Welcome to Alpine Apex — commanded by Kuro and his razor-sharp Lancer Evo IX MR.",
+	"ch8_m1_d2": "Kuro's crew treats the northeastern ridge from H5 Pine Canyon through H6 Cloud Valley all the way to H8 Far Highlands like a private time-attack circuit.",
+	"ch8_m1_d3": "Let's shatter their canyon record tonight! Rip around the H5 Pine Canyon perimeter and put Kuro on notice.",
+	"ch8_m1_d4": "You beat Sora and think you understand highland speed? My Evo IX MR cuts corners at 330 km/h while others are still hunting for the brake pedal. Leave the peaks.",
+	"ch8_m1_d5": "Kuro's whole ridge crew just scrambled. Head east into H6 Cloud Valley Pass — Vex is waiting on foot to crash their drift trials.",
+
+	"ch8_m2_title": "CH 08-2: CLOUD VALLEY APEX (H6)",
+	"ch8_m2_stage_meet": "Walk up to Vex at H6 Cloud Valley Pass",
+	"ch8_m2_d1": "Alpine Apex tests every recruit right here in H6 Cloud Valley. They judge drivers by how cleanly they hold high-speed slides in slick mountain air.",
+	"ch8_m2_d2": "Throw down a 1,250-point drift combo in the valley to drag their striker onto the tarmac — then beat him in the rain!",
+	"ch8_m2_d3": "Crashing Alpine Apex's cloud trials?! Line up right now — nobody out-drives Kuro's AWD squad on wet mountain roads!",
+	"ch8_m2_d4": "Stay crisp on corner entry and fire full boost down the north straight!",
+	"ch8_m2_d5": "H6 Cloud Valley is ours! Detective Vance just intercepted an encrypted rally feed from H7 Eagle Crest Overlook — head east fast.",
+
+	"ch8_m3_title": "CH 08-3: EAGLE CREST SWEEP (H7)",
+	"ch8_m3_stage_meet": "Meet Det. Vance at H7 Eagle Crest Overlook",
+	"ch8_m3_d1": "Alpine Apex set up five illegal anti-lag telemetry beacons across H7 Eagle Crest so their Evo squad can dodge my highland patrol choppers.",
+	"ch8_m3_d2": "Pull all five beacons before midnight. My tactical units are already closing the ridge — touch the first relay and you're looking at instant 3-star pursuit.",
+	"ch8_m3_d3": "Grab all five H7 drops flat-out, then launch across the ridge expressway to shake Vance's 3-star interceptors!",
+	"ch8_m3_d4": "Three-star mountain cordon broken again... Once you finish the Highlands, the Bay Syndicate across the South Strait Bridges will be waiting for you.",
+	"ch8_m3_d5": "Three zones shaken, one left. Meet me at H8 Far Northeast Highlands — Kuro's top lieutenant Ryu is waiting in a heavy storm with a tuned Lancer Evo IX MR.",
+
+	"ch8_m4_title": "CH 08-4: NORTHEAST STORM (H8)",
+	"ch8_m4_stage_meet": "Meet Elena at H8 Far Northeast Highlands",
+	"ch8_m4_d1": "Torrential rain just swallowed H8 Far Northeast Highlands, and Ryu parked his Evo IX MR right on the ridge line. Beat him here and Kuro has no shield left.",
+	"ch8_m4_d2": "Kuro tuned this Evo IX MR for 325 km/h storm pace. Show me if you can survive the far northeast corner of the island!",
+	"ch8_m4_d3": "Ryu lost in heavy rain?! Impressive... Clear my 4-Zone Alpine Apex Gauntlet and I'll meet you 1v1 with my Evo IX MR for the Northern Highlands crown.",
+	"ch8_m4_d4": "Kuro finally stepped up! Head back to the H5/H6 Highland Junction and talk to me on foot — one final fog blitz to conquer the North!",
+
+	"ch8_m5_title": "CH 08-5: ALPINE APEX GAUNTLET (PRE-BOSS)",
+	"ch8_m5_stage_meet": "Talk to Vex on foot at the H5/H6 Junction",
+	"ch8_m5_d1": "Kuro locked down the entire northeastern frontier — looping H6 Cloud Valley, H8 Far Highlands, H7 Eagle Crest, and H5 Pine Canyon in dense fog.",
+	"ch8_m5_d2": "Blitz all six highland checkpoints nonstop and escape the 3-star patrol swarm at the finish. Then max all 4 zones to 100% and dethrone Boss Kuro 1v1!",
+	"ch8_m5_d3": "You tore across the entire Northern Highlands in blinding fog with 3-star heat right behind you... Respect. Push your turf to 100% and face my Evo IX MR at the Showdown!",
+	"ch8_m5_d4": "Chapter 8 storyline complete! Top up any zone under 100% in your STORY tab, defeat Boss Kuro's Lancer Evo IX MR, and get ready to cross the 4 Strait Bridges into Chapter 9 — Lukas & the Bay Syndicate!",
+
+	"ch8_s1_title": "SIDE 22: CLOUD VALLEY RALLY DIFFS (H6)",
+	"ch8_s1_d1": "Got a rush crate of active titanium differentials waiting at H6 Cloud Valley. Loop the highland grid fast for huge Act 3 cash and extra H6 turf!",
+	"ch8_s2_title": "SIDE 23: EAGLE CREST TIME ATTACK (H7)",
+	"ch8_s2_d1": "My highland spotters cleared H7 Eagle Crest for an all-out speed run. Beat Alpine Apex's record loop to claim more H7 territory!",
+	"ch8_s3_title": "SIDE 24: FAR HIGHLANDS DRIFT SHOW (H8)",
+	"ch8_s3_d1": "Elite rally drivers are watching the H8 Far Northeast strip. Drop a 1,220-point drift combo and steal their mountain crowd!"
 }
 
 const DICT_MS: Dictionary = {
@@ -2111,7 +2162,58 @@ const DICT_MS: Dictionary = {
 	"ch7_s2_title": "MISI KECIL 20: KALIBRASI PUNCAK RADAR (H3)",
 	"ch7_s2_d1": "Pasukan teknikal aku sudah kosongkan Puncak Radar H3 untuk pecutan telemetri penuh. Pecahkan rekod masa Mist Runners untuk rampas lebih banyak wilayah H3!",
 	"ch7_s3_title": "MISI KECIL 21: DRIFT MAHKOTA UTARA (H4)",
-	"ch7_s3_d1": "Peminat rali AWD sedang berkumpul di lebuh raya Mahkota Utara H4. Tunjukkan kombo 1,120 mata drift dan tuntut laluan gunung mereka!"
+	"ch7_s3_d1": "Peminat rali AWD sedang berkumpul di lebuh raya Mahkota Utara H4. Tunjukkan kombo 1,120 mata drift dan tuntut laluan gunung mereka!",
+	# Fasa S4b: Akta 3 · Kempen Penuh Bab 8 (Alpine Apex — Boss Kuro, Mitsubishi Lancer Evo IX MR)
+	"ch8_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch8_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch8_role_boss": "KETUA KREW ALPINE APEX",
+	"ch8_role_striker": "PENYERANG ALPINE APEX (AWD)",
+	"ch8_role_ryu": "ORANG KANAN ALPINE APEX (EVO IX MR)",
+
+	"ch8_m1_title": "BAB 08-1: PECUTAN GAUNG PAIN (H5)",
+	"ch8_m1_stage_meet": "Temui Elena di Lebuhraya Gaung Pain H5",
+	"ch8_m1_d1": "Mist Runners milik Sora sudah tumbang, dan puncak tertinggi utara kini terbuka untuk kita rampas. Selamat datang ke wilayah Alpine Apex — dipimpin Kuro bersama Mitsubishi Lancer Evo IX MR dia.",
+	"ch8_m1_d2": "Krew Kuro anggap permatang timur laut dari Gaung Pain H5 merentasi Lembah Awan H6 hingga ke H8 macam litar catatan masa peribadi mereka.",
+	"ch8_m1_d3": "Kita pecahkan rekod gaung mereka malam ni! Redah litar luar Gaung Pain H5 dan buat Kuro buka mata.",
+	"ch8_m1_d4": "Kau kalahkan Sora dan fikir kau sudah faham kelajuan tanah tinggi? Evo IX MR aku potong selekoh pada 330 km/j sementara orang lain masih cari pedal brek. Turun dari puncak aku.",
+	"ch8_m1_d5": "Seluruh krew permatang Kuro sudah berjaga. Bergerak ke timur di Laluan Lembah Awan H6 — Vex tunggu secara jalan kaki untuk serbu ujian drift mereka.",
+
+	"ch8_m2_title": "BAB 08-2: APEX LEMBAH AWAN (H6)",
+	"ch8_m2_stage_meet": "Berjalan kaki temui Vex di Laluan Lembah Awan H6",
+	"ch8_m2_d1": "Alpine Apex uji setiap ahli baharu mereka di Lembah Awan H6 ni. Mereka nilai pelumba ikut ketepatan kawalan drift laju atas tar pergunungan yang licin.",
+	"ch8_m2_d2": "Catat kombo 1,250 mata drift di lembah untuk pancing penyerang mereka keluar — lepas tu kalahkan dia dalam hujan!",
+	"ch8_m2_d3": "Berani kau ganggu sesi ujian Alpine Apex?! Masuk petak mula sekarang — tiada siapa boleh kalahkan skuad AWD Kuro atas jalan basah!",
+	"ch8_m2_d4": "Jaga garis masuk selekoh dengan tepat dan tekan boost penuh di laluan lurus utara!",
+	"ch8_m2_d5": "Lembah Awan H6 kini milik kita! Detektif Vance baru pintas isyarat rali sulit dari Tinjauan Puncak Helang H7 — gerak ke timur cepat.",
+
+	"ch8_m3_title": "BAB 08-3: SERBUAN PUNCAK HELANG (H7)",
+	"ch8_m3_stage_meet": "Temui Det. Vance di Tinjauan Puncak Helang H7",
+	"ch8_m3_d1": "Alpine Apex pasang lima suar telemetri haram merata di Puncak Helang H7 supaya skuad Evo mereka dapat elak rondaan tanah tinggi aku.",
+	"ch8_m3_d2": "Cabut kelima-lima suar tu sebelum tengah malam. Unit taktikal aku sudah tutup permatang — sebaik kau sentuh titik pertama, terus jadi kejaran 3 bintang.",
+	"ch8_m3_d3": "Sapu pantas lima titik H7 tu habis-habisan, lepas tu pecut di lebuh raya permatang untuk loloskan diri dari polis 3 bintang Vance!",
+	"ch8_m3_d4": "Kepungan gunung 3 bintang pun kau lepasi lagi... Sebaik kau habis sapu Tanah Tinggi ni, Bay Syndicate di seberang Jambatan Selat Selatan pula menanti kau.",
+	"ch8_m3_d5": "Tiga zon sudah goyah, tinggal satu saja lagi. Jumpa aku di Tanah Tinggi Timur Laut Jauh H8 — orang kanan Kuro bernama Ryu sedang tunggu dalam ribut dengan Lancer Evo IX MR.",
+
+	"ch8_m4_title": "BAB 08-4: RIBUT TIMUR LAUT (H8)",
+	"ch8_m4_stage_meet": "Temui Elena di Tanah Tinggi Timur Laut H8",
+	"ch8_m4_d1": "Hujan lebat baru melanda Tanah Tinggi Timur Laut H8, dan Ryu sudah parkir Evo IX MR dia di hujung permatang. Kalahkan dia di sini dan Kuro tiada lagi pelindung.",
+	"ch8_m4_d2": "Kuro tala Evo IX MR ni untuk memecut 325 km/j dalam ribut. Mari tengok kereta kau mampu bertahan atau tidak di penjuru timur laut pulau!",
+	"ch8_m4_d3": "Ryu tewas dalam hujan lebat?! Menarik... Lepasi Ujian Alpine Apex 4 Zon aku dan aku sendiri turun 1v1 dengan Evo IX MR demi takhta Tanah Tinggi Utara.",
+	"ch8_m4_d4": "Kuro akhirnya terima cabaran! Balik ke Persimpangan H5/H6 dan jumpa aku secara jalan kaki — satu pecutan kabus terakhir untuk tawan seluruh Utara!",
+
+	"ch8_m5_title": "BAB 08-5: UJIAN ALPINE APEX (PRA-BOSS)",
+	"ch8_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Persimpangan H5/H6",
+	"ch8_m5_d1": "Kuro kunci seluruh sempadan timur laut — menghubungkan Lembah Awan H6, Tanah Tinggi Jauh H8, Puncak Helang H7, dan Gaung Pain H5 dalam kabus tebal.",
+	"ch8_m5_d2": "Redah kesemua enam checkpoint tanah tinggi tanpa henti dan loloskan diri dari kepungan polis 3 bintang di penamat. Lepas tu cukupkan semua 4 zon ke 100% dan tumbangkan Boss Kuro 1v1!",
+	"ch8_m5_d3": "Kau redah seluruh Tanah Tinggi Utara dalam kabus pekat sambil dikejar polis 3 bintang... Tabik. Cukupkan wilayah ke 100% dan temui Evo IX MR aku di Pertarungan Boss!",
+	"ch8_m5_d4": "Jalan cerita Bab 8 selesai! Cukupkan mana-mana zon bawah 100% di tab CERITA, kalahkan Lancer Evo IX MR milik Boss Kuro, dan bersedia rentas 4 Jambatan Selat ke Bab 9 — Lukas & Bay Syndicate!",
+
+	"ch8_s1_title": "MISI KECIL 22: ALAT RALI LEMBAH AWAN (H6)",
+	"ch8_s1_d1": "Ada peti gear pembezaan titanium aktif menunggu di Lembah Awan H6. Pusing grid tanah tinggi pantas untuk bayaran lumayan Akta 3 dan tambah wilayah H6!",
+	"ch8_s2_title": "MISI KECIL 23: PECUT MASA PUNCAK HELANG (H7)",
+	"ch8_s2_d1": "Pemerhati tanah tinggi aku sudah kosongkan Puncak Helang H7 untuk pecutan penuh. Pecahkan rekod pusingan Alpine Apex untuk rampas lebih banyak wilayah H7!",
+	"ch8_s3_title": "MISI KECIL 24: DRIFT TIMUR LAUT JAUH (H8)",
+	"ch8_s3_d1": "Pelumba rali elit sedang perhatikan laluan Tanah Tinggi Timur Laut H8. Tunjukkan kombo 1,220 mata drift dan tawan pengaruh gunung mereka!"
 }
 
 

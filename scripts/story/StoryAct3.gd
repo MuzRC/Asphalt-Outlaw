@@ -1,8 +1,7 @@
 extends RefCounted
 
-# Phase S4a — Act 3 Storyline Campaign Pack (Chapter 7: Mist Runners)
-# Structured cleanly for expansion: Fasa S4b will append Chapter 8 (Alpine Apex)
-# and Fasa S4c will append Chapter 9 (Bay Syndicate) here.
+# Phase S4b — Act 3 Storyline Campaign Pack (Chapter 7: Mist Runners + Chapter 8: Alpine Apex)
+# Structured cleanly for expansion: Fasa S4c will append Chapter 9 (Bay Syndicate) here.
 # Every coordinate sits strictly on verified flat expressways in WorldMapData (y = 0.0).
 # Kept intentionally without class_name so pck_patch hot-loads cleanly via preload().
 
@@ -12,6 +11,8 @@ const Loc = preload("res://scripts/utils/Loc.gd")
 static func get_chapter_missions(chapter_num: int) -> Array[Dictionary]:
 	if chapter_num == 7:
 		return _build_chapter_7_missions()
+	if chapter_num == 8:
+		return _build_chapter_8_missions()
 	var empty_arr: Array[Dictionary] = []
 	return empty_arr
 
@@ -515,6 +516,487 @@ static func _build_chapter_7_missions() -> Array[Dictionary]:
 		]
 	}
 	_apply_lock_meta(s3, "", Loc.t("ch7_side_sub_fmt") % ["H4", 35, 46000, 5500])
+
+	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
+	return out
+
+
+# ==============================================================================
+# CHAPTER 8: ALPINE APEX (Zones H5, H6, H7, H8 | Boss: KURO - Lancer Evo IX MR)
+#   - 5 Multi-Stage Major Missions (ch08_m1 .. ch08_m5)
+#   - 3 Bonus Side Missions (ch08_s1 .. ch08_s3)
+# ==============================================================================
+static func _build_chapter_8_missions() -> Array[Dictionary]:
+	var col_ch8 := Color(0.98, 0.22, 0.34)
+	var col_side := Color(0.32, 0.92, 0.62)
+	var col_kuro := Color(1.0, 0.16, 0.26)
+
+	# --- MAJOR 1: Pine Canyon Blitz (Meet Elena at H5 -> Midnight Canyon Sprint -> Kuro Radio) ---
+	var m1_pts: Array[Vector2] = [
+		Vector2(1500.0, -2960.0),
+		Vector2(1500.0, -3420.0),
+		Vector2(420.0, -3420.0),
+		Vector2(420.0, -2420.0),
+		Vector2(960.0, -2420.0)
+	]
+	var m1: Dictionary = {
+		"id": "ch08_m1_pine_canyon_run",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 8,
+		"title": Loc.t("ch8_m1_title"),
+		"start": Vector2(952.0, -2948.0),
+		"cash": 82000,
+		"xp": 9500,
+		"bonus_turf_zone": "H5",
+		"bonus_turf_gain": 35,
+		"color": col_ch8,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch8_elena_h5",
+					"role": "elena",
+					"pos": Vector3(952.0, 0.05, -2948.0),
+					"yaw": -0.45,
+					"accent_color": col_ch8,
+					"car_id": "evo9_mr",
+					"car_offset": Vector3(3.4, 0.0, -0.5),
+					"car_yaw_offset": 0.24,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch8_m1_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m1_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch8_m1_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch8_m1_d2"),
+					_line("VEX", "vex", "story_role_vex", "ch8_m1_d3")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m1_pts,
+				"time": 145.0,
+				"force_weather": GameConfig.WeatherMode.MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m1_post",
+				"lines": [
+					_line("KURO", "boss", "ch8_role_boss", "ch8_m1_d4", col_kuro),
+					_line("ELENA", "elena", "story_role_elena", "ch8_m1_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m1, "", Loc.t("ch8_major_sub_fmt") % [1, "H5", 35, 82000, 9500])
+
+	# --- MAJOR 2: Cloud Valley Apex (On-Foot Vex at H6 -> 1250 Drift -> Wet 1v1 vs Apex Striker) ---
+	var m2_race_pts: Array[Vector2] = [
+		Vector2(2420.0, -2960.0),
+		Vector2(2420.0, -3420.0),
+		Vector2(1500.0, -3420.0),
+		Vector2(1500.0, -2420.0),
+		Vector2(2420.0, -2420.0)
+	]
+	var m2: Dictionary = {
+		"id": "ch08_m2_cloud_valley_apex",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 8,
+		"title": Loc.t("ch8_m2_title"),
+		"start": Vector2(1952.0, -2948.0),
+		"cash": 96000,
+		"xp": 11200,
+		"bonus_turf_zone": "H6",
+		"bonus_turf_gain": 40,
+		"color": col_ch8,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch8_vex_h6",
+					"role": "vex",
+					"pos": Vector3(1952.0, 0.05, -2948.0),
+					"yaw": -0.4,
+					"accent_color": Color(0.20, 0.90, 0.98),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch8_m2_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m2_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch8_m2_d1"),
+					_line("VEX", "vex", "story_role_vex", "ch8_m2_d2")
+				]
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(1960.0, -2960.0)],
+				"target_drift": 1250,
+				"time": 95.0,
+				"prompt_key": "story_stage_drift"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m2_mid",
+				"lines": [
+					_line("APEX STRIKER", "crew", "ch8_role_striker", "ch8_m2_d3", col_kuro),
+					_line("VEX", "vex", "story_role_vex", "ch8_m2_d4")
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "subaru_impreza_wrx_sti",
+				"racer_name": "APEX STRIKER (AWD)",
+				"accent_color": col_kuro,
+				"player_grid": Vector2(1980.0, -2964.0),
+				"rival_grid": Vector2(1980.0, -2956.0),
+				"points": m2_race_pts,
+				"laps": 1,
+				"time": 170.0,
+				"top_speed_kmh": 312.0,
+				"accel_mps2": 30.8,
+				"force_weather": GameConfig.WeatherMode.HUJAN_RENYAI
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m2_post",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch8_m2_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m2, "ch08_m1_pine_canyon_run", Loc.t("ch8_major_sub_fmt") % [2, "H6", 40, 96000, 11200])
+
+	# --- MAJOR 3: Eagle Crest Sweep (Meet Det. Vance at H7 -> Sweep 5 Telemetry Drops -> 3-Star Escape) ---
+	var m3_pts: Array[Vector2] = [
+		Vector2(2420.0, -2960.0),
+		Vector2(2420.0, -3420.0),
+		Vector2(3420.0, -3420.0),
+		Vector2(3420.0, -2960.0),
+		Vector2(3420.0, -2420.0)
+	]
+	var m3: Dictionary = {
+		"id": "ch08_m3_eagle_crest_sweep",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 8,
+		"title": Loc.t("ch8_m3_title"),
+		"start": Vector2(2912.0, -2948.0),
+		"cash": 110000,
+		"xp": 13000,
+		"bonus_turf_zone": "H7",
+		"bonus_turf_gain": 45,
+		"color": col_ch8,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch8_vance_h7",
+					"role": "vance",
+					"variant_idx": 1,
+					"pos": Vector3(2912.0, 0.05, -2948.0),
+					"yaw": 0.55,
+					"accent_color": Color(0.32, 0.62, 1.0),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vance"),
+				"require_on_foot": false,
+				"prompt_key": "ch8_m3_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m3_pre",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch8_m3_d1"),
+					_line("DET. VANCE", "vance", "story_role_vance", "ch8_m3_d2"),
+					_line("ELENA", "elena", "story_role_elena", "ch8_m3_d3")
+				]
+			},
+			{
+				"type": "delivery",
+				"points": m3_pts,
+				"time": 180.0,
+				"prompt_key": "story_stage_delivery"
+			},
+			{
+				"type": "getaway",
+				"heat": 230.0,
+				"stars_label": 3,
+				"time": 155.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m3_post",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch8_m3_d4"),
+					_line("ELENA", "elena", "story_role_elena", "ch8_m3_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m3, "ch08_m2_cloud_valley_apex", Loc.t("ch8_major_sub_fmt") % [3, "H7", 45, 110000, 13000])
+
+	# --- MAJOR 4: Northeast Storm (Meet Elena at H8 -> Heavy Rain 1v1 vs Ryu's Evo IX MR) ---
+	var m4_race_pts: Array[Vector2] = [
+		Vector2(4420.0, -2960.0),
+		Vector2(4420.0, -3420.0),
+		Vector2(3420.0, -3420.0),
+		Vector2(3420.0, -2420.0),
+		Vector2(4420.0, -2420.0)
+	]
+	var m4: Dictionary = {
+		"id": "ch08_m4_northeast_storm",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 8,
+		"title": Loc.t("ch8_m4_title"),
+		"start": Vector2(3432.0, -2948.0),
+		"cash": 125000,
+		"xp": 14800,
+		"bonus_turf_zone": "H8",
+		"bonus_turf_gain": 45,
+		"color": col_ch8,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch8_elena_h8",
+					"role": "elena",
+					"pos": Vector3(3432.0, 0.05, -2948.0),
+					"yaw": -1.0,
+					"accent_color": col_ch8,
+					"car_id": "evo9_mr",
+					"car_offset": Vector3(3.4, 0.0, -0.5),
+					"car_yaw_offset": 0.22,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch8_m4_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m4_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch8_m4_d1"),
+					_line("RYU", "crew", "ch8_role_ryu", "ch8_m4_d2", col_kuro)
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "evo9_mr",
+				"racer_name": "RYU (EVO IX MR)",
+				"accent_color": col_kuro,
+				"player_grid": Vector2(3465.0, -2964.0),
+				"rival_grid": Vector2(3465.0, -2956.0),
+				"points": m4_race_pts,
+				"laps": 1,
+				"time": 175.0,
+				"top_speed_kmh": 325.0,
+				"accel_mps2": 32.0,
+				"force_weather": GameConfig.WeatherMode.HUJAN_LEBAT
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m4_post",
+				"lines": [
+					_line("KURO", "boss", "ch8_role_boss", "ch8_m4_d3", col_kuro),
+					_line("VEX", "vex", "story_role_vex", "ch8_m4_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m4, "ch08_m3_eagle_crest_sweep", Loc.t("ch8_major_sub_fmt") % [4, "H8", 45, 125000, 14800])
+
+	# --- MAJOR 5: Alpine Apex Gauntlet (On-Foot Vex at H5/H6 -> 4-Zone Fog Blitz -> 3-Star Escape) ---
+	var m5_pts: Array[Vector2] = [
+		Vector2(2420.0, -3420.0),
+		Vector2(4420.0, -3420.0),
+		Vector2(4420.0, -2420.0),
+		Vector2(2420.0, -2420.0),
+		Vector2(420.0, -2420.0),
+		Vector2(420.0, -3420.0)
+	]
+	var m5: Dictionary = {
+		"id": "ch08_m5_alpine_gauntlet",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 8,
+		"title": Loc.t("ch8_m5_title"),
+		"start": Vector2(1488.0, -2948.0),
+		"cash": 148000,
+		"xp": 17500,
+		"bonus_turf_zone": "H5",
+		"bonus_turf_gain": 35,
+		"color": col_kuro,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch8_vex_gauntlet",
+					"role": "vex",
+					"pos": Vector3(1488.0, 0.05, -2948.0),
+					"yaw": 0.0,
+					"accent_color": col_kuro,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch8_m5_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m5_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch8_m5_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch8_m5_d2")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m5_pts,
+				"time": 265.0,
+				"force_weather": GameConfig.WeatherMode.KABUS_TEBAL,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "getaway",
+				"heat": 245.0,
+				"stars_label": 3,
+				"time": 165.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_m5_post",
+				"lines": [
+					_line("KURO", "boss", "ch8_role_boss", "ch8_m5_d3", col_kuro),
+					_line("VEX", "vex", "story_role_vex", "ch8_m5_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m5, "ch08_m4_northeast_storm", Loc.t("ch8_major_sub_fmt") % [5, "H5", 35, 148000, 17500])
+
+	# ==========================================================================
+	# 3 CHAPTER 8 SIDE MISSIONS (Open anytime in Ch8 to earn Cash, XP & Turf%)
+	# ==========================================================================
+	var s1_pts: Array[Vector2] = [
+		Vector2(1500.0, -2420.0),
+		Vector2(1500.0, -3420.0),
+		Vector2(2420.0, -3420.0),
+		Vector2(2420.0, -2420.0)
+	]
+	var s1: Dictionary = {
+		"id": "ch08_s1_cloud_valley_parts",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 8,
+		"title": Loc.t("ch8_s1_title"),
+		"start": Vector2(1960.0, -2960.0),
+		"cash": 50000,
+		"xp": 5800,
+		"bonus_turf_zone": "H6",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_s1_pre",
+				"lines": [_line("VEX", "vex", "story_role_vex", "ch8_s1_d1")]
+			},
+			{
+				"type": "delivery",
+				"points": s1_pts,
+				"time": 145.0,
+				"prompt_key": "story_stage_delivery"
+			}
+		]
+	}
+	_apply_lock_meta(s1, "", Loc.t("ch8_side_sub_fmt") % ["H6", 35, 50000, 5800])
+
+	var s2_pts: Array[Vector2] = [
+		Vector2(2420.0, -2420.0),
+		Vector2(2420.0, -3420.0),
+		Vector2(3420.0, -3420.0),
+		Vector2(3420.0, -2420.0)
+	]
+	var s2: Dictionary = {
+		"id": "ch08_s2_eagle_crest_sprint",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 8,
+		"title": Loc.t("ch8_s2_title"),
+		"start": Vector2(2920.0, -2960.0),
+		"cash": 55000,
+		"xp": 6400,
+		"bonus_turf_zone": "H7",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_s2_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch8_s2_d1")]
+			},
+			{
+				"type": "sprint",
+				"points": s2_pts,
+				"time": 145.0,
+				"prompt_key": "story_stage_sprint"
+			}
+		]
+	}
+	_apply_lock_meta(s2, "", Loc.t("ch8_side_sub_fmt") % ["H7", 35, 55000, 6400])
+
+	var s3: Dictionary = {
+		"id": "ch08_s3_northeast_drift",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 8,
+		"title": Loc.t("ch8_s3_title"),
+		"start": Vector2(3920.0, -2960.0),
+		"cash": 60000,
+		"xp": 7000,
+		"bonus_turf_zone": "H8",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch8_s3_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch8_s3_d1")]
+			},
+			{
+				"type": "drive_to",
+				"points": [Vector2(3920.0, -2960.0)],
+				"time": 130.0,
+				"prompt_key": "story_stage_arrive_zone"
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(3920.0, -2960.0)],
+				"target_drift": 1220,
+				"time": 95.0,
+				"prompt_key": "story_stage_drift"
+			}
+		]
+	}
+	_apply_lock_meta(s3, "", Loc.t("ch8_side_sub_fmt") % ["H8", 35, 60000, 7000])
 
 	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
 	return out

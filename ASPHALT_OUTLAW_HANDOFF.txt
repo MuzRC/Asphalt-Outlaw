@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S4a — AKTA 3 · BAB 7 MIST RUNNERS SIAP)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S4b — AKTA 3 · BAB 8 ALPINE APEX SIAP)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,22 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa S4a — Akta 3 · Bab 7 (MIST RUNNERS — Boss Sora, Subaru Impreza WRX STi):
+[SIAP & DIJANA] Fasa S4b — Akta 3 · Bab 8 (ALPINE APEX — Boss Kuro, Mitsubishi Lancer Evo IX MR):
+  - scripts/story/StoryAct3.gd:
+    * Tambah kempen penuh Bab 8 merentasi Tanah Tinggi Timur Laut (H5, H6, H7, H8) — 5 Misi Besar berbilang fasa + 3 Misi Kecil:
+      1. ch08_m1_pine_canyon_run   — Temui Elena + Evo IX MR (Gaung Pain H5) -> Pecut Malam H5 (+35% H5)
+      2. ch08_m2_cloud_valley_apex — Jalan kaki temui Vex (Lembah Awan H6) -> Drift 1,250 mata -> Duel Hujan 1v1 lwn Apex Striker AWD (+40% H6)
+      3. ch08_m3_eagle_crest_sweep — Temui Det. Vance (Puncak Helang H7) -> Cabut 5 suar telemetri -> Lari Polis 3-Bintang (+45% H7)
+      4. ch08_m4_northeast_storm   — Temui Elena (Timur Laut H8) -> Lumba Hujan Lebat 1v1 lwn Ryu (Lancer Evo IX MR) (+45% H8)
+      5. ch08_m5_alpine_gauntlet   — Jalan kaki temui Vex (Persimpangan H5/H6) -> Pecut Kabus Tebal 4 Zon -> Lari Polis 3-Bintang (+35% H5)
+    * 3 Misi Kecil Bab 8 (terbuka bebas untuk RM, XP & Turf%):
+      - ch08_s1_cloud_valley_parts (+35% H6), ch08_s2_eagle_crest_sprint (+35% H7), ch08_s3_northeast_drift (+35% H8).
+    * Gabungan misi Bab 8 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Kuro (Mitsubishi Lancer Evo IX MR ~334 km/j).
+    * StoryManager.gd tidak perlu disentuh (sudah sedia memuatkan Bab 7-9 dari StoryAct3.gd).
+  - scripts/utils/Loc.gd:
+    * Tambah 44 kunci dwi-bahasa Bab 8 (993 EN == 993 MS, sifar duplikat).
+
+[SIAP & LULUS] Fasa S4a — Akta 3 · Bab 7 (MIST RUNNERS — Boss Sora, Subaru Impreza WRX STi):
   - scripts/story/StoryAct3.gd (BAHARU, tanpa class_name):
     * Pakej Akta 3 dibuka dengan 5 Misi Besar berbilang fasa Bab 7 merentasi Kaki Bukit Timur & Tanah Tinggi Utara (N7, N8, H3, H4):
       1. ch07_m1_foothills_mist — Temui Elena + WRX STi (Kaki Bukit N7) -> Pecut Kabus Tebal N7 (+35% N7)
@@ -233,16 +248,16 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
   - [SIAP] Akta 2 · Bab 5  (LVL 10-11) | M3, M4, M5, M6 | Highway V8       — Vega   (Ford Mustang GT '03)
   - [SIAP] Akta 2 · Bab 6  (LVL 12-13) | M7, M8, H1, H2 | Chrome Outlaws   — Brick  (Plymouth Hemi Cuda)
   - [SIAP] Akta 3 · Bab 7  (LVL 14-15) | N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru WRX STi)
-  - [NEXT] Akta 3 · Bab 8  (LVL 16-17) | H5, H6, H7, H8 | Alpine Apex      — Kuro   (Lancer Evo IX MR)
-  - [KIV]  Akta 3 · Bab 9  (LVL 18-19) | B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S)
+  - [SIAP] Akta 3 · Bab 8  (LVL 16-17) | H5, H6, H7, H8 | Alpine Apex      — Kuro   (Lancer Evo IX MR)
+  - [NEXT] Akta 3 · Bab 9  (LVL 18-19) | B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S)
   - [KIV]  Akta 4 · Bab 10 (LVL 20-21) | B5, B6, B7, B8 | Showdown Kings   — Dante  (Skyline GT-R R34)
   - [KIV]  Akta 4 · Bab 11 (LVL 22-23) | P1, P2, P3, P4 | Apex Guard       — Zane   (Murcielago -> GT-R R35)
   - [KIV]  Akta 4 · Bab 12 (LVL 24-25) | P5, P6, P7, P8 | Crown of Asphalt — Viktor (Pagani Zonda F Finale)
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA] Fasa S4b — Akta 3 · Bab 8 (Alpine Apex — Boss Kuro, Mitsubishi Lancer Evo IX MR di zon H5, H6, H7, H8):
+-> [SETERUSNYA] Fasa S4c — Akta 3 · Bab 9 (Bay Syndicate — Boss Lukas, Lotus Evora S di zon B1, B2, B3, B4 | Tamat Akta 3):
    Fail: scripts/story/StoryAct3.gd, scripts/utils/Loc.gd, ASPHALT_OUTLAW_HANDOFF.txt.
--> [AKAN DATANG] Fasa S4c (Bab 9 Bay Syndicate — Lukas, Lotus Evora S — Tamat Akta 3),
+-> [AKAN DATANG]
    Fasa S5 (Akta 4: StoryAct4.gd Bab 10-12 Finale + Turf Defense & Apex Rematch).
 ================================================================================
