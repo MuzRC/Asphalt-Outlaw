@@ -1006,7 +1006,58 @@ const DICT_EN: Dictionary = {
 	"ch6_s2_title": "SIDE 17: ALPINE PASS TIME ATTACK (H1)",
 	"ch6_s2_d1": "My highland spotters cleared the H1 Alpine Pass perimeter for a flat-out run. Smash Chrome Outlaws' record time to claim more H1 territory!",
 	"ch6_s3_title": "SIDE 18: MISTY RIDGE DRIFT SHOW (H2)",
-	"ch6_s3_d1": "Outlaw muscle fans are lined up along the H2 Misty Timber Ridge strip. Drop a 1,050-point drift combo and steal their crowd!"
+	"ch6_s3_d1": "Outlaw muscle fans are lined up along the H2 Misty Timber Ridge strip. Drop a 1,050-point drift combo and steal their crowd!",
+	# Phase S4a: Act 3 · Chapter 7 Full Campaign (Mist Runners — Boss Sora, Subaru Impreza WRX STi)
+	"ch7_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch7_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch7_role_boss": "MIST RUNNERS CREW BOSS",
+	"ch7_role_scout": "MIST RUNNERS RALLY SCOUT (WRX)",
+	"ch7_role_haru": "MIST RUNNERS LIEUTENANT (WRX STi)",
+
+	"ch7_m1_title": "CH 07-1: FOOTHILLS MIST (N7)",
+	"ch7_m1_stage_meet": "Meet Elena on the N7 Foothills expressway",
+	"ch7_m1_d1": "Act 2 is behind you — welcome to the elite leagues of Act 3. Up here in the fog and rain, Sora and her Mist Runners rule with AWD turbocharged Subaru WRX STi rally builds.",
+	"ch7_m1_d2": "Muscle cars spin out when the mountain mist rolls in, but Sora's AWD crew holds full boost across N7 Foothills, N8 Touge 2, and the Highland Radar Peaks.",
+	"ch7_m1_d3": "Time to show them we can dance in zero visibility too! Tear through the N7 perimeter in heavy fog and put our name on Sora's radar.",
+	"ch7_m1_d4": "So the Act 2 champion thinks raw horsepower works in the mist? Cute lap — wait until the rain hits our Touge tarmac and your tires let go.",
+	"ch7_m1_d5": "Sora just alerted her eastern lookouts. Head east to the N8 Touge Gate — Vex is waiting on foot to crash their rally shakedown.",
+
+	"ch7_m2_title": "CH 07-2: TOUGE GATE SHAKEDOWN (N8)",
+	"ch7_m2_stage_meet": "Walk up to Vex at the N8 Touge Gate junction",
+	"ch7_m2_d1": "Mist Runners warm up right here at the base of N8 Touge 2 every rainy night. They think nobody without boxer-turbo AWD can hold clean angles on wet asphalt.",
+	"ch7_m2_d2": "Lay down a 1,150-point drift show right in front of their gate to drag their rally scout out — then beat his WRX in the rain!",
+	"ch7_m2_d3": "Showing off at Mist Runners' Touge Gate?! Line up right now — my AWD WRX STi owns wet asphalt around N8!",
+	"ch7_m2_d4": "Don't let his AWD launch rattle you — carry smooth momentum through the corners and out-brake him at every junction!",
+	"ch7_m2_d5": "N8 Touge Gate is ours! Detective Vance just broadcast an urgent alert from H3 Highland Radar Peaks — go see what Mist Runners scrambled up there.",
+
+	"ch7_m3_title": "CH 07-3: RADAR BLACKOUT (H3)",
+	"ch7_m3_stage_meet": "Meet Det. Vance at H3 Highland Radar Peaks",
+	"ch7_m3_d1": "Every single speed camera in the northern highlands just went dark. Sora's Mist Runners planted five military-grade radar jammers across H3.",
+	"ch7_m3_d2": "Pull all five jammer relays before their encrypted midnight run starts. My highland task force is on high alert — the second you trip their signal, it's 3-star pursuit.",
+	"ch7_m3_d3": "Grab all five H3 drops at full throttle, then blast across the highland grid to break Vance's 3-star cordon!",
+	"ch7_m3_d4": "Another 3-star highland pursuit slipped through our fingers... Word is Alpine Apex is already watching your runs from the far northeast.",
+	"ch7_m3_d5": "Three zones shaken, one left. Meet me at H4 North Crown Summit — Sora's top lieutenant Haru is waiting in a heavy downpour with a Stage-4 WRX STi.",
+
+	"ch7_m4_title": "CH 07-4: NORTH CROWN DOWNPOUR (H4)",
+	"ch7_m4_stage_meet": "Meet Elena at H4 North Crown Summit",
+	"ch7_m4_d1": "A brutal highland storm just hit H4 North Crown Summit, and Haru brought Sora's fastest rally-spec WRX STi to defend their last stronghold. Beat him and Sora has to face you.",
+	"ch7_m4_d2": "Sora built these AWD diffs to run 305 km/h straight through torrential rain. Let's see if your car stays on the road around North Crown!",
+	"ch7_m4_d3": "You outran Haru in a highland downpour?! Alright... you're the real deal. Clear my 4-Zone Mist Gauntlet and I'll line up my WRX STi against you 1v1.",
+	"ch7_m4_d4": "Sora finally stepped forward! Roll back down to the N7/N8 Foothills Gate and talk to me on foot — one final fog blitz and Mist Runners fall!",
+
+	"ch7_m5_title": "CH 07-5: MIST RUNNERS GAUNTLET (PRE-BOSS)",
+	"ch7_m5_stage_meet": "Talk to Vex on foot at the N7/N8 Foothills Gate",
+	"ch7_m5_d1": "Sora mapped out an all-out fog endurance blitz linking N8 Peak, N7 Foothills, H4 North Crown, and H3 Radar Peaks.",
+	"ch7_m5_d2": "Hit all six checkpoints nonstop through thick highland mist and escape the 3-star police swarm at the finish. Then max all 4 zones to 100% and challenge Boss Sora 1v1!",
+	"ch7_m5_d3": "You tore across all four highland zones in blinding fog with 3-star heat on your tail... Respect. Push your turf to 100% and meet my WRX STi at the Showdown!",
+	"ch7_m5_d4": "Chapter 7 storyline complete! Top up any zone under 100% in your STORY tab, beat Boss Sora's Subaru WRX STi, and brace for Chapter 8 — Kuro & Alpine Apex!",
+
+	"ch7_s1_title": "SIDE 19: TOUGE RAIN SLICKS (N8)",
+	"ch7_s1_d1": "Got a fresh batch of wet-weather rally slicks waiting at the base of N8. Loop the eastern foothills expressways fast for big Act 3 cash and extra N8 turf!",
+	"ch7_s2_title": "SIDE 20: RADAR PEAK CALIBRATION (H3)",
+	"ch7_s2_d1": "My highland tech crew cleared H3 Radar Peaks for a flat-out telemetry sprint. Beat Mist Runners' benchmark time to grab more H3 territory!",
+	"ch7_s3_title": "SIDE 21: NORTH CROWN DRIFT SHOW (H4)",
+	"ch7_s3_d1": "AWD rally fans are lined up along the H4 North Crown expressway. Throw down a 1,120-point drift combo and claim their mountain strip!"
 }
 
 const DICT_MS: Dictionary = {
@@ -2009,7 +2060,58 @@ const DICT_MS: Dictionary = {
 	"ch6_s2_title": "MISI KECIL 17: PECUT MASA LALUAN ALPIN (H1)",
 	"ch6_s2_d1": "Pemerhati tanah tinggi aku sudah kosongkan laluan luar Alpin H1 untuk pecutan habis-habisan. Pecahkan rekod masa Chrome Outlaws untuk rampas lebih banyak wilayah H1!",
 	"ch6_s3_title": "MISI KECIL 18: DRIFT PERMATANG BERKABUS (H2)",
-	"ch6_s3_d1": "Peminat muscle car berkumpul di laluan Permatang Balak H2. Tunjukkan kombo 1,050 mata drift dan rampas pengaruh mereka!"
+	"ch6_s3_d1": "Peminat muscle car berkumpul di laluan Permatang Balak H2. Tunjukkan kombo 1,050 mata drift dan rampas pengaruh mereka!",
+	# Fasa S4a: Akta 3 · Kempen Penuh Bab 7 (Mist Runners — Boss Sora, Subaru Impreza WRX STi)
+	"ch7_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch7_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch7_role_boss": "KETUA KREW MIST RUNNERS",
+	"ch7_role_scout": "PENINJAU RALI MIST RUNNERS (WRX)",
+	"ch7_role_haru": "ORANG KANAN MIST RUNNERS (WRX STi)",
+
+	"ch7_m1_title": "BAB 07-1: KABUS KAKI BUKIT (N7)",
+	"ch7_m1_stage_meet": "Temui Elena di lebuh raya Kaki Bukit N7",
+	"ch7_m1_d1": "Akta 2 sudah kau tawan — selamat datang ke liga elit Akta 3. Di kawasan kabus dan hujan ni, Sora bersama krew Mist Runners berkuasa dengan jentera rali AWD Subaru WRX STi.",
+	"ch7_m1_d2": "Kereta biasa mudah terbabas bila kabus gunung turun, tapi krew AWD Sora tetap pecut habis merentasi Kaki Bukit N7, Touge 2 N8, dan Puncak Radar Tanah Tinggi.",
+	"ch7_m1_d3": "Masa untuk tunjuk kita pun mampu kawal kelajuan dalam kabus tebal! Redah litar luar N7 sekarang dan biar nama kita masuk dalam radar Sora.",
+	"ch7_m1_d4": "Jadi juara Akta 2 fikir kuasa enjin semata-mata cukup dalam kabus? Catatan masa boleh tahan — tunggu bila hujan turun atas tar Touge kami.",
+	"ch7_m1_d5": "Sora baru kerahkan peninjau timur dia. Bergerak ke Gerbang Touge N8 — Vex sedang tunggu secara jalan kaki untuk gegarkan sesi ujian rali mereka.",
+
+	"ch7_m2_title": "BAB 07-2: UJIAN GERBANG TOUGE (N8)",
+	"ch7_m2_stage_meet": "Berjalan kaki temui Vex di persimpangan Gerbang Touge N8",
+	"ch7_m2_d1": "Mist Runners selalu panaskan enjin di kaki Touge 2 N8 setiap malam hujan. Mereka fikir tiada siapa luar krew AWD mampu kawal drift atas tar basah.",
+	"ch7_m2_d2": "Catat kombo 1,150 mata drift di depan gerbang mereka untuk pancing peninjau rali mereka keluar — lepas tu tewaskan WRX dia dalam hujan!",
+	"ch7_m2_d3": "Berani kau tunjuk lagak di Gerbang Touge Mist Runners?! Masuk petak mula sekarang — WRX STi AWD aku raja jalan basah di N8!",
+	"ch7_m2_d4": "Jangan goyang dengan pecutan awal AWD dia — bawa kelajuan kemas di selekoh dan pintas dia di setiap persimpangan!",
+	"ch7_m2_d5": "Gerbang Touge N8 kini milik kita! Detektif Vance baru hantar amaran kecemasan dari Puncak Radar H3 — pergi tengok apa yang Mist Runners kacau di atas sana.",
+
+	"ch7_m3_title": "BAB 07-3: GANGGUAN RADAR (H3)",
+	"ch7_m3_stage_meet": "Temui Det. Vance di Puncak Radar Tanah Tinggi H3",
+	"ch7_m3_d1": "Semua kamera had laju di tanah tinggi utara baru saja padam serentak. Krew Mist Runners pasang lima alat pengganggu radar merata di H3.",
+	"ch7_m3_d2": "Cabut semua lima titik pengganggu tu sebelum larian tengah malam mereka bermula. Pasukan tanah tinggi aku sudah bersiap — sebaik isyarat terputus, terus kejaran 3 bintang.",
+	"ch7_m3_d3": "Sapu pantas kelima-lima titik H3 tu, lepas tu pecut merentasi grid tanah tinggi untuk loloskan diri dari polis 3 bintang Vance!",
+	"ch7_m3_d4": "Satu lagi kepungan 3 bintang tanah tinggi kau bolosi... Khabarnya krew Alpine Apex di timur laut jauh pun sudah mula perhatikan pemanduan kau.",
+	"ch7_m3_d5": "Tiga zon sudah goyah, tinggal satu lagi. Jumpa aku di Puncak Mahkota Utara H4 — orang kanan Sora bernama Haru sedang menunggu dalam hujan lebat dengan WRX STi Tahap 4.",
+
+	"ch7_m4_title": "BAB 07-4: RIBUT MAHKOTA UTARA (H4)",
+	"ch7_m4_stage_meet": "Temui Elena di Puncak Mahkota Utara H4",
+	"ch7_m4_d1": "Hujan ribut baru melanda Puncak Mahkota Utara H4, dan Haru bawa WRX STi talaan rali terpantas untuk pertahankan kubu terakhir Sora. Kalahkan dia dan Sora terpaksa turun sendiri.",
+	"ch7_m4_d2": "Sora tala sistem AWD ni khas untuk meredah hujan lebat pada 305 km/j. Mari tengok kereta kau kekal atas tar atau tidak di Mahkota Utara!",
+	"ch7_m4_d3": "Kau kalahkan Haru dalam ribut tanah tinggi?! Baik... kau memang bukan calang-calang. Lepasi Ujian Kabus 4 Zon aku dan kita selesaikan 1v1 dengan WRX STi aku.",
+	"ch7_m4_d4": "Sora akhirnya terima cabaran! Turun balik ke Gerbang Kaki Bukit N7/N8 dan jumpa aku secara jalan kaki — satu pecutan kabus terakhir untuk tumbangkan Mist Runners!",
+
+	"ch7_m5_title": "BAB 07-5: UJIAN MIST RUNNERS (PRA-BOSS)",
+	"ch7_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Gerbang N7/N8",
+	"ch7_m5_d1": "Sora sudah susun laluan ketahanan kabus penuh menghubungkan Puncak N8, Kaki Bukit N7, Mahkota Utara H4, dan Puncak Radar H3.",
+	"ch7_m5_d2": "Redah kesemua enam checkpoint tanpa henti dalam kabus tebal dan loloskan diri dari kepungan polis 3 bintang di penamat. Lepas tu cukupkan semua 4 zon ke 100% dan cabar Boss Sora 1v1!",
+	"ch7_m5_d3": "Kau redah keempat-empat zon tanah tinggi dalam kabus pekat sambil dikejar polis 3 bintang... Tabik. Cukupkan wilayah ke 100% dan temui WRX STi aku di Pertarungan Boss!",
+	"ch7_m5_d4": "Jalan cerita Bab 7 selesai! Cukupkan mana-mana zon bawah 100% di tab CERITA, kalahkan Subaru WRX STi milik Boss Sora, dan bersedia untuk Bab 8 — Kuro & Alpine Apex!",
+
+	"ch7_s1_title": "MISI KECIL 19: TAYAR HUJAN TOUGE (N8)",
+	"ch7_s1_d1": "Ada set tayar rali hujan baharu menunggu di kaki N8. Pusing lebuh raya luar kaki bukit timur pantas untuk bayaran lumayan Akta 3 dan tambah wilayah N8!",
+	"ch7_s2_title": "MISI KECIL 20: KALIBRASI PUNCAK RADAR (H3)",
+	"ch7_s2_d1": "Pasukan teknikal aku sudah kosongkan Puncak Radar H3 untuk pecutan telemetri penuh. Pecahkan rekod masa Mist Runners untuk rampas lebih banyak wilayah H3!",
+	"ch7_s3_title": "MISI KECIL 21: DRIFT MAHKOTA UTARA (H4)",
+	"ch7_s3_d1": "Peminat rali AWD sedang berkumpul di lebuh raya Mahkota Utara H4. Tunjukkan kombo 1,120 mata drift dan tuntut laluan gunung mereka!"
 }
 
 

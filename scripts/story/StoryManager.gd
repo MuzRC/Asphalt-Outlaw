@@ -12,6 +12,7 @@ const StoryContractGen = preload("res://scripts/story/StoryContractGen.gd")
 const RacerAIScript = preload("res://scripts/ai/RacerAI.gd")
 const StoryAct1 = preload("res://scripts/story/StoryAct1.gd")
 const StoryAct2 = preload("res://scripts/story/StoryAct2.gd")
+const StoryAct3 = preload("res://scripts/story/StoryAct3.gd")
 
 signal story_state_changed(active: bool, title: String, detail: String, target_xz: Vector2)
 signal story_announcement(message: String)
@@ -255,6 +256,10 @@ func _get_live_chapter_missions(ch: int) -> Array[Dictionary]:
 	elif ch >= 4 and ch <= 6:
 		var act2_list: Array[Dictionary] = StoryAct2.get_chapter_missions(ch)
 		for m: Dictionary in act2_list:
+			out.append(m)
+	elif ch >= 7 and ch <= 9:
+		var act3_list: Array[Dictionary] = StoryAct3.get_chapter_missions(ch)
+		for m: Dictionary in act3_list:
 			out.append(m)
 	if _scripted_missions_by_chapter.has(ch):
 		var raw_list: Array = _scripted_missions_by_chapter[ch] as Array
