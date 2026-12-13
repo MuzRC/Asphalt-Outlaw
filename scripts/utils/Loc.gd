@@ -904,7 +904,58 @@ const DICT_EN: Dictionary = {
 	"ch4_s2_title": "SIDE 11: GORGE LOGGING SPRINT (M1)",
 	"ch4_s2_d1": "My logging road spotters cleared the M1 Gorge expressways for a timed blast. Hit every junction flat-out to claim more M1 territory!",
 	"ch4_s3_title": "SIDE 12: IRONSTONE YARD DRIFT (M2)",
-	"ch4_s3_d1": "Iron Haulers mechanics are watching the M2 Ironstone Depot tarmac. Drop an 880-point drift combo and win over their yard!"
+	"ch4_s3_d1": "Iron Haulers mechanics are watching the M2 Ironstone Depot tarmac. Drop an 880-point drift combo and win over their yard!",
+	# Phase S3b: Act 2 · Chapter 5 Full Campaign (Highway V8 — Boss Vega, Ford Mustang GT '03)
+	"ch5_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch5_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch5_role_boss": "HIGHWAY V8 CREW BOSS",
+	"ch5_role_striker": "HIGHWAY V8 STRIKER (MUSTANG GT)",
+	"ch5_role_colt": "HIGHWAY V8 LIEUTENANT (MUSTANG GT)",
+
+	"ch5_m1_title": "CH 05-1: CORRIDOR BURNOUT (M3)",
+	"ch5_m1_stage_meet": "Meet Elena on the M3 North Freight Corridor",
+	"ch5_m1_d1": "Torque's Iron Haulers are done, and the central Midlands just lit up. Welcome to Highway V8 territory — run by Vega and his supercharged Ford Mustang GT '03.",
+	"ch5_m1_d2": "Their muscle coupes own every straight expressway from M3 Freight Corridor through M4 Crossroads all the way to M6 Riverbend. Pure straight-line brutality.",
+	"ch5_m1_d3": "Let's test their nerves right away! Blast through their M3 midnight highway loop and clock a time Vega can't ignore.",
+	"ch5_m1_d4": "You beat Torque's heavy trucks and think you can hang with real V8 muscle? My Mustang eats imports for breakfast on these straights. Stay out of the Midlands.",
+	"ch5_m1_d5": "Vega is already revving his crew up. Head east to M4 Midland Crossroads — Vex is waiting on foot to spring our trap.",
+
+	"ch5_m2_title": "CH 05-2: CROSSROADS ROAR (M4)",
+	"ch5_m2_stage_meet": "Walk up to Vex at M4 Midland Crossroads",
+	"ch5_m2_d1": "M4 Midland Crossroads is Highway V8's favorite midnight hangout. Every night they hold burnout battles right under the junction floodlights.",
+	"ch5_m2_d2": "Throw down a 980-point drift combo right through their crossroads to drag their striker out — then crush his Mustang GT in a 1v1 sprint!",
+	"ch5_m2_d3": "Burning rubber at Highway V8's crossroads?! Line up against my SN95 Mustang GT — nobody steals M4 from Vega's crew!",
+	"ch5_m2_d4": "Watch his launch torque off the line! Carry cleaner speed through the north bends and beat him back to the highway!",
+	"ch5_m2_d5": "Clean victory! M4 Crossroads belongs to us now. Detective Vance just pinged your scanner from M5 Greenwood Estates — go see what's cooking.",
+
+	"ch5_m3_title": "CH 05-3: GREENWOOD SWEEP (M5)",
+	"ch5_m3_stage_meet": "Meet Det. Vance at M5 Greenwood Estates",
+	"ch5_m3_d1": "V8 exhausts rattling windows across Greenwood Estates all night — Vega's crew stashed five crates of illegal twin-screw blowers around M5.",
+	"ch5_m3_d2": "Sweep all five drops before their vans pick them up. Once my highway patrol spots you speeding through Greenwood, it's an instant 3-star pursuit.",
+	"ch5_m3_d3": "Grab all five M5 crates at full throttle, then hit the open expressway and shake Vance's 3-star interceptors!",
+	"ch5_m3_d4": "Three-star cordon dodged again... Keep pushing east and you'll run straight into Chrome Outlaws territory next.",
+	"ch5_m3_d5": "Three zones shaken, one left. Meet me out at M6 Riverbend Midlands — Vega's top lieutenant Colt is waiting in pouring rain with a tuned Mustang GT '03.",
+
+	"ch5_m4_title": "CH 05-4: RIVERBEND MIDNIGHT RAIN (M6)",
+	"ch5_m4_stage_meet": "Meet Elena on the M6 Riverbend highway",
+	"ch5_m4_d1": "Heavy rain is pounding M6 Riverbend, and Colt brought his widest-tire Mustang GT '03 to lock down the eastern Midlands. Beat him here and Vega has nowhere to run.",
+	"ch5_m4_d2": "Vega says nobody outside Highway V8 can hold 260 km/h on wet asphalt. Let's see if your chassis survives Riverbend!",
+	"ch5_m4_d3": "Colt lost in the rain?! Fine — you've got guts. Clear my full 4-Zone Highway V8 Gauntlet and I'll line up my Mustang GT against you 1v1.",
+	"ch5_m4_d4": "Vega just opened the door! Head back to the M3/M4 Midland Interchange and talk to me on foot — one final blitz to break Highway V8.",
+
+	"ch5_m5_title": "CH 05-5: HIGHWAY V8 GAUNTLET (PRE-BOSS)",
+	"ch5_m5_stage_meet": "Talk to Vex on foot at the M3/M4 Interchange",
+	"ch5_m5_d1": "Vega lined up a full-throttle midnight run stretching all the way from M3 Freight Corridor through M4, M5 Greenwood, and M6 Riverbend.",
+	"ch5_m5_d2": "Smash all six highway checkpoints nonstop and shake the 3-star patrol response at the end. Then push every zone to 100% and take down Boss Vega 1v1!",
+	"ch5_m5_d3": "You actually survived the whole Highway V8 Gauntlet with 3-star heat on your tail... Alright! Max your turf to 100% and face my Mustang GT '03 at the Showdown!",
+	"ch5_m5_d4": "Chapter 5 storyline complete! Top up any zone under 100% in your STORY tab, beat Boss Vega's Mustang GT '03, and brace for Act 2's finale — Brick & the Chrome Outlaws!",
+
+	"ch5_s1_title": "SIDE 13: MIDLAND SUPERCHARGER RUN (M4)",
+	"ch5_s1_d1": "Got a rush crate of forged V8 crankshafts waiting at M4 Midland Crossroads. Loop the expressway fast for big Act 2 cash and extra M4 turf!",
+	"ch5_s2_title": "SIDE 14: GREENWOOD EXPRESS SPRINT (M5)",
+	"ch5_s2_d1": "My Greenwood spotters clocked Highway V8's fastest straight-line run in M5. Beat their pace around the northern loop to grab more M5 territory!",
+	"ch5_s3_title": "SIDE 15: RIVERBEND SLIDE SHOW (M6)",
+	"ch5_s3_d1": "Muscle car crews are gathering along the M6 Riverbend strip. Throw down a 960-point drift combo and claim their asphalt!"
 }
 
 const DICT_MS: Dictionary = {
@@ -1805,7 +1856,58 @@ const DICT_MS: Dictionary = {
 	"ch4_s2_title": "MISI KECIL 11: PECUT GAUNG BALAK (M1)",
 	"ch4_s2_d1": "Pemerhati jalan balak aku sudah kosongkan lebuh raya Gaung M1 untuk pecutan masa. Redah semua persimpangan habis-habisan untuk rampas lebih banyak wilayah M1!",
 	"ch4_s3_title": "MISI KECIL 12: DRIFT DEPOH BATU BESI (M2)",
-	"ch4_s3_d1": "Mekanik Iron Haulers sedang perhatikan tar Depoh Batu Besi M2. Tunjukkan kombo 880 mata drift dan tawan kawasan mereka!"
+	"ch4_s3_d1": "Mekanik Iron Haulers sedang perhatikan tar Depoh Batu Besi M2. Tunjukkan kombo 880 mata drift dan tawan kawasan mereka!",
+	# Fasa S3b: Akta 2 · Kempen Penuh Bab 5 (Highway V8 — Boss Vega, Ford Mustang GT '03)
+	"ch5_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch5_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch5_role_boss": "KETUA KREW HIGHWAY V8",
+	"ch5_role_striker": "PENYERANG HIGHWAY V8 (MUSTANG GT)",
+	"ch5_role_colt": "ORANG KANAN HIGHWAY V8 (MUSTANG GT)",
+
+	"ch5_m1_title": "BAB 05-1: PECUTAN KORIDOR (M3)",
+	"ch5_m1_stage_meet": "Temui Elena di Koridor Kargo Utara M3",
+	"ch5_m1_d1": "Iron Haulers sudah tumbang, dan seluruh kawasan pedalaman tengah baru tersedar. Selamat datang ke wilayah Highway V8 — dikuasai Vega bersama Ford Mustang GT '03 supercharged dia.",
+	"ch5_m1_d2": "Kupe muscle V8 mereka pegang semua lebuh raya lurus dari Koridor M3 merentasi Persimpangan M4 hingga ke Liku Sungai M6. Memang ganas di laluan lurus.",
+	"ch5_m1_d3": "Kita uji keegoan mereka dulu! Redah litar lebuh raya malam M3 sekarang dan catat masa yang Vega tak boleh buat tak nampak.",
+	"ch5_m1_d4": "Kau kalahkan trak berat Torque dan fikir kau boleh lawan muscle V8 sebenar? Mustang aku makan kereta biasa di laluan lurus sini. Jangan masuk pedalaman aku.",
+	"ch5_m1_d5": "Vega sudah mula gerakkan seluruh krew dia. Bergerak ke timur di Persimpangan Pedalaman M4 — Vex sedang tunggu secara jalan kaki untuk pasang perangkap kita.",
+
+	"ch5_m2_title": "BAB 05-2: DERUMAN PERSIMPANGAN (M4)",
+	"ch5_m2_stage_meet": "Berjalan kaki temui Vex di Persimpangan Pedalaman M4",
+	"ch5_m2_d1": "Persimpangan Pedalaman M4 adalah markas malam kesukaan Highway V8. Setiap malam mereka buat pertunjukan asap tayar bawah lampu limpah lebuh raya.",
+	"ch5_m2_d2": "Catat kombo 980 mata drift tepat di persimpangan mereka untuk pancing pelumba mereka keluar — lepas tu tewaskan Mustang GT dia dalam pecutan 1v1!",
+	"ch5_m2_d3": "Berani kau bakar tayar di persimpangan Highway V8?! Masuk petak mula lawan SN95 Mustang GT aku — tiada siapa boleh rampas M4 daripada krew Vega!",
+	"ch5_m2_d4": "Awas tork pelancaran V8 dia masa mula! Bawa kelajuan kemas di selekoh utara dan potong dia balik ke lebuh raya!",
+	"ch5_m2_d5": "Kemenangan bersih! Persimpangan M4 kini dalam genggaman kita. Detektif Vance baru hantar isyarat dari Estet Kayu Hijau M5 — pergi tengok apa halnya.",
+
+	"ch5_m3_title": "BAB 05-3: SERBUAN KAYU HIJAU (M5)",
+	"ch5_m3_stage_meet": "Temui Det. Vance di Estet Kayu Hijau M5",
+	"ch5_m3_d1": "Deruman ekzos V8 gegarkan tingkap penduduk Estet Kayu Hijau sepanjang malam — krew Vega sorok lima peti supercharger haram merata di M5.",
+	"ch5_m3_d2": "Sapu bersih semua lima titik sebelum van mereka datang angkut. Sebaik peronda lebuh raya aku kesan kau memecut di sini, terus jadi kejaran 3 bintang.",
+	"ch5_m3_d3": "Sapu pantas kelima-lima peti M5 tu, lepas tu pecut di lebuh raya terbuka untuk loloskan diri dari polis 3 bintang Vance!",
+	"ch5_m3_d4": "Kepungan 3 bintang kau tembus lagi... Teruskan ke timur dan kau bakal bertembung dengan krew Chrome Outlaws pula selepas ni.",
+	"ch5_m3_d5": "Tiga zon sudah goyah, tinggal satu saja lagi. Jumpa aku di Liku Sungai M6 — orang kanan Vega bernama Colt sudah menunggu dalam hujan lebat dengan Mustang GT '03.",
+
+	"ch5_m4_title": "BAB 05-4: HUJAN MALAM LIKU SUNGAI (M6)",
+	"ch5_m4_stage_meet": "Temui Elena di lebuh raya Liku Sungai M6",
+	"ch5_m4_d1": "Hujan lebat sedang membasahi Liku Sungai M6, dan Colt bawa Mustang GT '03 talaan penuh untuk pertahankan pedalaman timur. Kalahkan dia dan Vega tiada lagi pelindung.",
+	"ch5_m4_d2": "Vega kata tiada siapa luar Highway V8 mampu pegang 260 km/j atas jalan basah. Mari tengok casis kereta kau tahan atau tidak di Liku Sungai!",
+	"ch5_m4_d3": "Colt tewas dalam hujan?! Baik — kau memang berani. Lepasi Ujian Highway V8 4 Zon aku dan aku sendiri turun dengan Mustang GT aku lawan kau 1v1.",
+	"ch5_m4_d4": "Vega akhirnya buka pintu! Balik ke Persimpangan M3/M4 dan jumpa aku secara jalan kaki — satu pecutan terakhir untuk patahkan Highway V8.",
+
+	"ch5_m5_title": "BAB 05-5: UJIAN HIGHWAY V8 (PRA-BOSS)",
+	"ch5_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Persimpangan M3/M4",
+	"ch5_m5_d1": "Vega sudah pasang laluan pecut tengah malam penuh dari Koridor M3 merentasi M4, Estet Kayu Hijau M5, hingga ke Liku Sungai M6.",
+	"ch5_m5_d2": "Redah kesemua enam checkpoint lebuh raya tanpa henti dan loloskan diri dari polis 3 bintang di penamat. Lepas tu cukupkan semua 4 zon ke 100% dan tumbangkan Boss Vega 1v1!",
+	"ch5_m5_d3": "Kau betul-betul lepasi seluruh Ujian Highway V8 sambil dikejar polis 3 bintang... Baik! Cukupkan wilayah ke 100% dan temui Mustang GT '03 aku di Pertarungan Boss!",
+	"ch5_m5_d4": "Jalan cerita Bab 5 selesai! Cukupkan mana-mana zon bawah 100% di tab CERITA, kalahkan Mustang GT '03 milik Boss Vega, dan bersedia untuk klimaks Akta 2 — Brick & Chrome Outlaws!",
+
+	"ch5_s1_title": "MISI KECIL 13: KARGO SUPERCHARGER (M4)",
+	"ch5_s1_d1": "Ada peti aci engkol V8 tempa segera menunggu di Persimpangan Pedalaman M4. Pusing lebuh raya pantas untuk upah besar Akta 2 dan tambah wilayah M4!",
+	"ch5_s2_title": "MISI KECIL 14: PECUT EKSPRES KAYU HIJAU (M5)",
+	"ch5_s2_d1": "Pemerhati aku di Kayu Hijau baru catat rekod pecut Highway V8 di M5. Pecahkan masa mereka keliling litar utara untuk rampas lebih banyak wilayah M5!",
+	"ch5_s3_title": "MISI KECIL 15: DRIFT LIKU SUNGAI (M6)",
+	"ch5_s3_d1": "Geng muscle car sedang berkumpul di laluan Liku Sungai M6. Tunjukkan kombo 960 mata drift dan rampas tar kawasan mereka!"
 }
 
 

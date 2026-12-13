@@ -1,8 +1,7 @@
 extends RefCounted
 
-# Phase S3a — Act 2 Storyline Campaign Pack (Chapter 4: Iron Haulers)
-# Structured cleanly for expansion: Fasa S3b will append Chapter 5 (Highway V8)
-# and Fasa S3c will append Chapter 6 (Chrome Outlaws) here.
+# Phase S3b — Act 2 Storyline Campaign Pack (Chapter 4: Iron Haulers + Chapter 5: Highway V8)
+# Structured cleanly for expansion: Fasa S3c will append Chapter 6 (Chrome Outlaws) here.
 # Every coordinate sits strictly on verified flat expressways in WorldMapData (y = 0.0).
 # Kept intentionally without class_name so pck_patch hot-loads cleanly via preload().
 
@@ -12,6 +11,8 @@ const Loc = preload("res://scripts/utils/Loc.gd")
 static func get_chapter_missions(chapter_num: int) -> Array[Dictionary]:
 	if chapter_num == 4:
 		return _build_chapter_4_missions()
+	if chapter_num == 5:
+		return _build_chapter_5_missions()
 	var empty_arr: Array[Dictionary] = []
 	return empty_arr
 
@@ -537,6 +538,487 @@ static func _build_chapter_4_missions() -> Array[Dictionary]:
 		]
 	}
 	_apply_lock_meta(s3, "", Loc.t("ch4_side_sub_fmt") % ["M2", 35, 17500, 2200])
+
+	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
+	return out
+
+
+# ==============================================================================
+# CHAPTER 5: HIGHWAY V8 (Zones M3, M4, M5, M6 | Boss: VEGA - Ford Mustang GT '03)
+#   - 5 Multi-Stage Major Missions (ch05_m1 .. ch05_m5)
+#   - 3 Bonus Side Missions (ch05_s1 .. ch05_s3)
+# ==============================================================================
+static func _build_chapter_5_missions() -> Array[Dictionary]:
+	var col_ch5 := Color(0.98, 0.28, 0.24)
+	var col_side := Color(0.32, 0.92, 0.62)
+	var col_vega := Color(1.0, 0.20, 0.16)
+
+	# --- MAJOR 1: Corridor Burnout (Meet Elena at M3 -> Night Freight Corridor Sprint -> Vega Radio) ---
+	var m1_pts: Array[Vector2] = [
+		Vector2(-1420.0, -1960.0),
+		Vector2(-1420.0, -2420.0),
+		Vector2(-420.0, -2420.0),
+		Vector2(-420.0, -1420.0),
+		Vector2(-960.0, -1420.0)
+	]
+	var m1: Dictionary = {
+		"id": "ch05_m1_freight_burn",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 5,
+		"title": Loc.t("ch5_m1_title"),
+		"start": Vector2(-952.0, -1948.0),
+		"cash": 32000,
+		"xp": 3800,
+		"bonus_turf_zone": "M3",
+		"bonus_turf_gain": 35,
+		"color": col_ch5,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch5_elena_m3",
+					"role": "elena",
+					"pos": Vector3(-952.0, 0.05, -1948.0),
+					"yaw": 0.4,
+					"accent_color": col_ch5,
+					"car_id": "ford_mustang_gt_2003",
+					"car_offset": Vector3(3.4, 0.0, -0.5),
+					"car_yaw_offset": 0.24,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch5_m1_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m1_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch5_m1_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch5_m1_d2"),
+					_line("VEX", "vex", "story_role_vex", "ch5_m1_d3")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m1_pts,
+				"time": 145.0,
+				"force_weather": GameConfig.WeatherMode.MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m1_post",
+				"lines": [
+					_line("VEGA", "boss", "ch5_role_boss", "ch5_m1_d4", col_vega),
+					_line("ELENA", "elena", "story_role_elena", "ch5_m1_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m1, "", Loc.t("ch5_major_sub_fmt") % [1, "M3", 35, 32000, 3800])
+
+	# --- MAJOR 2: Crossroads Roar (On-Foot Vex at M4 -> 980 Drift -> 1v1 vs V8 Striker Mustang GT '03) ---
+	var m2_race_pts: Array[Vector2] = [
+		Vector2(420.0, -1960.0),
+		Vector2(420.0, -2420.0),
+		Vector2(-420.0, -2420.0),
+		Vector2(-420.0, -1420.0),
+		Vector2(420.0, -1420.0)
+	]
+	var m2: Dictionary = {
+		"id": "ch05_m2_crossroads_roar",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 5,
+		"title": Loc.t("ch5_m2_title"),
+		"start": Vector2(148.0, -1948.0),
+		"cash": 38000,
+		"xp": 4400,
+		"bonus_turf_zone": "M4",
+		"bonus_turf_gain": 40,
+		"color": col_ch5,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch5_vex_m4",
+					"role": "vex",
+					"pos": Vector3(148.0, 0.05, -1948.0),
+					"yaw": -0.35,
+					"accent_color": Color(0.20, 0.90, 0.98),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch5_m2_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m2_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch5_m2_d1"),
+					_line("VEX", "vex", "story_role_vex", "ch5_m2_d2")
+				]
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(160.0, -1960.0)],
+				"target_drift": 980,
+				"time": 90.0,
+				"prompt_key": "story_stage_drift"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m2_mid",
+				"lines": [
+					_line("V8 STRIKER", "crew", "ch5_role_striker", "ch5_m2_d3", col_vega),
+					_line("VEX", "vex", "story_role_vex", "ch5_m2_d4")
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "ford_mustang_gt_2003",
+				"racer_name": "V8 STRIKER",
+				"accent_color": col_vega,
+				"player_grid": Vector2(180.0, -1964.0),
+				"rival_grid": Vector2(180.0, -1956.0),
+				"points": m2_race_pts,
+				"laps": 1,
+				"time": 175.0,
+				"top_speed_kmh": 248.0,
+				"accel_mps2": 23.4,
+				"force_weather": -1
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m2_post",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch5_m2_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m2, "ch05_m1_freight_burn", Loc.t("ch5_major_sub_fmt") % [2, "M4", 40, 38000, 4400])
+
+	# --- MAJOR 3: Greenwood Sweep (Meet Det. Vance at M5 -> Intercept 5 V8 Blower Drops -> 3-Star Escape) ---
+	var m3_pts: Array[Vector2] = [
+		Vector2(420.0, -1960.0),
+		Vector2(420.0, -2420.0),
+		Vector2(1500.0, -2420.0),
+		Vector2(1500.0, -1960.0),
+		Vector2(1500.0, -1420.0)
+	]
+	var m3: Dictionary = {
+		"id": "ch05_m3_greenwood_raid",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 5,
+		"title": Loc.t("ch5_m3_title"),
+		"start": Vector2(952.0, -1948.0),
+		"cash": 44000,
+		"xp": 5100,
+		"bonus_turf_zone": "M5",
+		"bonus_turf_gain": 45,
+		"color": col_ch5,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch5_vance_m5",
+					"role": "vance",
+					"variant_idx": 1,
+					"pos": Vector3(952.0, 0.05, -1948.0),
+					"yaw": 0.55,
+					"accent_color": Color(0.32, 0.62, 1.0),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vance"),
+				"require_on_foot": false,
+				"prompt_key": "ch5_m3_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m3_pre",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch5_m3_d1"),
+					_line("DET. VANCE", "vance", "story_role_vance", "ch5_m3_d2"),
+					_line("ELENA", "elena", "story_role_elena", "ch5_m3_d3")
+				]
+			},
+			{
+				"type": "delivery",
+				"points": m3_pts,
+				"time": 180.0,
+				"prompt_key": "story_stage_delivery"
+			},
+			{
+				"type": "getaway",
+				"heat": 175.0,
+				"stars_label": 3,
+				"time": 150.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m3_post",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch5_m3_d4"),
+					_line("ELENA", "elena", "story_role_elena", "ch5_m3_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m3, "ch05_m2_crossroads_roar", Loc.t("ch5_major_sub_fmt") % [3, "M5", 45, 44000, 5100])
+
+	# --- MAJOR 4: Riverbend Midnight Rain (Meet Elena at M6 -> Heavy Rain 1v1 vs Colt's Mustang GT '03) ---
+	var m4_race_pts: Array[Vector2] = [
+		Vector2(2420.0, -1960.0),
+		Vector2(2420.0, -2420.0),
+		Vector2(1500.0, -2420.0),
+		Vector2(1500.0, -1420.0),
+		Vector2(2420.0, -1420.0)
+	]
+	var m4: Dictionary = {
+		"id": "ch05_m4_riverbend_rain",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 5,
+		"title": Loc.t("ch5_m4_title"),
+		"start": Vector2(1512.0, -1948.0),
+		"cash": 50000,
+		"xp": 5800,
+		"bonus_turf_zone": "M6",
+		"bonus_turf_gain": 45,
+		"color": col_ch5,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch5_elena_m6",
+					"role": "elena",
+					"pos": Vector3(1512.0, 0.05, -1948.0),
+					"yaw": -1.1,
+					"accent_color": col_ch5,
+					"car_id": "ford_mustang_gt_2003",
+					"car_offset": Vector3(3.4, 0.0, -0.5),
+					"car_yaw_offset": 0.22,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch5_m4_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m4_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch5_m4_d1"),
+					_line("COLT", "crew", "ch5_role_colt", "ch5_m4_d2", col_vega)
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "ford_mustang_gt_2003",
+				"racer_name": "COLT (MUSTANG GT)",
+				"accent_color": col_vega,
+				"player_grid": Vector2(1545.0, -1964.0),
+				"rival_grid": Vector2(1545.0, -1956.0),
+				"points": m4_race_pts,
+				"laps": 1,
+				"time": 180.0,
+				"top_speed_kmh": 262.0,
+				"accel_mps2": 24.8,
+				"force_weather": GameConfig.WeatherMode.HUJAN_LEBAT
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m4_post",
+				"lines": [
+					_line("VEGA", "boss", "ch5_role_boss", "ch5_m4_d3", col_vega),
+					_line("VEX", "vex", "story_role_vex", "ch5_m4_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m4, "ch05_m3_greenwood_raid", Loc.t("ch5_major_sub_fmt") % [4, "M6", 45, 50000, 5800])
+
+	# --- MAJOR 5: Highway V8 Gauntlet (On-Foot Vex at M3/M4 -> 4-Zone Midnight Blitz -> 3-Star Escape) ---
+	var m5_pts: Array[Vector2] = [
+		Vector2(-420.0, -2420.0),
+		Vector2(1500.0, -2420.0),
+		Vector2(2420.0, -1960.0),
+		Vector2(2420.0, -1420.0),
+		Vector2(420.0, -1420.0),
+		Vector2(-1420.0, -1420.0)
+	]
+	var m5: Dictionary = {
+		"id": "ch05_m5_v8_gauntlet",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 5,
+		"title": Loc.t("ch5_m5_title"),
+		"start": Vector2(-432.0, -1948.0),
+		"cash": 58000,
+		"xp": 6800,
+		"bonus_turf_zone": "M3",
+		"bonus_turf_gain": 35,
+		"color": col_vega,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch5_vex_gauntlet",
+					"role": "vex",
+					"pos": Vector3(-432.0, 0.05, -1948.0),
+					"yaw": 0.0,
+					"accent_color": col_vega,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch5_m5_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m5_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch5_m5_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch5_m5_d2")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m5_pts,
+				"time": 240.0,
+				"force_weather": GameConfig.WeatherMode.TENGAH_MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "getaway",
+				"heat": 195.0,
+				"stars_label": 3,
+				"time": 155.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_m5_post",
+				"lines": [
+					_line("VEGA", "boss", "ch5_role_boss", "ch5_m5_d3", col_vega),
+					_line("VEX", "vex", "story_role_vex", "ch5_m5_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m5, "ch05_m4_riverbend_rain", Loc.t("ch5_major_sub_fmt") % [5, "M3", 35, 58000, 6800])
+
+	# ==========================================================================
+	# 3 CHAPTER 5 SIDE MISSIONS (Open anytime in Ch5 to earn Cash, XP & Turf%)
+	# ==========================================================================
+	var s1_pts: Array[Vector2] = [
+		Vector2(-420.0, -1420.0),
+		Vector2(-420.0, -2420.0),
+		Vector2(420.0, -2420.0),
+		Vector2(420.0, -1420.0)
+	]
+	var s1: Dictionary = {
+		"id": "ch05_s1_crossroads_parts",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 5,
+		"title": Loc.t("ch5_s1_title"),
+		"start": Vector2(160.0, -1960.0),
+		"cash": 20000,
+		"xp": 2500,
+		"bonus_turf_zone": "M4",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_s1_pre",
+				"lines": [_line("VEX", "vex", "story_role_vex", "ch5_s1_d1")]
+			},
+			{
+				"type": "delivery",
+				"points": s1_pts,
+				"time": 145.0,
+				"prompt_key": "story_stage_delivery"
+			}
+		]
+	}
+	_apply_lock_meta(s1, "", Loc.t("ch5_side_sub_fmt") % ["M4", 35, 20000, 2500])
+
+	var s2_pts: Array[Vector2] = [
+		Vector2(420.0, -1960.0),
+		Vector2(1500.0, -1960.0),
+		Vector2(1500.0, -2420.0),
+		Vector2(420.0, -2420.0)
+	]
+	var s2: Dictionary = {
+		"id": "ch05_s2_greenwood_sprint",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 5,
+		"title": Loc.t("ch5_s2_title"),
+		"start": Vector2(960.0, -1960.0),
+		"cash": 22000,
+		"xp": 2750,
+		"bonus_turf_zone": "M5",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_s2_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch5_s2_d1")]
+			},
+			{
+				"type": "sprint",
+				"points": s2_pts,
+				"time": 140.0,
+				"prompt_key": "story_stage_sprint"
+			}
+		]
+	}
+	_apply_lock_meta(s2, "", Loc.t("ch5_side_sub_fmt") % ["M5", 35, 22000, 2750])
+
+	var s3: Dictionary = {
+		"id": "ch05_s3_riverbend_drift",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 5,
+		"title": Loc.t("ch5_s3_title"),
+		"start": Vector2(1960.0, -1960.0),
+		"cash": 24000,
+		"xp": 3000,
+		"bonus_turf_zone": "M6",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch5_s3_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch5_s3_d1")]
+			},
+			{
+				"type": "drive_to",
+				"points": [Vector2(1960.0, -1960.0)],
+				"time": 125.0,
+				"prompt_key": "story_stage_arrive_zone"
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(1960.0, -1960.0)],
+				"target_drift": 960,
+				"time": 85.0,
+				"prompt_key": "story_stage_drift"
+			}
+		]
+	}
+	_apply_lock_meta(s3, "", Loc.t("ch5_side_sub_fmt") % ["M6", 35, 24000, 3000])
 
 	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
 	return out
