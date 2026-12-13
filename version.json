@@ -1,15 +1,15 @@
 {
   "versionCode": 164,
   "versionName": "1.6.4",
-  "latestVersion": "1.8.4",
+  "latestVersion": "1.8.6",
   "apkVersionCode": 164,
   "apkVersionName": "1.6.4",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "size": 102783448,
-  "patchVersion": 184,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.8.4/AsphaltOutlaw-patch-v1.8.4.pck",
-  "pckSize": 1474272,
-  "releaseNotes": "- Fasa P1a: Enjin 3-Slot Save, Profil & Rekod Kerjaya, Sambung Lokasi Terakhir & Handoff",
+  "patchVersion": 186,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.8.6/AsphaltOutlaw-patch-v1.8.6.pck",
+  "pckSize": 1499900,
+  "releaseNotes": "- Fasa P1b: Paparan Menu Utama, Kad Profil Kerjaya, Pengurus 3 Slot & Handoff",
   "updatedAt": "2026-12-13"
 }
