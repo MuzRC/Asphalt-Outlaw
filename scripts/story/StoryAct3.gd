@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Phase S4b — Act 3 Storyline Campaign Pack (Chapter 7: Mist Runners + Chapter 8: Alpine Apex)
-# Structured cleanly for expansion: Fasa S4c will append Chapter 9 (Bay Syndicate) here.
+# Phase S4c — Complete Act 3 Storyline Campaign Pack (Ch 7 Mist Runners + Ch 8 Alpine Apex + Ch 9 Bay Syndicate)
+# Act 3 Complete! Act 4 Finale (Chapters 10-12) will live cleanly in scripts/story/StoryAct4.gd.
 # Every coordinate sits strictly on verified flat expressways in WorldMapData (y = 0.0).
 # Kept intentionally without class_name so pck_patch hot-loads cleanly via preload().
 
@@ -13,6 +13,8 @@ static func get_chapter_missions(chapter_num: int) -> Array[Dictionary]:
 		return _build_chapter_7_missions()
 	if chapter_num == 8:
 		return _build_chapter_8_missions()
+	if chapter_num == 9:
+		return _build_chapter_9_missions()
 	var empty_arr: Array[Dictionary] = []
 	return empty_arr
 
@@ -997,6 +999,487 @@ static func _build_chapter_8_missions() -> Array[Dictionary]:
 		]
 	}
 	_apply_lock_meta(s3, "", Loc.t("ch8_side_sub_fmt") % ["H8", 35, 60000, 7000])
+
+	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
+	return out
+
+
+# ==============================================================================
+# CHAPTER 9: BAY SYNDICATE (Zones B1, B2, B3, B4 | Boss: LUKAS - Lotus Evora S)
+#   - Act 3 Climax (South Island Landing): 5 Multi-Stage Major Missions (ch09_m1 .. ch09_m5)
+#   - 3 Bonus Side Missions (ch09_s1 .. ch09_s3)
+# ==============================================================================
+static func _build_chapter_9_missions() -> Array[Dictionary]:
+	var col_ch9 := Color(0.20, 0.94, 0.58)
+	var col_side := Color(0.32, 0.92, 0.62)
+	var col_lukas := Color(0.12, 0.96, 0.66)
+
+	# --- MAJOR 1: South Bridge Landing (Meet Elena at B1 -> Midnight Container Port Sprint -> Lukas Radio) ---
+	var m1_pts: Array[Vector2] = [
+		Vector2(-3420.0, 920.0),
+		Vector2(-3420.0, 1860.0),
+		Vector2(-2420.0, 1860.0),
+		Vector2(-2420.0, 1380.0),
+		Vector2(-2920.0, 1380.0)
+	]
+	var m1: Dictionary = {
+		"id": "ch09_m1_bridge_landing",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 9,
+		"title": Loc.t("ch9_m1_title"),
+		"start": Vector2(-2432.0, 932.0),
+		"cash": 110000,
+		"xp": 12500,
+		"bonus_turf_zone": "B1",
+		"bonus_turf_gain": 35,
+		"color": col_ch9,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch9_elena_b1",
+					"role": "elena",
+					"pos": Vector3(-2432.0, 0.05, 932.0),
+					"yaw": 0.45,
+					"accent_color": col_ch9,
+					"car_id": "lotus_evora_s",
+					"car_offset": Vector3(-3.4, 0.0, 0.5),
+					"car_yaw_offset": -0.24,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch9_m1_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m1_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch9_m1_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch9_m1_d2"),
+					_line("VEX", "vex", "story_role_vex", "ch9_m1_d3")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m1_pts,
+				"time": 145.0,
+				"force_weather": GameConfig.WeatherMode.MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m1_post",
+				"lines": [
+					_line("LUKAS", "boss", "ch9_role_boss", "ch9_m1_d4", col_lukas),
+					_line("ELENA", "elena", "story_role_elena", "ch9_m1_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m1, "", Loc.t("ch9_major_sub_fmt") % [1, "B1", 35, 110000, 12500])
+
+	# --- MAJOR 2: Shipyard Smoke (On-Foot Vex at B2 -> 1350 Drift -> Wet 1v1 vs Bay Enforcer Evo IX) ---
+	var m2_race_pts: Array[Vector2] = [
+		Vector2(-1420.0, 1380.0),
+		Vector2(-1420.0, 920.0),
+		Vector2(-2420.0, 920.0),
+		Vector2(-2420.0, 1860.0),
+		Vector2(-1420.0, 1860.0)
+	]
+	var m2: Dictionary = {
+		"id": "ch09_m2_shipyard_smoke",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 9,
+		"title": Loc.t("ch9_m2_title"),
+		"start": Vector2(-1912.0, 1392.0),
+		"cash": 128000,
+		"xp": 14800,
+		"bonus_turf_zone": "B2",
+		"bonus_turf_gain": 40,
+		"color": col_ch9,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch9_vex_b2",
+					"role": "vex",
+					"pos": Vector3(-1912.0, 0.05, 1392.0),
+					"yaw": -0.4,
+					"accent_color": Color(0.20, 0.90, 0.98),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch9_m2_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m2_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch9_m2_d1"),
+					_line("VEX", "vex", "story_role_vex", "ch9_m2_d2")
+				]
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(-1920.0, 1380.0)],
+				"target_drift": 1350,
+				"time": 95.0,
+				"prompt_key": "story_stage_drift"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m2_mid",
+				"lines": [
+					_line("BAY ENFORCER", "crew", "ch9_role_enforcer", "ch9_m2_d3", col_lukas),
+					_line("VEX", "vex", "story_role_vex", "ch9_m2_d4")
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "evo9_mr",
+				"racer_name": "BAY ENFORCER (EVO IX)",
+				"accent_color": col_lukas,
+				"player_grid": Vector2(-1900.0, 1376.0),
+				"rival_grid": Vector2(-1900.0, 1384.0),
+				"points": m2_race_pts,
+				"laps": 1,
+				"time": 170.0,
+				"top_speed_kmh": 332.0,
+				"accel_mps2": 33.2,
+				"force_weather": GameConfig.WeatherMode.HUJAN_RENYAI
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m2_post",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch9_m2_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m2, "ch09_m1_bridge_landing", Loc.t("ch9_major_sub_fmt") % [2, "B2", 40, 128000, 14800])
+
+	# --- MAJOR 3: South Bay Wiretap (Meet Det. Vance at B3 -> Sweep 5 Offshore Drops -> 3-Star Escape) ---
+	var m3_pts: Array[Vector2] = [
+		Vector2(-1420.0, 1380.0),
+		Vector2(-1420.0, 920.0),
+		Vector2(-420.0, 920.0),
+		Vector2(-420.0, 1380.0),
+		Vector2(-420.0, 1860.0)
+	]
+	var m3: Dictionary = {
+		"id": "ch09_m3_bay_wiretap",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 9,
+		"title": Loc.t("ch9_m3_title"),
+		"start": Vector2(-952.0, 1392.0),
+		"cash": 146000,
+		"xp": 17000,
+		"bonus_turf_zone": "B3",
+		"bonus_turf_gain": 45,
+		"color": col_ch9,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch9_vance_b3",
+					"role": "vance",
+					"variant_idx": 2,
+					"pos": Vector3(-952.0, 0.05, 1392.0),
+					"yaw": 0.55,
+					"accent_color": Color(0.32, 0.62, 1.0),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vance"),
+				"require_on_foot": false,
+				"prompt_key": "ch9_m3_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m3_pre",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch9_m3_d1"),
+					_line("DET. VANCE", "vance", "story_role_vance", "ch9_m3_d2"),
+					_line("ELENA", "elena", "story_role_elena", "ch9_m3_d3")
+				]
+			},
+			{
+				"type": "delivery",
+				"points": m3_pts,
+				"time": 180.0,
+				"prompt_key": "story_stage_delivery"
+			},
+			{
+				"type": "getaway",
+				"heat": 250.0,
+				"stars_label": 3,
+				"time": 160.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m3_post",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch9_m3_d4"),
+					_line("ELENA", "elena", "story_role_elena", "ch9_m3_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m3, "ch09_m2_shipyard_smoke", Loc.t("ch9_major_sub_fmt") % [3, "B3", 45, 146000, 17000])
+
+	# --- MAJOR 4: Harborview Monsoon (Meet Elena at B4 -> Heavy Rain 1v1 vs Marco's Lotus Evora S) ---
+	var m4_race_pts: Array[Vector2] = [
+		Vector2(420.0, 1380.0),
+		Vector2(420.0, 920.0),
+		Vector2(-420.0, 920.0),
+		Vector2(-420.0, 1860.0),
+		Vector2(420.0, 1860.0)
+	]
+	var m4: Dictionary = {
+		"id": "ch09_m4_harborview_monsoon",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 9,
+		"title": Loc.t("ch9_m4_title"),
+		"start": Vector2(-408.0, 1392.0),
+		"cash": 168000,
+		"xp": 19500,
+		"bonus_turf_zone": "B4",
+		"bonus_turf_gain": 45,
+		"color": col_ch9,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch9_elena_b4",
+					"role": "elena",
+					"pos": Vector3(-408.0, 0.05, 1392.0),
+					"yaw": -1.0,
+					"accent_color": col_ch9,
+					"car_id": "lotus_evora_s",
+					"car_offset": Vector3(3.4, 0.0, -0.5),
+					"car_yaw_offset": 0.22,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch9_m4_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m4_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch9_m4_d1"),
+					_line("MARCO", "crew", "ch9_role_marco", "ch9_m4_d2", col_lukas)
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "lotus_evora_s",
+				"racer_name": "MARCO (EVORA S)",
+				"accent_color": col_lukas,
+				"player_grid": Vector2(-375.0, 1376.0),
+				"rival_grid": Vector2(-375.0, 1384.0),
+				"points": m4_race_pts,
+				"laps": 1,
+				"time": 170.0,
+				"top_speed_kmh": 345.0,
+				"accel_mps2": 34.4,
+				"force_weather": GameConfig.WeatherMode.HUJAN_LEBAT
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m4_post",
+				"lines": [
+					_line("LUKAS", "boss", "ch9_role_boss", "ch9_m4_d3", col_lukas),
+					_line("VEX", "vex", "story_role_vex", "ch9_m4_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m4, "ch09_m3_bay_wiretap", Loc.t("ch9_major_sub_fmt") % [4, "B4", 45, 168000, 19500])
+
+	# --- MAJOR 5: Act 3 Finale — Bay Syndicate Gauntlet (On-Foot Vex at B2/B3 -> 4-Zone South Bay Blitz -> 3-Star Escape) ---
+	var m5_pts: Array[Vector2] = [
+		Vector2(-420.0, 920.0),
+		Vector2(420.0, 920.0),
+		Vector2(420.0, 1860.0),
+		Vector2(-1420.0, 1860.0),
+		Vector2(-3420.0, 1860.0),
+		Vector2(-3420.0, 920.0)
+	]
+	var m5: Dictionary = {
+		"id": "ch09_m5_syndicate_finale",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 9,
+		"title": Loc.t("ch9_m5_title"),
+		"start": Vector2(-1408.0, 932.0),
+		"cash": 195000,
+		"xp": 22500,
+		"bonus_turf_zone": "B1",
+		"bonus_turf_gain": 35,
+		"color": col_lukas,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch9_vex_finale",
+					"role": "vex",
+					"pos": Vector3(-1408.0, 0.05, 932.0),
+					"yaw": 0.0,
+					"accent_color": col_lukas,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch9_m5_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m5_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch9_m5_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch9_m5_d2")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m5_pts,
+				"time": 265.0,
+				"force_weather": GameConfig.WeatherMode.TENGAH_MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "getaway",
+				"heat": 265.0,
+				"stars_label": 3,
+				"time": 165.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_m5_post",
+				"lines": [
+					_line("LUKAS", "boss", "ch9_role_boss", "ch9_m5_d3", col_lukas),
+					_line("VEX", "vex", "story_role_vex", "ch9_m5_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m5, "ch09_m4_harborview_monsoon", Loc.t("ch9_major_sub_fmt") % [5, "B1", 35, 195000, 22500])
+
+	# ==========================================================================
+	# 3 CHAPTER 9 SIDE MISSIONS (Open anytime in Ch9 to earn Cash, XP & Turf%)
+	# ==========================================================================
+	var s1_pts: Array[Vector2] = [
+		Vector2(-2420.0, 920.0),
+		Vector2(-1420.0, 920.0),
+		Vector2(-1420.0, 1860.0),
+		Vector2(-2420.0, 1860.0)
+	]
+	var s1: Dictionary = {
+		"id": "ch09_s1_drydock_parts",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 9,
+		"title": Loc.t("ch9_s1_title"),
+		"start": Vector2(-1920.0, 1380.0),
+		"cash": 66000,
+		"xp": 7600,
+		"bonus_turf_zone": "B2",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_s1_pre",
+				"lines": [_line("VEX", "vex", "story_role_vex", "ch9_s1_d1")]
+			},
+			{
+				"type": "delivery",
+				"points": s1_pts,
+				"time": 145.0,
+				"prompt_key": "story_stage_delivery"
+			}
+		]
+	}
+	_apply_lock_meta(s1, "", Loc.t("ch9_side_sub_fmt") % ["B2", 35, 66000, 7600])
+
+	var s2_pts: Array[Vector2] = [
+		Vector2(-1420.0, 920.0),
+		Vector2(-420.0, 920.0),
+		Vector2(-420.0, 1860.0),
+		Vector2(-1420.0, 1860.0)
+	]
+	var s2: Dictionary = {
+		"id": "ch09_s2_downtown_sprint",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 9,
+		"title": Loc.t("ch9_s2_title"),
+		"start": Vector2(-960.0, 1380.0),
+		"cash": 72000,
+		"xp": 8400,
+		"bonus_turf_zone": "B3",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_s2_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch9_s2_d1")]
+			},
+			{
+				"type": "sprint",
+				"points": s2_pts,
+				"time": 145.0,
+				"prompt_key": "story_stage_sprint"
+			}
+		]
+	}
+	_apply_lock_meta(s2, "", Loc.t("ch9_side_sub_fmt") % ["B3", 35, 72000, 8400])
+
+	var s3: Dictionary = {
+		"id": "ch09_s3_harborview_drift",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 9,
+		"title": Loc.t("ch9_s3_title"),
+		"start": Vector2(160.0, 1380.0),
+		"cash": 78000,
+		"xp": 9200,
+		"bonus_turf_zone": "B4",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch9_s3_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch9_s3_d1")]
+			},
+			{
+				"type": "drive_to",
+				"points": [Vector2(160.0, 1380.0)],
+				"time": 130.0,
+				"prompt_key": "story_stage_arrive_zone"
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(160.0, 1380.0)],
+				"target_drift": 1320,
+				"time": 95.0,
+				"prompt_key": "story_stage_drift"
+			}
+		]
+	}
+	_apply_lock_meta(s3, "", Loc.t("ch9_side_sub_fmt") % ["B4", 35, 78000, 9200])
 
 	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
 	return out

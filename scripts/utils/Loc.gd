@@ -1108,7 +1108,58 @@ const DICT_EN: Dictionary = {
 	"ch8_s2_title": "SIDE 23: EAGLE CREST TIME ATTACK (H7)",
 	"ch8_s2_d1": "My highland spotters cleared H7 Eagle Crest for an all-out speed run. Beat Alpine Apex's record loop to claim more H7 territory!",
 	"ch8_s3_title": "SIDE 24: FAR HIGHLANDS DRIFT SHOW (H8)",
-	"ch8_s3_d1": "Elite rally drivers are watching the H8 Far Northeast strip. Drop a 1,220-point drift combo and steal their mountain crowd!"
+	"ch8_s3_d1": "Elite rally drivers are watching the H8 Far Northeast strip. Drop a 1,220-point drift combo and steal their mountain crowd!",
+	# Phase S4c: Act 3 · Chapter 9 Full Campaign (Bay Syndicate — Boss Lukas, Lotus Evora S | Act 3 Finale)
+	"ch9_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch9_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch9_role_boss": "BAY SYNDICATE CREW BOSS",
+	"ch9_role_enforcer": "BAY SYNDICATE ENFORCER (EVO IX)",
+	"ch9_role_marco": "BAY SYNDICATE LIEUTENANT (EVORA S)",
+
+	"ch9_m1_title": "CH 09-1: SOUTH BRIDGE LANDING (B1)",
+	"ch9_m1_stage_meet": "Meet Elena at the B1 South Bridge landing",
+	"ch9_m1_d1": "Welcome across the Strait Bridges to the South Island — home of the wealthiest crews in the Archipelago. First up is Bay Syndicate, commanded by Lukas and his mid-engine Lotus Evora S.",
+	"ch9_m1_d2": "They control every luxury import crate coming into B1 Container Port, B2 Shipyard, B3 South Bay Downtown, and B4 Harborview Boulevard.",
+	"ch9_m1_d3": "Let's announce our arrival on the South Island! Blast around the B1 Container Port midnight loop and shake up Lukas's docks.",
+	"ch9_m1_d4": "A northern street racer crossing my Strait Bridges? How quaint. My Lotus Evora S was engineered for precision, not rough-neck stunts. Go back to the mainland.",
+	"ch9_m1_d5": "Lukas just put the whole South Bay waterfront on alert. Head east into B2 Shipyard & Drydock — Vex is waiting on foot to crash their private drift yard.",
+
+	"ch9_m2_title": "CH 09-2: SHIPYARD SMOKE (B2)",
+	"ch9_m2_stage_meet": "Walk up to Vex at B2 Shipyard & Drydock",
+	"ch9_m2_d1": "Bay Syndicate tests exotic chassis tuning right here between the B2 Drydock cranes. They think mainland drivers don't have the finesse to hold clean lines at 330 km/h.",
+	"ch9_m2_d2": "Drop a 1,350-point drift show across the shipyard plaza to pull their enforcer out — then beat him on wet coastal tarmac!",
+	"ch9_m2_d3": "Scuffing up Bay Syndicate's drydock?! Line up right now — nobody embarrasses Lukas's crew on the South Island!",
+	"ch9_m2_d4": "He's running full Stage-4 AWD grip — brake late, hug the apex, and blow past him down the south waterfront!",
+	"ch9_m2_d5": "B2 Shipyard belongs to us! Detective Vance just tracked a money-laundering convoy through B3 South Bay Downtown — head east now.",
+
+	"ch9_m3_title": "CH 09-3: SOUTH BAY WIRETAP (B3)",
+	"ch9_m3_stage_meet": "Meet Det. Vance in B3 South Bay Downtown",
+	"ch9_m3_d1": "So you crossed the Strait Bridges too... Bay Syndicate stashed five encrypted offshore ledger drives across B3 South Bay Downtown before tonight's high-stakes auction.",
+	"ch9_m3_d2": "Sweep all five drives before their armored couriers clear the district. South Island patrol cruisers are faster than mainland units — expect instant 3-star heat.",
+	"ch9_m3_d3": "Grab all five B3 drops at full boost, then tear across the downtown avenues to break Vance's 3-star pursuit!",
+	"ch9_m3_d4": "Three-star South Bay cordon broken... If you beat Lukas, only Act 4's supercar kings across Marina District and Apex Island stand above you.",
+	"ch9_m3_d5": "Three zones shaken, one left. Meet me on B4 Harborview Boulevard — Lukas's top lieutenant Marco is waiting in a coastal monsoon with a track-tuned Lotus Evora S.",
+
+	"ch9_m4_title": "CH 09-4: HARBORVIEW MONSOON (B4)",
+	"ch9_m4_stage_meet": "Meet Elena on B4 Harborview Boulevard",
+	"ch9_m4_d1": "A heavy monsoon squall just swept over B4 Harborview Boulevard, and Marco brought a carbon-aero Lotus Evora S to guard Lukas's penthouse strip. Beat him and Lukas has no shield left.",
+	"ch9_m4_d2": "Lukas tuned this Evora S to carve wet boulevards at 345 km/h. Let's see if a mainland outsider can survive South Bay!",
+	"ch9_m4_d3": "Marco beaten in a monsoon?! Impressive... Clear my 4-Zone South Bay Gauntlet and I'll put my Lotus Evora S and Act 3's crown on the line 1v1.",
+	"ch9_m4_d4": "Lukas finally accepted! Roll back to the B2/B3 Bridge Plaza and talk to me on foot — one final midnight blitz to close out Act 3!",
+
+	"ch9_m5_title": "CH 09-5: ACT 3 FINALE — BAY GAUNTLET",
+	"ch9_m5_stage_meet": "Talk to Vex on foot at B2/B3 South Bridge Plaza",
+	"ch9_m5_d1": "This is the climax of Act 3. Lukas locked down the entire western South Island — stretching from B3 and B4 Harborview all the way back to B2 Shipyard and B1 Container Port.",
+	"ch9_m5_d2": "Blitz all six waterfront checkpoints nonstop at midnight and shake the 3-star patrol swarm at the finish. Then max all 4 zones to 100% and take Lukas's crown to unlock Act 4!",
+	"ch9_m5_d3": "You tore across the entire South Bay waterfront at midnight with 3-star heat on your bumper... Respect. Push your turf to 100% and face my Lotus Evora S at the Showdown!",
+	"ch9_m5_d4": "Chapter 9 storyline complete! Top up any zone under 100% in your STORY tab, defeat Boss Lukas's Lotus Evora S, and brace for the grand Act 4 Finale — Dante, Zane, and Viktor!",
+
+	"ch9_s1_title": "SIDE 25: DRYDOCK CARBON CARGO (B2)",
+	"ch9_s1_d1": "Got a rush crate of dry-carbon aero diffusers sitting at B2 Shipyard. Loop the drydock avenues fast for huge Act 3 cash and extra B2 turf!",
+	"ch9_s2_title": "SIDE 26: SOUTH BAY EXPRESS SPRINT (B3)",
+	"ch9_s2_d1": "My downtown spotters cleared B3 South Bay's boulevard loop for a flat-out time attack. Smash Bay Syndicate's record to grab more B3 territory!",
+	"ch9_s3_title": "SIDE 27: HARBORVIEW DRIFT SHOW (B4)",
+	"ch9_s3_d1": "Exotic car collectors are lining B4 Harborview Boulevard tonight. Drop a 1,320-point drift combo and steal their waterfront crowd!"
 }
 
 const DICT_MS: Dictionary = {
@@ -2213,7 +2264,58 @@ const DICT_MS: Dictionary = {
 	"ch8_s2_title": "MISI KECIL 23: PECUT MASA PUNCAK HELANG (H7)",
 	"ch8_s2_d1": "Pemerhati tanah tinggi aku sudah kosongkan Puncak Helang H7 untuk pecutan penuh. Pecahkan rekod pusingan Alpine Apex untuk rampas lebih banyak wilayah H7!",
 	"ch8_s3_title": "MISI KECIL 24: DRIFT TIMUR LAUT JAUH (H8)",
-	"ch8_s3_d1": "Pelumba rali elit sedang perhatikan laluan Tanah Tinggi Timur Laut H8. Tunjukkan kombo 1,220 mata drift dan tawan pengaruh gunung mereka!"
+	"ch8_s3_d1": "Pelumba rali elit sedang perhatikan laluan Tanah Tinggi Timur Laut H8. Tunjukkan kombo 1,220 mata drift dan tawan pengaruh gunung mereka!",
+	# Fasa S4c: Akta 3 · Kempen Penuh Bab 9 (Bay Syndicate — Boss Lukas, Lotus Evora S | Klimaks Akta 3)
+	"ch9_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch9_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch9_role_boss": "KETUA KREW BAY SYNDICATE",
+	"ch9_role_enforcer": "PENGAWAL BAY SYNDICATE (EVO IX)",
+	"ch9_role_marco": "ORANG KANAN BAY SYNDICATE (EVORA S)",
+
+	"ch9_m1_title": "BAB 09-1: PENDARATAN JAMBATAN SELATAN (B1)",
+	"ch9_m1_stage_meet": "Temui Elena di penghujung Jambatan Selatan B1",
+	"ch9_m1_d1": "Selamat datang merentas Jambatan Selat ke Pulau Selatan — kubu krew paling kaya di seluruh Kepulauan. Sasaran pertama ialah Bay Syndicate, dipimpin Lukas bersama Lotus Evora S enjin tengah dia.",
+	"ch9_m1_d2": "Mereka kuasai setiap kontena import mewah dari Pelabuhan Kontena B1, Limbung Kapal B2, Pusat Bandar Teluk Selatan B3, hingga Bulevar Pelabuhan B4.",
+	"ch9_m1_d3": "Kita umumkan kehadiran kita di Pulau Selatan sekarang! Redah litar malam Pelabuhan Kontena B1 dan gegarkan dermaga Lukas.",
+	"ch9_m1_d4": "Pelumba jalanan dari utara berani lintas Jambatan Selat aku? Menarik. Lotus Evora S aku dibina untuk ketepatan tinggi, bukan gaya kasar. Balik ke tanah besar.",
+	"ch9_m1_d5": "Lukas baru kerahkan seluruh pesisir Teluk Selatan. Bergerak ke timur di Limbung Kapal B2 — Vex sedang tunggu secara jalan kaki untuk serbu gelanggang drift mereka.",
+
+	"ch9_m2_title": "BAB 09-2: ASAP LIMBUNG KAPAL (B2)",
+	"ch9_m2_stage_meet": "Berjalan kaki temui Vex di Limbung Kapal Selatan B2",
+	"ch9_m2_d1": "Bay Syndicate selalu uji talaan casis eksotik mereka di celah kren Limbung Kapal B2 ni. Mereka fikir pelumba tanah besar tak mampu kawal garisan kemas pada 330 km/j.",
+	"ch9_m2_d2": "Catat kombo 1,350 mata drift di dataran limbung untuk pancing pengawal mereka keluar — lepas tu tewaskan dia atas tar pantai yang basah!",
+	"ch9_m2_d3": "Berani kau calarkan tar limbung Bay Syndicate?! Masuk petak mula sekarang — tiada siapa boleh malukan krew Lukas di Pulau Selatan!",
+	"ch9_m2_d4": "Dia guna cengkaman AWD Tahap 4 penuh — brek lewat, rapat ke apeks, dan potong dia di lebuh raya pesisir selatan!",
+	"ch9_m2_d5": "Limbung Kapal B2 kini milik kita! Detektif Vance baru kesan konvoi pengubahan wang haram di Pusat Bandar Teluk Selatan B3 — gerak ke timur sekarang.",
+
+	"ch9_m3_title": "BAB 09-3: PINTASAN TELUK SELATAN (B3)",
+	"ch9_m3_stage_meet": "Temui Det. Vance di Pusat Bandar Teluk Selatan B3",
+	"ch9_m3_d1": "Kau pun sudah menyeberangi Jambatan Selat rupanya... Bay Syndicate sorok lima pemacu data luar pesisir merata di Pusat Bandar Teluk Selatan B3 sebelum lelongan malam ni.",
+	"ch9_m3_d2": "Sapu kelima-lima pemacu tu sebelum kurier berperisai mereka keluar daerah. Peronda Pulau Selatan lebih pantas daripada tanah besar — bersedia untuk kejaran 3 bintang.",
+	"ch9_m3_d3": "Sapu pantas lima titik B3 tu habis-habisan, lepas tu pecut merentasi bulevar bandar untuk loloskan diri dari polis 3 bintang Vance!",
+	"ch9_m3_d4": "Kepungan Teluk Selatan 3 bintang kau tembus lagi... Jika kau tumbangkan Lukas, tinggal raja supercar Akta 4 di Daerah Marina dan Pulau Apex saja di atas kau.",
+	"ch9_m3_d5": "Tiga zon sudah goyah, tinggal satu lagi. Jumpa aku di Bulevar Pandangan Pelabuhan B4 — orang kanan Lukas bernama Marco sedang tunggu dalam ribut monsun dengan Lotus Evora S.",
+
+	"ch9_m4_title": "BAB 09-4: MONSUN BULEVAR PELABUHAN (B4)",
+	"ch9_m4_stage_meet": "Temui Elena di Bulevar Pandangan Pelabuhan B4",
+	"ch9_m4_d1": "Hujan monsun lebat baru melanda Bulevar Pelabuhan B4, dan Marco bawa Lotus Evora S aero karbon untuk jaga kawasan mewah Lukas. Kalahkan dia dan Lukas tiada pelindung lagi.",
+	"ch9_m4_d2": "Lukas tala Evora S ni untuk membelah bulevar basah pada 345 km/j. Mari tengok orang luar dari tanah besar mampu bertahan atau tidak di Teluk Selatan!",
+	"ch9_m4_d3": "Marco tewas dalam ribut monsun?! Hebat... Lepasi Ujian Teluk Selatan 4 Zon aku dan aku pertaruhkan Lotus Evora S serta mahkota Akta 3 dalam 1v1.",
+	"ch9_m4_d4": "Lukas akhirnya terima cabaran! Balik ke Plaza Jambatan B2/B3 dan jumpa aku secara jalan kaki — satu pecutan tengah malam terakhir untuk tamatkan Akta 3!",
+
+	"ch9_m5_title": "BAB 09-5: KLIMAKS AKTA 3 — UJIAN TELUK",
+	"ch9_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Plaza Jambatan B2/B3",
+	"ch9_m5_d1": "Ini kemuncak Akta 3. Lukas kunci seluruh pesisir barat Pulau Selatan — dari B3 dan Bulevar B4 terus balik ke Limbung B2 dan Pelabuhan Kontena B1.",
+	"ch9_m5_d2": "Redah kesemua enam checkpoint pesisir tanpa henti tengah malam ni dan loloskan diri dari polis 3 bintang di penamat. Lepas tu cukupkan semua 4 zon ke 100% dan rampas mahkota Lukas untuk buka Akta 4!",
+	"ch9_m5_d3": "Kau redah seluruh pesisir Teluk Selatan tengah malam buta sambil dikejar polis 3 bintang... Tabik. Cukupkan wilayah ke 100% dan temui Lotus Evora S aku di Pertarungan Boss!",
+	"ch9_m5_d4": "Jalan cerita Bab 9 selesai! Cukupkan mana-mana zon bawah 100% di tab CERITA, tumbangkan Lotus Evora S milik Boss Lukas, dan bersedia untuk Klimaks Akta 4 — Dante, Zane, dan Viktor!",
+
+	"ch9_s1_title": "MISI KECIL 25: KARGO KARBON LIMBUNG (B2)",
+	"ch9_s1_d1": "Ada peti peresap aero karbon kering menunggu di Limbung Kapal B2. Pusing laluan limbung pantas untuk bayaran lumayan Akta 3 dan tambah wilayah B2!",
+	"ch9_s2_title": "MISI KECIL 26: PECUT EKSPRES TELUK SELATAN (B3)",
+	"ch9_s2_d1": "Pemerhati bandar aku sudah kosongkan litar bulevar Teluk Selatan B3 untuk pecutan masa penuh. Pecahkan rekod Bay Syndicate untuk rampas lebih banyak wilayah B3!",
+	"ch9_s3_title": "MISI KECIL 27: DRIFT BULEVAR PELABUHAN (B4)",
+	"ch9_s3_d1": "Pengumpul kereta eksotik sedang berkumpul di Bulevar Pelabuhan B4 malam ni. Tunjukkan kombo 1,320 mata drift dan tawan tumpuan pesisir mereka!"
 }
 
 
