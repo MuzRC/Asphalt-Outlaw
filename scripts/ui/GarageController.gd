@@ -2,6 +2,7 @@ extends Node3D
 class_name GarageController
 
 const Loc = preload("res://scripts/utils/Loc.gd")
+const TitleMenuUIScript = preload("res://scripts/ui/TitleMenuUI.gd")
 const WORLD_SCENE_PATH: String = "res://scenes/main/World.tscn"
 
 var _cars: Array[Dictionary] = []
@@ -14,6 +15,10 @@ var _last_drag_pos: Vector2 = Vector2.ZERO
 var _idle_spin_delay: float = 0.0
 var _toast_timer: float = 0.0
 var _pending_update_mode: String = ""
+var _title_ui: Control = null
+var _title_mode: bool = false
+var _auto_entering_world: bool = false
+var btn_back_menu: Button = null
 
 var _showcase_model: Node3D
 var _showcase_car_id: String = ""
@@ -121,12 +126,20 @@ var btn_cosmetic_buy: Button
 
 func _ready() -> void:
 	Loc.set_lang(GameData.get_language())
+
+	# Phase P1b: Quick Resume (Auto-Drive directly into Open World after Boot when enabled)
+	var direct_garage: bool = GameConfig.open_garage_directly
+	GameConfig.open_garage_directly = false
+	if (not direct_garage) and GameConfig.is_quick_resume_enabled():
+		_auto_entering_world = true
+		var gui_root: CanvasLayer = get_node_or_null("GarageUI") as CanvasLayer
+		if gui_root != null:
+			gui_root.visible = false
+		call_deferred("_enter_world_direct")
+		return
+
 	_cars = CarDatabase.get_all_cars()
-	_preview_idx = 0
-	for i in range(_cars.size()):
-		if str(_cars[i]["id"]) == GameData.selected_car_id:
-			_preview_idx = i
-			break
+	_sync_preview_idx_to_selected_car()
 
 	if garage_cam != null and garage_cam.position.length() > 1.0:
 		_base_cam_pos = garage_cam.position
@@ -135,8 +148,10 @@ func _ready() -> void:
 	_build_paint_buttons()
 	_ensure_orig_livery_button()
 	_ensure_lang_button()
+	_ensure_back_menu_button()
 	_build_vinyl_and_checkout_ui()
 	_build_patch642_garage_ui()
+	_build_title_menu_overlay()
 	_connect_ui()
 
 	lbl_toast.visible = false
@@ -146,6 +161,7 @@ func _ready() -> void:
 	_apply_static_texts()
 	_select_tab(0)
 	_refresh_garage_view()
+	_set_title_mode(not direct_garage)
 
 
 func _exit_tree() -> void:
@@ -153,6 +169,10 @@ func _exit_tree() -> void:
 		GameData.language_changed.disconnect(_on_language_changed)
 	if GameData.data_changed.is_connected(_on_game_data_changed):
 		GameData.data_changed.disconnect(_on_game_data_changed)
+	if GameData.slot_changed.is_connected(_on_slot_changed):
+		GameData.slot_changed.disconnect(_on_slot_changed)
+	if GameData.profile_changed.is_connected(_on_profile_changed):
+		GameData.profile_changed.disconnect(_on_profile_changed)
 	if UpdateManager.check_completed.is_connected(_on_update_check_completed):
 		UpdateManager.check_completed.disconnect(_on_update_check_completed)
 	if UpdateManager.download_progress.is_connected(_on_update_download_progress):
@@ -531,6 +551,88 @@ func _ensure_lang_button() -> void:
 	btn_lang = b
 
 
+func _enter_world_direct() -> void:
+	get_tree().change_scene_to_file(WORLD_SCENE_PATH)
+
+
+func _sync_preview_idx_to_selected_car() -> void:
+	_preview_idx = 0
+	for i: int in range(_cars.size()):
+		if str(_cars[i]["id"]) == GameData.selected_car_id:
+			_preview_idx = i
+			break
+
+
+func _ensure_back_menu_button() -> void:
+	var top_hbox: HBoxContainer = get_node_or_null("GarageUI/TopBar/Margin/HBox") as HBoxContainer
+	if top_hbox == null:
+		return
+	var existing: Button = top_hbox.get_node_or_null("BtnBackMenu") as Button
+	if existing != null:
+		btn_back_menu = existing
+		return
+	var b := Button.new()
+	b.name = "BtnBackMenu"
+	b.text = Loc.t("garage_btn_menu")
+	b.custom_minimum_size = Vector2(96, 38)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 14)
+	var sb: StyleBoxFlat = _make_swatch_style(Color(0.14, 0.22, 0.34, 0.95), Color(0.46, 0.72, 0.96, 0.85), 2, 8)
+	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", sb)
+	b.add_theme_stylebox_override("pressed", sb)
+	top_hbox.add_child(b)
+	top_hbox.move_child(b, 0)
+	btn_back_menu = b
+
+
+func _build_title_menu_overlay() -> void:
+	var garage_ui: CanvasLayer = get_node_or_null("GarageUI") as CanvasLayer
+	if garage_ui == null:
+		return
+	_title_ui = TitleMenuUIScript.new()
+	_title_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	garage_ui.add_child(_title_ui)
+	# Keep ToastLabel & UpdateOverlay ABOVE TitleMenuUI so toasts and update modal stay visible!
+	if lbl_toast != null:
+		garage_ui.move_child(_title_ui, lbl_toast.get_index())
+	elif update_overlay != null:
+		garage_ui.move_child(_title_ui, update_overlay.get_index())
+
+	_title_ui.connect("continue_requested", _on_title_continue)
+	_title_ui.connect("open_garage_requested", func(): _set_title_mode(false))
+	_title_ui.connect("check_update_requested", _on_check_update)
+	_title_ui.connect("language_toggled", _on_toggle_language)
+	_title_ui.connect("toast_requested", _show_toast)
+
+
+func _set_title_mode(show_title: bool) -> void:
+	_title_mode = show_title
+	if _title_ui != null:
+		_title_ui.visible = show_title
+		if show_title:
+			_title_ui.call("refresh_all")
+	var show_gar: bool = not show_title
+	var top_bar: Control = get_node_or_null("GarageUI/TopBar") as Control
+	var right_panel: Control = get_node_or_null("GarageUI/RightPanel") as Control
+	if top_bar != null:
+		top_bar.visible = show_gar
+	if left_panel != null:
+		left_panel.visible = show_gar
+	if right_panel != null:
+		right_panel.visible = show_gar
+	if _xp_capsule != null:
+		_xp_capsule.visible = show_gar
+	if btn_drive != null:
+		btn_drive.visible = show_gar
+	if lbl_credit != null:
+		lbl_credit.visible = show_gar
+
+
+func _on_title_continue() -> void:
+	get_tree().change_scene_to_file(WORLD_SCENE_PATH)
+
+
 func _build_vinyl_and_checkout_ui() -> void:
 	var right_vbox: VBoxContainer = get_node_or_null("GarageUI/RightPanel/Margin/VBox") as VBoxContainer
 	var tab_row: HBoxContainer = get_node_or_null("GarageUI/RightPanel/Margin/VBox/TabRow") as HBoxContainer
@@ -664,7 +766,11 @@ func _connect_ui() -> void:
 	btn_upd_close.pressed.connect(func(): update_overlay.visible = false)
 
 	GameData.language_changed.connect(_on_language_changed)
+	if btn_back_menu != null:
+		btn_back_menu.pressed.connect(func(): _set_title_mode(true))
 	GameData.data_changed.connect(_on_game_data_changed)
+	GameData.slot_changed.connect(_on_slot_changed)
+	GameData.profile_changed.connect(_on_profile_changed)
 	UpdateManager.check_completed.connect(_on_update_check_completed)
 	UpdateManager.download_progress.connect(_on_update_download_progress)
 	UpdateManager.download_finished.connect(_on_update_download_finished)
@@ -672,6 +778,8 @@ func _connect_ui() -> void:
 
 func _apply_static_texts() -> void:
 	lbl_title.text = Loc.t("garage_title")
+	if btn_back_menu != null:
+		btn_back_menu.text = Loc.t("garage_btn_menu")
 	if btn_lang != null:
 		btn_lang.text = Loc.t("lang_btn")
 	if not btn_update.disabled:
@@ -709,6 +817,8 @@ func _on_language_changed(_new_lang: String) -> void:
 	_cars = CarDatabase.get_all_cars()
 	_apply_static_texts()
 	_refresh_garage_view()
+	if _title_ui != null:
+		_title_ui.call("refresh_all")
 
 
 func _on_game_data_changed() -> void:
@@ -717,6 +827,27 @@ func _on_game_data_changed() -> void:
 	_refresh_xp_capsule()
 	if lbl_cash != null:
 		lbl_cash.text = "RM %s" % _format_int(GameData.cash)
+	if _title_ui != null:
+		_title_ui.call("refresh_all")
+
+
+func _on_slot_changed(_slot_idx: int) -> void:
+	if not is_inside_tree() or _auto_entering_world:
+		return
+	_cars = CarDatabase.get_all_cars()
+	_sync_preview_idx_to_selected_car()
+	_load_draft_from_saved(_current_car_id())
+	_apply_static_texts()
+	_refresh_garage_view()
+	if _title_ui != null:
+		_title_ui.call("refresh_all")
+
+
+func _on_profile_changed() -> void:
+	if not is_inside_tree():
+		return
+	if _title_ui != null:
+		_title_ui.call("refresh_all")
 
 
 func _current_car_id() -> String:
@@ -1240,7 +1371,11 @@ func _apply_preview_cosmetics(use_orig: bool, col: Color, metallic: float, rough
 
 # --- 360-Degree Touch & Mouse Orbit Camera ---
 func _unhandled_input(event: InputEvent) -> void:
-	if update_overlay.visible:
+	if _auto_entering_world or update_overlay.visible:
+		return
+	if _title_ui != null and bool(_title_ui.call("is_modal_open")):
+		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
+			_title_ui.call("close_modal")
 		return
 	if event is InputEventScreenTouch:
 		var ev: InputEventScreenTouch = event as InputEventScreenTouch
@@ -1300,6 +1435,8 @@ func _show_toast(msg: String) -> void:
 func _on_check_update() -> void:
 	btn_update.disabled = true
 	btn_update.text = Loc.t("upd_btn_checking")
+	if _title_ui != null:
+		_title_ui.call("set_update_checking", true)
 	UpdateManager.check_for_updates()
 
 
@@ -1308,6 +1445,8 @@ func _on_update_check_completed(status: String, info: Dictionary) -> void:
 		return
 	btn_update.disabled = false
 	btn_update.text = Loc.t("upd_btn_check")
+	if _title_ui != null:
+		_title_ui.call("set_update_checking", false)
 
 	if status == "up_to_date":
 		_show_toast(Loc.t("toast_up_to_date"))

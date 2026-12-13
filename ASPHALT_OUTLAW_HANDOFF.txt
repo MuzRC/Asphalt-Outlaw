@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA P1a — ENJIN 3-SLOT SAVE, PROFIL & LOKASI TERAKHIR)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA P1b — MENU UTAMA, PROFIL & 3 SLOT SIAP)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,25 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa P1a — Enjin 3-Slot Save, Profil Pelumba, Kerjaya & Lokasi Terakhir:
+[SIAP & DIJANA] Fasa P1b — Paparan Menu Utama, Kad Profil Kerjaya & Pengurus 3 Slot:
+  - scripts/ui/TitleMenuUI.gd (BAHARU, tanpa class_name):
+    * Overlay Menu Utama terapung di kiri skrin atas turntable Garaj 3D (kereta aktif
+      kekal berputar di kanan dan boleh dipusing 360°): paparan Kad Profil aktif
+      (lencana warna, nama, pangkat kerjaya, Bab, /48 zon, masa main, RM, LVL),
+      butang TERUSKAN CERITA (tunjuk lokasi sambung terakhir), BUKA GARAJ,
+      PROFIL & 3 SLOT SIMPANAN, suis AUTO-PANDU (Quick Resume), Bahasa & Update.
+    * Modal 2-Tab (PROFIL & KERJAYA | 3 SLOT SIMPANAN): sunting nama pelumba & 6 warna
+      lencana, grid 6 rekod kerjaya (masa main, KM, laju tertinggi, cerita, wilayah,
+      koleksi), serta muat/cipta/padam Slot 1-3 dengan pengesahan 2-tekanan selamat.
+  - scripts/ui/GarageController.gd:
+    * Sokongan penuh Quick Resume (jika ON & baru buka game lepas Boot, terus lompat
+      ke World.tscn pada lokasi terakhir tanpa singgah Menu/Garaj; jika tekan GARAJ
+      dari dunia, terus masuk mod Garaj), tambah butang MENU di TopBar Garaj, dan
+      kemas kini 3D kereta automatik bila tukar Slot Simpanan.
+  - scripts/utils/Loc.gd:
+    * Tambah 40 kunci dwi-bahasa baharu (679 EN == 679 MS).
+
+[SIAP & LULUS] Fasa P1a — Enjin 3-Slot Save, Profil Pelumba, Kerjaya & Lokasi Terakhir:
   - scripts/autoload/GameData.gd:
     * Sistem 3 Slot Simpanan (user://save_slot_1..3.json + save_slots_meta.json)
       dengan auto-migrasi senyap daripada fail lama save_data.json -> Slot 1
@@ -98,11 +116,7 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA] Fasa P1b — Paparan Menu Utama (Berlatar Garaj 3D), Kad Profil & 3 Slot:
-   Fail: scripts/ui/TitleMenuUI.gd (baharu, tanpa class_name),
-         scripts/ui/GarageController.gd (pasang overlay Title Menu + Quick Resume + butang MENU),
-         scripts/utils/Loc.gd, ASPHALT_OUTLAW_HANDOFF.txt.
--> [SELEPAS P1b] Fasa S2a — Bab 2 Penuh (Harbor Drift — Boss Kira, Nissan Silvia S15):
+-> [SETERUSNYA] Fasa S2a — Bab 2 Penuh (Harbor Drift — Boss Kira, Nissan Silvia S15):
    Tambah 5 Misi Besar berbilang fasa + 3 Misi Kecil Bab 2 (S1, S2, S3, N3) dalam
    StoryAct1.gd + Loc.gd + ASPHALT_OUTLAW_HANDOFF.txt.
 -> [SETERUSNYA] Fasa S2b — Bab 3 Penuh (Midnight Rotary — Boss Ren, Mazda RX-7 FD3S):
