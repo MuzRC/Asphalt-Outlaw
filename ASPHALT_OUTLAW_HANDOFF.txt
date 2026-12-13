@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: HOTFIX P1b-1 — BAIKI MENU BERTINDIH & SPAWN TUGU BULATAN)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA P1b-2 — MENU UTAMA SKRIN PENUH)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,23 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Hotfix P1b-1 — Baiki UI Menu Utama Bertindih & Kereta Tersepit Di Tugu Bulatan:
+[SIAP & DIJANA] Fasa P1b-2 — Menu Utama Skrin Penuh (Full-Screen Street Racing Dashboard):
+  - scripts/ui/TitleMenuUI.gd:
+    * Tukar susun atur dock kiri kepada Paparan Menu Utama Skrin Penuh (100% ruang
+      skrin 16:9 hingga 21:9, latar gelap penuh dengan jalur neon jingga di atas):
+      - Bar Atas Penuh: Logo ASPHALT OUTLAW, versi, suis Bahasa & butang UPDATE.
+      - Lajur Kiri (~54%): Kad Profil Pelumba besar (lencana warna, nama, pangkat,
+        LVL, RM, kereta aktif, bar kemajuan 12 Bab / 48 Zon) + grid 2x2 Rekod Kerjaya
+        (Masa Bermain, Jarak KM, Rekod Laju, Koleksi Kereta & Peti).
+      - Lajur Kanan (~46%): Dek Aksi penuh dengan lokasi sambung semula, butang besar
+        TERUSKAN CERITA >>, BUKA GARAJ & NAIK TARAF, PROFIL & 3 SLOT SIMPANAN, dan
+        suis AUTO-PANDU.
+      - Bar Bawah Penuh: Kredit pencipta & cap masa simpanan terakhir.
+    * Kekalkan 100% API & signal asal (GarageController.gd tidak perlu disentuh).
+  - scripts/utils/Loc.gd:
+    * Tambah 4 kunci dwi-bahasa baharu (683 EN == 683 MS).
+
+[SIAP & LULUS] Hotfix P1b-1 — Baiki UI Menu Utama Bertindih & Kereta Tersepit Di Tugu Bulatan:
   - Punca #1 (Menu Utama & Garaj bertindih):
     (a) TitleMenuUI.refresh_all() guna gelung `for sk: String in stat_map.keys()` (Array Variant)
         yang mencetuskan ralat runtime GDScript 4.6 dan menghentikan _set_title_mode() sebelum

@@ -1,7 +1,7 @@
 extends Control
 
-# Phase P1b — Main Title Menu Overlay + Player Profile, Career Stats & 3-Slot Save Manager
-# Floats cleanly over the live 3D Garage turntable showcase (MainMenu.tscn) without modifying Boot.tscn.
+# Phase P1b-2 — Full-Screen Street Racing Main Menu + Player Profile, Career Stats & 3-Slot Save Manager
+# Spans the entire viewport cleanly across all mobile aspect ratios (16:9 to 21:9) with zero empty gaps.
 # Kept intentionally without class_name so pck_patch hot-loads cleanly via preload().
 
 const Loc = preload("res://scripts/utils/Loc.gd")
@@ -13,28 +13,33 @@ signal language_toggled
 signal quick_resume_toggled(enabled: bool)
 signal toast_requested(message: String)
 
-var _left_dock: PanelContainer
+var _bg_backdrop: ColorRect
 var _lbl_brand_sub: Label
 var _lbl_ver_pill: Label
 
-# Active Profile Mini-Card inside Title Menu
+# Active Profile & Campaign Progress Card (Left Column)
 var _avatar_badge: PanelContainer
 var _lbl_avatar_char: Label
 var _lbl_prof_name: Label
 var _lbl_prof_rank: Label
 var _lbl_prof_slot: Label
-var _lbl_prof_meta: Label
 var _lbl_prof_cash: Label
+var _lbl_active_car: Label
+var _lbl_turf_summary: Label
+var _turf_bar: ProgressBar
+var _home_stat_labels: Dictionary = {} # key -> {"key": Label, "val": Label}
 
-# Primary Title Action Buttons
-var _btn_continue: Button
+# Primary Action Deck (Right Column)
+var _lbl_ready_tag: Label
 var _lbl_continue_sub: Label
+var _btn_continue: Button
 var _btn_garage: Button
 var _btn_profile_slots: Button
 var _btn_quick_resume: Button
 var _btn_lang: Button
 var _btn_update: Button
 var _lbl_credit_bottom: Label
+var _lbl_saved_bottom: Label
 
 # Profile & 3-Slot Save Modal
 var _profile_overlay: ColorRect
@@ -53,7 +58,7 @@ var _lbl_color_pick: Label
 var _color_swatch_btns: Array[Button] = []
 var _draft_color_idx: int = 0
 var _lbl_career_hdr: Label
-var _career_val_labels: Dictionary = {} # key -> Label
+var _career_val_labels: Dictionary = {} # key -> {"key": Label, "val": Label}
 
 # Tab 1: 3 Save Slots List
 var _slots_tab_box: VBoxContainer
@@ -100,12 +105,12 @@ func _ready() -> void:
 	offset_top = 0.0
 	offset_right = 0.0
 	offset_bottom = 0.0
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	_style_tab_active = _make_style(Color(0.26, 0.14, 0.04, 0.96), Color(0.98, 0.58, 0.16, 0.98), 10, 2)
 	_style_tab_idle = _make_style(Color(0.08, 0.12, 0.20, 0.90), Color(0.32, 0.42, 0.56, 0.62), 10, 1)
 
-	_build_title_dock()
+	_build_fullscreen_menu()
 	_build_profile_modal()
 	refresh_all()
 
@@ -142,89 +147,173 @@ func set_update_checking(checking: bool) -> void:
 
 
 # ==============================================================================
-# 1. MAIN TITLE DOCK (LEFT COLUMN — KEEPS 3D CAR SHOWCASE CLEAR ON RIGHT)
+# 1. FULL-SCREEN STREET RACING MAIN MENU (HEADER + 2-COLUMN DASHBOARD + FOOTER)
 # ==============================================================================
-func _build_title_dock() -> void:
-	_left_dock = PanelContainer.new()
-	_left_dock.name = "TitleLeftDock"
-	_left_dock.anchor_left = 0.0
-	_left_dock.anchor_top = 0.0
-	_left_dock.anchor_right = 0.0
-	_left_dock.anchor_bottom = 1.0
-	_left_dock.offset_left = 22.0
-	_left_dock.offset_top = 20.0
-	_left_dock.offset_right = 478.0
-	_left_dock.offset_bottom = -20.0
-	_left_dock.add_theme_stylebox_override("panel", _make_style(
-		Color(0.04, 0.07, 0.13, 0.88),
-		Color(0.98, 0.52, 0.14, 0.86),
-		16,
+func _build_fullscreen_menu() -> void:
+	# Full-screen sleek asphalt-navy backdrop covering the entire viewport
+	_bg_backdrop = ColorRect.new()
+	_bg_backdrop.name = "FullScreenBackdrop"
+	_bg_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bg_backdrop.offset_left = 0.0
+	_bg_backdrop.offset_top = 0.0
+	_bg_backdrop.offset_right = 0.0
+	_bg_backdrop.offset_bottom = 0.0
+	_bg_backdrop.color = Color(0.03, 0.05, 0.10, 0.94)
+	_bg_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_bg_backdrop)
+
+	# Subtle top outlaw orange racing accent stripe
+	var top_stripe := ColorRect.new()
+	top_stripe.anchor_left = 0.0
+	top_stripe.anchor_right = 1.0
+	top_stripe.anchor_top = 0.0
+	top_stripe.anchor_bottom = 0.0
+	top_stripe.offset_left = 0.0
+	top_stripe.offset_right = 0.0
+	top_stripe.offset_top = 0.0
+	top_stripe.offset_bottom = 4.0
+	top_stripe.color = Color(0.98, 0.50, 0.12, 0.95)
+	top_stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg_backdrop.add_child(top_stripe)
+
+	var root_mg := MarginContainer.new()
+	root_mg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_mg.offset_left = 0.0
+	root_mg.offset_top = 0.0
+	root_mg.offset_right = 0.0
+	root_mg.offset_bottom = 0.0
+	root_mg.add_theme_constant_override("margin_left", 28)
+	root_mg.add_theme_constant_override("margin_top", 20)
+	root_mg.add_theme_constant_override("margin_right", 28)
+	root_mg.add_theme_constant_override("margin_bottom", 16)
+	_bg_backdrop.add_child(root_mg)
+
+	var root_vb := VBoxContainer.new()
+	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vb.add_theme_constant_override("separation", 14)
+	root_mg.add_child(root_vb)
+
+	# --- A. FULL-WIDTH HEADER BAR ---
+	var hdr_panel := PanelContainer.new()
+	hdr_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_panel.add_theme_stylebox_override("panel", _make_style(
+		Color(0.05, 0.09, 0.16, 0.96),
+		Color(0.98, 0.52, 0.14, 0.88),
+		14,
 		2
 	))
-	add_child(_left_dock)
+	root_vb.add_child(hdr_panel)
 
-	var mg := MarginContainer.new()
-	mg.add_theme_constant_override("margin_left", 18)
-	mg.add_theme_constant_override("margin_top", 16)
-	mg.add_theme_constant_override("margin_right", 18)
-	mg.add_theme_constant_override("margin_bottom", 14)
-	_left_dock.add_child(mg)
+	var hdr_mg := MarginContainer.new()
+	hdr_mg.add_theme_constant_override("margin_left", 20)
+	hdr_mg.add_theme_constant_override("margin_top", 12)
+	hdr_mg.add_theme_constant_override("margin_right", 18)
+	hdr_mg.add_theme_constant_override("margin_bottom", 12)
+	hdr_panel.add_child(hdr_mg)
 
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	mg.add_child(vb)
+	var hdr_hb := HBoxContainer.new()
+	hdr_hb.add_theme_constant_override("separation", 14)
+	hdr_mg.add_child(hdr_hb)
 
-	# Title Header + Version Pill
-	var brand_row := HBoxContainer.new()
-	brand_row.add_theme_constant_override("separation", 8)
-	vb.add_child(brand_row)
+	var brand_vb := VBoxContainer.new()
+	brand_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brand_vb.add_theme_constant_override("separation", 2)
+	hdr_hb.add_child(brand_vb)
+
+	var title_line := HBoxContainer.new()
+	title_line.add_theme_constant_override("separation", 12)
+	brand_vb.add_child(title_line)
 
 	var lbl_logo := Label.new()
-	lbl_logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_logo.text = "ASPHALT OUTLAW"
-	lbl_logo.add_theme_font_size_override("font_size", 28)
+	lbl_logo.add_theme_font_size_override("font_size", 30)
 	lbl_logo.add_theme_color_override("font_color", Color(0.98, 0.54, 0.14))
 	lbl_logo.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
 	lbl_logo.add_theme_constant_override("outline_size", 4)
-	brand_row.add_child(lbl_logo)
+	title_line.add_child(lbl_logo)
 
 	_lbl_ver_pill = Label.new()
 	_lbl_ver_pill.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_lbl_ver_pill.text = "v%s" % GameConfig.app_version
-	_lbl_ver_pill.add_theme_font_size_override("font_size", 13)
-	_lbl_ver_pill.add_theme_color_override("font_color", Color(0.66, 0.80, 0.94))
-	brand_row.add_child(_lbl_ver_pill)
+	_lbl_ver_pill.add_theme_font_size_override("font_size", 14)
+	_lbl_ver_pill.add_theme_color_override("font_color", Color(0.66, 0.82, 0.96))
+	title_line.add_child(_lbl_ver_pill)
 
 	_lbl_brand_sub = Label.new()
 	_lbl_brand_sub.text = Loc.t("title_subtitle")
 	_lbl_brand_sub.add_theme_font_size_override("font_size", 13)
-	_lbl_brand_sub.add_theme_color_override("font_color", Color(0.76, 0.84, 0.94))
-	vb.add_child(_lbl_brand_sub)
+	_lbl_brand_sub.add_theme_color_override("font_color", Color(0.76, 0.85, 0.95))
+	brand_vb.add_child(_lbl_brand_sub)
 
-	# Active Profile Mini-Card
+	_btn_lang = Button.new()
+	_btn_lang.custom_minimum_size = Vector2(132, 44)
+	_btn_lang.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_btn_lang.focus_mode = Control.FOCUS_NONE
+	_btn_lang.add_theme_font_size_override("font_size", 15)
+	var util_sb: StyleBoxFlat = _make_style(Color(0.09, 0.14, 0.24, 0.95), Color(0.36, 0.52, 0.72, 0.80), 10, 2)
+	_btn_lang.add_theme_stylebox_override("normal", util_sb)
+	_btn_lang.add_theme_stylebox_override("hover", util_sb)
+	_btn_lang.add_theme_stylebox_override("pressed", util_sb)
+	_btn_lang.pressed.connect(func(): emit_signal("language_toggled"))
+	hdr_hb.add_child(_btn_lang)
+
+	_btn_update = Button.new()
+	_btn_update.custom_minimum_size = Vector2(142, 44)
+	_btn_update.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_btn_update.focus_mode = Control.FOCUS_NONE
+	_btn_update.add_theme_font_size_override("font_size", 15)
+	_btn_update.add_theme_stylebox_override("normal", util_sb)
+	_btn_update.add_theme_stylebox_override("hover", util_sb)
+	_btn_update.add_theme_stylebox_override("pressed", util_sb)
+	_btn_update.pressed.connect(func(): emit_signal("check_update_requested"))
+	hdr_hb.add_child(_btn_update)
+
+	# --- B. CENTER FULL-SCREEN 2-COLUMN BODY ---
+	var body_hb := HBoxContainer.new()
+	body_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_hb.add_theme_constant_override("separation", 18)
+	root_vb.add_child(body_hb)
+
+	# LEFT COLUMN (~54%): Driver Profile Card + Campaign Progress + 2x2 Career Tiles
+	var left_col := VBoxContainer.new()
+	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_col.size_flags_stretch_ratio = 1.15
+	left_col.add_theme_constant_override("separation", 14)
+	body_hb.add_child(left_col)
+
 	var prof_card := PanelContainer.new()
 	prof_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prof_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	prof_card.size_flags_stretch_ratio = 1.05
 	prof_card.add_theme_stylebox_override("panel", _make_style(
-		Color(0.07, 0.11, 0.20, 0.94),
-		Color(0.28, 0.44, 0.64, 0.78),
-		12,
+		Color(0.06, 0.10, 0.18, 0.96),
+		Color(0.28, 0.50, 0.76, 0.86),
+		14,
 		2
 	))
-	vb.add_child(prof_card)
+	left_col.add_child(prof_card)
 
 	var pmg := MarginContainer.new()
-	pmg.add_theme_constant_override("margin_left", 12)
-	pmg.add_theme_constant_override("margin_top", 10)
-	pmg.add_theme_constant_override("margin_right", 12)
-	pmg.add_theme_constant_override("margin_bottom", 10)
+	pmg.add_theme_constant_override("margin_left", 20)
+	pmg.add_theme_constant_override("margin_top", 16)
+	pmg.add_theme_constant_override("margin_right", 20)
+	pmg.add_theme_constant_override("margin_bottom", 16)
 	prof_card.add_child(pmg)
 
+	var pvb := VBoxContainer.new()
+	pvb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pvb.add_theme_constant_override("separation", 12)
+	pmg.add_child(pvb)
+
 	var phb := HBoxContainer.new()
-	phb.add_theme_constant_override("separation", 12)
-	pmg.add_child(phb)
+	phb.add_theme_constant_override("separation", 16)
+	pvb.add_child(phb)
 
 	_avatar_badge = PanelContainer.new()
-	_avatar_badge.custom_minimum_size = Vector2(54, 54)
+	_avatar_badge.custom_minimum_size = Vector2(72, 72)
 	_avatar_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	phb.add_child(_avatar_badge)
 
@@ -232,133 +321,224 @@ func _build_title_dock() -> void:
 	_lbl_avatar_char.text = "O"
 	_lbl_avatar_char.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_avatar_char.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_lbl_avatar_char.add_theme_font_size_override("font_size", 26)
+	_lbl_avatar_char.add_theme_font_size_override("font_size", 34)
 	_lbl_avatar_char.add_theme_color_override("font_color", Color(1.0, 0.99, 0.96))
 	_avatar_badge.add_child(_lbl_avatar_char)
 
 	var pinfo := VBoxContainer.new()
 	pinfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pinfo.add_theme_constant_override("separation", 2)
+	pinfo.add_theme_constant_override("separation", 4)
 	phb.add_child(pinfo)
 
 	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 6)
+	name_row.add_theme_constant_override("separation", 10)
 	pinfo.add_child(name_row)
 
 	_lbl_prof_name = Label.new()
 	_lbl_prof_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_prof_name.clip_text = true
 	_lbl_prof_name.text = "OUTLAW"
-	_lbl_prof_name.add_theme_font_size_override("font_size", 18)
+	_lbl_prof_name.add_theme_font_size_override("font_size", 24)
 	_lbl_prof_name.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
 	name_row.add_child(_lbl_prof_name)
 
 	_lbl_prof_slot = Label.new()
 	_lbl_prof_slot.text = "SLOT 1"
-	_lbl_prof_slot.add_theme_font_size_override("font_size", 12)
+	_lbl_prof_slot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lbl_prof_slot.add_theme_font_size_override("font_size", 15)
 	_lbl_prof_slot.add_theme_color_override("font_color", Color(0.98, 0.80, 0.24))
 	name_row.add_child(_lbl_prof_slot)
 
 	_lbl_prof_rank = Label.new()
 	_lbl_prof_rank.text = ""
-	_lbl_prof_rank.add_theme_font_size_override("font_size", 12)
+	_lbl_prof_rank.add_theme_font_size_override("font_size", 15)
 	_lbl_prof_rank.add_theme_color_override("font_color", Color(0.28, 0.90, 1.0))
 	pinfo.add_child(_lbl_prof_rank)
 
-	_lbl_prof_meta = Label.new()
-	_lbl_prof_meta.text = ""
-	_lbl_prof_meta.add_theme_font_size_override("font_size", 12)
-	_lbl_prof_meta.add_theme_color_override("font_color", Color(0.80, 0.86, 0.94))
-	pinfo.add_child(_lbl_prof_meta)
-
 	_lbl_prof_cash = Label.new()
 	_lbl_prof_cash.text = ""
-	_lbl_prof_cash.add_theme_font_size_override("font_size", 13)
+	_lbl_prof_cash.add_theme_font_size_override("font_size", 18)
 	_lbl_prof_cash.add_theme_color_override("font_color", Color(0.28, 0.96, 0.56))
 	pinfo.add_child(_lbl_prof_cash)
 
-	# 1. Primary Button: CONTINUE STORY / DRIVE
-	_btn_continue = Button.new()
-	_btn_continue.custom_minimum_size = Vector2(0, 62)
-	_btn_continue.focus_mode = Control.FOCUS_NONE
-	_btn_continue.add_theme_font_size_override("font_size", 21)
-	_btn_continue.add_theme_color_override("font_color", Color(1.0, 0.99, 0.96))
-	var cont_sb: StyleBoxFlat = _make_style(Color(0.90, 0.36, 0.08, 0.96), Color(1.0, 0.80, 0.38, 0.98), 14, 2)
-	_btn_continue.add_theme_stylebox_override("normal", cont_sb)
-	_btn_continue.add_theme_stylebox_override("hover", cont_sb)
-	_btn_continue.add_theme_stylebox_override("pressed", cont_sb)
-	_btn_continue.pressed.connect(func(): emit_signal("continue_requested"))
-	vb.add_child(_btn_continue)
+	_lbl_active_car = Label.new()
+	_lbl_active_car.text = ""
+	_lbl_active_car.clip_text = true
+	_lbl_active_car.add_theme_font_size_override("font_size", 15)
+	_lbl_active_car.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62))
+	pvb.add_child(_lbl_active_car)
+
+	var turf_vb := VBoxContainer.new()
+	turf_vb.add_theme_constant_override("separation", 6)
+	pvb.add_child(turf_vb)
+
+	_lbl_turf_summary = Label.new()
+	_lbl_turf_summary.text = ""
+	_lbl_turf_summary.add_theme_font_size_override("font_size", 14)
+	_lbl_turf_summary.add_theme_color_override("font_color", Color(0.84, 0.90, 0.98))
+	turf_vb.add_child(_lbl_turf_summary)
+
+	_turf_bar = ProgressBar.new()
+	_turf_bar.custom_minimum_size = Vector2(0, 18)
+	_turf_bar.min_value = 0.0
+	_turf_bar.max_value = 48.0
+	_turf_bar.value = 0.0
+	_turf_bar.show_percentage = false
+	_turf_bar.add_theme_stylebox_override("background", _make_style(Color(0.09, 0.13, 0.22, 0.96), Color(0.32, 0.44, 0.60, 0.72), 8, 1))
+	_turf_bar.add_theme_stylebox_override("fill", _make_style(Color(0.96, 0.54, 0.14, 0.98), Color(1.0, 0.84, 0.42, 0.94), 8, 1))
+	turf_vb.add_child(_turf_bar)
+
+	# 2x2 Career Highlights Grid on Left Column
+	var home_grid := GridContainer.new()
+	home_grid.columns = 2
+	home_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	home_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	home_grid.size_flags_stretch_ratio = 0.95
+	home_grid.add_theme_constant_override("h_separation", 12)
+	home_grid.add_theme_constant_override("v_separation", 12)
+	left_col.add_child(home_grid)
+
+	var home_keys: Array[String] = ["playtime", "distance", "top_speed", "garage"]
+	_home_stat_labels.clear()
+	for hk: String in home_keys:
+		var hcard := PanelContainer.new()
+		hcard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hcard.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		hcard.add_theme_stylebox_override("panel", _make_style(
+			Color(0.06, 0.10, 0.18, 0.94),
+			Color(0.24, 0.38, 0.56, 0.76),
+			12,
+			2
+		))
+		home_grid.add_child(hcard)
+
+		var hmg := MarginContainer.new()
+		hmg.add_theme_constant_override("margin_left", 16)
+		hmg.add_theme_constant_override("margin_top", 12)
+		hmg.add_theme_constant_override("margin_right", 16)
+		hmg.add_theme_constant_override("margin_bottom", 12)
+		hcard.add_child(hmg)
+
+		var hvb := VBoxContainer.new()
+		hvb.alignment = BoxContainer.ALIGNMENT_CENTER
+		hvb.add_theme_constant_override("separation", 4)
+		hmg.add_child(hvb)
+
+		var lk := Label.new()
+		lk.add_theme_font_size_override("font_size", 13)
+		lk.add_theme_color_override("font_color", Color(0.64, 0.78, 0.92))
+		hvb.add_child(lk)
+
+		var lv := Label.new()
+		lv.add_theme_font_size_override("font_size", 21)
+		lv.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
+		hvb.add_child(lv)
+		_home_stat_labels[hk] = {"key": lk, "val": lv}
+
+	# RIGHT COLUMN (~46%): Full-Height Action Deck
+	var right_panel := PanelContainer.new()
+	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_panel.size_flags_stretch_ratio = 0.92
+	right_panel.add_theme_stylebox_override("panel", _make_style(
+		Color(0.05, 0.09, 0.16, 0.96),
+		Color(0.98, 0.52, 0.14, 0.80),
+		14,
+		2
+	))
+	body_hb.add_child(right_panel)
+
+	var rmg := MarginContainer.new()
+	rmg.add_theme_constant_override("margin_left", 22)
+	rmg.add_theme_constant_override("margin_top", 18)
+	rmg.add_theme_constant_override("margin_right", 22)
+	rmg.add_theme_constant_override("margin_bottom", 18)
+	right_panel.add_child(rmg)
+
+	var rvb := VBoxContainer.new()
+	rvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rvb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rvb.alignment = BoxContainer.ALIGNMENT_CENTER
+	rvb.add_theme_constant_override("separation", 12)
+	rmg.add_child(rvb)
+
+	_lbl_ready_tag = Label.new()
+	_lbl_ready_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_ready_tag.add_theme_font_size_override("font_size", 14)
+	_lbl_ready_tag.add_theme_color_override("font_color", Color(0.98, 0.74, 0.24))
+	rvb.add_child(_lbl_ready_tag)
 
 	_lbl_continue_sub = Label.new()
 	_lbl_continue_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_continue_sub.clip_text = true
-	_lbl_continue_sub.add_theme_font_size_override("font_size", 12)
-	_lbl_continue_sub.add_theme_color_override("font_color", Color(0.86, 0.92, 0.98))
-	vb.add_child(_lbl_continue_sub)
+	_lbl_continue_sub.add_theme_font_size_override("font_size", 15)
+	_lbl_continue_sub.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
+	rvb.add_child(_lbl_continue_sub)
 
-	# 2. Secondary Button: GARAGE
+	# 1. Hero Button: CONTINUE STORY >>
+	_btn_continue = Button.new()
+	_btn_continue.custom_minimum_size = Vector2(0, 82)
+	_btn_continue.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_btn_continue.focus_mode = Control.FOCUS_NONE
+	_btn_continue.add_theme_font_size_override("font_size", 25)
+	_btn_continue.add_theme_color_override("font_color", Color(1.0, 0.99, 0.96))
+	var cont_sb: StyleBoxFlat = _make_style(Color(0.90, 0.36, 0.08, 0.98), Color(1.0, 0.82, 0.40, 0.98), 14, 3)
+	_btn_continue.add_theme_stylebox_override("normal", cont_sb)
+	_btn_continue.add_theme_stylebox_override("hover", cont_sb)
+	_btn_continue.add_theme_stylebox_override("pressed", cont_sb)
+	_btn_continue.pressed.connect(func(): emit_signal("continue_requested"))
+	rvb.add_child(_btn_continue)
+
+	# 2. Secondary Button: OPEN GARAGE & TUNING
 	_btn_garage = Button.new()
-	_btn_garage.custom_minimum_size = Vector2(0, 50)
+	_btn_garage.custom_minimum_size = Vector2(0, 62)
+	_btn_garage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_btn_garage.focus_mode = Control.FOCUS_NONE
-	_btn_garage.add_theme_font_size_override("font_size", 18)
-	var gar_sb: StyleBoxFlat = _make_style(Color(0.08, 0.34, 0.62, 0.94), Color(0.36, 0.82, 1.0, 0.92), 12, 2)
+	_btn_garage.add_theme_font_size_override("font_size", 20)
+	var gar_sb: StyleBoxFlat = _make_style(Color(0.08, 0.36, 0.66, 0.96), Color(0.36, 0.84, 1.0, 0.94), 12, 2)
 	_btn_garage.add_theme_stylebox_override("normal", gar_sb)
 	_btn_garage.add_theme_stylebox_override("hover", gar_sb)
 	_btn_garage.add_theme_stylebox_override("pressed", gar_sb)
 	_btn_garage.pressed.connect(func(): emit_signal("open_garage_requested"))
-	vb.add_child(_btn_garage)
+	rvb.add_child(_btn_garage)
 
 	# 3. Third Button: PROFILE & 3 SAVE SLOTS
 	_btn_profile_slots = Button.new()
-	_btn_profile_slots.custom_minimum_size = Vector2(0, 48)
+	_btn_profile_slots.custom_minimum_size = Vector2(0, 58)
+	_btn_profile_slots.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_btn_profile_slots.focus_mode = Control.FOCUS_NONE
-	_btn_profile_slots.add_theme_font_size_override("font_size", 17)
-	var prof_sb: StyleBoxFlat = _make_style(Color(0.10, 0.20, 0.34, 0.94), Color(0.46, 0.72, 0.96, 0.84), 12, 2)
+	_btn_profile_slots.add_theme_font_size_override("font_size", 19)
+	var prof_sb: StyleBoxFlat = _make_style(Color(0.10, 0.22, 0.36, 0.96), Color(0.46, 0.74, 0.98, 0.88), 12, 2)
 	_btn_profile_slots.add_theme_stylebox_override("normal", prof_sb)
 	_btn_profile_slots.add_theme_stylebox_override("hover", prof_sb)
 	_btn_profile_slots.add_theme_stylebox_override("pressed", prof_sb)
 	_btn_profile_slots.pressed.connect(func(): open_profile_modal(0))
-	vb.add_child(_btn_profile_slots)
+	rvb.add_child(_btn_profile_slots)
 
-	# 4. Auto-Drive (Quick Resume) Toggle Button
+	# 4. Auto-Drive (Quick Resume) Toggle
 	_btn_quick_resume = Button.new()
-	_btn_quick_resume.custom_minimum_size = Vector2(0, 42)
+	_btn_quick_resume.custom_minimum_size = Vector2(0, 50)
 	_btn_quick_resume.focus_mode = Control.FOCUS_NONE
-	_btn_quick_resume.add_theme_font_size_override("font_size", 14)
+	_btn_quick_resume.add_theme_font_size_override("font_size", 16)
 	_btn_quick_resume.pressed.connect(_on_toggle_quick_resume)
-	vb.add_child(_btn_quick_resume)
+	rvb.add_child(_btn_quick_resume)
 
-	# 5. Bottom Utility Row: LANG + UPDATE
-	var util_row := HBoxContainer.new()
-	util_row.add_theme_constant_override("separation", 10)
-	vb.add_child(util_row)
-
-	_btn_lang = Button.new()
-	_btn_lang.custom_minimum_size = Vector2(0, 42)
-	_btn_lang.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn_lang.focus_mode = Control.FOCUS_NONE
-	_btn_lang.add_theme_font_size_override("font_size", 14)
-	_btn_lang.pressed.connect(func(): emit_signal("language_toggled"))
-	util_row.add_child(_btn_lang)
-
-	_btn_update = Button.new()
-	_btn_update.custom_minimum_size = Vector2(0, 42)
-	_btn_update.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn_update.focus_mode = Control.FOCUS_NONE
-	_btn_update.add_theme_font_size_override("font_size", 14)
-	_btn_update.pressed.connect(func(): emit_signal("check_update_requested"))
-	util_row.add_child(_btn_update)
-
-	var sp := Control.new()
-	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(sp)
+	# --- C. FULL-WIDTH BOTTOM FOOTER ---
+	var foot_hb := HBoxContainer.new()
+	foot_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.add_child(foot_hb)
 
 	_lbl_credit_bottom = Label.new()
-	_lbl_credit_bottom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_credit_bottom.add_theme_font_size_override("font_size", 12)
-	_lbl_credit_bottom.add_theme_color_override("font_color", Color(0.62, 0.72, 0.84, 0.85))
-	vb.add_child(_lbl_credit_bottom)
+	_lbl_credit_bottom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_credit_bottom.add_theme_font_size_override("font_size", 13)
+	_lbl_credit_bottom.add_theme_color_override("font_color", Color(0.62, 0.72, 0.84, 0.90))
+	foot_hb.add_child(_lbl_credit_bottom)
+
+	_lbl_saved_bottom = Label.new()
+	_lbl_saved_bottom.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lbl_saved_bottom.add_theme_font_size_override("font_size", 13)
+	_lbl_saved_bottom.add_theme_color_override("font_color", Color(0.66, 0.80, 0.92, 0.90))
+	foot_hb.add_child(_lbl_saved_bottom)
 
 
 # ==============================================================================
@@ -373,7 +553,7 @@ func _build_profile_modal() -> void:
 	_profile_overlay.offset_top = 0.0
 	_profile_overlay.offset_right = 0.0
 	_profile_overlay.offset_bottom = 0.0
-	_profile_overlay.color = Color(0.02, 0.03, 0.06, 0.82)
+	_profile_overlay.color = Color(0.02, 0.03, 0.06, 0.84)
 	_profile_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_profile_overlay)
 
@@ -384,8 +564,8 @@ func _build_profile_modal() -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(780, 520)
 	panel.add_theme_stylebox_override("panel", _make_style(
-		Color(0.05, 0.08, 0.14, 0.97),
-		Color(0.98, 0.54, 0.16, 0.92),
+		Color(0.05, 0.08, 0.14, 0.98),
+		Color(0.98, 0.54, 0.16, 0.94),
 		16,
 		2
 	))
@@ -807,25 +987,32 @@ func refresh_all() -> void:
 	_lbl_ver_pill.text = "v%s" % GameConfig.app_version
 	_lbl_brand_sub.text = Loc.t("title_subtitle")
 
-	# Active Profile Card
+	# Active Profile & Campaign Card
 	var av_cols: Array[Color] = GameData.get_avatar_colors()
 	var av_col: Color = av_cols[posmod(GameData.avatar_color_idx, av_cols.size())]
-	_avatar_badge.add_theme_stylebox_override("panel", _make_style(av_col, Color(1.0, 0.98, 0.92, 0.92), 12, 2))
+	_avatar_badge.add_theme_stylebox_override("panel", _make_style(av_col, Color(1.0, 0.98, 0.92, 0.94), 14, 2))
 	var pname: String = GameData.player_name
 	_lbl_avatar_char.text = pname.substr(0, 1).to_upper() if pname.length() > 0 else "O"
 	_lbl_prof_name.text = pname
 	_lbl_prof_slot.text = "%s %d" % [Loc.t("slot_word"), GameData.active_slot]
 	_lbl_prof_rank.text = Loc.t(GameData.get_player_rank_key())
+	_lbl_prof_cash.text = "LVL %d  |  RM %s" % [GameData.get_level(), _format_int(GameData.cash)]
+
+	var active_car_info: Dictionary = CarDatabase.get_car_by_id(GameData.selected_car_id)
+	_lbl_active_car.text = Loc.t("title_active_car") % str(active_car_info.get("name", GameData.selected_car_id))
 
 	var ch_num: int = GameData.get_story_chapter()
 	var conq_z: int = GameData.get_total_conquered_zones()
+	var turf_pct_48: int = int(round((float(conq_z) / 48.0) * 100.0))
 	var pt_txt: String = GameData.format_playtime(GameData.total_playtime_sec)
-	_lbl_prof_meta.text = "%s %02d  |  %d/48 %s  |  %s" % [
-		Loc.t("slot_ch_short"), ch_num, conq_z, Loc.t("slot_zones_short"), pt_txt
+	_lbl_turf_summary.text = "%s %02d/12  |  %d/48 %s (%d%%)  |  %d/12 Boss" % [
+		Loc.t("slot_ch_short"), ch_num, conq_z, Loc.t("slot_zones_short"), turf_pct_48, GameData.story_defeated_bosses.size()
 	]
-	_lbl_prof_cash.text = "LVL %d  |  RM %s" % [GameData.get_level(), _format_int(GameData.cash)]
+	if _turf_bar != null:
+		_turf_bar.value = float(conq_z)
 
-	# Primary Action Buttons
+	# Right Action Deck
+	_lbl_ready_tag.text = Loc.t("title_ready_tag")
 	_btn_continue.text = Loc.t("title_btn_continue")
 	if GameData.has_last_world_pos and GameData.last_world_zone != "":
 		_lbl_continue_sub.text = Loc.t("title_resume_zone") % GameData.last_world_zone
@@ -838,8 +1025,8 @@ func refresh_all() -> void:
 	var qr_on: bool = GameData.is_quick_resume_enabled()
 	_btn_quick_resume.text = Loc.t("set_quick_resume_on") if qr_on else Loc.t("set_quick_resume_off")
 	var qr_sb: StyleBoxFlat = _make_style(
-		Color(0.08, 0.40, 0.24, 0.94) if qr_on else Color(0.10, 0.14, 0.22, 0.92),
-		Color(0.32, 0.98, 0.56, 0.92) if qr_on else Color(0.38, 0.48, 0.62, 0.72),
+		Color(0.08, 0.40, 0.24, 0.96) if qr_on else Color(0.10, 0.14, 0.22, 0.94),
+		Color(0.32, 0.98, 0.56, 0.94) if qr_on else Color(0.38, 0.48, 0.62, 0.78),
 		10,
 		2
 	)
@@ -850,7 +1037,36 @@ func refresh_all() -> void:
 	_btn_lang.text = Loc.t("lang_btn")
 	if not _btn_update.disabled:
 		_btn_update.text = Loc.t("upd_btn_check")
-	_lbl_credit_bottom.text = Loc.t("title_credit_line") % GameConfig.CREATOR_NAME
+
+	_lbl_credit_bottom.text = Loc.t("title_credit_full") % GameConfig.CREATOR_NAME
+	if GameData.last_saved_at != "":
+		_lbl_saved_bottom.text = Loc.t("title_last_saved") % GameData.last_saved_at
+	else:
+		_lbl_saved_bottom.text = "%s %d" % [Loc.t("slot_word"), GameData.active_slot]
+
+	# Shared Career Stats (Home 2x2 Grid + Profile Modal 2x3 Grid)
+	var stat_map: Dictionary = {
+		"playtime": [Loc.t("career_playtime"), pt_txt],
+		"distance": [Loc.t("career_distance"), "%.1f KM" % GameData.total_km_driven],
+		"top_speed": [Loc.t("career_top_speed"), "%d KM/H" % int(round(GameData.top_speed_kmh))],
+		"story": [Loc.t("career_story"), "%s %02d/12  |  %d/12 Boss" % [Loc.t("slot_ch_short"), ch_num, GameData.story_defeated_bosses.size()]],
+		"turf": [Loc.t("career_turf"), "%d / 48 %s" % [conq_z, Loc.t("slot_zones_short")]],
+		"garage": [Loc.t("career_garage"), "%d/16 %s  |  %d/40 %s" % [
+			GameData.owned_cars.size(), Loc.t("slot_cars_short"), GameData.collected_crates.size(), Loc.t("slot_crates_short")
+		]]
+	}
+
+	var home_order: Array[String] = ["playtime", "distance", "top_speed", "garage"]
+	for hk: String in home_order:
+		if _home_stat_labels.has(hk) and stat_map.has(hk):
+			var hpair: Dictionary = _home_stat_labels[hk]
+			var harr: Array = stat_map[hk]
+			var hlk: Label = hpair.get("key") as Label
+			var hlv: Label = hpair.get("val") as Label
+			if hlk != null and harr.size() >= 1:
+				hlk.text = str(harr[0])
+			if hlv != null and harr.size() >= 2:
+				hlv.text = str(harr[1])
 
 	# Modal Texts & Career Stats
 	_lbl_modal_title.text = Loc.t("prof_modal_title")
@@ -864,16 +1080,6 @@ func refresh_all() -> void:
 	_lbl_career_hdr.text = Loc.t("prof_career_header")
 	_refresh_avatar_swatches()
 
-	var stat_map: Dictionary = {
-		"playtime": [Loc.t("career_playtime"), pt_txt],
-		"distance": [Loc.t("career_distance"), "%.1f KM" % GameData.total_km_driven],
-		"top_speed": [Loc.t("career_top_speed"), "%d KM/H" % int(round(GameData.top_speed_kmh))],
-		"story": [Loc.t("career_story"), "%s %02d/12  |  %d/12 Boss" % [Loc.t("slot_ch_short"), ch_num, GameData.story_defeated_bosses.size()]],
-		"turf": [Loc.t("career_turf"), "%d / 48 %s" % [conq_z, Loc.t("slot_zones_short")]],
-		"garage": [Loc.t("career_garage"), "%d/16 %s  |  %d/40 %s" % [
-			GameData.owned_cars.size(), Loc.t("slot_cars_short"), GameData.collected_crates.size(), Loc.t("slot_crates_short")
-		]]
-	}
 	var stat_order: Array[String] = ["playtime", "distance", "top_speed", "story", "turf", "garage"]
 	for sk: String in stat_order:
 		if _career_val_labels.has(sk) and stat_map.has(sk):

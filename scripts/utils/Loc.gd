@@ -744,7 +744,12 @@ const DICT_EN: Dictionary = {
 	"slot_loaded_toast": "Loaded Slot %d — %s",
 	"slot_created_toast": "Started new career in Slot %d!",
 	"slot_deleted_toast": "Slot %d cleared!",
-	"slot_confirm_toast": "Tap again within 3.5s to confirm clearing this slot."
+	"slot_confirm_toast": "Tap again within 3.5s to confirm clearing this slot.",
+	# Phase P1b-2: Full-Screen Main Menu Extras
+	"title_active_car": "ACTIVE RIDE: %s",
+	"title_ready_tag": "READY TO HIT THE STREETS",
+	"title_last_saved": "Last Saved: %s",
+	"title_credit_full": "Asphalt Outlaw  |  Created by %s"
 }
 
 const DICT_MS: Dictionary = {
@@ -1485,7 +1490,12 @@ const DICT_MS: Dictionary = {
 	"slot_loaded_toast": "Slot %d dimuatkan — %s",
 	"slot_created_toast": "Kerjaya baharu dimulakan dalam Slot %d!",
 	"slot_deleted_toast": "Slot %d telah dikosongkan!",
-	"slot_confirm_toast": "Tekan sekali lagi dalam 3.5 saat untuk sahkan padam slot."
+	"slot_confirm_toast": "Tekan sekali lagi dalam 3.5 saat untuk sahkan padam slot.",
+	# Fasa P1b-2: Tambahan Menu Utama Skrin Penuh
+	"title_active_car": "KENDERAAN AKTIF: %s",
+	"title_ready_tag": "SEDIA TURUN KE JALAN RAYA",
+	"title_last_saved": "Terakhir Disimpan: %s",
+	"title_credit_full": "Asphalt Outlaw  |  Karya %s"
 }
 
 
