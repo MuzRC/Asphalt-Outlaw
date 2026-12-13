@@ -5,6 +5,7 @@ const Loc = preload("res://scripts/utils/Loc.gd")
 signal data_changed
 signal cash_changed(new_cash: int, delta_amount: int)
 signal language_changed(new_lang: String)
+signal story_changed
 
 const SAVE_FILE_PATH: String = "user://save_data.json"
 # Patch 6.25 one-time reset for pre-schema-2 saves.
@@ -14,6 +15,7 @@ const SAVE_SCHEMA_VERSION: int = 2
 # Patch 6.42b: Progressive LVL 1..25 Curve (3x XP, MAX = 308,700 XP)
 const MAX_LEVEL: int = 25
 const MAX_XP: int = 308700
+const STORY_MAX_CHAPTER: int = 12
 
 var _level_xp_thresholds: Array[int] = [
 	0,
@@ -61,6 +63,12 @@ var car_customs: Dictionary = {} # car_id -> {paint_idx, finish_idx, vinyl_idx, 
 var car_healths: Dictionary = {} # car_id -> float (0.0..100.0) persisted across Garage & restarts
 var collected_crates: Array[String] = []
 var missions_completed: int = 0
+# Phase S1a: 72-Hour Storyline & 48-Zone Turf Control (backwards-compatible in Schema v2)
+var story_chapter: int = 1
+var story_completed_missions: Array[String] = []
+var story_defeated_bosses: Array[String] = []
+var turf_zones: Dictionary = {} # zone_id (e.g. "S4") -> int (0..100)
+var story_completed_campaign: bool = false
 
 # Hidden Dev Mode session-only cheat flags (not saved to save_data.json)
 var dev_mode_unlocked: bool = false
@@ -106,6 +114,11 @@ func _reset_to_fresh_save() -> void:
 	car_healths.clear()
 	collected_crates.clear()
 	missions_completed = 0
+	story_chapter = 1
+	story_completed_missions.clear()
+	story_defeated_bosses.clear()
+	turf_zones.clear()
+	story_completed_campaign = false
 	get_car_custom(CarDatabase.DEFAULT_CAR_ID)
 	car_healths[CarDatabase.DEFAULT_CAR_ID] = 100.0
 
@@ -455,6 +468,165 @@ func record_mission_complete(reward_cash: int, reward_xp: int) -> void:
 	emit_signal("data_changed")
 
 
+# ==============================================================================
+# PHASE S1a — 12-CHAPTER STORYLINE & 48-ZONE TURF CONTROL HELPERS (SCHEMA v2)
+# ==============================================================================
+func get_story_chapter() -> int:
+	return clampi(story_chapter, 1, STORY_MAX_CHAPTER)
+
+
+func is_story_mission_done(mission_id: String) -> bool:
+	return story_completed_missions.has(mission_id)
+
+
+func is_boss_defeated(boss_id: String) -> bool:
+	return story_defeated_bosses.has(boss_id)
+
+
+func get_zone_turf(zone_id: String) -> int:
+	var key: String = zone_id.strip_edges().to_upper()
+	if not turf_zones.has(key):
+		return 0
+	return clampi(int(turf_zones[key]), 0, 100)
+
+
+func is_zone_conquered(zone_id: String) -> bool:
+	return get_zone_turf(zone_id) >= 100
+
+
+func add_zone_turf(zone_id: String, delta_pct: int, persist: bool = true) -> int:
+	var key: String = zone_id.strip_edges().to_upper()
+	if key == "":
+		return 0
+	var cur: int = get_zone_turf(key)
+	var nxt: int = clampi(cur + delta_pct, 0, 100)
+	turf_zones[key] = nxt
+	if persist:
+		save_game()
+	emit_signal("story_changed")
+	emit_signal("data_changed")
+	return nxt
+
+
+func set_zone_turf(zone_id: String, pct: int, persist: bool = true) -> int:
+	var key: String = zone_id.strip_edges().to_upper()
+	if key == "":
+		return 0
+	var clean_pct: int = clampi(pct, 0, 100)
+	turf_zones[key] = clean_pct
+	if persist:
+		save_game()
+	emit_signal("story_changed")
+	emit_signal("data_changed")
+	return clean_pct
+
+
+func get_chapter_turf_summary(zone_ids: Array[String]) -> Dictionary:
+	var total_cnt: int = zone_ids.size()
+	if total_cnt <= 0:
+		var empty_sum: Dictionary = {"conquered": 0, "total": 0, "avg_pct": 100, "ready": true}
+		return empty_sum
+	var conquered: int = 0
+	var sum_pct: int = 0
+	for zid: String in zone_ids:
+		var p: int = get_zone_turf(zid)
+		sum_pct += p
+		if p >= 100:
+			conquered += 1
+	var avg_pct: int = int(round(float(sum_pct) / float(total_cnt)))
+	var res: Dictionary = {
+		"conquered": conquered,
+		"total": total_cnt,
+		"avg_pct": avg_pct,
+		"ready": conquered >= total_cnt
+	}
+	return res
+
+
+func get_total_conquered_zones() -> int:
+	var count: int = 0
+	for k: Variant in turf_zones.keys():
+		if int(turf_zones[k]) >= 100:
+			count += 1
+	return count
+
+
+func complete_story_mission(
+	mission_id: String,
+	reward_cash: int,
+	reward_xp: int,
+	boss_id: String = "",
+	advance_to_chapter: int = 0,
+	mark_campaign_complete: bool = false
+) -> bool:
+	var first_clear: bool = not story_completed_missions.has(mission_id)
+	if first_clear and mission_id != "":
+		story_completed_missions.append(mission_id)
+	if boss_id != "" and not story_defeated_bosses.has(boss_id):
+		story_defeated_bosses.append(boss_id)
+	if advance_to_chapter > story_chapter:
+		story_chapter = clampi(advance_to_chapter, 1, STORY_MAX_CHAPTER)
+	if mark_campaign_complete:
+		story_completed_campaign = true
+
+	missions_completed += 1
+	var grant_cash: int = maxi(reward_cash, 0)
+	var grant_xp: int = maxi(reward_xp, 0)
+	cash += grant_cash
+	if xp < MAX_XP and grant_xp > 0:
+		xp = mini(xp + grant_xp, MAX_XP)
+
+	save_game()
+	if grant_cash > 0:
+		emit_signal("cash_changed", cash, grant_cash)
+	emit_signal("story_changed")
+	emit_signal("data_changed")
+	return first_clear
+
+
+func record_story_rematch_reward(reward_cash: int, reward_xp: int, zone_id: String = "", turf_gain: int = 0) -> void:
+	missions_completed += 1
+	var grant_cash: int = maxi(reward_cash, 0)
+	var grant_xp: int = maxi(reward_xp, 0)
+	cash += grant_cash
+	if xp < MAX_XP and grant_xp > 0:
+		xp = mini(xp + grant_xp, MAX_XP)
+	if zone_id != "" and turf_gain != 0:
+		var key: String = zone_id.strip_edges().to_upper()
+		turf_zones[key] = clampi(get_zone_turf(key) + turf_gain, 0, 100)
+	save_game()
+	if grant_cash > 0:
+		emit_signal("cash_changed", cash, grant_cash)
+	emit_signal("story_changed")
+	emit_signal("data_changed")
+
+
+func dev_advance_story_chapter(chapter_zone_ids: Array[String] = []) -> int:
+	for zid: String in chapter_zone_ids:
+		var key: String = zid.strip_edges().to_upper()
+		if key != "":
+			turf_zones[key] = 100
+	if story_chapter < STORY_MAX_CHAPTER:
+		story_chapter += 1
+	else:
+		story_completed_campaign = true
+	save_game()
+	emit_signal("story_changed")
+	emit_signal("data_changed")
+	return story_chapter
+
+
+func dev_reset_story_only() -> void:
+	story_chapter = 1
+	story_completed_missions.clear()
+	story_defeated_bosses.clear()
+	turf_zones.clear()
+	story_completed_campaign = false
+	save_game()
+	emit_signal("story_changed")
+	emit_signal("data_changed")
+
+
 func get_active_upgrade_ratio() -> float:
 	var c: Dictionary = get_car_custom(selected_car_id)
 	var eng: int = clampi(int(c.get("engine_lvl", 0)), 0, CarDatabase.MAX_UPGRADE_STAGE)
@@ -515,7 +687,12 @@ func save_game() -> void:
 		"car_customs": car_customs,
 		"car_healths": car_healths,
 		"collected_crates": collected_crates,
-		"missions_completed": missions_completed
+		"missions_completed": missions_completed,
+		"story_chapter": story_chapter,
+		"story_completed_missions": story_completed_missions,
+		"story_defeated_bosses": story_defeated_bosses,
+		"turf_zones": turf_zones,
+		"story_completed_campaign": story_completed_campaign
 	}
 	var f: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.WRITE)
 	if f == null:
@@ -611,6 +788,36 @@ func load_save() -> void:
 		var crates_arr: Array = raw_crates as Array
 		for item: Variant in crates_arr:
 			collected_crates.append(str(item))
+
+	story_chapter = clampi(int(data.get("story_chapter", 1)), 1, STORY_MAX_CHAPTER)
+	story_completed_campaign = bool(data.get("story_completed_campaign", false))
+
+	story_completed_missions.clear()
+	var raw_story_done: Variant = data.get("story_completed_missions", [])
+	if typeof(raw_story_done) == TYPE_ARRAY:
+		var sd_arr: Array = raw_story_done as Array
+		for s_item: Variant in sd_arr:
+			var sid: String = str(s_item)
+			if sid != "" and not story_completed_missions.has(sid):
+				story_completed_missions.append(sid)
+
+	story_defeated_bosses.clear()
+	var raw_bosses: Variant = data.get("story_defeated_bosses", [])
+	if typeof(raw_bosses) == TYPE_ARRAY:
+		var b_arr: Array = raw_bosses as Array
+		for b_item: Variant in b_arr:
+			var bid: String = str(b_item)
+			if bid != "" and not story_defeated_bosses.has(bid):
+				story_defeated_bosses.append(bid)
+
+	turf_zones.clear()
+	var raw_turf: Variant = data.get("turf_zones", {})
+	if typeof(raw_turf) == TYPE_DICTIONARY:
+		var t_dict: Dictionary = raw_turf as Dictionary
+		for tk: Variant in t_dict.keys():
+			var z_key: String = str(tk).strip_edges().to_upper()
+			if z_key != "":
+				turf_zones[z_key] = clampi(int(t_dict[tk]), 0, 100)
 
 	if migrated:
 		save_game()

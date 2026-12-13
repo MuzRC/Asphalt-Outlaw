@@ -32,6 +32,12 @@ var _pace_mult: float = 1.0
 var _lane_offset: float = 0.0
 var _is_drag_race: bool = false
 
+# Phase S1a: Storyline Boss AI Support (Dynamic Vehicle Swap & 400+ km/h Boss Speed Scaling)
+var is_boss_racer: bool = false
+var boss_top_speed_mps: float = 0.0
+var boss_accel_mps2: float = 0.0
+var boss_rubberband_mult: float = 1.08
+
 # Patch 6.28b: Spontaneous Highway Cruiser State
 var is_roaming_challenger: bool = false
 var _roam_highway_z: float = -420.0
@@ -64,6 +70,10 @@ var _hit_col: CollisionShape3D
 var _hit_box: BoxShape3D
 var _shadow_mesh: MeshInstance3D
 var _visual_pivot: Node3D
+var _model_holder: Node3D
+var _accent_mat: StandardMaterial3D
+var _under_mat: StandardMaterial3D
+var _under_mesh: MeshInstance3D
 var _accent_bar: MeshInstance3D
 var _head_light_root: Node3D
 var _head_light_mat: StandardMaterial3D
@@ -155,6 +165,10 @@ func setup(
 	_visual_pivot = Node3D.new()
 	add_child(_visual_pivot)
 
+	_model_holder = Node3D.new()
+	_model_holder.name = "ModelHolder"
+	_visual_pivot.add_child(_model_holder)
+
 	_load_racer_visual(model_path, shared_packed_scene)
 	_apply_fitted_dimensions()
 	_build_racer_accents_and_lights()
@@ -208,7 +222,7 @@ func _load_racer_visual(model_path: String, shared_packed_scene: PackedScene) ->
 	if packed_scene != null:
 		var inst: Node3D = packed_scene.instantiate() as Node3D
 		if inst != null:
-			_visual_pivot.add_child(inst)
+			_model_holder.add_child(inst)
 			_fit_custom_racer_model(inst)
 			return
 
@@ -278,7 +292,7 @@ func _build_fallback_racer() -> void:
 	body.position = Vector3(0.0, 0.52, 0.0)
 	body.material_override = bmat
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_visual_pivot.add_child(body)
+	_model_holder.add_child(body)
 
 	var cabin := MeshInstance3D.new()
 	var cmesh := BoxMesh.new()
@@ -287,7 +301,7 @@ func _build_fallback_racer() -> void:
 	cabin.position = Vector3(0.0, 1.02, 0.08)
 	cabin.material_override = bmat
 	cabin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_visual_pivot.add_child(cabin)
+	_model_holder.add_child(cabin)
 
 	_visual_width = target_width
 	_visual_height = 1.40
@@ -297,7 +311,7 @@ func _build_fallback_racer() -> void:
 func _apply_fitted_dimensions() -> void:
 	var col_w: float = clampf(_visual_width, 1.55, 2.35)
 	var col_h: float = clampf(hitbox_height, 1.15, 2.15)
-	var col_l: float = clampf(_visual_length, 3.80, 5.60)
+	var col_l: float = clampf(_visual_length, 3.80, 7.60)
 
 	_body_box.size = Vector3(col_w, col_h, col_l)
 	_body_col.position = Vector3(0.0, col_h * 0.5 + 0.04, 0.0)
@@ -316,32 +330,32 @@ func _apply_fitted_dimensions() -> void:
 
 
 func _build_racer_accents_and_lights() -> void:
-	# Glowing neon underglow & roof racer beacon strip so rivals stand out in night/rain races
-	var neon_mat := StandardMaterial3D.new()
-	neon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	neon_mat.albedo_color = _accent_color
+	# Glowing neon underglow & roof racer beacon strip so rivals & Bosses stand out in night/rain races
+	_accent_mat = StandardMaterial3D.new()
+	_accent_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_accent_mat.albedo_color = _accent_color
 
 	_accent_bar = MeshInstance3D.new()
 	var abox := BoxMesh.new()
 	abox.size = Vector3(_visual_width * 0.72, 0.10, 0.24)
 	_accent_bar.mesh = abox
 	_accent_bar.position = Vector3(0.0, _visual_height + 0.14, 0.05)
-	_accent_bar.material_override = neon_mat
+	_accent_bar.material_override = _accent_mat
 	_accent_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_visual_pivot.add_child(_accent_bar)
 
-	var under_mat := StandardMaterial3D.new()
-	under_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	under_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	under_mat.albedo_color = Color(_accent_color.r, _accent_color.g, _accent_color.b, 0.42)
-	var under_mi := MeshInstance3D.new()
+	_under_mat = StandardMaterial3D.new()
+	_under_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_under_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_under_mat.albedo_color = Color(_accent_color.r, _accent_color.g, _accent_color.b, 0.42)
+	_under_mesh = MeshInstance3D.new()
 	var uplane := PlaneMesh.new()
 	uplane.size = Vector2(_visual_width * 1.18, _visual_length * 0.96)
-	under_mi.mesh = uplane
-	under_mi.position = Vector3(0.0, 0.055, 0.0)
-	under_mi.material_override = under_mat
-	under_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_visual_pivot.add_child(under_mi)
+	_under_mesh.mesh = uplane
+	_under_mesh.position = Vector3(0.0, 0.055, 0.0)
+	_under_mesh.material_override = _under_mat
+	_under_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_visual_pivot.add_child(_under_mesh)
 
 	var lamp_x: float = _visual_width * 0.34
 	var lamp_y: float = clampf(_visual_height * 0.42, 0.54, 0.88)
@@ -384,6 +398,101 @@ func _build_racer_accents_and_lights() -> void:
 		tl.material_override = _brake_light_mat
 		tl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_tail_light_root.add_child(tl)
+
+
+func _refresh_accents_and_lights_geometry() -> void:
+	if _accent_mat != null:
+		_accent_mat.albedo_color = _accent_color
+	if _under_mat != null:
+		_under_mat.albedo_color = Color(_accent_color.r, _accent_color.g, _accent_color.b, 0.46 if is_boss_racer else 0.42)
+	if _accent_bar != null:
+		var abox := BoxMesh.new()
+		abox.size = Vector3(_visual_width * 0.72, 0.10, 0.24)
+		_accent_bar.mesh = abox
+		_accent_bar.position = Vector3(0.0, _visual_height + 0.14, 0.05)
+	if _under_mesh != null:
+		var uplane := PlaneMesh.new()
+		uplane.size = Vector2(_visual_width * 1.18, _visual_length * 0.96)
+		_under_mesh.mesh = uplane
+
+	var lamp_x: float = _visual_width * 0.34
+	var lamp_y: float = clampf(_visual_height * 0.42, 0.54, 0.88)
+	var front_z: float = -(_visual_length * 0.5 + 0.02)
+	var rear_z: float = _visual_length * 0.5 + 0.02
+	var sides: Array[float] = [-1.0, 1.0]
+
+	if _head_light_root != null:
+		var h_children: Array[Node] = _head_light_root.get_children()
+		for i: int in range(mini(h_children.size(), 2)):
+			var hl: MeshInstance3D = h_children[i] as MeshInstance3D
+			if hl != null:
+				var hbox := BoxMesh.new()
+				hbox.size = Vector3(_visual_width * 0.19, 0.11, 0.05)
+				hl.mesh = hbox
+				hl.position = Vector3(sides[i] * lamp_x, lamp_y, front_z)
+
+	if _tail_light_root != null:
+		var t_children: Array[Node] = _tail_light_root.get_children()
+		for i: int in range(mini(t_children.size(), 2)):
+			var tl: MeshInstance3D = t_children[i] as MeshInstance3D
+			if tl != null:
+				var tbox := BoxMesh.new()
+				tbox.size = Vector3(_visual_width * 0.20, 0.10, 0.05)
+				tl.mesh = tbox
+				tl.position = Vector3(sides[i] * lamp_x, lamp_y, rear_z)
+
+
+func reconfigure_vehicle(
+	vehicle_spec: Dictionary,
+	accent_col: Color,
+	display_name: String = "",
+	shared_packed_scene: PackedScene = null
+) -> void:
+	var new_id: String = str(vehicle_spec.get("id", "mitsubishi_galant_1993"))
+	_accent_color = accent_col
+	if display_name != "":
+		racer_name = display_name
+
+	if new_id == vehicle_id and _model_holder != null and _model_holder.get_child_count() > 0:
+		_refresh_accents_and_lights_geometry()
+		return
+
+	vehicle_id = new_id
+	model_yaw_deg = float(vehicle_spec.get("model_yaw_deg", 0.0))
+	target_length = clampf(float(vehicle_spec.get("target_length", 4.45)), 3.6, 7.6)
+	target_width = clampf(float(vehicle_spec.get("target_width", 1.88)), 1.5, 2.5)
+	hitbox_height = clampf(float(vehicle_spec.get("hitbox_height", 1.52)), 1.15, 3.0)
+	var model_path: String = str(vehicle_spec.get("custom_model_path", vehicle_spec.get("model_path", "")))
+
+	if _model_holder != null:
+		for child: Node in _model_holder.get_children():
+			_model_holder.remove_child(child)
+			child.queue_free()
+
+	_load_racer_visual(model_path, shared_packed_scene)
+	_apply_fitted_dimensions()
+	_refresh_accents_and_lights_geometry()
+
+
+func activate_for_boss_race(
+	spawn_pos: Vector3,
+	start_yaw: float,
+	waypoints: Array[Vector2],
+	laps: int,
+	top_speed_kmh: float,
+	accel_mps2: float,
+	lane_off: float = -3.8,
+	is_drag: bool = false,
+	boss_display_name: String = ""
+) -> void:
+	activate_for_race(spawn_pos, start_yaw, waypoints, laps, 2, lane_off, is_drag)
+	is_boss_racer = true
+	_pace_mult = 1.0
+	boss_top_speed_mps = clampf(top_speed_kmh / 3.6, 36.0, 145.0)
+	boss_accel_mps2 = clampf(accel_mps2, 12.0, 52.0)
+	if boss_display_name != "":
+		racer_name = boss_display_name
+	_refresh_accents_and_lights_geometry()
 
 
 func activate_for_race(
@@ -430,6 +539,9 @@ func activate_for_race(
 	if _visual_pivot != null:
 		_visual_pivot.rotation = Vector3.ZERO
 
+	is_boss_racer = false
+	boss_top_speed_mps = 0.0
+	boss_accel_mps2 = 0.0
 	is_roaming_challenger = false
 	is_active = true
 	visible = true
@@ -460,6 +572,9 @@ func activate_highway_roam(
 	finish_time = 0.0
 	_race_elapsed = 0.0
 	launch_locked = false
+	is_boss_racer = false
+	boss_top_speed_mps = 0.0
+	boss_accel_mps2 = 0.0
 	is_roaming_challenger = true
 
 	_roam_dir_x = 1.0 if dir_x >= 0.0 else -1.0
@@ -523,6 +638,9 @@ func set_launch_locked(locked: bool) -> void:
 
 func deactivate() -> void:
 	is_active = false
+	is_boss_racer = false
+	boss_top_speed_mps = 0.0
+	boss_accel_mps2 = 0.0
 	is_roaming_challenger = false
 	launch_locked = false
 	finished = false
@@ -563,6 +681,8 @@ func _on_hit_body_entered(body: Node) -> void:
 
 
 func _get_base_top_speed() -> float:
+	if is_boss_racer and boss_top_speed_mps > 1.0:
+		return boss_top_speed_mps
 	if difficulty == 0:
 		return 34.5 * _pace_mult # ~124 km/h (Amateur / Easy)
 	if difficulty == 1:
@@ -571,6 +691,8 @@ func _get_base_top_speed() -> float:
 
 
 func _get_base_accel() -> float:
+	if is_boss_racer and boss_accel_mps2 > 1.0:
+		return boss_accel_mps2
 	if difficulty == 0:
 		return 11.2 * _pace_mult
 	if difficulty == 1:
@@ -661,23 +783,24 @@ func _physics_process(delta: float) -> void:
 			if _ray_right.is_colliding() and _ray_right.get_collider() != player_car:
 				avoid_steer += 1.05
 
-		var turn_rate: float = 2.6 + float(difficulty) * 0.35
+		var turn_rate: float = (3.65 if is_boss_racer else (2.6 + float(difficulty) * 0.35))
 		var steer_cmd: float = clampf(yaw_err * 2.35 + avoid_steer * 1.35, -1.0, 1.0)
 		_current_yaw += steer_cmd * turn_rate * delta
 
-		# Look-ahead corner braking for realistic hairpins (Touge 2 & S8 Circuit)
+		# Look-ahead corner braking scaled for Touge hairpins & 400+ km/h Boss runs
 		var corner_factor: float = clampf(1.0 - absf(yaw_err) * 0.56, 0.36, 1.0)
+		var look_dist: float = clampf(current_speed * 1.45, 58.0, 145.0) if is_boss_racer else 58.0
 		var next_idx: int = wp_index + 1
 		if next_idx >= _waypoints.size() and current_lap + 1 < total_laps:
 			next_idx = 0
-		if not _is_drag_race and next_idx < _waypoints.size() and dist_wp < 58.0:
+		if not _is_drag_race and next_idx < _waypoints.size() and dist_wp < look_dist:
 			var next_wp: Vector2 = _waypoints[next_idx]
 			var v1: Vector2 = (cur_wp - my_xz).normalized()
 			var v2: Vector2 = (next_wp - cur_wp).normalized()
 			var turn_dot: float = clampf(v1.dot(v2), -1.0, 1.0)
 			if turn_dot < 0.65:
-				var min_c: float = 0.42 if difficulty == 0 else (0.50 if difficulty == 1 else 0.58)
-				var brake_t: float = clampf(1.0 - (dist_wp / 58.0), 0.0, 1.0)
+				var min_c: float = 0.42 if difficulty == 0 else (0.50 if difficulty == 1 else (0.54 if is_boss_racer else 0.58))
+				var brake_t: float = clampf(1.0 - (dist_wp / look_dist), 0.0, 1.0)
 				corner_factor = minf(corner_factor, lerpf(1.0, min_c, brake_t * (0.65 - turn_dot) * 1.15))
 
 		var top_spd: float = _get_base_top_speed()
@@ -698,7 +821,8 @@ func _physics_process(delta: float) -> void:
 		if front_blocked:
 			target_spd = minf(target_spd, 11.0)
 
-		var accel_rate: float = _get_base_accel() if target_spd > current_speed else 34.0
+		var brake_rate: float = 48.0 if is_boss_racer else 34.0
+		var accel_rate: float = _get_base_accel() if target_spd > current_speed else brake_rate
 		current_speed = move_toward(current_speed, target_spd, accel_rate * delta)
 
 		# Anti-stuck recovery
