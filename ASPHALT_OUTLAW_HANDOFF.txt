@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S3b — AKTA 2 · BAB 5 HIGHWAY V8 SIAP)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S3c — BAB 6 CHROME OUTLAWS & AKTA 2 TAMAT)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,21 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa S3b — Akta 2 · Bab 5 (HIGHWAY V8 — Boss Vega, Ford Mustang GT '03):
+[SIAP & DIJANA] Fasa S3c — Akta 2 · Bab 6 (CHROME OUTLAWS — Boss Brick, Plymouth Hemi Cuda | TAMAT AKTA 2):
+  - scripts/story/StoryAct2.gd (AKTA 2 LENGKAP — Bab 4, Bab 5 & Bab 6 = 15 Besar + 9 Kecil = 24 misi):
+    * Tambah 5 Misi Besar berbilang fasa Bab 6 merentasi Pedalaman Timur & Tanah Tinggi Barat Laut (M7, M8, H1, H2):
+      1. ch06_m1_timber_chrome    — Temui Elena + Hemi Cuda (Bukit Balak M7) -> Pecut Malam M7 (+35% M7)
+      2. ch06_m2_sunrise_burnout  — Jalan kaki temui Vex (Gerbang M8) -> Drift 1,050 mata -> Duel 1v1 lwn Chrome Bruiser Mustang GT (+40% M8)
+      3. ch06_m3_alpine_sweep     — Temui Det. Vance (Laluan Alpin H1) -> Sapu 5 peti Hemi -> Lari Polis 3-Bintang (+45% H1)
+      4. ch06_m4_misty_ridge_duel — Temui Elena (Permatang H2) -> Lumba Kabus Tebal 1v1 lwn Knox (Plymouth Hemi Cuda) (+45% H2)
+      5. ch06_m5_chrome_finale    — Jalan kaki temui Vex (Gerbang M7/M8) -> Larian Krom Tengah Malam Rentas Utara -> Lari Polis 3-Bintang (+35% M7)
+    * 3 Misi Kecil Bab 6 (terbuka bebas untuk RM, XP & Turf%):
+      - ch06_s1_sunrise_parts (+35% M8), ch06_s2_alpine_sprint (+35% H1), ch06_s3_misty_drift (+35% H2).
+    * Gabungan misi Bab 6 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Brick (Plymouth Hemi Cuda ~293 km/j) & melangkah ke Akta 3 (Bab 7).
+  - scripts/utils/Loc.gd:
+    * Tambah 44 kunci dwi-bahasa Bab 6 (905 EN == 905 MS, sifar duplikat).
+
+[SIAP & LULUS] Fasa S3b — Akta 2 · Bab 5 (HIGHWAY V8 — Boss Vega, Ford Mustang GT '03):
   - scripts/story/StoryAct2.gd:
     * Tambah kempen penuh Bab 5 merentasi Pedalaman Tengah (M3, M4, M5, M6) — 5 Misi Besar berbilang fasa + 3 Misi Kecil:
       1. ch05_m1_freight_burn    — Temui Elena + Mustang GT '03 (Koridor M3) -> Pecut Malam M3 (+35% M3)
@@ -201,8 +215,8 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
   - [SIAP] Akta 1 · Bab 3  (LVL 6-7)   | S7, S8, N5, N6 | Midnight Rotary  — Ren    (Mazda RX-7 FD3S)
   - [SIAP] Akta 2 · Bab 4  (LVL 8-9)   | N1, N2, M1, M2 | Iron Haulers     — Torque (F-150 Raptor / Kenworth)
   - [SIAP] Akta 2 · Bab 5  (LVL 10-11) | M3, M4, M5, M6 | Highway V8       — Vega   (Ford Mustang GT '03)
-  - [NEXT] Akta 2 · Bab 6  (LVL 12-13) | M7, M8, H1, H2 | Chrome Outlaws   — Brick  (Plymouth Hemi Cuda)
-  - [KIV]  Akta 3 · Bab 7  (LVL 14-15) | N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru WRX STi)
+  - [SIAP] Akta 2 · Bab 6  (LVL 12-13) | M7, M8, H1, H2 | Chrome Outlaws   — Brick  (Plymouth Hemi Cuda)
+  - [NEXT] Akta 3 · Bab 7  (LVL 14-15) | N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru WRX STi)
   - [KIV]  Akta 3 · Bab 8  (LVL 16-17) | H5, H6, H7, H8 | Alpine Apex      — Kuro   (Lancer Evo IX MR)
   - [KIV]  Akta 3 · Bab 9  (LVL 18-19) | B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S)
   - [KIV]  Akta 4 · Bab 10 (LVL 20-21) | B5, B6, B7, B8 | Showdown Kings   — Dante  (Skyline GT-R R34)
@@ -211,8 +225,10 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA] Fasa S3c — Akta 2 · Bab 6 (Chrome Outlaws — Boss Brick, Plymouth Hemi Cuda di zon M7, M8, H1, H2 | Tamat Akta 2):
-   Fail: scripts/story/StoryAct2.gd, scripts/utils/Loc.gd, ASPHALT_OUTLAW_HANDOFF.txt.
--> [AKAN DATANG]
-   Fasa S4 (Akta 3: StoryAct3.gd Bab 7-9), Fasa S5 (Akta 4: StoryAct4.gd Bab 10-12 Finale + Turf Defense & Apex Rematch).
+-> [SETERUSNYA] Fasa S4a — Akta 3 · Bab 7 (Mist Runners — Boss Sora, Subaru Impreza WRX STi di zon N7, N8, H3, H4):
+   Fail: scripts/story/StoryAct3.gd (baharu, tanpa class_name),
+         scripts/story/StoryManager.gd (preload & sambung StoryAct3 untuk Bab 7-9),
+         scripts/utils/Loc.gd, ASPHALT_OUTLAW_HANDOFF.txt.
+-> [AKAN DATANG] Fasa S4b (Bab 8 Alpine Apex — Kuro, Evo IX MR), Fasa S4c (Bab 9 Bay Syndicate — Lukas, Lotus Evora S — Tamat Akta 3),
+   Fasa S5 (Akta 4: StoryAct4.gd Bab 10-12 Finale + Turf Defense & Apex Rematch).
 ================================================================================

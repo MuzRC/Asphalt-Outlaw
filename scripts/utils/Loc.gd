@@ -955,7 +955,58 @@ const DICT_EN: Dictionary = {
 	"ch5_s2_title": "SIDE 14: GREENWOOD EXPRESS SPRINT (M5)",
 	"ch5_s2_d1": "My Greenwood spotters clocked Highway V8's fastest straight-line run in M5. Beat their pace around the northern loop to grab more M5 territory!",
 	"ch5_s3_title": "SIDE 15: RIVERBEND SLIDE SHOW (M6)",
-	"ch5_s3_d1": "Muscle car crews are gathering along the M6 Riverbend strip. Throw down a 960-point drift combo and claim their asphalt!"
+	"ch5_s3_d1": "Muscle car crews are gathering along the M6 Riverbend strip. Throw down a 960-point drift combo and claim their asphalt!",
+	# Phase S3c: Act 2 · Chapter 6 Full Campaign (Chrome Outlaws — Boss Brick, Plymouth Hemi Cuda | Act 2 Finale)
+	"ch6_major_sub_fmt": "STORY %d/5 [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch6_side_sub_fmt": "SIDE JOB [%s +%d%% Turf]  |  RM %d  |  +%d XP",
+	"ch6_role_boss": "CHROME OUTLAWS CREW BOSS",
+	"ch6_role_bruiser": "CHROME OUTLAWS BRUISER",
+	"ch6_role_knox": "CHROME OUTLAWS LIEUTENANT (HEMI CUDA)",
+
+	"ch6_m1_title": "CH 06-1: TIMBER CHROME (M7)",
+	"ch6_m1_stage_meet": "Meet Elena on the M7 East Timber Hills highway",
+	"ch6_m1_d1": "Vega's Highway V8 is history — now only one crew stands between you and conquering all of Act 2. Welcome to Chrome Outlaws country, ruled by Brick and his roaring Plymouth Hemi Cuda.",
+	"ch6_m1_d2": "Brick's old-school muscle syndicate controls the eastern timber roads of M7 and M8 plus the cold alpine passes up in H1 and H2.",
+	"ch6_m1_d3": "Let's rattle their chrome right away! Rip through the M7 East Timber midnight loop and force Brick onto our channel.",
+	"ch6_m1_d4": "So you took down Torque and Vega? Don't flatter yourself — my 426 Hemi Cuda buries street pretenders in the highlands. Turn back while your engine still runs.",
+	"ch6_m1_d5": "Brick's whole eastern ridge just woke up. Head east to M8 Sunrise Highland Gate — Vex is waiting on foot to hit their burnout pit.",
+
+	"ch6_m2_title": "CH 06-2: SUNRISE GATE BURNOUT (M8)",
+	"ch6_m2_stage_meet": "Walk up to Vex at M8 Sunrise Highland Gate",
+	"ch6_m2_d1": "Chrome Outlaws treat M8 Sunrise Highland Gate like their trophy showcase. Every outlaw here proves their nerve with a massive smoke show before racing.",
+	"ch6_m2_d2": "Drop a 1,050-point drift combo right at their gate to drag their bruiser onto the tarmac — then beat him flat-out around M8!",
+	"ch6_m2_d3": "Smoking out Brick's highland gate?! Line up right now — Chrome Outlaws never give up M8 without a fight!",
+	"ch6_m2_d4": "He's running heavy V8 torque off the corners — stay smooth on the throttle and beat him to the eastern straight!",
+	"ch6_m2_d5": "M8 Sunrise Gate just flipped! Detective Vance just flagged a chrome smuggling convoy up in H1 Alpine Pass — time to climb north.",
+
+	"ch6_m3_title": "CH 06-3: ALPINE CONTRABAND (H1)",
+	"ch6_m3_stage_meet": "Meet Det. Vance at H1 Northwest Alpine Pass",
+	"ch6_m3_d1": "All the way up at the H1 Alpine Pass and you're still chasing outlaw crowns. Brick's crew hid five crates of illegal Hemi race blocks across the northern pass.",
+	"ch6_m3_d2": "Sweep all five drops before dawn. My highland interceptor division is already staging roadblocks — once you touch the cargo, it's 3-star heat.",
+	"ch6_m3_d3": "Hit all five H1 checkpoints at full boost, then blast down the alpine expressway and shake Vance's 3-star pursuit!",
+	"ch6_m3_d4": "Three-star alpine pursuit broken... At this rate, even the mountain rally legends in Act 3 are going to hear about you.",
+	"ch6_m3_d5": "Three zones shaken, one left. Meet me over in H2 Misty Timber Ridge — Brick's top lieutenant Knox is waiting in thick fog with a tuned Hemi Cuda.",
+
+	"ch6_m4_title": "CH 06-4: MISTY RIDGE MUSCLE (H2)",
+	"ch6_m4_stage_meet": "Meet Elena on the H2 Misty Timber Ridge highway",
+	"ch6_m4_d1": "Thick highland fog just swallowed H2 Misty Timber Ridge, and Knox brought a twin-carb Hemi Cuda to guard Brick's last fortress. Beat him here and Brick has no shield left.",
+	"ch6_m4_d2": "Brick built this Hemi Cuda to dominate the ridge at 280 km/h in zero visibility. Let's see if you dare keep your foot down!",
+	"ch6_m4_d3": "Knox lost in the mist?! Alright, outlaw — you earned a shot at Act 2's crown. Survive my Cross-Highland Chrome Run and face my Hemi Cuda 1v1.",
+	"ch6_m4_d4": "Brick finally stepped onto the grid! Roll back down to the M7/M8 Highland Gate and talk to me on foot — one last blitz to close out Act 2!",
+
+	"ch6_m5_title": "CH 06-5: ACT 2 FINALE — CHROME RUN",
+	"ch6_m5_stage_meet": "Talk to Vex on foot at the M7/M8 Highland Gate",
+	"ch6_m5_d1": "This is the climax of Act 2. Brick laid out a massive midnight run stretching across the entire northern frontier — from M8 and M7 all the way west to H2 and H1 Alpine Pass.",
+	"ch6_m5_d2": "Blitz all six highland checkpoints nonstop and escape the 3-star police swarm at the end. Then max all 4 zones to 100% and take Brick's crown to unlock Act 3!",
+	"ch6_m5_d3": "You crossed the whole northern frontier at midnight with a 3-star tail... Respect. Push your turf to 100% and meet my Hemi Cuda at the Showdown — winner owns Act 2!",
+	"ch6_m5_d4": "Chapter 6 storyline complete! Top up any zone under 100% in your STORY tab, dethrone Boss Brick's Plymouth Hemi Cuda, and get ready for Act 3 — Sora & the Mist Runners!",
+
+	"ch6_s1_title": "SIDE 16: SUNRISE GATE CHROME PARTS (M8)",
+	"ch6_s1_d1": "Got a rush crate of forged Hemi headers waiting at M8 Sunrise Highland Gate. Loop the eastern corridor fast for huge Act 2 cash and extra M8 turf!",
+	"ch6_s2_title": "SIDE 17: ALPINE PASS TIME ATTACK (H1)",
+	"ch6_s2_d1": "My highland spotters cleared the H1 Alpine Pass perimeter for a flat-out run. Smash Chrome Outlaws' record time to claim more H1 territory!",
+	"ch6_s3_title": "SIDE 18: MISTY RIDGE DRIFT SHOW (H2)",
+	"ch6_s3_d1": "Outlaw muscle fans are lined up along the H2 Misty Timber Ridge strip. Drop a 1,050-point drift combo and steal their crowd!"
 }
 
 const DICT_MS: Dictionary = {
@@ -1907,7 +1958,58 @@ const DICT_MS: Dictionary = {
 	"ch5_s2_title": "MISI KECIL 14: PECUT EKSPRES KAYU HIJAU (M5)",
 	"ch5_s2_d1": "Pemerhati aku di Kayu Hijau baru catat rekod pecut Highway V8 di M5. Pecahkan masa mereka keliling litar utara untuk rampas lebih banyak wilayah M5!",
 	"ch5_s3_title": "MISI KECIL 15: DRIFT LIKU SUNGAI (M6)",
-	"ch5_s3_d1": "Geng muscle car sedang berkumpul di laluan Liku Sungai M6. Tunjukkan kombo 960 mata drift dan rampas tar kawasan mereka!"
+	"ch5_s3_d1": "Geng muscle car sedang berkumpul di laluan Liku Sungai M6. Tunjukkan kombo 960 mata drift dan rampas tar kawasan mereka!",
+	# Fasa S3c: Akta 2 · Kempen Penuh Bab 6 (Chrome Outlaws — Boss Brick, Plymouth Hemi Cuda | Klimaks Akta 2)
+	"ch6_major_sub_fmt": "CERITA %d/5 [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch6_side_sub_fmt": "MISI KECIL [%s +%d%% Wilayah]  |  RM %d  |  +%d XP",
+	"ch6_role_boss": "KETUA KREW CHROME OUTLAWS",
+	"ch6_role_bruiser": "PENGAWAL CHROME OUTLAWS",
+	"ch6_role_knox": "ORANG KANAN CHROME OUTLAWS (HEMI CUDA)",
+
+	"ch6_m1_title": "BAB 06-1: KROM BUKIT BALAK (M7)",
+	"ch6_m1_stage_meet": "Temui Elena di lebuh raya Bukit Balak Timur M7",
+	"ch6_m1_d1": "Highway V8 milik Vega sudah tumbang — kini tinggal satu krew saja lagi sebelum kau kuasai seluruh Akta 2. Selamat datang ke wilayah Chrome Outlaws, dikuasai Brick bersama Plymouth Hemi Cuda dia.",
+	"ch6_m1_d2": "Sindiket muscle klasik Brick pegang laluan balak timur di M7 dan M8 hingga ke laluan tanah tinggi sejuk di H1 dan H2.",
+	"ch6_m1_d3": "Kita gegarkan krom mereka sekarang! Redah litar malam Bukit Balak M7 dan paksa Brick bersuara di saluran kita.",
+	"ch6_m1_d4": "Jadi kaulah yang tumbangkan Torque dan Vega? Jangan perasan kuat — Hemi Cuda 426 aku tanam pelumba jalanan di tanah tinggi ni. Berpatah balik selagi enjin kau masih hidup.",
+	"ch6_m1_d5": "Seluruh permatang timur Brick baru terjaga. Bergerak ke timur di Gerbang Tanah Tinggi M8 — Vex sedang tunggu secara jalan kaki untuk serbu gelanggang drift mereka.",
+
+	"ch6_m2_title": "BAB 06-2: ASAP GERBANG TIMUR (M8)",
+	"ch6_m2_stage_meet": "Berjalan kaki temui Vex di Gerbang Tanah Tinggi M8",
+	"ch6_m2_d1": "Chrome Outlaws anggap Gerbang Tanah Tinggi M8 macam pentas kebanggaan mereka. Setiap ahli di sini wajib buat pertunjukan asap tayar padu sebelum berlumba.",
+	"ch6_m2_d2": "Catat kombo 1,050 mata drift di gerbang mereka untuk pancing pengawal mereka keluar — lepas tu kalahkan dia habis-habisan keliling M8!",
+	"ch6_m2_d3": "Berani kau buat bising di gerbang tanah tinggi Brick?! Masuk petak mula sekarang — Chrome Outlaws takkan serah M8 tanpa pertarungan!",
+	"ch6_m2_d4": "Dia bawa tork V8 berat masa keluar selekoh — kawal pedal gas dengan kemas dan potong dia di laluan lurus timur!",
+	"ch6_m2_d5": "Gerbang M8 sudah berpihak pada kita! Detektif Vance baru kesan konvoi penyeludupan alat krom di Laluan Alpin H1 — masa untuk naik ke utara.",
+
+	"ch6_m3_title": "BAB 06-3: SELUDUP LALUAN ALPIN (H1)",
+	"ch6_m3_stage_meet": "Temui Det. Vance di Laluan Alpin Barat Laut H1",
+	"ch6_m3_d1": "Sampai ke Laluan Alpin H1 pun kau masih buru mahkota outlaw. Krew Brick sorok lima peti blok enjin Hemi haram merata di laluan utara ni.",
+	"ch6_m3_d2": "Sapu bersih lima titik sebelum subuh. Unit pemintas tanah tinggi aku sudah pasang sekatan — sebaik kau sentuh kargo tu, terus jadi kejaran 3 bintang.",
+	"ch6_m3_d3": "Sapu pantas kelima-lima titik H1 tu, lepas tu pecut habis di lebuh raya alpin untuk loloskan diri dari polis 3 bintang Vance!",
+	"ch6_m3_d4": "Kepungan alpin 3 bintang pun kau lepasi... Kalau macam ni gayanya, legenda rali gunung dalam Akta 3 pun akan mula cari kau nanti.",
+	"ch6_m3_d5": "Tiga zon sudah goyah, tinggal satu saja lagi. Jumpa aku di Permatang Balak Berkabut H2 — orang kanan Brick bernama Knox sedang tunggu dalam kabus tebal dengan Hemi Cuda.",
+
+	"ch6_m4_title": "BAB 06-4: OTOT PERMATANG BERKABUS (H2)",
+	"ch6_m4_stage_meet": "Temui Elena di lebuh raya Permatang Balak H2",
+	"ch6_m4_d1": "Kabus tebal tanah tinggi baru menelan Permatang Balak H2, dan Knox bawa Hemi Cuda talaan penuh untuk jaga kubu terakhir Brick. Kalahkan dia di sini dan Brick tiada pelindung lagi.",
+	"ch6_m4_d2": "Brick bina Hemi Cuda ni untuk kuasai permatang pada 280 km/j dalam kabus tebal. Mari tengok kau berani tekan habis atau tidak!",
+	"ch6_m4_d3": "Knox tewas dalam kabus?! Baik, outlaw — kau memang layak cabar mahkota Akta 2. Lepasi Larian Krom Rentas Tanah Tinggi aku dan hadapi Hemi Cuda aku 1v1.",
+	"ch6_m4_d4": "Brick akhirnya turun padang! Turun balik ke Gerbang M7/M8 dan jumpa aku secara jalan kaki — satu pecutan terakhir untuk tamatkan Akta 2!",
+
+	"ch6_m5_title": "BAB 06-5: KLIMAKS AKTA 2 — LARIAN KROM",
+	"ch6_m5_stage_meet": "Bercakap dengan Vex (jalan kaki) di Gerbang M7/M8",
+	"ch6_m5_d1": "Ini kemuncak Akta 2. Brick sudah susun laluan tengah malam gergasi merentasi seluruh sempadan utara — dari M8 dan M7 terus ke barat sampai H2 dan Laluan Alpin H1.",
+	"ch6_m5_d2": "Redah kesemua enam checkpoint tanah tinggi tanpa henti dan loloskan diri dari kepungan polis 3 bintang di penamat. Lepas tu cukupkan semua 4 zon ke 100% dan rampas mahkota Brick untuk buka Akta 3!",
+	"ch6_m5_d3": "Kau rentas seluruh sempadan utara tengah malam buta sambil dikejar polis 3 bintang... Tabik. Cukupkan wilayah ke 100% dan temui Hemi Cuda aku di Pertarungan Boss — pemenang kuasai Akta 2!",
+	"ch6_m5_d4": "Jalan cerita Bab 6 selesai! Cukupkan mana-mana zon bawah 100% di tab CERITA, tumbangkan Plymouth Hemi Cuda milik Boss Brick, dan bersedia untuk Akta 3 — Sora & Mist Runners!",
+
+	"ch6_s1_title": "MISI KECIL 16: ALAT KROM GERBANG TIMUR (M8)",
+	"ch6_s1_d1": "Ada peti ekzos Hemi tempa segera menunggu di Gerbang Tanah Tinggi M8. Pusing koridor timur pantas untuk bayaran lumayan Akta 2 dan tambah wilayah M8!",
+	"ch6_s2_title": "MISI KECIL 17: PECUT MASA LALUAN ALPIN (H1)",
+	"ch6_s2_d1": "Pemerhati tanah tinggi aku sudah kosongkan laluan luar Alpin H1 untuk pecutan habis-habisan. Pecahkan rekod masa Chrome Outlaws untuk rampas lebih banyak wilayah H1!",
+	"ch6_s3_title": "MISI KECIL 18: DRIFT PERMATANG BERKABUS (H2)",
+	"ch6_s3_d1": "Peminat muscle car berkumpul di laluan Permatang Balak H2. Tunjukkan kombo 1,050 mata drift dan rampas pengaruh mereka!"
 }
 
 
