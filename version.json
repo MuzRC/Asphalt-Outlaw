@@ -1,15 +1,15 @@
 {
   "versionCode": 164,
   "versionName": "1.6.4",
-  "latestVersion": "1.7.3",
+  "latestVersion": "1.7.6",
   "apkVersionCode": 164,
   "apkVersionName": "1.6.4",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "size": 102783448,
-  "patchVersion": 173,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.7.3/AsphaltOutlaw-patch-v1.7.3.pck",
-  "pckSize": 1364056,
-  "releaseNotes": "- Fasa S1a: Asas simpanan Storyline/Turf (Schema v2), Boss AI dinamik & modul StoryNPC 3D",
+  "patchVersion": 176,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.7.6/AsphaltOutlaw-patch-v1.7.6.pck",
+  "pckSize": 1397908,
+  "releaseNotes": "- Fasa S1b: UI Dialog Street Racing, Tab STORY 48-Zon Turf, Dev Story & Handoff\n- docs: kemaskini ASPHALT_OUTLAW_HANDOFF.txt sehingga Fasa S1a",
   "updatedAt": "2026-12-13"
 }
