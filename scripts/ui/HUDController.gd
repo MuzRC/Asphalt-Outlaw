@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name HUDController
 
 const Loc = preload("res://scripts/utils/Loc.gd")
+const StoryUIScript = preload("res://scripts/story/StoryUI.gd")
 
 enum SteerMode { BUTTONS, WHEEL, JOYSTICK, GYRO }
 
@@ -94,6 +95,8 @@ var player_char: CharacterBody3D = null
 var is_on_foot: bool = false
 var wanted_sys: WantedSystem
 var mission_mgr: MissionManager
+var story_mgr: Node = null
+var _story_ui: Control = null
 var steer_mode: int = SteerMode.BUTTONS
 var auto_accel_enabled: bool = false
 
@@ -178,6 +181,9 @@ var _lbl_diag_title: Label
 var _btn_diag_credit: Button
 var _btn_diag_add_lvl: Button
 var _btn_diag_max_lvl: Button
+var _btn_diag_story_next: Button
+var _btn_diag_story_reset: Button
+var _btn_diag_story_demo: Button
 var _btn_diag_chassis: Button
 var _btn_diag_patrol: Button
 var _btn_diag_boost: Button
@@ -188,6 +194,7 @@ var _lbl_diag_status: Label
 var _diag_reset_confirm_timer: float = 0.0
 var _diag_style_add_lvl: StyleBoxFlat
 var _diag_style_max_lvl: StyleBoxFlat
+var _diag_style_story: StyleBoxFlat
 var _diag_style_reset_idle: StyleBoxFlat
 var _diag_style_reset_confirm: StyleBoxFlat
 
@@ -422,6 +429,56 @@ func bind_mission_manager(target_mgr: MissionManager) -> void:
 		mission_mgr.race_setup_requested.connect(_on_race_setup_requested)
 		mission_mgr.race_hud_updated.connect(_on_race_hud_updated)
 		mission_mgr.spontaneous_challenge_changed.connect(_on_spontaneous_challenge_changed)
+
+
+func bind_story_manager(target_story: Node) -> void:
+	story_mgr = target_story
+	if story_mgr == null:
+		return
+	if story_mgr.has_signal("story_state_changed") and not story_mgr.is_connected("story_state_changed", _on_mission_state_changed):
+		story_mgr.connect("story_state_changed", _on_mission_state_changed)
+	if story_mgr.has_signal("story_announcement") and not story_mgr.is_connected("story_announcement", _show_toast):
+		story_mgr.connect("story_announcement", _show_toast)
+	if story_mgr.has_signal("race_hud_updated") and not story_mgr.is_connected("race_hud_updated", _on_race_hud_updated):
+		story_mgr.connect("race_hud_updated", _on_race_hud_updated)
+	if story_mgr.has_signal("dialog_requested") and not story_mgr.is_connected("dialog_requested", _on_story_dialog_requested):
+		story_mgr.connect("dialog_requested", _on_story_dialog_requested)
+	if story_mgr.has_signal("interact_prompt_changed") and not story_mgr.is_connected("interact_prompt_changed", _on_story_interact_prompt_changed):
+		story_mgr.connect("interact_prompt_changed", _on_story_interact_prompt_changed)
+	if story_mgr.has_signal("banner_requested") and not story_mgr.is_connected("banner_requested", _on_story_banner_requested):
+		story_mgr.connect("banner_requested", _on_story_banner_requested)
+
+
+func _on_story_dialog_requested(lines: Array[Dictionary], dialog_id: String) -> void:
+	if _story_ui == null:
+		return
+	_clear_inputs()
+	_story_ui.call("show_dialog", lines, dialog_id, Callable())
+
+
+func _on_story_interact_prompt_changed(show_btn: bool, label_text: String, accent_col: Color) -> void:
+	if _story_ui != null:
+		_story_ui.call("set_interact_prompt", show_btn, label_text, accent_col)
+
+
+func _on_story_banner_requested(title_txt: String, sub_txt: String, accent_col: Color) -> void:
+	if _story_ui != null:
+		_story_ui.call("show_banner", title_txt, sub_txt, accent_col, 4.2)
+
+
+func _on_story_ui_interact_pressed() -> void:
+	if story_mgr != null and story_mgr.has_method("trigger_npc_interaction"):
+		story_mgr.call("trigger_npc_interaction")
+
+
+func _on_story_ui_dialog_finished(dialog_id: String) -> void:
+	if story_mgr != null and story_mgr.has_method("on_dialog_finished"):
+		story_mgr.call("on_dialog_finished", dialog_id)
+
+
+func _on_story_ui_dialog_state_changed(is_open: bool) -> void:
+	if is_open:
+		_clear_inputs()
 
 
 func update_racer_minimap(positions: Array[Vector2]) -> void:
@@ -1112,6 +1169,12 @@ func _build_diag_overlay() -> void:
 		10,
 		2
 	)
+	_diag_style_story = _make_flat_style(
+		Color(0.08, 0.24, 0.38, 0.96),
+		Color(0.28, 0.84, 1.0, 0.92),
+		10,
+		2
+	)
 	_diag_style_reset_idle = _make_flat_style(
 		Color(0.42, 0.10, 0.12, 0.95),
 		Color(0.92, 0.34, 0.34, 0.88),
@@ -1134,7 +1197,7 @@ func _build_diag_overlay() -> void:
 
 	_btn_diag_credit = Button.new()
 	_btn_diag_credit.text = Loc.t("diag_btn_credit")
-	_btn_diag_credit.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_credit.custom_minimum_size = Vector2(0, 36)
 	_btn_diag_credit.focus_mode = Control.FOCUS_NONE
 	_btn_diag_credit.add_theme_font_size_override("font_size", 15)
 	_btn_diag_credit.pressed.connect(_on_diag_add_credit)
@@ -1146,7 +1209,7 @@ func _build_diag_overlay() -> void:
 
 	_btn_diag_add_lvl = Button.new()
 	_btn_diag_add_lvl.text = Loc.t("diag_btn_add_lvl")
-	_btn_diag_add_lvl.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_add_lvl.custom_minimum_size = Vector2(0, 36)
 	_btn_diag_add_lvl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_diag_add_lvl.focus_mode = Control.FOCUS_NONE
 	_btn_diag_add_lvl.add_theme_font_size_override("font_size", 14)
@@ -1159,7 +1222,7 @@ func _build_diag_overlay() -> void:
 
 	_btn_diag_max_lvl = Button.new()
 	_btn_diag_max_lvl.text = Loc.t("diag_btn_max_lvl")
-	_btn_diag_max_lvl.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_max_lvl.custom_minimum_size = Vector2(0, 36)
 	_btn_diag_max_lvl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_diag_max_lvl.focus_mode = Control.FOCUS_NONE
 	_btn_diag_max_lvl.add_theme_font_size_override("font_size", 14)
@@ -1170,22 +1233,62 @@ func _build_diag_overlay() -> void:
 	_btn_diag_max_lvl.pressed.connect(_on_diag_set_max_level)
 	lvl_row.add_child(_btn_diag_max_lvl)
 
+	var story_dev_row := HBoxContainer.new()
+	story_dev_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(story_dev_row)
+
+	_btn_diag_story_next = Button.new()
+	_btn_diag_story_next.text = Loc.t("diag_btn_story_next")
+	_btn_diag_story_next.custom_minimum_size = Vector2(0, 36)
+	_btn_diag_story_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_diag_story_next.focus_mode = Control.FOCUS_NONE
+	_btn_diag_story_next.add_theme_font_size_override("font_size", 13)
+	_btn_diag_story_next.add_theme_stylebox_override("normal", _diag_style_story)
+	_btn_diag_story_next.add_theme_stylebox_override("hover", _diag_style_story)
+	_btn_diag_story_next.add_theme_stylebox_override("pressed", _diag_style_story)
+	_btn_diag_story_next.pressed.connect(_on_diag_story_next)
+	story_dev_row.add_child(_btn_diag_story_next)
+
+	_btn_diag_story_reset = Button.new()
+	_btn_diag_story_reset.text = Loc.t("diag_btn_story_reset")
+	_btn_diag_story_reset.custom_minimum_size = Vector2(0, 36)
+	_btn_diag_story_reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_diag_story_reset.focus_mode = Control.FOCUS_NONE
+	_btn_diag_story_reset.add_theme_font_size_override("font_size", 13)
+	_btn_diag_story_reset.add_theme_stylebox_override("normal", _diag_style_story)
+	_btn_diag_story_reset.add_theme_stylebox_override("hover", _diag_style_story)
+	_btn_diag_story_reset.add_theme_stylebox_override("pressed", _diag_style_story)
+	_btn_diag_story_reset.pressed.connect(_on_diag_story_reset)
+	story_dev_row.add_child(_btn_diag_story_reset)
+
+	_btn_diag_story_demo = Button.new()
+	_btn_diag_story_demo.text = Loc.t("diag_btn_story_demo")
+	_btn_diag_story_demo.custom_minimum_size = Vector2(0, 36)
+	_btn_diag_story_demo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_diag_story_demo.focus_mode = Control.FOCUS_NONE
+	_btn_diag_story_demo.add_theme_font_size_override("font_size", 13)
+	_btn_diag_story_demo.add_theme_stylebox_override("normal", _diag_style_story)
+	_btn_diag_story_demo.add_theme_stylebox_override("hover", _diag_style_story)
+	_btn_diag_story_demo.add_theme_stylebox_override("pressed", _diag_style_story)
+	_btn_diag_story_demo.pressed.connect(_on_diag_story_demo)
+	story_dev_row.add_child(_btn_diag_story_demo)
+
 	_btn_diag_chassis = Button.new()
-	_btn_diag_chassis.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_chassis.custom_minimum_size = Vector2(0, 36)
 	_btn_diag_chassis.focus_mode = Control.FOCUS_NONE
 	_btn_diag_chassis.add_theme_font_size_override("font_size", 15)
 	_btn_diag_chassis.pressed.connect(_on_diag_toggle_chassis)
 	vbox.add_child(_btn_diag_chassis)
 
 	_btn_diag_patrol = Button.new()
-	_btn_diag_patrol.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_patrol.custom_minimum_size = Vector2(0, 36)
 	_btn_diag_patrol.focus_mode = Control.FOCUS_NONE
 	_btn_diag_patrol.add_theme_font_size_override("font_size", 15)
 	_btn_diag_patrol.pressed.connect(_on_diag_toggle_patrol)
 	vbox.add_child(_btn_diag_patrol)
 
 	_btn_diag_boost = Button.new()
-	_btn_diag_boost.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_boost.custom_minimum_size = Vector2(0, 36)
 	_btn_diag_boost.focus_mode = Control.FOCUS_NONE
 	_btn_diag_boost.add_theme_font_size_override("font_size", 15)
 	_btn_diag_boost.pressed.connect(_on_diag_toggle_boost)
@@ -1193,7 +1296,7 @@ func _build_diag_overlay() -> void:
 
 	_btn_diag_restore = Button.new()
 	_btn_diag_restore.text = Loc.t("diag_btn_restore")
-	_btn_diag_restore.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_restore.custom_minimum_size = Vector2(0, 36)
 	_btn_diag_restore.focus_mode = Control.FOCUS_NONE
 	_btn_diag_restore.add_theme_font_size_override("font_size", 15)
 	_btn_diag_restore.pressed.connect(_on_diag_restore_now)
@@ -1201,7 +1304,7 @@ func _build_diag_overlay() -> void:
 
 	_btn_diag_reset_save = Button.new()
 	_btn_diag_reset_save.text = Loc.t("diag_btn_reset_save")
-	_btn_diag_reset_save.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_reset_save.custom_minimum_size = Vector2(0, 36)
 	_btn_diag_reset_save.focus_mode = Control.FOCUS_NONE
 	_btn_diag_reset_save.add_theme_font_size_override("font_size", 15)
 	_btn_diag_reset_save.add_theme_color_override("font_color", Color(1.0, 0.92, 0.90))
@@ -1218,7 +1321,7 @@ func _build_diag_overlay() -> void:
 
 	_btn_diag_close = Button.new()
 	_btn_diag_close.text = Loc.t("diag_btn_close")
-	_btn_diag_close.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_close.custom_minimum_size = Vector2(0, 36)
 	_btn_diag_close.focus_mode = Control.FOCUS_NONE
 	_btn_diag_close.add_theme_font_size_override("font_size", 15)
 	_btn_diag_close.pressed.connect(_close_diag_panel)
@@ -1246,6 +1349,12 @@ func _refresh_diag_ui() -> void:
 		else:
 			_btn_diag_max_lvl.text = Loc.t("diag_btn_max_lvl")
 			_btn_diag_max_lvl.modulate = Color(1.0, 1.0, 1.0)
+	if _btn_diag_story_next != null:
+		_btn_diag_story_next.text = "%s (CH %d)" % [Loc.t("diag_btn_story_next"), GameData.get_story_chapter()]
+	if _btn_diag_story_reset != null:
+		_btn_diag_story_reset.text = Loc.t("diag_btn_story_reset")
+	if _btn_diag_story_demo != null:
+		_btn_diag_story_demo.text = Loc.t("diag_btn_story_demo")
 	if _btn_diag_chassis != null:
 		_btn_diag_chassis.text = Loc.t("diag_btn_chassis_on") if GameData.cheat_god_mode else Loc.t("diag_btn_chassis_off")
 		_btn_diag_chassis.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_god_mode else Color(0.84, 0.88, 0.94)
@@ -1352,6 +1461,43 @@ func _on_diag_set_max_level() -> void:
 		_show_toast(Loc.t("diag_status_lvl_max"))
 
 
+func _on_diag_story_next() -> void:
+	_diag_reset_confirm_timer = 0.0
+	var cur_ch: int = GameData.get_story_chapter()
+	var zones: Array[String] = StoryUIScript.get_chapter_zone_ids(cur_ch)
+	var new_ch: int = GameData.dev_advance_story_chapter(zones)
+	_refresh_diag_ui()
+	if _lbl_diag_status != null:
+		_lbl_diag_status.text = Loc.t("diag_status_story_next") % new_ch
+	_show_toast(Loc.t("diag_toast_story_next") % new_ch)
+	if _story_ui != null:
+		var meta: Dictionary = StoryUIScript.get_chapter_meta(new_ch)
+		_story_ui.call(
+			"show_banner",
+			Loc.t("story_banner_chapter_fmt") % [int(meta["act"]), new_ch, str(meta["crew"])],
+			Loc.t("story_banner_boss_fmt") % [str(meta["boss"]), str(meta["car_name"])],
+			meta["color"],
+			3.8
+		)
+
+
+func _on_diag_story_reset() -> void:
+	_diag_reset_confirm_timer = 0.0
+	if story_mgr != null and story_mgr.has_method("cancel_active_story"):
+		story_mgr.call("cancel_active_story")
+	GameData.dev_reset_story_only()
+	_refresh_diag_ui()
+	if _lbl_diag_status != null:
+		_lbl_diag_status.text = Loc.t("diag_status_story_reset")
+	_show_toast(Loc.t("diag_toast_story_reset"))
+
+
+func _on_diag_story_demo() -> void:
+	_close_diag_panel()
+	if _story_ui != null:
+		_story_ui.call("show_preview_dialog")
+
+
 func _on_diag_toggle_chassis() -> void:
 	_diag_reset_confirm_timer = 0.0
 	GameData.cheat_god_mode = not GameData.cheat_god_mode
@@ -1436,6 +1582,11 @@ func _ready() -> void:
 	_build_mission_menu_overlay()
 	_build_safehouse_overlay()
 	_build_spontaneous_challenge_button()
+	_story_ui = StoryUIScript.new()
+	add_child(_story_ui)
+	_story_ui.connect("interact_pressed", _on_story_ui_interact_pressed)
+	_story_ui.connect("dialog_finished", _on_story_ui_dialog_finished)
+	_story_ui.connect("dialog_state_changed", _on_story_ui_dialog_state_changed)
 
 	if btn_pay_fine != null:
 		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
@@ -1453,7 +1604,7 @@ func _ready() -> void:
 	btn_map.pressed.connect(_on_open_world_map)
 	btn_close_map.pressed.connect(func(): world_map_overlay.visible = false)
 	btn_mission_quick.pressed.connect(_on_quick_mission)
-	btn_mission_cancel.pressed.connect(func(): if mission_mgr != null: mission_mgr.cancel_active_mission())
+	btn_mission_cancel.pressed.connect(_on_cancel_mission_pressed)
 	btn_garage.pressed.connect(_on_go_garage)
 	btn_cam.pressed.connect(_on_cycle_camera)
 	btn_reset.pressed.connect(_on_reset_car)
@@ -1598,6 +1749,8 @@ func _on_language_changed(_new_lang: String) -> void:
 	_sync_settings_ui()
 	_refresh_diag_auth_ui()
 	_refresh_diag_ui()
+	if _story_ui != null:
+		_story_ui.call("refresh_texts")
 	_refresh_pay_fine_button()
 	if _wanted_stars > 0:
 		_on_wanted_state_changed(_wanted_stars, _wanted_evading, _wanted_cd_ratio, _wanted_bust_ratio)
@@ -1715,10 +1868,23 @@ func _on_open_world_map() -> void:
 	world_map_overlay.visible = true
 
 
+func _is_story_busy() -> bool:
+	return story_mgr != null and story_mgr.has_method("has_active_story") and bool(story_mgr.call("has_active_story"))
+
+
+func _on_cancel_mission_pressed() -> void:
+	if _is_story_busy():
+		if story_mgr.has_method("cancel_active_story"):
+			story_mgr.call("cancel_active_story")
+		return
+	if mission_mgr != null:
+		mission_mgr.cancel_active_mission()
+
+
 func _on_quick_mission() -> void:
 	if mission_mgr == null:
 		return
-	if mission_mgr.active_mission_id != "":
+	if mission_mgr.active_mission_id != "" or _is_story_busy():
 		_show_toast(Loc.t("hud_mission_busy"))
 	else:
 		_open_mission_menu()
@@ -2146,11 +2312,20 @@ func _modal_open() -> bool:
 	var rs_open: bool = (_race_setup_overlay != null and _race_setup_overlay.visible)
 	var mm_open: bool = (_mission_menu_overlay != null and _mission_menu_overlay.visible)
 	var home_open: bool = (_safehouse_overlay != null and _safehouse_overlay.visible)
-	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or diag_auth_open or diag_open or rs_open or mm_open or home_open
+	var story_dlg_open: bool = (_story_ui != null and bool(_story_ui.call("is_dialog_open")))
+	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or diag_auth_open or diag_open or rs_open or mm_open or home_open or story_dlg_open
 
 
 func _input(event: InputEvent) -> void:
 	if _modal_open():
+		if _story_ui != null and bool(_story_ui.call("is_dialog_open")):
+			if event is InputEventKey and event.pressed and not event.echo:
+				var dkey: int = (event as InputEventKey).keycode
+				if dkey == KEY_SPACE or dkey == KEY_ENTER or dkey == KEY_KP_ENTER:
+					_story_ui.call("advance_dialog")
+				elif dkey == KEY_ESCAPE:
+					_story_ui.call("skip_dialog")
+			return
 		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
 			if _safehouse_overlay != null and _safehouse_overlay.visible:
 				_close_safehouse_overlay()
@@ -2463,6 +2638,8 @@ func _process(delta: float) -> void:
 
 	if _modal_open():
 		car.ui_hold_brake = true
+		if _story_ui != null:
+			_story_ui.call("set_interact_suppressed", true)
 		if _btn_spont_challenge != null:
 			_btn_spont_challenge.visible = false
 		if _btn_exit_car != null:
@@ -2486,6 +2663,8 @@ func _process(delta: float) -> void:
 		return
 
 	car.ui_hold_brake = false
+	if _story_ui != null:
+		_story_ui.call("set_interact_suppressed", false)
 	_update_exit_car_button()
 	_update_safehouse_pad_check(delta)
 	if _btn_spont_challenge != null:
@@ -2950,7 +3129,7 @@ func _build_mission_menu_overlay() -> void:
 	tab_row.add_theme_constant_override("separation", 8)
 	vbox.add_child(tab_row)
 
-	var tab_keys: Array[String] = ["ui_mis_tab_all", "ui_mis_tab_legal", "ui_mis_tab_illegal", "ui_mis_tab_jobs"]
+	var tab_keys: Array[String] = ["ui_mis_tab_story", "ui_mis_tab_all", "ui_mis_tab_legal", "ui_mis_tab_illegal", "ui_mis_tab_jobs"]
 	_btn_mm_tabs.clear()
 	for i in range(tab_keys.size()):
 		var tb := Button.new()
@@ -2985,7 +3164,7 @@ func _open_mission_menu() -> void:
 
 
 func _select_mission_tab(tab_idx: int) -> void:
-	_mm_active_tab = clampi(tab_idx, 0, 3)
+	_mm_active_tab = clampi(tab_idx, 0, 4)
 	_refresh_mission_menu_ui()
 
 
@@ -2994,7 +3173,7 @@ func _refresh_race_and_menu_texts() -> void:
 		_lbl_mm_title.text = Loc.t("ui_mis_menu_title")
 	if _btn_mm_close != null:
 		_btn_mm_close.text = Loc.t("ui_mis_btn_close")
-	var tab_keys: Array[String] = ["ui_mis_tab_all", "ui_mis_tab_legal", "ui_mis_tab_illegal", "ui_mis_tab_jobs"]
+	var tab_keys: Array[String] = ["ui_mis_tab_story", "ui_mis_tab_all", "ui_mis_tab_legal", "ui_mis_tab_illegal", "ui_mis_tab_jobs"]
 	for i in range(mini(_btn_mm_tabs.size(), tab_keys.size())):
 		_btn_mm_tabs[i].text = Loc.t(tab_keys[i])
 	if _race_setup_overlay != null and _race_setup_overlay.visible:
@@ -3014,20 +3193,36 @@ func _refresh_mission_menu_ui() -> void:
 	for child: Node in _mm_list_vbox.get_children():
 		child.queue_free()
 
-	var catalog: Array[Dictionary] = mission_mgr.get_all_mission_catalog()
 	var p_xz := Vector2.ZERO
-	if car != null:
+	if is_on_foot and player_char != null:
+		p_xz = Vector2(player_char.global_position.x, player_char.global_position.z)
+	elif car != null:
 		p_xz = Vector2(car.global_position.x, car.global_position.z)
 
+	# Tab 0: STORY & 48-Zone Turf Control
+	if _mm_active_tab == 0 and _story_ui != null:
+		_story_ui.call(
+			"populate_story_tab",
+			_mm_list_vbox,
+			story_mgr,
+			p_xz,
+			Callable(self, "_on_menu_set_gps"),
+			Callable(self, "_on_menu_start_story_mission"),
+			Callable(self, "_on_menu_start_turf_contract"),
+			Callable(self, "_on_menu_preview_story_dialog")
+		)
+		return
+
+	var catalog: Array[Dictionary] = mission_mgr.get_all_mission_catalog()
 	var filtered: Array[Dictionary] = []
 	for item: Dictionary in catalog:
 		var is_race: bool = bool(item.get("is_race", false))
 		var is_leg: bool = bool(item.get("is_legal", false))
-		if _mm_active_tab == 1 and not (is_race and is_leg):
+		if _mm_active_tab == 2 and not (is_race and is_leg):
 			continue
-		if _mm_active_tab == 2 and not (is_race and not is_leg):
+		if _mm_active_tab == 3 and not (is_race and not is_leg):
 			continue
-		if _mm_active_tab == 3 and is_race:
+		if _mm_active_tab == 4 and is_race:
 			continue
 		var st_pos: Vector2 = item["start"]
 		item["dist"] = p_xz.distance_to(st_pos)
@@ -3042,7 +3237,7 @@ func _refresh_mission_menu_ui() -> void:
 			var a_rank: int = 0 if bool(a["is_race"]) else 1
 			var b_rank: int = 0 if bool(b["is_race"]) else 1
 			var swap_it: bool = false
-			if _mm_active_tab == 0 and a_rank != b_rank:
+			if _mm_active_tab == 1 and a_rank != b_rank:
 				swap_it = b_rank < a_rank
 			else:
 				swap_it = float(b["dist"]) < float(a["dist"])
@@ -3164,6 +3359,27 @@ func _on_menu_start_entry(entry_id: String, is_race: bool) -> void:
 		mission_mgr.request_race_entry(r_def)
 	else:
 		mission_mgr.start_mission_by_id(entry_id)
+
+
+func _on_menu_start_story_mission(mission_id: String) -> void:
+	if _mission_menu_overlay != null:
+		_mission_menu_overlay.visible = false
+	if story_mgr != null and story_mgr.has_method("start_story_mission"):
+		story_mgr.call("start_story_mission", mission_id)
+
+
+func _on_menu_start_turf_contract(contract_id: String) -> void:
+	if _mission_menu_overlay != null:
+		_mission_menu_overlay.visible = false
+	if story_mgr != null and story_mgr.has_method("start_turf_contract"):
+		story_mgr.call("start_turf_contract", contract_id)
+
+
+func _on_menu_preview_story_dialog() -> void:
+	if _mission_menu_overlay != null:
+		_mission_menu_overlay.visible = false
+	if _story_ui != null:
+		_story_ui.call("show_preview_dialog")
 
 
 # ==============================================================================
@@ -4088,6 +4304,8 @@ func _process_on_foot(delta: float) -> void:
 
 	if _btn_spont_challenge != null:
 		_btn_spont_challenge.visible = false
+	if _story_ui != null:
+		_story_ui.call("set_interact_suppressed", false)
 	_update_safehouse_pad_check(delta)
 	_update_joystick_visual(delta)
 
