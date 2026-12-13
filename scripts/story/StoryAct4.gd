@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Phase S5b — Act 4 Finale Storyline Campaign Pack (Chapter 10: Showdown Kings + Chapter 11: Apex Guard)
-# Structured cleanly for expansion: Fasa S5c will append Chapter 12 (Crown of Asphalt — Grand Finale) here.
+# Phase S5c — Complete Act 4 Grand Finale Pack (Ch 10 Showdown Kings + Ch 11 Apex Guard + Ch 12 Crown of Asphalt)
+# Also includes post-campaign Endgame Turf Defense & Apex Hypercar Rematch missions.
 # Every coordinate sits strictly on verified flat expressways in WorldMapData (y = 0.0).
 # Kept intentionally without class_name so pck_patch hot-loads cleanly via preload().
 
@@ -13,6 +13,8 @@ static func get_chapter_missions(chapter_num: int) -> Array[Dictionary]:
 		return _build_chapter_10_missions()
 	if chapter_num == 11:
 		return _build_chapter_11_missions()
+	if chapter_num == 12:
+		return _build_chapter_12_missions()
 	var empty_arr: Array[Dictionary] = []
 	return empty_arr
 
@@ -1000,4 +1002,672 @@ static func _build_chapter_11_missions() -> Array[Dictionary]:
 	_apply_lock_meta(s3, "", Loc.t("ch11_side_sub_fmt") % ["P4", 35, 150000, 16500])
 
 	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
+	return out
+
+
+# ==============================================================================
+# CHAPTER 12: CROWN OF ASPHALT (Zones P5, P6, P7, P8 | Boss: VIKTOR - Pagani Zonda F)
+#   - Grand Finale: 5 Multi-Stage Major Missions (ch12_m1 .. ch12_m5)
+#   - 3 Bonus Side Missions (ch12_s1 .. ch12_s3)
+# ==============================================================================
+static func _build_chapter_12_missions() -> Array[Dictionary]:
+	var col_ch12 := Color(1.0, 0.84, 0.18)
+	var col_side := Color(0.32, 0.92, 0.62)
+	var col_viktor := Color(1.0, 0.76, 0.12)
+
+	# --- MAJOR 1: Golden Sands Prelude (Meet Elena + Pagani Zonda F at P5 -> Midnight Sprint -> Viktor Radio) ---
+	var m1_pts: Array[Vector2] = [
+		Vector2(420.0, 1860.0),
+		Vector2(420.0, 2740.0),
+		Vector2(1500.0, 2740.0),
+		Vector2(1500.0, 1860.0),
+		Vector2(960.0, 1860.0)
+	]
+	var m1: Dictionary = {
+		"id": "ch12_m1_golden_sands",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 12,
+		"title": Loc.t("ch12_m1_title"),
+		"start": Vector2(952.0, 1872.0),
+		"cash": 280000,
+		"xp": 32000,
+		"bonus_turf_zone": "P5",
+		"bonus_turf_gain": 35,
+		"color": col_ch12,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch12_elena_p5",
+					"role": "elena",
+					"pos": Vector3(952.0, 0.05, 1872.0),
+					"yaw": -0.45,
+					"accent_color": col_ch12,
+					"car_id": "pagani_zonda_f",
+					"car_offset": Vector3(3.6, 0.0, 0.5),
+					"car_yaw_offset": 0.24,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch12_m1_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m1_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch12_m1_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch12_m1_d2"),
+					_line("VEX", "vex", "story_role_vex", "ch12_m1_d3")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m1_pts,
+				"time": 135.0,
+				"force_weather": GameConfig.WeatherMode.MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m1_post",
+				"lines": [
+					_line("VIKTOR", "boss", "ch12_role_boss", "ch12_m1_d4", col_viktor),
+					_line("ELENA", "elena", "story_role_elena", "ch12_m1_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m1, "", Loc.t("ch12_major_sub_fmt") % [1, "P5", 35, 280000, 32000])
+
+	# --- MAJOR 2: Tropical Cape Smoke (On-Foot Vex at P6 -> 1680 Drift -> Wet 1v1 vs Crown Enforcer GT-R R35) ---
+	var m2_race_pts: Array[Vector2] = [
+		Vector2(2420.0, 2320.0),
+		Vector2(2420.0, 1860.0),
+		Vector2(1500.0, 1860.0),
+		Vector2(1500.0, 2740.0),
+		Vector2(2420.0, 2740.0)
+	]
+	var m2: Dictionary = {
+		"id": "ch12_m2_tropical_drift",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 12,
+		"title": Loc.t("ch12_m2_title"),
+		"start": Vector2(1952.0, 2332.0),
+		"cash": 330000,
+		"xp": 37500,
+		"bonus_turf_zone": "P6",
+		"bonus_turf_gain": 40,
+		"color": col_ch12,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch12_vex_p6",
+					"role": "vex",
+					"pos": Vector3(1952.0, 0.05, 2332.0),
+					"yaw": -0.4,
+					"accent_color": Color(0.20, 0.90, 0.98),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch12_m2_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m2_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch12_m2_d1"),
+					_line("VEX", "vex", "story_role_vex", "ch12_m2_d2")
+				]
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(1960.0, 2320.0)],
+				"target_drift": 1680,
+				"time": 100.0,
+				"prompt_key": "story_stage_drift"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m2_mid",
+				"lines": [
+					_line("CROWN ENFORCER", "crew", "ch12_role_enforcer", "ch12_m2_d3", col_viktor),
+					_line("VEX", "vex", "story_role_vex", "ch12_m2_d4")
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "gtr_r35",
+				"racer_name": "CROWN ENFORCER (R35)",
+				"accent_color": col_viktor,
+				"player_grid": Vector2(1980.0, 2316.0),
+				"rival_grid": Vector2(1980.0, 2324.0),
+				"points": m2_race_pts,
+				"laps": 1,
+				"time": 155.0,
+				"top_speed_kmh": 396.0,
+				"accel_mps2": 40.4,
+				"force_weather": GameConfig.WeatherMode.HUJAN_RENYAI
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m2_post",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch12_m2_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m2, "ch12_m1_golden_sands", Loc.t("ch12_major_sub_fmt") % [2, "P6", 40, 330000, 37500])
+
+	# --- MAJOR 3: Paddock Lockdown (Meet Det. Vance at P7 -> Sweep 5 Syndicate Vault Relays -> 3-Star Escape) ---
+	var m3_pts: Array[Vector2] = [
+		Vector2(2420.0, 2320.0),
+		Vector2(2420.0, 1860.0),
+		Vector2(3420.0, 1860.0),
+		Vector2(3420.0, 2320.0),
+		Vector2(3420.0, 2740.0)
+	]
+	var m3: Dictionary = {
+		"id": "ch12_m3_paddock_lockdown",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 12,
+		"title": Loc.t("ch12_m3_title"),
+		"start": Vector2(2912.0, 2332.0),
+		"cash": 380000,
+		"xp": 43000,
+		"bonus_turf_zone": "P7",
+		"bonus_turf_gain": 45,
+		"color": col_ch12,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch12_vance_p7",
+					"role": "vance",
+					"variant_idx": 2,
+					"pos": Vector3(2912.0, 0.05, 2332.0),
+					"yaw": 0.55,
+					"accent_color": Color(0.32, 0.62, 1.0),
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vance"),
+				"require_on_foot": false,
+				"prompt_key": "ch12_m3_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m3_pre",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch12_m3_d1"),
+					_line("DET. VANCE", "vance", "story_role_vance", "ch12_m3_d2"),
+					_line("ELENA", "elena", "story_role_elena", "ch12_m3_d3")
+				]
+			},
+			{
+				"type": "delivery",
+				"points": m3_pts,
+				"time": 165.0,
+				"prompt_key": "story_stage_delivery"
+			},
+			{
+				"type": "getaway",
+				"heat": 340.0,
+				"stars_label": 3,
+				"time": 170.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m3_post",
+				"lines": [
+					_line("DET. VANCE", "vance", "story_role_vance", "ch12_m3_d4"),
+					_line("ELENA", "elena", "story_role_elena", "ch12_m3_d5")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m3, "ch12_m2_tropical_drift", Loc.t("ch12_major_sub_fmt") % [3, "P7", 45, 380000, 43000])
+
+	# --- MAJOR 4: Grand Outlaw Circuit Storm (Meet Elena at P8 -> Heavy Rain 2-Lap Duel vs Soren's Pagani Zonda F) ---
+	var m4_race_pts: Array[Vector2] = [
+		Vector2(4420.0, 2320.0),
+		Vector2(4420.0, 1860.0),
+		Vector2(3420.0, 1860.0),
+		Vector2(3420.0, 2740.0),
+		Vector2(4420.0, 2740.0)
+	]
+	var m4: Dictionary = {
+		"id": "ch12_m4_outlaw_circuit_storm",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 12,
+		"title": Loc.t("ch12_m4_title"),
+		"start": Vector2(3432.0, 2332.0),
+		"cash": 440000,
+		"xp": 50000,
+		"bonus_turf_zone": "P8",
+		"bonus_turf_gain": 45,
+		"color": col_ch12,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch12_elena_p8",
+					"role": "elena",
+					"pos": Vector3(3432.0, 0.05, 2332.0),
+					"yaw": -1.0,
+					"accent_color": col_ch12,
+					"car_id": "pagani_zonda_f",
+					"car_offset": Vector3(3.6, 0.0, -0.5),
+					"car_yaw_offset": 0.22,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_elena"),
+				"require_on_foot": false,
+				"prompt_key": "ch12_m4_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m4_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "ch12_m4_d1"),
+					_line("SOREN", "crew", "ch12_role_soren", "ch12_m4_d2", col_viktor)
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "pagani_zonda_f",
+				"racer_name": "SOREN (ZONDA F)",
+				"accent_color": col_viktor,
+				"player_grid": Vector2(3465.0, 2316.0),
+				"rival_grid": Vector2(3465.0, 2324.0),
+				"points": m4_race_pts,
+				"laps": 2,
+				"time": 265.0,
+				"top_speed_kmh": 408.0,
+				"accel_mps2": 41.6,
+				"force_weather": GameConfig.WeatherMode.HUJAN_LEBAT
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m4_post",
+				"lines": [
+					_line("VIKTOR", "boss", "ch12_role_boss", "ch12_m4_d3", col_viktor),
+					_line("VEX", "vex", "story_role_vex", "ch12_m4_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m4, "ch12_m3_paddock_lockdown", Loc.t("ch12_major_sub_fmt") % [4, "P8", 45, 440000, 50000])
+
+	# --- MAJOR 5: GRAND FINALE — Crown of Asphalt Gauntlet (On-Foot Vex at P6/P7 -> 4-Zone Midnight Blitz -> 3-Star Escape) ---
+	var m5_pts: Array[Vector2] = [
+		Vector2(3420.0, 1860.0),
+		Vector2(4420.0, 1860.0),
+		Vector2(4420.0, 2740.0),
+		Vector2(2420.0, 2740.0),
+		Vector2(420.0, 2740.0),
+		Vector2(420.0, 1860.0)
+	]
+	var m5: Dictionary = {
+		"id": "ch12_m5_crown_gauntlet",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 12,
+		"title": Loc.t("ch12_m5_title"),
+		"start": Vector2(2412.0, 1872.0),
+		"cash": 520000,
+		"xp": 60000,
+		"bonus_turf_zone": "P5",
+		"bonus_turf_gain": 35,
+		"color": col_viktor,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_ch12_vex_finale",
+					"role": "vex",
+					"pos": Vector3(2412.0, 0.05, 1872.0),
+					"yaw": 0.0,
+					"accent_color": col_viktor,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("ch1_talk_vex"),
+				"require_on_foot": true,
+				"prompt_key": "ch12_m5_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m5_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "ch12_m5_d1"),
+					_line("ELENA", "elena", "story_role_elena", "ch12_m5_d2")
+				]
+			},
+			{
+				"type": "sprint",
+				"points": m5_pts,
+				"time": 235.0,
+				"force_weather": GameConfig.WeatherMode.TENGAH_MALAM,
+				"prompt_key": "story_stage_sprint"
+			},
+			{
+				"type": "getaway",
+				"heat": 360.0,
+				"stars_label": 3,
+				"time": 175.0,
+				"prompt_key": "story_stage_getaway"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_m5_post",
+				"lines": [
+					_line("VIKTOR", "boss", "ch12_role_boss", "ch12_m5_d3", col_viktor),
+					_line("VEX", "vex", "story_role_vex", "ch12_m5_d4")
+				]
+			}
+		]
+	}
+	_apply_lock_meta(m5, "ch12_m4_outlaw_circuit_storm", Loc.t("ch12_major_sub_fmt") % [5, "P5", 35, 520000, 60000])
+
+	# ==========================================================================
+	# 3 CHAPTER 12 SIDE MISSIONS (Open anytime in Ch12 to earn Cash, XP & Turf%)
+	# ==========================================================================
+	var s1_pts: Array[Vector2] = [
+		Vector2(1500.0, 1860.0),
+		Vector2(2420.0, 1860.0),
+		Vector2(2420.0, 2740.0),
+		Vector2(1500.0, 2740.0)
+	]
+	var s1: Dictionary = {
+		"id": "ch12_s1_tropical_titanium",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 12,
+		"title": Loc.t("ch12_s1_title"),
+		"start": Vector2(1960.0, 2320.0),
+		"cash": 165000,
+		"xp": 18500,
+		"bonus_turf_zone": "P6",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_s1_pre",
+				"lines": [_line("VEX", "vex", "story_role_vex", "ch12_s1_d1")]
+			},
+			{
+				"type": "delivery",
+				"points": s1_pts,
+				"time": 135.0,
+				"prompt_key": "story_stage_delivery"
+			}
+		]
+	}
+	_apply_lock_meta(s1, "", Loc.t("ch12_side_sub_fmt") % ["P6", 35, 165000, 18500])
+
+	var s2_pts: Array[Vector2] = [
+		Vector2(2420.0, 1860.0),
+		Vector2(3420.0, 1860.0),
+		Vector2(3420.0, 2740.0),
+		Vector2(2420.0, 2740.0)
+	]
+	var s2: Dictionary = {
+		"id": "ch12_s2_paddock_time_attack",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 12,
+		"title": Loc.t("ch12_s2_title"),
+		"start": Vector2(2920.0, 2320.0),
+		"cash": 185000,
+		"xp": 20500,
+		"bonus_turf_zone": "P7",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_s2_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch12_s2_d1")]
+			},
+			{
+				"type": "sprint",
+				"points": s2_pts,
+				"time": 130.0,
+				"prompt_key": "story_stage_sprint"
+			}
+		]
+	}
+	_apply_lock_meta(s2, "", Loc.t("ch12_side_sub_fmt") % ["P7", 35, 185000, 20500])
+
+	var s3: Dictionary = {
+		"id": "ch12_s3_outlaw_circuit_drift",
+		"is_contract": false,
+		"is_boss": false,
+		"chapter": 12,
+		"title": Loc.t("ch12_s3_title"),
+		"start": Vector2(3920.0, 2320.0),
+		"cash": 210000,
+		"xp": 23500,
+		"bonus_turf_zone": "P8",
+		"bonus_turf_gain": 35,
+		"color": col_side,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "ch12_s3_pre",
+				"lines": [_line("ELENA", "elena", "story_role_elena", "ch12_s3_d1")]
+			},
+			{
+				"type": "drive_to",
+				"points": [Vector2(3920.0, 2320.0)],
+				"time": 125.0,
+				"prompt_key": "story_stage_arrive_zone"
+			},
+			{
+				"type": "drift",
+				"points": [Vector2(3920.0, 2320.0)],
+				"target_drift": 1650,
+				"time": 100.0,
+				"prompt_key": "story_stage_drift"
+			}
+		]
+	}
+	_apply_lock_meta(s3, "", Loc.t("ch12_side_sub_fmt") % ["P8", 35, 210000, 23500])
+
+	var out: Array[Dictionary] = [m1, m2, m3, m4, m5, s1, s2, s3]
+	return out
+
+
+# ==============================================================================
+# POST-CAMPAIGN ENDGAME PACK (Unlocked once Boss Viktor is defeated)
+#   - Infinite Replayable Turf Defense Raids + Viktor Hyper-Zonda Apex Rematch
+# ==============================================================================
+static func get_endgame_missions() -> Array[Dictionary]:
+	var col_def := Color(0.98, 0.34, 0.24)
+	var col_apex := Color(1.0, 0.84, 0.18)
+
+	# 1. Endgame Turf Defense: Northern Highlands Raid (Sprint + 1v1 Challenger + 3-Star Escape)
+	var d1_race_pts: Array[Vector2] = [
+		Vector2(1500.0, -2960.0),
+		Vector2(1500.0, -3420.0),
+		Vector2(-420.0, -3420.0),
+		Vector2(-420.0, -2420.0),
+		Vector2(1500.0, -2420.0)
+	]
+	var d1: Dictionary = {
+		"id": "endgame_turf_defense_north",
+		"is_contract": false,
+		"is_boss": false,
+		"is_endgame": true,
+		"completed": false,
+		"locked": false,
+		"chapter": 12,
+		"title": Loc.t("eg_def_north_title"),
+		"subtitle": Loc.t("eg_def_sub_fmt") % ["H4-H5", 260000, 25000],
+		"start": Vector2(420.0, -2960.0),
+		"cash": 260000,
+		"xp": 25000,
+		"color": col_def,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "eg_def_north_pre",
+				"lines": [
+					_line("VEX", "vex", "story_role_vex", "eg_def_north_d1"),
+					_line("ELENA", "elena", "story_role_elena", "eg_def_north_d2")
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "evo9_mr",
+				"racer_name": "HIGHLAND RAIDER",
+				"accent_color": col_def,
+				"player_grid": Vector2(450.0, -2964.0),
+				"rival_grid": Vector2(450.0, -2956.0),
+				"points": d1_race_pts,
+				"laps": 1,
+				"time": 165.0,
+				"top_speed_kmh": 405.0,
+				"accel_mps2": 41.2,
+				"force_weather": GameConfig.WeatherMode.KABUS_TEBAL
+			},
+			{
+				"type": "getaway",
+				"heat": 320.0,
+				"stars_label": 3,
+				"time": 165.0,
+				"prompt_key": "story_stage_getaway"
+			}
+		]
+	}
+
+	# 2. Endgame Turf Defense: South Bay Siege (1v1 Syndicate Invader in GT-R R35)
+	var d2_race_pts: Array[Vector2] = [
+		Vector2(2420.0, 1380.0),
+		Vector2(2420.0, 920.0),
+		Vector2(420.0, 920.0),
+		Vector2(420.0, 1860.0),
+		Vector2(2420.0, 1860.0)
+	]
+	var d2: Dictionary = {
+		"id": "endgame_turf_defense_south",
+		"is_contract": false,
+		"is_boss": false,
+		"is_endgame": true,
+		"completed": false,
+		"locked": false,
+		"chapter": 12,
+		"title": Loc.t("eg_def_south_title"),
+		"subtitle": Loc.t("eg_def_sub_fmt") % ["B5-B6", 310000, 30000],
+		"start": Vector2(1500.0, 1380.0),
+		"cash": 310000,
+		"xp": 30000,
+		"color": col_def,
+		"stages": [
+			{
+				"type": "dialog",
+				"dialog_id": "eg_def_south_pre",
+				"lines": [
+					_line("ELENA", "elena", "story_role_elena", "eg_def_south_d1"),
+					_line("VEX", "vex", "story_role_vex", "eg_def_south_d2")
+				]
+			},
+			{
+				"type": "crew_race",
+				"car_id": "gtr_r35",
+				"racer_name": "SYNDICATE RAIDER (R35)",
+				"accent_color": col_def,
+				"player_grid": Vector2(1530.0, 1376.0),
+				"rival_grid": Vector2(1530.0, 1384.0),
+				"points": d2_race_pts,
+				"laps": 2,
+				"time": 265.0,
+				"top_speed_kmh": 415.0,
+				"accel_mps2": 42.4,
+				"force_weather": GameConfig.WeatherMode.MALAM
+			}
+		]
+	}
+
+	# 3. Endgame Apex Rematch: Viktor Hyper-Zonda Championship (435 km/h 2-Lap Storm Duel on P8)
+	var r1_pts: Array[Vector2] = [
+		Vector2(4420.0, 2320.0),
+		Vector2(4420.0, 1860.0),
+		Vector2(3420.0, 1860.0),
+		Vector2(3420.0, 2740.0),
+		Vector2(4420.0, 2740.0)
+	]
+	var r1: Dictionary = {
+		"id": "endgame_apex_rematch_viktor",
+		"is_contract": false,
+		"is_boss": false,
+		"is_endgame": true,
+		"completed": false,
+		"locked": false,
+		"chapter": 12,
+		"title": Loc.t("eg_apex_rematch_title"),
+		"subtitle": Loc.t("eg_apex_sub_fmt") % [435, 450000, 45000],
+		"start": Vector2(3432.0, 2332.0),
+		"cash": 450000,
+		"xp": 45000,
+		"color": col_apex,
+		"stages": [
+			{
+				"type": "meet_npc",
+				"npc": {
+					"id": "npc_eg_viktor_rematch",
+					"role": "boss",
+					"pos": Vector3(3432.0, 0.05, 2332.0),
+					"yaw": -1.0,
+					"accent_color": col_apex,
+					"car_id": "pagani_zonda_f",
+					"car_offset": Vector3(3.6, 0.0, -0.5),
+					"car_yaw_offset": 0.22,
+					"show_beacon": true
+				},
+				"interact_label": Loc.t("eg_talk_viktor"),
+				"require_on_foot": false,
+				"prompt_key": "eg_apex_stage_meet"
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "eg_apex_pre",
+				"lines": [
+					_line("VIKTOR", "boss", "ch12_role_boss", "eg_apex_d1", col_apex),
+					_line("VEX", "vex", "story_role_vex", "eg_apex_d2")
+				]
+			},
+			{
+				"type": "boss_race",
+				"car_id": "pagani_zonda_f",
+				"racer_name": "VIKTOR (APEX ZONDA F)",
+				"accent_color": col_apex,
+				"player_grid": Vector2(3465.0, 2316.0),
+				"rival_grid": Vector2(3465.0, 2324.0),
+				"points": r1_pts,
+				"laps": 2,
+				"time": 255.0,
+				"top_speed_kmh": 435.0,
+				"accel_mps2": 44.5,
+				"force_weather": GameConfig.WeatherMode.HUJAN_LEBAT
+			},
+			{
+				"type": "dialog",
+				"dialog_id": "eg_apex_post",
+				"lines": [
+					_line("VIKTOR", "boss", "ch12_role_boss", "eg_apex_d3", col_apex)
+				]
+			}
+		]
+	}
+
+	var out: Array[Dictionary] = [r1, d1, d2]
 	return out

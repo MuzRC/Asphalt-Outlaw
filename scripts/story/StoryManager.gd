@@ -290,6 +290,12 @@ func get_story_tab_entries() -> Array[Dictionary]:
 	var boss_def: Dictionary = StoryContractGen.build_chapter_boss_showdown(ch)
 	out.append(boss_def)
 
+	# 2b. Phase S5c Post-Campaign Endgame Hub (Turf Defense Raids + Viktor Hyper-Zonda Apex Rematch)
+	if GameData.story_completed_campaign:
+		var eg_list: Array[Dictionary] = StoryAct4.get_endgame_missions()
+		for eg_m: Dictionary in eg_list:
+			out.append(eg_m)
+
 	# 3. 4 Dynamic Turf Control Contracts for current chapter's 4 zones
 	var contracts: Array[Dictionary] = StoryContractGen.build_chapter_turf_contracts(ch)
 	for c: Dictionary in contracts:
@@ -333,6 +339,14 @@ func start_story_mission(mission_id: String) -> bool:
 			return false
 		_begin_story_def(boss_def)
 		return true
+
+	# Check Post-Campaign Endgame Missions (Apex Rematch & Turf Defense)
+	if GameData.story_completed_campaign:
+		var eg_list: Array[Dictionary] = StoryAct4.get_endgame_missions()
+		for eg_m: Dictionary in eg_list:
+			if str(eg_m.get("id", "")) == mission_id:
+				_begin_story_def(eg_m)
+				return true
 
 	return false
 
@@ -586,7 +600,12 @@ func _complete_active_story() -> void:
 	_play_sfx(_wav_fanfare, 1.24)
 	emit_signal("story_state_changed", false, "", "", Vector2.INF)
 
-	if is_contract:
+	var is_endgame: bool = bool(def.get("is_endgame", false))
+	if is_endgame:
+		GameData.record_story_rematch_reward(final_cash, base_xp, "", 0)
+		emit_signal("story_announcement", Loc.t("story_mis_complete") % [title_txt, final_cash, base_xp])
+		emit_signal("banner_requested", Loc.t("eg_banner_win_title"), Loc.t("eg_banner_win_sub") % [title_txt, final_cash], acc_col)
+	elif is_contract:
 		var zid: String = str(def.get("zone_id", ""))
 		var zname: String = str(def.get("zone_name", zid))
 		var t_gain: int = int(def.get("turf_gain", 35))

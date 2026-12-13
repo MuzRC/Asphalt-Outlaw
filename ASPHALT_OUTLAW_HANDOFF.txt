@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S5b — AKTA 4 · BAB 11 APEX GUARD SIAP)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA S5c — BAB 12 GRAND FINALE & ENDGAME 100% LENGKAP!)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,29 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa S5b — Akta 4 · Bab 11 (APEX GUARD — Boss Zane, Murcielago LP640 & GT-R R35):
+[SIAP & DIJANA] Fasa S5c — GRAND FINALE Bab 12 (CROWN OF ASPHALT — Boss Viktor, Pagani Zonda F) + Mod Endgame:
+  - scripts/story/StoryAct4.gd (AKTA 4 LENGKAP — Bab 10, 11, 12 = 24 misi + 3 Misi Endgame boleh ulang):
+    * Tambah 5 Misi Besar Grand Finale Bab 12 merentasi Semenanjung Selatan Timur (P5, P6, P7, P8):
+      1. ch12_m1_golden_sands         — Temui Elena + Pagani Zonda F (Pasir Emas P5) -> Pecut Malam P5 (+35% P5)
+      2. ch12_m2_tropical_drift       — Jalan kaki temui Vex (Tanjung Tropika P6) -> Drift 1,680 mata -> Duel Hujan 1v1 lwn Crown Enforcer GT-R R35 (+40% P6)
+      3. ch12_m3_paddock_lockdown     — Temui Det. Vance (Padok Selatan P7) -> Cabut 5 pemancar peti besi Sindiket -> Lari Polis 3-Bintang (+45% P7)
+      4. ch12_m4_outlaw_circuit_storm — Temui Elena (Litar Mega Outlaw P8) -> Lumba Ribut 2 Pusingan 1v1 lwn Soren (Pagani Zonda F 408 km/j) (+45% P8)
+      5. ch12_m5_crown_gauntlet       — Jalan kaki temui Vex (Gerbang P6/P7) -> Pecut Tengah Malam 4 Zon Akhir -> Lari Polis 3-Bintang (+35% P5)
+    * 3 Misi Kecil Bab 12 (terbuka bebas untuk RM, XP & Turf%):
+      - ch12_s1_tropical_titanium (+35% P6), ch12_s2_paddock_time_attack (+35% P7), ch12_s3_outlaw_circuit_drift (+35% P8).
+    * Penutup Kempen 72 Jam: 4/4 zon P5-P8 100% membuka Pertarungan Grand Finale 1v1 Boss Viktor (Pagani Zonda F ~416 km/j).
+    * Tambah Mod Endgame Pasca-Kempen (terbuka automatik sebaik Viktor ditewaskan & boleh diulang tanpa had):
+      - endgame_apex_rematch_viktor: Ulangan Juara Apex 2 Pusingan ribut lwn Viktor Hyper-Zonda (435 km/j | RM 450,000 + 45,000 XP).
+      - endgame_turf_defense_north: Pertahanan Wilayah Tanah Tinggi H4-H5 (Kabus Tebal 405 km/j + Lari Polis 3-Bintang | RM 260,000 + 25,000 XP).
+      - endgame_turf_defense_south: Pertahanan Wilayah Teluk Selatan B5-B6 (2 Pusingan Malam 415 km/j GT-R R35 | RM 310,000 + 30,000 XP).
+  - scripts/story/StoryManager.gd:
+    * Papar & aktifkan 3 misi Endgame secara automatik dalam Tab CERITA sebaik GameData.story_completed_campaign == true, dengan ganjaran ulangan & banner Kemenangan Juara Apex.
+  - scripts/utils/Loc.gd:
+    * Tambah 60 kunci dwi-bahasa Bab 12 & Endgame (1185 EN == 1185 MS, sifar duplikat).
+  - PENCAPAIAN KESELURUHAN KEMPEN 72 JAM:
+    * 12/12 Bab penuh (4 Akta: StoryAct1..StoryAct4) = 96 misi cerita skrip (60 Besar + 36 Kecil) + 12 Boss Showdown + 48 Kontrak Wilayah + 3 Misi Endgame boleh ulang!
+
+[SIAP & LULUS] Fasa S5b — Akta 4 · Bab 11 (APEX GUARD — Boss Zane, Murcielago LP640 & GT-R R35):
   - scripts/story/StoryAct4.gd:
     * Tambah kempen penuh Bab 11 merentasi Semenanjung Selatan Barat (P1, P2, P3, P4) — 5 Misi Besar berbilang fasa + 3 Misi Kecil:
       1. ch11_m1_cape_sentinel     — Temui Elena + Murcielago LP640 (Tanjung Rumah Api P1) -> Pecut Malam P1 (+35% P1)
@@ -297,11 +319,12 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
   - [SIAP] Akta 3 · Bab 9  (LVL 18-19) | B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S)
   - [SIAP] Akta 4 · Bab 10 (LVL 20-21) | B5, B6, B7, B8 | Showdown Kings   — Dante  (Skyline GT-R R34)
   - [SIAP] Akta 4 · Bab 11 (LVL 22-23) | P1, P2, P3, P4 | Apex Guard       — Zane   (Murcielago -> GT-R R35)
-  - [NEXT] Akta 4 · Bab 12 (LVL 24-25) | P5, P6, P7, P8 | Crown of Asphalt — Viktor (Pagani Zonda F Finale)
+  - [SIAP] Akta 4 · Bab 12 (LVL 24-25) | P5, P6, P7, P8 | Crown of Asphalt — Viktor (Pagani Zonda F Finale)
 
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
--> [SETERUSNYA — GRAND FINALE!] Fasa S5c — Akta 4 · Bab 12 (Crown of Asphalt — Boss Viktor, Pagani Zonda F di zon P5, P6, P7, P8 + Endgame Turf Defense & Apex Rematch):
-   Fail: scripts/story/StoryAct4.gd, scripts/story/StoryManager.gd (Endgame Apex Rematch & Turf Defense bila tamat kempen),
-         scripts/utils/Loc.gd, ASPHALT_OUTLAW_HANDOFF.txt.
+-> [SEMUA 12 BAB & ENDGAME SIAP 100%!] Kempen 72-jam "Syndicate of the Archipelago" lengkap sepenuhnya.
+-> [CADANGAN FASA PENGHALUSAN OPSYENAL]:
+   1. Audit & imbangan ekonomi/masa pusingan selepas ujian main penuh dari Bab 1 -> Bab 12 di telefon.
+   2. Bina Full APK v2.0.0 rasmi (bila semua patch .pck sudah disahkan mantap) untuk gabungkan semua kemas kini ke dalam satu pemasangan bersih.
 ================================================================================
