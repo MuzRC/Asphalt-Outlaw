@@ -1,15 +1,15 @@
 {
   "versionCode": 164,
   "versionName": "1.6.4",
-  "latestVersion": "1.9.4",
+  "latestVersion": "2.0.5",
   "apkVersionCode": 164,
   "apkVersionName": "1.6.4",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "size": 102783448,
-  "patchVersion": 194,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v1.9.4/AsphaltOutlaw-patch-v1.9.4.pck",
-  "pckSize": 1532828,
-  "releaseNotes": "- Fasa S2b: Kempen penuh Bab 3 Midnight Rotary (Boss Ren RX-7 FD3S, Tamat Akta 1) & Handoff",
+  "patchVersion": 205,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v2.0.5/AsphaltOutlaw-patch-v2.0.5.pck",
+  "pckSize": 1671744,
+  "releaseNotes": "- Handoff: Rekod status ujian penuh & pelan persediaan Full APK v2.0.0\n- Fasa S5c: Grand Finale Bab 12 Crown of Asphalt (Boss Viktor Zonda F), Mod Endgame & Handoff\n- Fasa S5b: Akta 4 Bab 11 Apex Guard (Boss Zane Murcielago & GT-R R35, 5 Besar + 3 Kecil) & Handoff\n- Fasa S5a: Akta 4 Bab 10 Showdown Kings (Boss Dante Skyline GT-R R34, StoryAct4) & Handoff\n- Fasa S4c: Akta 3 Bab 9 Bay Syndicate (Boss Lukas Lotus Evora S, Tamat Akta 3) & Handoff\n- Fasa S4b: Akta 3 Bab 8 Alpine Apex (Boss Kuro Evo IX MR, 5 Besar + 3 Kecil) & Handoff\n- Fasa S4a: Akta 3 Bab 7 Mist Runners (Boss Sora WRX STi, StoryAct3) & Handoff\n- Fasa S3c: Akta 2 Bab 6 Chrome Outlaws (Boss Brick Hemi Cuda, Tamat Akta 2) & Handoff\n- Fasa S3b: Akta 2 Bab 5 Highway V8 (Boss Vega Mustang GT '03, 5 Besar + 3 Kecil) & Handoff\n- Fasa S3a: Akta 2 Bab 4 Iron Haulers (Boss Torque Raptor/Kenworth, StoryAct2) & Handoff",
   "updatedAt": "2026-12-13"
 }
