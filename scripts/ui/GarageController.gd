@@ -128,9 +128,9 @@ func _ready() -> void:
 	Loc.set_lang(GameData.get_language())
 
 	# Phase P1b: Quick Resume (Auto-Drive directly into Open World after Boot when enabled)
-	var direct_garage: bool = GameConfig.open_garage_directly
-	GameConfig.open_garage_directly = false
-	if (not direct_garage) and GameConfig.is_quick_resume_enabled():
+	var direct_garage: bool = GameData.open_garage_directly
+	GameData.open_garage_directly = false
+	if (not direct_garage) and GameData.is_quick_resume_enabled():
 		_auto_entering_world = true
 		var gui_root: CanvasLayer = get_node_or_null("GarageUI") as CanvasLayer
 		if gui_root != null:
@@ -591,6 +591,7 @@ func _build_title_menu_overlay() -> void:
 	if garage_ui == null:
 		return
 	_title_ui = TitleMenuUIScript.new()
+	_title_ui.visible = false
 	_title_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	garage_ui.add_child(_title_ui)
 	# Keep ToastLabel & UpdateOverlay ABOVE TitleMenuUI so toasts and update modal stay visible!
@@ -608,10 +609,6 @@ func _build_title_menu_overlay() -> void:
 
 func _set_title_mode(show_title: bool) -> void:
 	_title_mode = show_title
-	if _title_ui != null:
-		_title_ui.visible = show_title
-		if show_title:
-			_title_ui.call("refresh_all")
 	var show_gar: bool = not show_title
 	var top_bar: Control = get_node_or_null("GarageUI/TopBar") as Control
 	var right_panel: Control = get_node_or_null("GarageUI/RightPanel") as Control
@@ -627,6 +624,10 @@ func _set_title_mode(show_title: bool) -> void:
 		btn_drive.visible = show_gar
 	if lbl_credit != null:
 		lbl_credit.visible = show_gar
+	if _title_ui != null:
+		_title_ui.visible = show_title
+		if show_title:
+			_title_ui.call("refresh_all")
 
 
 func _on_title_continue() -> void:

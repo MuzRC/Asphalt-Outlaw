@@ -94,6 +94,7 @@ var dev_mode_unlocked: bool = false
 var cheat_god_mode: bool = false
 var cheat_never_wanted: bool = false
 var cheat_unlimited_nos: bool = false
+var open_garage_directly: bool = false # Session-only: true when returning from World to Garage
 
 
 func _ready() -> void:
@@ -835,12 +836,20 @@ func record_world_session_stats(dt_sec: float, dist_km: float, cur_speed_kmh: fl
 		top_speed_kmh = cur_speed_kmh
 
 
+func is_quick_resume_enabled() -> bool:
+	return bool(GameConfig.get_setting("quick_resume", false))
+
+
 func _is_position_safe_for_resume(pos: Vector3) -> bool:
-	if pos.y < -0.5 or pos.y > 70.0:
+	if pos.y < -0.2 or pos.y > 55.0:
 		return false
 	if WorldMapData.is_out_of_bounds(pos):
 		return false
 	if WorldMapData.is_in_strait_water(pos):
+		return false
+	# Reject Central Roundabout island & monument at (0, 0) so cars never spawn inside the pillar
+	var center_dist_sq: float = pos.x * pos.x + pos.z * pos.z
+	if center_dist_sq < 1296.0: # 36m radius around (0, 0)
 		return false
 	return true
 

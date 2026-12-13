@@ -609,7 +609,7 @@ func _on_save_profile_pressed() -> void:
 
 
 func _on_toggle_quick_resume() -> void:
-	var next_val: bool = not GameConfig.is_quick_resume_enabled()
+	var next_val: bool = not GameData.is_quick_resume_enabled()
 	GameConfig.set_setting("quick_resume", next_val, true)
 	refresh_all()
 	emit_signal("quick_resume_toggled", next_val)
@@ -835,7 +835,7 @@ func refresh_all() -> void:
 	_btn_garage.text = Loc.t("title_btn_garage")
 	_btn_profile_slots.text = Loc.t("title_btn_profile_slots")
 
-	var qr_on: bool = GameConfig.is_quick_resume_enabled()
+	var qr_on: bool = GameData.is_quick_resume_enabled()
 	_btn_quick_resume.text = Loc.t("set_quick_resume_on") if qr_on else Loc.t("set_quick_resume_off")
 	var qr_sb: StyleBoxFlat = _make_style(
 		Color(0.08, 0.40, 0.24, 0.94) if qr_on else Color(0.10, 0.14, 0.22, 0.92),
@@ -874,12 +874,17 @@ func refresh_all() -> void:
 			GameData.owned_cars.size(), Loc.t("slot_cars_short"), GameData.collected_crates.size(), Loc.t("slot_crates_short")
 		]]
 	}
-	for sk: String in stat_map.keys():
-		if _career_val_labels.has(sk):
+	var stat_order: Array[String] = ["playtime", "distance", "top_speed", "story", "turf", "garage"]
+	for sk: String in stat_order:
+		if _career_val_labels.has(sk) and stat_map.has(sk):
 			var pair: Dictionary = _career_val_labels[sk]
 			var arr: Array = stat_map[sk]
-			(pair["key"] as Label).text = str(arr[0])
-			(pair["val"] as Label).text = str(arr[1])
+			var lbl_k: Label = pair.get("key") as Label
+			var lbl_v: Label = pair.get("val") as Label
+			if lbl_k != null and arr.size() >= 1:
+				lbl_k.text = str(arr[0])
+			if lbl_v != null and arr.size() >= 2:
+				lbl_v.text = str(arr[1])
 
 	if _profile_overlay != null and _profile_overlay.visible and _modal_tab == 1:
 		_rebuild_slots_list()

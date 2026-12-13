@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA P1b — MENU UTAMA, PROFIL & 3 SLOT SIAP)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: HOTFIX P1b-1 — BAIKI MENU BERTINDIH & SPAWN TUGU BULATAN)
 Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -32,7 +32,26 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
 
-[SIAP & DIJANA] Fasa P1b — Paparan Menu Utama, Kad Profil Kerjaya & Pengurus 3 Slot:
+[SIAP & DIJANA] Hotfix P1b-1 — Baiki UI Menu Utama Bertindih & Kereta Tersepit Di Tugu Bulatan:
+  - Punca #1 (Menu Utama & Garaj bertindih):
+    (a) TitleMenuUI.refresh_all() guna gelung `for sk: String in stat_map.keys()` (Array Variant)
+        yang mencetuskan ralat runtime GDScript 4.6 dan menghentikan _set_title_mode() sebelum
+        6 panel Garaj disembunyikan.
+    (b) GameConfig.gd ialah Autoload #1 yang dimuat dari APK asas sebelum .pck dipasang, jadi
+        medan/fungsi baharu pada GameConfig tidak selamat untuk pengguna pck_patch.
+    -> Pembaikan: Ganti gelung kepada Array[String] eksplisit, sembunyikan semua 6 panel Garaj
+       SEBELUM refresh_all() dipanggil, dan pindahkan open_garage_directly & is_quick_resume_enabled()
+       ke GameData.gd (guna GameConfig.get_setting() asal yang sedia ada dalam Full APK).
+  - Punca #2 (Kereta tersangkut dalam tugu bulatan (0, 0)):
+    _is_position_safe_for_resume() tidak menolak jejari pulau tugu (0, 0), auto-save menyimpan
+    koordinat walaupun sedang melanggar objek, dan _prime_initial_chunks() berjalan selepas
+    player_car diletakkan.
+    -> Pembaikan: Tolak jejari < 36m dari (0, 0) dalam GameData (automatik pulihkan save lama
+       yang tersangkut ke Coastal Safehouse), bina _prime_initial_chunks() DAHULU sebelum letak
+       kereta, auto-save hanya bila kereta rata tanpa sentuhan dinding, dan tambah auto-tolak
+       keluar ke bulatan luar (39m) jika tekan RESET di dalam tugu.
+
+[SIAP & LULUS] Fasa P1b — Paparan Menu Utama, Kad Profil Kerjaya & Pengurus 3 Slot:
   - scripts/ui/TitleMenuUI.gd (BAHARU, tanpa class_name):
     * Overlay Menu Utama terapung di kiri skrin atas turntable Garaj 3D (kereta aktif
       kekal berputar di kanan dan boleh dipusing 360°): paparan Kad Profil aktif

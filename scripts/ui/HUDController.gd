@@ -1970,7 +1970,7 @@ func _on_go_garage() -> void:
 			GameData.save_game()
 	else:
 		GameData.save_game()
-	GameConfig.open_garage_directly = true
+	GameData.open_garage_directly = true
 	get_tree().change_scene_to_file("res://scenes/main/MainMenu.tscn")
 
 
@@ -2153,7 +2153,7 @@ func _sync_settings_ui() -> void:
 	sld_vol.value = vol
 	btn_audio_toggle.text = Loc.t("set_audio_on") if aud else Loc.t("set_audio_off")
 	btn_traffic_toggle.text = Loc.t("set_traffic_on") if traf else Loc.t("set_traffic_off")
-	var qr_on: bool = GameConfig.is_quick_resume_enabled()
+	var qr_on: bool = GameData.is_quick_resume_enabled()
 	if _btn_set_quick_resume != null:
 		_btn_set_quick_resume.text = Loc.t("set_quick_resume_on") if qr_on else Loc.t("set_quick_resume_off")
 		_btn_set_quick_resume.modulate = Color(0.32, 0.98, 0.56) if qr_on else Color(0.84, 0.88, 0.94)
@@ -2212,7 +2212,7 @@ func _on_toggle_traffic() -> void:
 
 
 func _on_toggle_quick_resume() -> void:
-	var cur: bool = GameConfig.is_quick_resume_enabled()
+	var cur: bool = GameData.is_quick_resume_enabled()
 	GameConfig.set_setting("quick_resume", not cur, true)
 	_sync_settings_ui()
 	_show_toast(Loc.t("toast_quick_resume_on") if not cur else Loc.t("toast_quick_resume_off"))
@@ -2369,6 +2369,13 @@ func _on_reset_car() -> void:
 		_show_toast(_tr("hud_toast_char_reset"))
 		return
 	_has_prev_car_pos = false
+	# Unstick safety: if car got clipped inside Central Roundabout monument (0, 0), push onto ring road
+	var c_xz := Vector2(car.global_position.x, car.global_position.z)
+	if c_xz.length() < 34.0:
+		var out_dir: Vector2 = c_xz.normalized() if c_xz.length_squared() > 0.25 else Vector2(0.0, 1.0)
+		var ring_p := Vector3(out_dir.x * 39.0, 0.48, out_dir.y * 39.0)
+		var tangent_yaw: float = atan2(-out_dir.y, out_dir.x)
+		car.place_on_race_grid(ring_p, tangent_yaw)
 	var emerg_cost: int = car.get_repair_cost(true)
 	if emerg_cost <= 0:
 		car.recover_vehicle(false)

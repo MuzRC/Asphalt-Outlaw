@@ -137,10 +137,14 @@ func _ready() -> void:
 	if saved_w >= 0 and saved_w < GameConfig.WEATHER_COUNT:
 		GameConfig.set_setting("weather_mode", saved_w, false)
 
+	# Build surrounding 3x3 zone geometry FIRST so colliders exist before placing the car
+	_prime_initial_chunks(spawn_pos)
+
 	player_car.place_on_race_grid(WorldMapData.PLAYER_HOUSE_SPAWN, WorldMapData.PLAYER_HOUSE_YAW)
 	player_car.set_spawn_transform(player_car.global_transform)
 	if bool(resume_info.get("resumed", false)):
-		player_car.place_on_race_grid(spawn_pos, spawn_yaw)
+		var safe_spawn := Vector3(spawn_pos.x, maxf(spawn_pos.y, 0.48), spawn_pos.z)
+		player_car.place_on_race_grid(safe_spawn, spawn_yaw)
 	_apply_garage_vehicle_build()
 	hud.bind_vehicle(player_car)
 
@@ -149,8 +153,6 @@ func _ready() -> void:
 	add_child(player_character)
 	player_character.call("setup", player_car)
 	hud.bind_player_character(player_character)
-
-	_prime_initial_chunks(spawn_pos)
 
 	_setup_phase4_ai()
 	_setup_phase5_missions()
@@ -289,7 +291,8 @@ func _try_save_world_snapshot(force_persist_stats: bool) -> void:
 	var wanted_busy: bool = (wanted_system != null and wanted_system.wanted_level > 0)
 	var mis_busy: bool = (mission_manager != null and mission_manager.active_mission_id != "")
 	var story_busy: bool = (story_manager != null and story_manager.has_method("has_active_story") and bool(story_manager.call("has_active_story")))
-	if not wanted_busy and not mis_busy and not story_busy:
+	var car_stable: bool = (player_car.grounded_wheels >= 2) and (player_car.get_contact_count() == 0)
+	if not wanted_busy and not mis_busy and not story_busy and car_stable:
 		GameData.save_world_resume_state(
 			player_car.global_position,
 			player_car.global_rotation.y,
