@@ -197,6 +197,27 @@ func add_one_level_xp() -> Dictionary:
 	}
 	return ok_res
 
+func set_max_level_xp() -> Dictionary:
+	if is_max_level() and xp >= MAX_XP:
+		var max_res: Dictionary = {
+			"ok": false,
+			"level": MAX_LEVEL,
+			"xp_added": 0,
+			"max": true
+		}
+		return max_res
+	var delta_xp: int = maxi(MAX_XP - xp, 0)
+	xp = MAX_XP
+	save_game()
+	emit_signal("data_changed")
+	var ok_res: Dictionary = {
+		"ok": true,
+		"level": MAX_LEVEL,
+		"xp_added": delta_xp,
+		"max": true
+	}
+	return ok_res
+
 
 func is_car_level_unlocked(car_id: String) -> bool:
 	return get_level() >= CarDatabase.get_car_required_level(car_id)

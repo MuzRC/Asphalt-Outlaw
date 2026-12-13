@@ -177,6 +177,7 @@ var _diag_overlay: ColorRect
 var _lbl_diag_title: Label
 var _btn_diag_credit: Button
 var _btn_diag_add_lvl: Button
+var _btn_diag_max_lvl: Button
 var _btn_diag_chassis: Button
 var _btn_diag_patrol: Button
 var _btn_diag_boost: Button
@@ -186,6 +187,7 @@ var _btn_diag_close: Button
 var _lbl_diag_status: Label
 var _diag_reset_confirm_timer: float = 0.0
 var _diag_style_add_lvl: StyleBoxFlat
+var _diag_style_max_lvl: StyleBoxFlat
 var _diag_style_reset_idle: StyleBoxFlat
 var _diag_style_reset_confirm: StyleBoxFlat
 
@@ -1104,6 +1106,12 @@ func _build_diag_overlay() -> void:
 		10,
 		2
 	)
+	_diag_style_max_lvl = _make_flat_style(
+		Color(0.46, 0.20, 0.04, 0.97),
+		Color(1.0, 0.62, 0.16, 0.96),
+		10,
+		2
+	)
 	_diag_style_reset_idle = _make_flat_style(
 		Color(0.42, 0.10, 0.12, 0.95),
 		Color(0.92, 0.34, 0.34, 0.88),
@@ -1132,17 +1140,35 @@ func _build_diag_overlay() -> void:
 	_btn_diag_credit.pressed.connect(_on_diag_add_credit)
 	vbox.add_child(_btn_diag_credit)
 
+	var lvl_row := HBoxContainer.new()
+	lvl_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(lvl_row)
+
 	_btn_diag_add_lvl = Button.new()
 	_btn_diag_add_lvl.text = Loc.t("diag_btn_add_lvl")
 	_btn_diag_add_lvl.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_add_lvl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_diag_add_lvl.focus_mode = Control.FOCUS_NONE
-	_btn_diag_add_lvl.add_theme_font_size_override("font_size", 15)
+	_btn_diag_add_lvl.add_theme_font_size_override("font_size", 14)
 	_btn_diag_add_lvl.add_theme_stylebox_override("normal", _diag_style_add_lvl)
 	_btn_diag_add_lvl.add_theme_stylebox_override("hover", _diag_style_add_lvl)
 	_btn_diag_add_lvl.add_theme_stylebox_override("pressed", _diag_style_add_lvl)
 	_btn_diag_add_lvl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.74))
 	_btn_diag_add_lvl.pressed.connect(_on_diag_add_level)
-	vbox.add_child(_btn_diag_add_lvl)
+	lvl_row.add_child(_btn_diag_add_lvl)
+
+	_btn_diag_max_lvl = Button.new()
+	_btn_diag_max_lvl.text = Loc.t("diag_btn_max_lvl")
+	_btn_diag_max_lvl.custom_minimum_size = Vector2(0, 40)
+	_btn_diag_max_lvl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_diag_max_lvl.focus_mode = Control.FOCUS_NONE
+	_btn_diag_max_lvl.add_theme_font_size_override("font_size", 14)
+	_btn_diag_max_lvl.add_theme_stylebox_override("normal", _diag_style_max_lvl)
+	_btn_diag_max_lvl.add_theme_stylebox_override("hover", _diag_style_max_lvl)
+	_btn_diag_max_lvl.add_theme_stylebox_override("pressed", _diag_style_max_lvl)
+	_btn_diag_max_lvl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.78))
+	_btn_diag_max_lvl.pressed.connect(_on_diag_set_max_level)
+	lvl_row.add_child(_btn_diag_max_lvl)
 
 	_btn_diag_chassis = Button.new()
 	_btn_diag_chassis.custom_minimum_size = Vector2(0, 40)
@@ -1213,6 +1239,13 @@ func _refresh_diag_ui() -> void:
 		else:
 			_btn_diag_add_lvl.text = "%s  (LVL %d -> %d)" % [Loc.t("diag_btn_add_lvl"), GameData.get_level(), GameData.get_level() + 1]
 			_btn_diag_add_lvl.modulate = Color(1.0, 1.0, 1.0)
+	if _btn_diag_max_lvl != null:
+		if GameData.is_max_level():
+			_btn_diag_max_lvl.text = "%s  [MAX]" % Loc.t("diag_btn_max_lvl")
+			_btn_diag_max_lvl.modulate = Color(0.74, 0.78, 0.84)
+		else:
+			_btn_diag_max_lvl.text = Loc.t("diag_btn_max_lvl")
+			_btn_diag_max_lvl.modulate = Color(1.0, 1.0, 1.0)
 	if _btn_diag_chassis != null:
 		_btn_diag_chassis.text = Loc.t("diag_btn_chassis_on") if GameData.cheat_god_mode else Loc.t("diag_btn_chassis_off")
 		_btn_diag_chassis.modulate = Color(0.32, 0.98, 0.56) if GameData.cheat_god_mode else Color(0.84, 0.88, 0.94)
@@ -1298,6 +1331,21 @@ func _on_diag_add_level() -> void:
 		if _lbl_diag_status != null:
 			_lbl_diag_status.text = Loc.t("diag_status_lvl_added") % [new_lvl, xp_added]
 		_show_toast(Loc.t("diag_toast_lvl_added") % new_lvl)
+	else:
+		if _lbl_diag_status != null:
+			_lbl_diag_status.text = Loc.t("diag_status_lvl_max")
+		_show_toast(Loc.t("diag_status_lvl_max"))
+
+
+func _on_diag_set_max_level() -> void:
+	_diag_reset_confirm_timer = 0.0
+	var res: Dictionary = GameData.set_max_level_xp()
+	_refresh_diag_ui()
+	if bool(res.get("ok", false)):
+		var xp_added: int = int(res.get("xp_added", 0))
+		if _lbl_diag_status != null:
+			_lbl_diag_status.text = Loc.t("diag_status_lvl_set_max") % xp_added
+		_show_toast(Loc.t("diag_toast_lvl_set_max"))
 	else:
 		if _lbl_diag_status != null:
 			_lbl_diag_status.text = Loc.t("diag_status_lvl_max")
