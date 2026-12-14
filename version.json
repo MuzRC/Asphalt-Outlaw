@@ -1,15 +1,15 @@
 {
   "versionCode": 164,
   "versionName": "1.6.4",
-  "latestVersion": "2.0.7",
+  "latestVersion": "2.1.0",
   "apkVersionCode": 164,
   "apkVersionName": "1.6.4",
   "apkUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "downloadUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/v1.6.4/AsphaltOutlaw-v1.6.4-signed.apk",
   "size": 102783448,
-  "patchVersion": 207,
-  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v2.0.7/AsphaltOutlaw-patch-v2.0.7.pck",
-  "pckSize": 1679648,
-  "releaseNotes": "- Fasa P2: Story Intro Card, auto-mula CH 01-1, kelipan butang MISSION & Handoff",
-  "updatedAt": "2026-12-13"
+  "patchVersion": 210,
+  "pckUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/patch-v2.1.0/AsphaltOutlaw-patch-v2.1.0.pck",
+  "pckSize": 1688560,
+  "releaseNotes": "- Fasa D2: Modal kereta rosak teruk 0% HP, tunda percuma Safehouse & HUD Mod Limp\n- Fasa D1: Tala kerosakan 4 peringkat, enjin mati 0% HP & ketahanan berat",
+  "updatedAt": "2026-12-14"
 }
