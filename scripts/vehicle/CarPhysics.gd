@@ -98,6 +98,8 @@ var _was_airborne: bool = false
 var _drift_hold_timer: float = 0.0
 var _handbrake_drift_window: float = 0.0
 var _spawn_transform: Transform3D
+var _pending_teleport: bool = false
+var _pending_teleport_xf: Transform3D = Transform3D.IDENTITY
 
 # Crash / Impact Detection (Fasa D1: Tuned 4-Stage Damage & Heavy Toughness)
 const IMPACT_MIN_KMH := 32.0
@@ -304,35 +306,56 @@ func set_race_launch_lock(locked: bool) -> void:
 		_has_prev_motion = false
 
 
-func place_on_race_grid(pos: Vector3, yaw_rad: float) -> void:
+func _apply_body_teleport(target_xf: Transform3D) -> void:
+	_pending_teleport = true
+	_pending_teleport_xf = target_xf
+	global_transform = target_xf
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	_prev_pos = target_xf.origin
+	_prev_velocity = Vector3.ZERO
+	_has_prev_motion = false
+	if is_inside_tree():
+		var body_rid: RID = get_rid()
+		PhysicsServer3D.body_set_state(body_rid, PhysicsServer3D.BODY_STATE_TRANSFORM, target_xf)
+		PhysicsServer3D.body_set_state(body_rid, PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO)
+		PhysicsServer3D.body_set_state(body_rid, PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO)
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if _pending_teleport:
+		state.transform = _pending_teleport_xf
+		state.linear_velocity = Vector3.ZERO
+		state.angular_velocity = Vector3.ZERO
+		_pending_teleport = false
+		_prev_pos = _pending_teleport_xf.origin
+		_prev_velocity = Vector3.ZERO
+		_has_prev_motion = false
+
+
+func place_on_race_grid(pos: Vector3, yaw_rad: float) -> void:
 	_steer_axis = 0.0
 	current_steer_rad = 0.0
 	_handbrake_drift_window = 0.0
 	_ignore_impact_timer = 1.2
-	_has_prev_motion = false
-	global_position = Vector3(pos.x, maxf(pos.y, 0.36), pos.z)
-	global_rotation = Vector3(0.0, yaw_rad, 0.0)
+	var target_pos := Vector3(pos.x, maxf(pos.y, 0.42), pos.z)
+	var target_xf := Transform3D(Basis(Vector3.UP, yaw_rad), target_pos)
+	_apply_body_teleport(target_xf)
 	if transmission_mode == TransmissionMode.AUTO:
 		_set_gear(2)
 
 
 func recover_vehicle(with_repair: bool = true) -> void:
-	linear_velocity = Vector3.ZERO
-	angular_velocity = Vector3.ZERO
 	_steer_axis = 0.0
 	current_steer_rad = 0.0
 	_handbrake_drift_window = 0.0
 	_ignore_impact_timer = 0.8
-	_has_prev_motion = false
 	var pos: Vector3 = global_position
-	if pos.y < -1.0 or WorldMapData.is_out_of_bounds(pos):
-		global_transform = _spawn_transform
-	else:
+	var target_xf: Transform3D = _spawn_transform
+	if not (pos.y < -1.0 or WorldMapData.is_out_of_bounds(pos)):
 		var yaw: float = global_rotation.y
-		global_position = Vector3(pos.x, maxf(pos.y + 0.9, 0.50), pos.z)
-		global_rotation = Vector3(0.0, yaw, 0.0)
+		target_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, maxf(pos.y + 0.9, 0.50), pos.z))
+	_apply_body_teleport(target_xf)
 	if transmission_mode == TransmissionMode.AUTO:
 		_set_gear(2)
 	if with_repair:
@@ -408,6 +431,8 @@ func _check_collision_impact(car_basis: Basis) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _pending_teleport:
+		return
 	_shift_cooldown = maxf(0.0, _shift_cooldown - delta)
 	_rev_cut_timer = maxf(0.0, _rev_cut_timer - delta)
 	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)

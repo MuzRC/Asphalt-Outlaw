@@ -1,5 +1,5 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA D2 — MODAL KERETA ROSAK TERUK 0% HP & TUNDA ANTI-SOFTLOCK)
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: HOTFIX D2-1 — BAIKI TELEPORT RIGIDBODY3D TUNDA PERCUMA KE SAFEHOUSE)
 Tarikh Kemas Kini: 2026-12-14 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
@@ -31,6 +31,19 @@ Tarikh Kemas Kini: 2026-12-14 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1a — Simpanan Storyline/Turf (Schema v2), Boss AI 400+ km/j & StoryNPC 3D.
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
+
+[SIAP & DIJANA] Hotfix D2-1 — Baiki Teleport Tunda Percuma Ke Safehouse (RigidBody3D Sync):
+  - Punca ditemui: CarPhysics.place_on_race_grid() sebelum ini hanya ubah global_position/global_rotation
+    secara terus dari butang UI (luar pusingan fizik), menyebabkan Godot 4.6 RigidBody3D menimpa semula
+    kedudukan kereta ke lokasi kemalangan asal, selain yaw Safehouse guna 0.0 dan ui_hold_brake masih aktif.
+  - CarPhysics.gd:
+    * Tambah _apply_body_teleport() + _integrate_forces(state) dengan PhysicsServer3D.body_set_state()
+      (TRANSFORM, LINEAR_VELOCITY, ANGULAR_VELOCITY) serta langkau 1 tick daya fizik semasa teleport
+      supaya place_on_race_grid() dan recover_vehicle() 100% lekat tanpa ditolak balik enjin fizik.
+  - scripts/ui/HUDController.gd:
+    * _on_totalled_free_tow_pressed() kini lepaskan ui_hold_brake/input_handbrake dahulu, muatkan chunk
+      sekeliling Safehouse (_prime_initial_chunks), teleport guna WorldMapData.PLAYER_HOUSE_YAW (PI),
+      dan kemas kini label zon terus ke Coastal Safehouse.
 
 [SIAP & DIJANA] Fasa D2 — Panel Kecemasan Kereta Rosak Teruk (0% HP) & Tunda Anti-Softlock:
   - scripts/ui/HUDController.gd:

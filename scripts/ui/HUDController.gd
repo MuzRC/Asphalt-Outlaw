@@ -4808,6 +4808,17 @@ func _on_totalled_free_tow_pressed() -> void:
 	if _totalled_overlay != null:
 		_totalled_overlay.visible = false
 
-	car.place_on_race_grid(WorldMapData.PLAYER_HOUSE_SPAWN, 0.0)
+	var world_root: Node = get_tree().current_scene
+	if world_root != null and world_root.has_method("_prime_initial_chunks"):
+		world_root.call("_prime_initial_chunks", WorldMapData.PLAYER_HOUSE_SPAWN)
+
+	car.ui_hold_brake = false
+	car.input_throttle = 0.0
+	car.input_brake = 0.0
+	car.input_handbrake = false
+	car.input_nos = false
+	car.place_on_race_grid(WorldMapData.PLAYER_HOUSE_SPAWN, WorldMapData.PLAYER_HOUSE_YAW)
 	car.repair_vehicle()
+	_prev_car_pos = WorldMapData.PLAYER_HOUSE_SPAWN
+	set_zone_name(WorldMapData.get_zone_name(WorldMapData.PLAYER_HOUSE_SPAWN), false)
 	_show_toast(Loc.t("tot_toast_tow_done"))
