@@ -272,6 +272,17 @@ var _spont_available: bool = false
 var _spont_info: Dictionary = {}
 var _spont_pulse_t: float = 0.0
 
+# Fasa D2: Vehicle Totalled (0% HP) Emergency Repair & Anti-Softlock Free Tow Overlay
+var _totalled_overlay: ColorRect
+var _lbl_tot_title: Label
+var _lbl_tot_sub: Label
+var _lbl_tot_warn: Label
+var _lbl_tot_cash: Label
+var _btn_tot_repair: Button
+var _btn_tot_tow: Button
+var _totalled_coast_timer: float = 0.0
+var _totalled_wait_ready: bool = false
+
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
@@ -377,6 +388,10 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 	_near_miss_combo = 0
 	_left_safehouse_pad = false
 	_safehouse_prompt_cd = 1.5
+	_totalled_coast_timer = 0.0
+	_totalled_wait_ready = false
+	if _totalled_overlay != null:
+		_totalled_overlay.visible = false
 	if car != null:
 		follow_cam = car.get_node_or_null("CameraPivot") as FollowCamera
 		car_visuals = car.get_node_or_null("VisualRoot") as CarVisuals
@@ -392,6 +407,10 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 		car.drift_updated.connect(_on_drift_updated)
 		car.airtime_landed.connect(_on_airtime_landed)
 		car.vehicle_impacted.connect(_on_vehicle_impacted)
+		if car.has_signal("vehicle_totalled") and not car.is_connected("vehicle_totalled", _on_vehicle_totalled):
+			car.connect("vehicle_totalled", _on_vehicle_totalled)
+		if car.has_signal("vehicle_repaired") and not car.is_connected("vehicle_repaired", _on_vehicle_repaired):
+			car.connect("vehicle_repaired", _on_vehicle_repaired)
 		_refresh_transmission_ui()
 		if follow_cam != null:
 			btn_cam.text = follow_cam.get_mode_label()
@@ -1691,6 +1710,7 @@ func _ready() -> void:
 	_story_ui.connect("dialog_finished", _on_story_ui_dialog_finished)
 	_story_ui.connect("dialog_state_changed", _on_story_ui_dialog_state_changed)
 	_story_ui.connect("intro_action_selected", _on_story_ui_intro_action)
+	_build_totalled_overlay()
 
 	if btn_pay_fine != null:
 		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
@@ -1859,6 +1879,7 @@ func _on_language_changed(_new_lang: String) -> void:
 	_refresh_diag_ui()
 	if _story_ui != null:
 		_story_ui.call("refresh_texts")
+	_refresh_totalled_overlay_ui()
 	_refresh_pay_fine_button()
 	if _wanted_stars > 0:
 		_on_wanted_state_changed(_wanted_stars, _wanted_evading, _wanted_cd_ratio, _wanted_bust_ratio)
@@ -1917,11 +1938,26 @@ func _on_vehicle_impacted(impact_kmh: float, _impact_dir: Vector3, _world_pos: V
 	_near_miss_combo_timer = 0.0
 	if car == null:
 		return
-	if car.vehicle_health <= 25.0:
+	if car.vehicle_health <= 0.0:
+		_show_toast(Loc.t("hud_dmg_totalled"))
+	elif car.vehicle_health <= 25.0:
 		var shop_cost: int = car.get_repair_cost(false)
-		_show_toast(Loc.t("hud_dmg_heavy") % [int(round(car.vehicle_health)), shop_cost])
+		_show_toast(Loc.t("hud_dmg_limp") % [int(round(car.vehicle_health)), shop_cost])
 	elif impact_kmh >= 42.0:
 		_show_toast(Loc.t("hud_dmg_impact") % int(round(car.vehicle_health)))
+
+
+func _on_vehicle_totalled() -> void:
+	_totalled_coast_timer = 0.0
+	_totalled_wait_ready = true
+	_show_toast(Loc.t("hud_dmg_totalled"))
+
+
+func _on_vehicle_repaired() -> void:
+	_totalled_coast_timer = 0.0
+	_totalled_wait_ready = false
+	if _totalled_overlay != null:
+		_totalled_overlay.visible = false
 
 
 func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: float, busted_ratio: float) -> void:
@@ -1969,6 +2005,8 @@ func _refresh_cash_label() -> void:
 	if lbl_cash != null:
 		lbl_cash.text = "RM %d" % GameData.cash
 	_refresh_pay_fine_button()
+	if _totalled_overlay != null and _totalled_overlay.visible:
+		_refresh_totalled_overlay_ui()
 
 
 func _on_open_world_map() -> void:
@@ -2057,6 +2095,9 @@ func _on_pursuit_escaped(stars_cleared: int, bonus_points: int) -> void:
 
 
 func _on_player_busted(_stars_cleared: int) -> void:
+	if _totalled_overlay != null:
+		_totalled_overlay.visible = false
+	_totalled_coast_timer = 0.0
 	if is_on_foot:
 		_force_return_to_car()
 	_clean_drive_timer = 0.0
@@ -2427,6 +2468,9 @@ func _on_reset_car() -> void:
 		player_char.velocity = Vector3.ZERO
 		_show_toast(_tr("hud_toast_char_reset"))
 		return
+	if car.vehicle_health <= 0.0:
+		_open_totalled_overlay()
+		return
 	_has_prev_car_pos = false
 	# Unstick safety: if car got clipped inside Central Roundabout monument (0, 0), push onto ring road
 	var c_xz := Vector2(car.global_position.x, car.global_position.z)
@@ -2493,9 +2537,10 @@ func _modal_open() -> bool:
 	var rs_open: bool = (_race_setup_overlay != null and _race_setup_overlay.visible)
 	var mm_open: bool = (_mission_menu_overlay != null and _mission_menu_overlay.visible)
 	var home_open: bool = (_safehouse_overlay != null and _safehouse_overlay.visible)
+	var tot_open: bool = (_totalled_overlay != null and _totalled_overlay.visible)
 	var story_dlg_open: bool = (_story_ui != null and bool(_story_ui.call("is_dialog_open")))
 	var story_intro_open: bool = (_story_ui != null and bool(_story_ui.call("is_intro_open")))
-	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or diag_auth_open or diag_open or rs_open or mm_open or home_open or story_dlg_open or story_intro_open
+	return settings_overlay.visible or update_overlay.visible or world_map_overlay.visible or diag_auth_open or diag_open or rs_open or mm_open or home_open or tot_open or story_dlg_open or story_intro_open
 
 
 func _input(event: InputEvent) -> void:
@@ -2854,6 +2899,14 @@ func _process(delta: float) -> void:
 		_story_ui.call("set_interact_suppressed", false)
 	_update_exit_car_button()
 	_update_safehouse_pad_check(delta)
+	if car.vehicle_health <= 0.0:
+		_totalled_coast_timer += delta
+		if (car.speed_kmh <= 6.0 and _totalled_coast_timer >= 0.45) or _totalled_coast_timer >= 3.2:
+			_open_totalled_overlay()
+			return
+	else:
+		_totalled_coast_timer = 0.0
+		_totalled_wait_ready = false
 	if _btn_spont_challenge != null:
 		_btn_spont_challenge.visible = _spont_available
 		if _spont_available:
@@ -2929,10 +2982,20 @@ func _process(delta: float) -> void:
 			pad_gas.modulate.a = 0.36
 	else:
 		pad_gas.modulate.a = 1.0 if gas > 0.1 else 0.72
+	var eng_dead: bool = (car.vehicle_health <= 0.0)
+	var nos_locked_dmg: bool = (car.vehicle_health <= 25.0)
+	if eng_dead:
+		pad_gas.modulate.a = 0.28
+		pad_nos.modulate = Color(0.65, 0.28, 0.28, 0.55)
+		lbl_nos.text = Loc.t("hud_nos_dead")
+	elif nos_locked_dmg:
+		pad_nos.modulate = Color(1.0, 0.42, 0.30, 0.68)
+		lbl_nos.text = Loc.t("hud_nos_locked")
+	else:
+		pad_nos.modulate = Color(1.0, 1.0, 1.0, 1.0 if car.is_nos_active else 0.78)
+		lbl_nos.text = "NOS %d%%" % int(round(car.nos_charge))
 	pad_brake.modulate.a = 1.0 if brake > 0.1 else 0.72
 	pad_handbrake.modulate.a = 1.0 if hb else 0.72
-	pad_nos.modulate.a = 1.0 if car.is_nos_active else 0.78
-	lbl_nos.text = "NOS %d%%" % int(round(car.nos_charge))
 	pad_left.modulate.a = 1.0 if steer > 0.1 else 0.72
 	pad_right.modulate.a = 1.0 if steer < -0.1 else 0.72
 
@@ -2948,7 +3011,13 @@ func _process(delta: float) -> void:
 	else:
 		rpm_bar.modulate = Color(0.92, 0.96, 1.0)
 
-	var state_tag: String = "NOS!" if car.is_nos_active else ("DRIFT" if car.is_drifting else ("HB" if hb else ("LIMITER" if car.rev_limiter_active else "RPM %d" % int(car.current_rpm))))
+	var state_tag: String = Loc.t("hud_state_dead") if eng_dead else (Loc.t("hud_state_limp") if nos_locked_dmg else ("NOS!" if car.is_nos_active else ("DRIFT" if car.is_drifting else ("HB" if hb else ("LIMITER" if car.rev_limiter_active else "RPM %d" % int(car.current_rpm))))))
+	if eng_dead:
+		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.30, 0.26))
+	elif nos_locked_dmg:
+		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.64, 0.22))
+	else:
+		lbl_status.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 	var total_km_f: float = float(_session_km) + (_drive_dist_m / DRIVE_EARN_METERS)
 	if car.vehicle_health < 99.5:
 		lbl_status.text = Loc.t("hud_status_hp") % [state_tag, int(round(car.vehicle_health)), total_km_f]
@@ -4562,3 +4631,183 @@ func _process_on_foot(delta: float) -> void:
 		_btn_enter_car.visible = (not kd_now) and (dist_to_car <= 5.2)
 
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
+# ==============================================================================
+# FASA D2 — VEHICLE TOTALLED (0% HP) EMERGENCY REPAIR & ANTI-SOFTLOCK TOW MODAL
+# ==============================================================================
+func _build_totalled_overlay() -> void:
+	_totalled_overlay = ColorRect.new()
+	_totalled_overlay.name = "TotalledOverlay"
+	_totalled_overlay.visible = false
+	_totalled_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_totalled_overlay.color = Color(0.04, 0.02, 0.03, 0.84)
+	add_child(_totalled_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_totalled_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(580, 0)
+	panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.08, 0.05, 0.07, 0.97),
+		Color(0.98, 0.28, 0.22, 0.94),
+		16,
+		2
+	))
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 26)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_right", 26)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	margin.add_child(vbox)
+
+	_lbl_tot_title = Label.new()
+	_lbl_tot_title.text = Loc.t("tot_title")
+	_lbl_tot_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_tot_title.add_theme_font_size_override("font_size", 24)
+	_lbl_tot_title.add_theme_color_override("font_color", Color(1.0, 0.34, 0.26))
+	vbox.add_child(_lbl_tot_title)
+
+	_lbl_tot_sub = Label.new()
+	_lbl_tot_sub.text = Loc.t("tot_subtitle")
+	_lbl_tot_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_tot_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_tot_sub.add_theme_font_size_override("font_size", 16)
+	_lbl_tot_sub.add_theme_color_override("font_color", Color(0.90, 0.92, 0.96))
+	vbox.add_child(_lbl_tot_sub)
+
+	_lbl_tot_cash = Label.new()
+	_lbl_tot_cash.text = Loc.t("tot_cash_line") % GameData.cash
+	_lbl_tot_cash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_tot_cash.add_theme_font_size_override("font_size", 16)
+	_lbl_tot_cash.add_theme_color_override("font_color", Color(0.42, 0.96, 0.64))
+	vbox.add_child(_lbl_tot_cash)
+
+	_lbl_tot_warn = Label.new()
+	_lbl_tot_warn.text = Loc.t("tot_mission_warn")
+	_lbl_tot_warn.visible = false
+	_lbl_tot_warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_tot_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_tot_warn.add_theme_font_size_override("font_size", 14)
+	_lbl_tot_warn.add_theme_color_override("font_color", Color(1.0, 0.78, 0.26))
+	vbox.add_child(_lbl_tot_warn)
+
+	_btn_tot_repair = Button.new()
+	_btn_tot_repair.custom_minimum_size = Vector2(0, 52)
+	_btn_tot_repair.focus_mode = Control.FOCUS_NONE
+	_btn_tot_repair.add_theme_font_size_override("font_size", 17)
+	_btn_tot_repair.pressed.connect(_on_totalled_repair_pressed)
+	vbox.add_child(_btn_tot_repair)
+
+	_btn_tot_tow = Button.new()
+	_btn_tot_tow.text = Loc.t("tot_btn_tow_free")
+	_btn_tot_tow.custom_minimum_size = Vector2(0, 50)
+	_btn_tot_tow.focus_mode = Control.FOCUS_NONE
+	_btn_tot_tow.add_theme_font_size_override("font_size", 17)
+	var tow_sb: StyleBoxFlat = _make_flat_style(Color(0.08, 0.34, 0.56, 0.95), Color(0.32, 0.86, 1.0, 0.92), 10, 2)
+	_btn_tot_tow.add_theme_stylebox_override("normal", tow_sb)
+	_btn_tot_tow.add_theme_stylebox_override("hover", tow_sb)
+	_btn_tot_tow.add_theme_stylebox_override("pressed", tow_sb)
+	_btn_tot_tow.pressed.connect(_on_totalled_free_tow_pressed)
+	vbox.add_child(_btn_tot_tow)
+
+
+func _open_totalled_overlay() -> void:
+	if _totalled_overlay == null or car == null:
+		return
+	_clear_inputs()
+	_refresh_totalled_overlay_ui()
+	_totalled_overlay.visible = true
+
+
+func _refresh_totalled_overlay_ui() -> void:
+	if _totalled_overlay == null:
+		return
+	if _lbl_tot_title != null:
+		_lbl_tot_title.text = Loc.t("tot_title")
+	if _lbl_tot_sub != null:
+		_lbl_tot_sub.text = Loc.t("tot_subtitle")
+	if _lbl_tot_cash != null:
+		_lbl_tot_cash.text = Loc.t("tot_cash_line") % GameData.cash
+	if _lbl_tot_warn != null:
+		var has_active_job: bool = (mission_mgr != null and mission_mgr.active_mission_id != "") or _is_story_busy()
+		_lbl_tot_warn.visible = has_active_job
+		_lbl_tot_warn.text = Loc.t("tot_mission_warn")
+	if _btn_tot_tow != null:
+		_btn_tot_tow.text = Loc.t("tot_btn_tow_free")
+	if _btn_tot_repair != null:
+		var repair_cost: int = maxi(car.get_repair_cost(true), 50) if car != null else 450
+		var can_afford: bool = GameData.cash >= repair_cost
+		if can_afford:
+			_btn_tot_repair.text = Loc.t("tot_btn_repair") % repair_cost
+			var rep_sb: StyleBoxFlat = _make_flat_style(Color(0.10, 0.54, 0.30, 0.96), Color(0.42, 0.98, 0.64, 0.95), 10, 2)
+			_btn_tot_repair.add_theme_stylebox_override("normal", rep_sb)
+			_btn_tot_repair.add_theme_stylebox_override("hover", rep_sb)
+			_btn_tot_repair.add_theme_stylebox_override("pressed", rep_sb)
+			_btn_tot_repair.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		else:
+			_btn_tot_repair.text = Loc.t("tot_btn_repair_short") % repair_cost
+			var dim_sb: StyleBoxFlat = _make_flat_style(Color(0.28, 0.14, 0.16, 0.88), Color(0.72, 0.32, 0.34, 0.72), 10, 1)
+			_btn_tot_repair.add_theme_stylebox_override("normal", dim_sb)
+			_btn_tot_repair.add_theme_stylebox_override("hover", dim_sb)
+			_btn_tot_repair.add_theme_stylebox_override("pressed", dim_sb)
+			_btn_tot_repair.modulate = Color(0.86, 0.76, 0.78, 0.92)
+
+
+func _on_totalled_repair_pressed() -> void:
+	if car == null:
+		return
+	var repair_cost: int = maxi(car.get_repair_cost(true), 50)
+	if not GameData.spend_cash(repair_cost):
+		_refresh_totalled_overlay_ui()
+		_show_toast(Loc.t("tot_toast_need_cash") % repair_cost)
+		return
+
+	_has_prev_car_pos = false
+	_totalled_coast_timer = 0.0
+	_totalled_wait_ready = false
+	if _totalled_overlay != null:
+		_totalled_overlay.visible = false
+
+	# Unstick safety if wrecked inside Central Roundabout monument (0, 0)
+	var c_xz := Vector2(car.global_position.x, car.global_position.z)
+	if c_xz.length() < 34.0:
+		var out_dir: Vector2 = c_xz.normalized() if c_xz.length_squared() > 0.25 else Vector2(0.0, 1.0)
+		var ring_p := Vector3(out_dir.x * 39.0, 0.48, out_dir.y * 39.0)
+		var tangent_yaw: float = atan2(-out_dir.y, out_dir.x)
+		car.place_on_race_grid(ring_p, tangent_yaw)
+
+	if car.global_transform.basis.y.y < 0.55 or car.global_position.y < -1.0 or WorldMapData.is_out_of_bounds(car.global_position):
+		car.recover_vehicle(true)
+	else:
+		car.repair_vehicle()
+	_show_toast(Loc.t("tot_toast_repaired") % repair_cost)
+
+
+func _on_totalled_free_tow_pressed() -> void:
+	if car == null:
+		return
+	if mission_mgr != null and mission_mgr.active_mission_id != "":
+		mission_mgr.cancel_active_mission()
+	if _is_story_busy() and story_mgr.has_method("cancel_active_story"):
+		story_mgr.call("cancel_active_story")
+	if is_on_foot:
+		_force_return_to_car()
+
+	_has_prev_car_pos = false
+	_left_safehouse_pad = false
+	_safehouse_prompt_cd = 4.0
+	_totalled_coast_timer = 0.0
+	_totalled_wait_ready = false
+	if _totalled_overlay != null:
+		_totalled_overlay.visible = false
+
+	car.place_on_race_grid(WorldMapData.PLAYER_HOUSE_SPAWN, 0.0)
+	car.repair_vehicle()
+	_show_toast(Loc.t("tot_toast_tow_done"))

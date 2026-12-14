@@ -1341,7 +1341,24 @@ const DICT_EN: Dictionary = {
 	"intro_btn_roam": "FREE ROAM FIRST",
 	"intro_roam_toast": "Free Roam active! Tap the glowing MISSION button anytime to start Chapter 1.",
 	"intro_vex_radio_1": "Yo %s! This is Vex on channel 1. Twelve crews split all 48 zones here — and Rico's Neon Rookies own the streets right outside your gate.",
-	"intro_vex_radio_2": "I just dropped a blue beacon right outside your Coastal Safehouse. Roll up to me and let's start Chapter 1!"
+	"intro_vex_radio_2": "I just dropped a blue beacon right outside your Coastal Safehouse. Roll up to me and let's start Chapter 1!",
+	# Fasa D2: Vehicle Totalled (0% HP) HUD & Anti-Softlock Tow Modal
+	"hud_nos_locked": "NOS\nLOCKED",
+	"hud_nos_dead": "ENGINE\nDEAD",
+	"hud_state_limp": "LIMP MODE",
+	"hud_state_dead": "ENGINE DEAD",
+	"hud_dmg_limp": "LIMP MODE (%d%%)! NOS locked — visit Workshop (RM %d)",
+	"hud_dmg_totalled": "ENGINE DEAD (0%)! Vehicle stalled — preparing emergency tow...",
+	"tot_title": "VEHICLE TOTALLED (0% HP)",
+	"tot_subtitle": "Your engine has stalled from heavy crash damage and can no longer be driven.",
+	"tot_mission_warn": "Note: Free Tow to Safehouse will cancel your active race/mission.",
+	"tot_cash_line": "Current Cash: RM %d",
+	"tot_btn_repair": "ROADSIDE REPAIR 100%% (RM %d)",
+	"tot_btn_repair_short": "ROADSIDE REPAIR (RM %d — NOT ENOUGH CASH)",
+	"tot_btn_tow_free": "FREE TOW TO SAFEHOUSE (RM 0)",
+	"tot_toast_repaired": "ROADSIDE REPAIR COMPLETE! Engine restored 100%% (-RM %d)",
+	"tot_toast_tow_done": "FREE TOW COMPLETE! Vehicle restored at Coastal Safehouse.",
+	"tot_toast_need_cash": "Not enough cash (need RM %d)! Use Free Tow to Safehouse."
 }
 
 const DICT_MS: Dictionary = {
@@ -2679,7 +2696,24 @@ const DICT_MS: Dictionary = {
 	"intro_btn_roam": "RONDA BEBAS DULU",
 	"intro_roam_toast": "Mod Ronda Bebas aktif! Tekan butang MISSION yang berkelip bila-bila masa untuk mula Bab 1.",
 	"intro_vex_radio_1": "Woi %s! Ini Vex di saluran 1. Dua belas krew pegang kesemua 48 zon di sini — dan Neon Rookies milik Rico kuasai jalan depan pagar kau.",
-	"intro_vex_radio_2": "Aku sudah pasang suar biru tepat di luar Rumah Pantai kau. Pandu datang jumpa aku sekarang untuk mula Bab 1!"
+	"intro_vex_radio_2": "Aku sudah pasang suar biru tepat di luar Rumah Pantai kau. Pandu datang jumpa aku sekarang untuk mula Bab 1!",
+	# Fasa D2: HUD Kenderaan Rosak Teruk (0% HP) & Modal Tunda Anti-Softlock
+	"hud_nos_locked": "NOS\nKUNCI",
+	"hud_nos_dead": "ENJIN\nMATI",
+	"hud_state_limp": "MOD LIMP",
+	"hud_state_dead": "ENJIN MATI",
+	"hud_dmg_limp": "MOD LIMP (%d%%)! NOS dikunci — ke Bengkel (RM %d)",
+	"hud_dmg_totalled": "ENJIN MATI (0%)! Kenderaan terhenti — membuka menu baiki/tunda...",
+	"tot_title": "KENDERAAN ROSAK TERUK (0% HP)",
+	"tot_subtitle": "Enjin kenderaan anda mati akibat kerosakan teruk dan tidak dapat dipandu lagi.",
+	"tot_mission_warn": "Nota: Tunda Percuma ke Safehouse akan membatalkan misi/lumba aktif.",
+	"tot_cash_line": "Wang Semasa: RM %d",
+	"tot_btn_repair": "BAIKI DI TEMPAT 100%% (RM %d)",
+	"tot_btn_repair_short": "BAIKI DI TEMPAT (RM %d — DUIT TIDAK CUKUP)",
+	"tot_btn_tow_free": "TUNDA PERCUMA KE SAFEHOUSE (RM 0)",
+	"tot_toast_repaired": "BAIKI DI TEMPAT BERJAYA! Enjin pulih 100%% (-RM %d)",
+	"tot_toast_tow_done": "TUNDA PERCUMA SELESAI! Kenderaan dipulihkan di Rumah Pantai (Safehouse).",
+	"tot_toast_need_cash": "Duit tidak cukup (perlukan RM %d)! Guna Tunda Percuma ke Safehouse."
 }
 
 
