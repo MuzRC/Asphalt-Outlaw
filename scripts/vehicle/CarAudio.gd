@@ -1,7 +1,7 @@
 extends Node3D
 class_name CarAudio
 
-# Patch 6.30b: Multi-Profile Procedural Vehicle Audio Engine (Zero External Audio Files)
+# Patch 6.30b + Fasa D1: Multi-Profile Procedural Vehicle Audio Engine (Zero External Audio Files)
 # Profiles:
 #   - v6_sport     : Lotus Evora S (Exotic high-revving V6 + supercharger whine + exhaust pops)
 #   - v8_raptor / v8_truck : Ford F-150 & SVT Raptor (Deep throaty crossplane V8 rumble)
@@ -399,7 +399,7 @@ func _setup_audio_players() -> void:
 
 
 func _on_exhaust_pop(intensity: float) -> void:
-	if not _allows_pop or not audio_enabled or master_volume <= 0.01 or pop_player == null:
+	if (car != null and car.is_engine_dead) or not _allows_pop or not audio_enabled or master_volume <= 0.01 or pop_player == null:
 		return
 	var vol_offset_db: float = linear_to_db(maxf(master_volume, 0.02))
 	var base_db: float = lerpf(-7.5, -1.0, clampf(intensity, 0.0, 1.0))
@@ -417,7 +417,7 @@ func _on_exhaust_pop(intensity: float) -> void:
 func _on_vehicle_impacted(impact_kmh: float, _impact_dir: Vector3, _world_pos: Vector3) -> void:
 	if not audio_enabled or master_volume <= 0.01 or crash_player == null:
 		return
-	var intensity: float = clampf((impact_kmh - 20.0) / 65.0, 0.25, 1.0)
+	var intensity: float = clampf((impact_kmh - 24.0) / 65.0, 0.25, 1.0)
 	var vol_offset_db: float = linear_to_db(maxf(master_volume, 0.02))
 	crash_player.volume_db = lerpf(-3.0, 5.0, intensity) + vol_offset_db
 	crash_player.pitch_scale = lerpf(1.12, 0.78, intensity)
@@ -439,8 +439,26 @@ func _process(delta: float) -> void:
 			skid_player.volume_db = move_toward(skid_player.volume_db, -60.0, delta * 140.0)
 		return
 
-	var rpm_norm: float = clampf((car.current_rpm - car.idle_rpm) / maxf(car.max_rpm - car.idle_rpm, 100.0), 0.0, 1.0)
 	var vol_offset_db: float = linear_to_db(maxf(master_volume, 0.02))
+
+	# Fasa D1: Engine stalled at 0% HP -> silence engine, whine & NOS smoothly while keeping coast skid active
+	if car.is_engine_dead:
+		if engine_player != null:
+			engine_player.volume_db = move_toward(engine_player.volume_db, -60.0, delta * 110.0)
+			engine_player.pitch_scale = move_toward(engine_player.pitch_scale, 0.35, delta * 1.8)
+		if whine_player != null:
+			whine_player.volume_db = move_toward(whine_player.volume_db, -60.0, delta * 140.0)
+		if nos_player != null:
+			nos_player.volume_db = move_toward(nos_player.volume_db, -60.0, delta * 160.0)
+		if skid_player != null:
+			if not skid_player.playing:
+				skid_player.play()
+			var coast_skid: bool = car.is_drifting or (car.input_handbrake and car.speed_kmh > 18.0 and car.grounded_wheels >= 2)
+			var target_skid_db: float = (0.5 + vol_offset_db) if coast_skid else -55.0
+			skid_player.volume_db = move_toward(skid_player.volume_db, target_skid_db, delta * 110.0)
+		return
+
+	var rpm_norm: float = clampf((car.current_rpm - car.idle_rpm) / maxf(car.max_rpm - car.idle_rpm, 100.0), 0.0, 1.0)
 	var thr_load: float = 1.0 if car.is_nos_active else clampf(car.input_throttle, 0.0, 1.0)
 
 	# 1. Primary Engine Synth Pitch & Load Volume
@@ -452,10 +470,14 @@ func _process(delta: float) -> void:
 			target_pitch *= 1.08
 		if car.rev_limiter_active:
 			target_pitch *= 0.88
+		if car.is_limp_mode:
+			target_pitch *= 0.92
 		engine_player.pitch_scale = lerpf(engine_player.pitch_scale, target_pitch, clampf(delta * 12.0, 0.0, 1.0))
 		var base_db: float = lerpf(-3.0, 3.8, clampf(thr_load * 0.62 + rpm_norm * 0.38, 0.0, 1.0))
 		if car.is_nos_active:
 			base_db += 1.6
+		elif car.is_limp_mode:
+			base_db -= 1.2
 		engine_player.volume_db = base_db + vol_offset_db
 
 	# 2. Supercharger Whine (Lotus V6) / Turbo Spool (Diesel & JDM)

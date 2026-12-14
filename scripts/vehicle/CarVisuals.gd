@@ -443,16 +443,21 @@ func _on_vehicle_impacted(impact_kmh: float, impact_dir: Vector3, world_pos: Vec
 		_spark_emitter.restart()
 		_spark_emitter.emitting = true
 
+	# Fasa D1: Light scrapes (<38 km/h while HP > 50%) emit sparks + 1 shard without detaching body panels
+	if impact_kmh < 38.0 and car.vehicle_health > 50.0:
+		_spawn_procedural_shards(world_pos, impact_kmh, impact_dir, 1)
+		return
+
 	var max_tier: int = 1
 	var parts_to_drop: int = 1
 	var shards_to_spawn: int = 2
-	if impact_kmh >= 68.0 or car.vehicle_health <= 32.0:
+	if impact_kmh >= 78.0 or car.vehicle_health <= 25.0:
 		max_tier = 3
 		parts_to_drop = 2
 		shards_to_spawn = 3
-	elif impact_kmh >= 46.0 or car.vehicle_health <= 62.0:
+	elif impact_kmh >= 58.0 or car.vehicle_health <= 50.0:
 		max_tier = 2
-		parts_to_drop = 1 if impact_kmh < 58.0 else 2
+		parts_to_drop = 1 if impact_kmh < 68.0 else 2
 		shards_to_spawn = 2
 
 	var local_hit_dir: Vector3 = (car.global_transform.basis.inverse() * impact_dir).normalized()
@@ -641,15 +646,20 @@ func _update_debris_and_damage_vfx(delta: float) -> void:
 	_active_debris = keep
 
 	if _engine_smoke_emitter != null and car != null:
-		if not smoke_enabled or car.vehicle_health > 62.0:
+		if not smoke_enabled or car.vehicle_health > 59.0:
 			_engine_smoke_emitter.emitting = false
 		else:
 			_engine_smoke_emitter.emitting = true
 			if _engine_smoke_mat != null:
-				if car.vehicle_health <= 30.0:
-					_engine_smoke_mat.albedo_color = Color(0.10, 0.10, 0.12, 0.72)
+				if car.vehicle_health <= 0.0:
+					_engine_smoke_mat.albedo_color = Color(0.06, 0.06, 0.07, 0.84)
+					_engine_smoke_emitter.scale_amount_max = 2.4
+				elif car.vehicle_health <= 25.0:
+					_engine_smoke_mat.albedo_color = Color(0.12, 0.12, 0.14, 0.72)
+					_engine_smoke_emitter.scale_amount_max = 2.0
 				else:
 					_engine_smoke_mat.albedo_color = Color(0.76, 0.78, 0.82, 0.48)
+					_engine_smoke_emitter.scale_amount_max = 1.6
 
 
 func _build_fallback_sedan() -> void:

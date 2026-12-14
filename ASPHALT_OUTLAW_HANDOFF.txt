@@ -1,6 +1,6 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA P2 — STORY INTRO CARD, AUTO-MULA BAB 1 & KELIPAN MISSION)
-Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
+ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: FASA D1 — TALA KEROSAKAN KEMALANGAN 4 PERINGKAT & ENJIN MATI 0% HP)
+Tarikh Kemas Kini: 2026-12-14 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
 1. PERATURAN WAJIB PROJEK & ALIRAN KERJA
@@ -23,7 +23,7 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
   * Arahan Termux guna Bash tulen & $HOME/_tmp_patch (tiada /tmp, tiada Python).
   * Sentiasa guna `git pull --rebase --autostash origin main` sebelum `git push`.
 
-2. RINGKASAN PENCAPAIAN SIAP (SEHINGGA 2026-12-13)
+2. RINGKASAN PENCAPAIAN SIAP (SEHINGGA 2026-12-14)
 --------------------------------------------------------------------------------
 [SIAP & LULUS] Fasa M1 — Peta 8x6 km (48 Zon, 4 Jambatan Selat, Lazy Chunk 3x3).
 [SIAP & LULUS] Fasa N1 — Optimasi NPC Thermal-Safe (Trafik 22/34/50 + Ped 16/26/38).
@@ -31,6 +31,29 @@ Tarikh Kemas Kini: 2026-12-13 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 [SIAP & LULUS] Fasa S1a — Simpanan Storyline/Turf (Schema v2), Boss AI 400+ km/j & StoryNPC 3D.
 [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
 [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
+
+[SIAP & DIJANA] Fasa D1 — Tala Kerosakan Kemalangan 4 Peringkat, Enjin Mati 0% HP & Ketahanan Berat:
+  - CarPhysics.gd (.pck patch selamat — kekal schema & API asal + signal baharu vehicle_totalled):
+    * Ambang impak dinaikkan ke 32 km/j (38 km/j jika tanpa sentuhan langsung) dengan cooldown 0.55s
+      untuk elak double-hit semasa melantun.
+    * Formula kerosakan ditala semula: (impact_kmh - 24.0) * 0.30 (had 3..26 HP) dengan pengurangan
+      kerosakan ikut berat casis sehingga -28% untuk kenderaan berat (Hiace, F-150, Raptor, Kenworth W900).
+    * Keluk Kuasa 4 Peringkat:
+      - 60%–100% HP: Normal (100% kuasa, NOS aktif).
+      - 26%–59% HP: Rosak Sederhana (86%–96% kuasa, NOS masih aktif).
+      - 1%–25% HP (Limp Mode): Kuasa jatuh 45%–56% & NOS dikunci automatik (is_nos_locked_by_damage).
+      - 0% HP (Totalled / Enjin Mati): is_engine_dead = true, pedal minyak mati (total_drive_force = 0),
+        RPM turun ke 0, brek & brek tangan kekal berfungsi untuk berhenti selamat di cerun.
+  - CarVisuals.gd:
+    * Geselan ringan (<38 km/j ketika HP > 50%) hanya percik api + 1 serpihan tanpa tanggalkan panel badan.
+    * Ambang bahagian tercabut ditala lebih realistik (Tier 1 >= 38 km/j, Tier 2 >= 58 km/j atau HP <= 50%,
+      Tier 3 >= 78 km/j atau HP <= 25%).
+    * Asap enjin selaras 4 peringkat: tiada (>59%), putih/kelabu (26–59%), hitam pekat (1–25%),
+      hitam tebal maksimum (0% HP).
+  - CarAudio.gd:
+    * Enjin mati (0% HP): bunyi enjin, whine/turbo & NOS padam halus ke -60 dB; letupan ekzos dimatikan;
+      bunyi tayar menyeret kekal aktif jika kereta masih meluncur.
+    * Limp Mode (1–25% HP): pic enjin sedikit berat/lemah (-8%) sebagai isyarat audio enjin tenat.
 
 [SIAP & DIJANA] Fasa P2 — Story Intro Card, Auto-Mula CH 01-1 & Kelipan Butang MISSION:
   - scripts/story/StoryUI.gd (tanpa class_name):
@@ -338,10 +361,14 @@ Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
 4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
 --------------------------------------------------------------------------------
 -> [SEMUA 12 BAB & ENDGAME SIAP 100%!] Kempen 72-jam "Syndicate of the Archipelago" lengkap sepenuhnya.
--> [STATUS SEMASA — UJIAN MAIN PENUH DI TELEFON (SEBELUM KUNCI FULL APK v2.0.0)]:
-   Pemain sedang menjalankan ujian main penuh di telefon. Apabila sedia untuk langkah seterusnya,
-   pilih antara 2 laluan berikut:
-   1. Fasa Penghalusan Akhir (Opsyenal sebelum v2.0.0):
+-> [FASA SEMASA — TALA KEROSAKAN KEMALANGAN]:
+   - [SIAP & DIJANA] Fasa D1: Teras fizik, visual & audio kerosakan 4 peringkat + enjin mati 0% HP
+     (CarPhysics.gd, CarVisuals.gd, CarAudio.gd).
+   - [SETERUSNYA] Fasa D2: Panel Kecemasan & Tunda Anti-Softlock di HUD (HUDController.gd & Loc.gd)
+     — semak HUDController.gd & Loc.gd sebelum jana patch untuk sambung signal vehicle_totalled,
+       butang Baiki Di Tempat (RM 50–450) & Tunda Percuma ke Safehouse (RM 0).
+-> [SEBELUM KUNCI FULL APK v2.0.0 Rasmi (versionCode 200)]:
+   1. Fasa Penghalusan Akhir (Opsyenal):
       - Imbangan ganjaran RM/XP & kelajuan Boss (Bab 1 -> Bab 12, termasuk Viktor 416 km/j & Apex 435 km/j).
       - Semakan aliran 3 Slot Simpanan (Slot 1 <-> Slot 2), sambung lokasi terakhir & tukar bahasa EN <-> BM.
    2. Persediaan Bina Full APK v2.0.0 Rasmi (versionCode 200):

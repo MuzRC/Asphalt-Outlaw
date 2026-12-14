@@ -6,6 +6,7 @@ signal drift_updated(is_drifting: bool, drift_angle_deg: float, current_points: 
 signal airtime_landed(air_seconds: float, bonus_points: int)
 signal vehicle_impacted(impact_kmh: float, impact_dir: Vector3, world_pos: Vector3)
 signal vehicle_health_changed(new_health: float)
+signal vehicle_totalled
 signal vehicle_repaired
 signal sound_profile_changed(profile_name: String)
 signal exhaust_pop_triggered(intensity: float)
@@ -76,6 +77,9 @@ var is_braking_visual: bool = false
 var is_reversing_visual: bool = false
 var rev_limiter_active: bool = false
 var vehicle_health: float = 100.0
+var is_engine_dead: bool = false
+var is_limp_mode: bool = false
+var is_nos_locked_by_damage: bool = false
 var race_launch_lock: bool = false
 var ui_hold_brake: bool = false
 var sound_profile: String = "jdm_i4"
@@ -95,7 +99,10 @@ var _drift_hold_timer: float = 0.0
 var _handbrake_drift_window: float = 0.0
 var _spawn_transform: Transform3D
 
-# Crash / Impact Detection
+# Crash / Impact Detection (Fasa D1: Tuned 4-Stage Damage & Heavy Toughness)
+const IMPACT_MIN_KMH := 32.0
+const IMPACT_UNTOUCHED_KMH := 38.0
+const IMPACT_COOLDOWN_SEC := 0.55
 var _prev_velocity: Vector3 = Vector3.ZERO
 var _prev_pos: Vector3 = Vector3.ZERO
 var _has_prev_motion: bool = false
@@ -124,6 +131,7 @@ func _ready() -> void:
 	_prev_pos = global_position
 	_prev_velocity = Vector3.ZERO
 	_ignore_impact_timer = 0.9
+	_sync_damage_state()
 
 	for ray: RayCast3D in wheel_rays:
 		ray.target_position = Vector3(0.0, -(suspension_rest_dist + wheel_radius), 0.0)
@@ -145,8 +153,29 @@ func set_spawn_transform(xf: Transform3D) -> void:
 	_spawn_transform = xf
 
 
+func _sync_damage_state() -> void:
+	is_engine_dead = (vehicle_health <= 0.0)
+	is_limp_mode = (vehicle_health > 0.0 and vehicle_health <= 25.0)
+	is_nos_locked_by_damage = (vehicle_health <= 25.0)
+	if is_nos_locked_by_damage:
+		is_nos_active = false
+
+
+func get_damage_stage() -> int:
+	if vehicle_health <= 0.0:
+		return 3
+	if vehicle_health <= 25.0:
+		return 2
+	if vehicle_health <= 59.0:
+		return 1
+	return 0
+
+
 func set_initial_health(hp: float) -> void:
 	vehicle_health = clampf(hp, 0.0, 100.0)
+	_sync_damage_state()
+	if is_engine_dead:
+		current_rpm = 0.0
 	emit_signal("vehicle_health_changed", vehicle_health)
 
 
@@ -201,7 +230,7 @@ func _set_gear(idx: int) -> void:
 	var was_upshift: bool = (idx > current_gear_idx) and (current_gear_idx >= 2)
 	current_gear_idx = idx
 	_shift_cooldown = 0.28
-	if was_upshift and current_rpm >= redline_rpm * 0.72 and _exhaust_pop_cd <= 0.0:
+	if (not is_engine_dead) and was_upshift and current_rpm >= redline_rpm * 0.72 and _exhaust_pop_cd <= 0.0:
 		_exhaust_pop_cd = 0.42
 		emit_signal("exhaust_pop_triggered", 0.85)
 	emit_signal("gear_changed", get_gear_label(), current_gear_idx)
@@ -219,7 +248,10 @@ func get_repair_cost(is_emergency_reset: bool = false) -> int:
 
 func repair_vehicle() -> void:
 	vehicle_health = 100.0
+	_sync_damage_state()
 	_ignore_impact_timer = 0.5
+	if current_rpm < idle_rpm:
+		current_rpm = idle_rpm
 	GameData.set_car_health(GameData.selected_car_id, 100.0, true)
 	emit_signal("vehicle_health_changed", vehicle_health)
 	emit_signal("vehicle_repaired")
@@ -228,7 +260,7 @@ func repair_vehicle() -> void:
 func trigger_external_impact(impact_kmh: float, world_hit_pos: Vector3) -> void:
 	if GameData.cheat_god_mode:
 		return
-	if _ignore_impact_timer > 0.0 or _impact_cooldown > 0.0 or impact_kmh < 24.0:
+	if _ignore_impact_timer > 0.0 or _impact_cooldown > 0.0 or impact_kmh < IMPACT_MIN_KMH:
 		return
 	var dir_to_hit: Vector3 = world_hit_pos - global_position
 	dir_to_hit.y = 0.0
@@ -239,15 +271,26 @@ func trigger_external_impact(impact_kmh: float, world_hit_pos: Vector3) -> void:
 	_process_crash_event(impact_kmh, dir_to_hit, world_hit_pos)
 
 
+func _compute_mass_damage_multiplier() -> float:
+	# Heavier utility/truck chassis (Hiace, F-150, Raptor, Kenworth W900) resist up to 28% crash damage
+	var heavy_t: float = clampf((mass - 1600.0) / 1400.0, 0.0, 1.0)
+	return lerpf(1.0, 0.72, heavy_t)
+
+
 func _process_crash_event(impact_kmh: float, impact_dir: Vector3, world_pos: Vector3) -> void:
 	if GameData.cheat_god_mode:
 		return
-	_impact_cooldown = 0.35
-	var dmg: float = clampf((impact_kmh - 18.0) * 0.42, 4.0, 38.0)
+	_impact_cooldown = IMPACT_COOLDOWN_SEC
+	var was_dead: bool = (vehicle_health <= 0.0)
+	var raw_dmg: float = clampf((impact_kmh - 24.0) * 0.30, 3.0, 26.0)
+	var dmg: float = clampf(raw_dmg * _compute_mass_damage_multiplier(), 2.5, 26.0)
 	vehicle_health = maxf(0.0, vehicle_health - dmg)
+	_sync_damage_state()
 	GameData.set_car_health(GameData.selected_car_id, vehicle_health, true)
 	emit_signal("vehicle_health_changed", vehicle_health)
 	emit_signal("vehicle_impacted", impact_kmh, impact_dir, world_pos)
+	if (not was_dead) and is_engine_dead:
+		emit_signal("vehicle_totalled")
 
 
 func set_race_launch_lock(locked: bool) -> void:
@@ -347,11 +390,11 @@ func _check_collision_impact(car_basis: Basis) -> void:
 		var horiz_dv_ms: float = Vector2(dv.x, dv.z).length()
 		var vert_dv_ms: float = absf(dv.y)
 		var impact_kmh: float = horiz_dv_ms * 3.6
-		if vert_dv_ms > 13.5:
-			impact_kmh = maxf(impact_kmh, (vert_dv_ms - 6.0) * 3.0)
+		if vert_dv_ms > 15.0:
+			impact_kmh = maxf(impact_kmh, (vert_dv_ms - 6.5) * 3.0)
 
 		var touching: bool = get_contact_count() > 0
-		if impact_kmh >= 24.0 and (touching or impact_kmh >= 30.0):
+		if impact_kmh >= IMPACT_MIN_KMH and (touching or impact_kmh >= IMPACT_UNTOUCHED_KMH):
 			var impact_dir: Vector3 = Vector3(-dv.x, 0.0, -dv.z)
 			if impact_dir.length_squared() < 0.01:
 				impact_dir = -car_basis.z
@@ -370,7 +413,8 @@ func _physics_process(delta: float) -> void:
 	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
 	_ignore_impact_timer = maxf(0.0, _ignore_impact_timer - delta)
 	_exhaust_pop_cd = maxf(0.0, _exhaust_pop_cd - delta)
-	rev_limiter_active = _rev_cut_timer > 0.0
+	_sync_damage_state()
+	rev_limiter_active = (not is_engine_dead) and (_rev_cut_timer > 0.0)
 
 	if input_handbrake:
 		_handbrake_drift_window = 0.45
@@ -422,14 +466,14 @@ func _physics_process(delta: float) -> void:
 
 	current_steer_rad = target_steer
 
-	# --- 2. Resolve Effective Throttle & Brake (with Auto-Reverse in AT Mode & 1-Thumb NOS) ---
+	# --- 2. Resolve Effective Throttle & Brake (with Auto-Reverse, 1-Thumb NOS & 0% HP Stall) ---
 	var eff_throttle: float = clampf(input_throttle, 0.0, 1.0)
 	var eff_brake: float = clampf(input_brake, 0.0, 1.0)
 	var drive_sign: float = 1.0
 
-	# Patch 6.30b: Pressing NOS alone with 1 thumb automatically engages full throttle forward
+	# Patch 6.30b + Fasa D1: NOS locked in Limp Mode (<=25% HP) or Dead Engine (0% HP)
 	var nos_has_fuel: bool = GameData.cheat_unlimited_nos or (nos_charge > 2.0)
-	var nos_trigger_ok: bool = (not ui_hold_brake) and (not race_launch_lock) and input_nos and nos_has_fuel and (eff_brake < 0.1) and (not input_handbrake)
+	var nos_trigger_ok: bool = (not is_engine_dead) and (not is_nos_locked_by_damage) and (not ui_hold_brake) and (not race_launch_lock) and input_nos and nos_has_fuel and (eff_brake < 0.1) and (not input_handbrake)
 	if nos_trigger_ok:
 		eff_throttle = 1.0
 
@@ -439,6 +483,10 @@ func _physics_process(delta: float) -> void:
 		drive_sign = 1.0
 		if transmission_mode == TransmissionMode.AUTO and current_gear_idx == 0:
 			_set_gear(2)
+	elif is_engine_dead:
+		# Engine stalled at 0% HP: throttle disabled, brake & handbrake remain active to stop safely
+		eff_throttle = 0.0
+		drive_sign = 1.0
 	elif transmission_mode == TransmissionMode.AUTO:
 		if eff_brake > 0.1 and eff_throttle < 0.1:
 			if forward_speed > 1.2 and current_gear_idx >= 2:
@@ -467,50 +515,55 @@ func _physics_process(delta: float) -> void:
 		else:
 			drive_sign = 1.0
 
-	is_reversing_visual = (current_gear_idx == 0)
+	is_reversing_visual = (not is_engine_dead) and (current_gear_idx == 0)
 	is_braking_visual = (eff_brake > 0.1) or input_handbrake
 
 	# --- 3. Engine RPM & Automatic Shifting / Kickdown ---
 	var gear_ratio: float = gear_ratios[current_gear_idx]
 	var wheel_rpm: float = (absf(forward_speed) / (TAU * wheel_radius)) * 60.0
-	var target_rpm: float = idle_rpm
 
-	if current_gear_idx == 1:
-		target_rpm = lerpf(idle_rpm, max_rpm, eff_throttle)
+	if is_engine_dead:
+		current_rpm = move_toward(current_rpm, 0.0, delta * 4200.0)
 	else:
-		var coupled_rpm: float = wheel_rpm * absf(gear_ratio) * final_drive
-		var clutch_slip_rpm: float = lerpf(idle_rpm, 2500.0, eff_throttle)
-		target_rpm = maxf(coupled_rpm, clutch_slip_rpm)
+		var target_rpm: float = idle_rpm
+		if current_gear_idx == 1:
+			target_rpm = lerpf(idle_rpm, max_rpm, eff_throttle)
+		else:
+			var coupled_rpm: float = wheel_rpm * absf(gear_ratio) * final_drive
+			var clutch_slip_rpm: float = lerpf(idle_rpm, 2500.0, eff_throttle)
+			target_rpm = maxf(coupled_rpm, clutch_slip_rpm)
 
-	current_rpm = move_toward(current_rpm, clampf(target_rpm, idle_rpm, max_rpm + 150.0), delta * 6800.0)
+		current_rpm = move_toward(current_rpm, clampf(target_rpm, idle_rpm, max_rpm + 150.0), delta * 6800.0)
 
-	var upshift_rpm: float = redline_rpm * 0.94
-	var downshift_rpm: float = maxf(redline_rpm * 0.34, 2100.0)
-	var kickdown_ceiling: float = redline_rpm * 0.86
-	if transmission_mode == TransmissionMode.AUTO and current_gear_idx >= 2 and _shift_cooldown <= 0.0:
-		if current_rpm >= upshift_rpm and current_gear_idx < gear_ratios.size() - 1 and eff_throttle > 0.15:
-			_set_gear(current_gear_idx + 1)
-		elif current_rpm <= downshift_rpm and current_gear_idx > 2:
-			_set_gear(current_gear_idx - 1)
-		elif eff_throttle > 0.85 and current_rpm < redline_rpm * 0.56 and current_gear_idx > 2:
-			var lower_ratio: float = absf(gear_ratios[current_gear_idx - 1])
-			var predicted_rpm: float = wheel_rpm * lower_ratio * final_drive
-			if predicted_rpm < kickdown_ceiling:
+		var upshift_rpm: float = redline_rpm * 0.94
+		var downshift_rpm: float = maxf(redline_rpm * 0.34, 2100.0)
+		var kickdown_ceiling: float = redline_rpm * 0.86
+		if transmission_mode == TransmissionMode.AUTO and current_gear_idx >= 2 and _shift_cooldown <= 0.0:
+			if current_rpm >= upshift_rpm and current_gear_idx < gear_ratios.size() - 1 and eff_throttle > 0.15:
+				_set_gear(current_gear_idx + 1)
+			elif current_rpm <= downshift_rpm and current_gear_idx > 2:
 				_set_gear(current_gear_idx - 1)
-	elif transmission_mode == TransmissionMode.MANUAL:
-		if current_rpm >= max_rpm - 80.0 and eff_throttle > 0.1:
-			_rev_cut_timer = 0.085
+			elif eff_throttle > 0.85 and current_rpm < redline_rpm * 0.56 and current_gear_idx > 2:
+				var lower_ratio: float = absf(gear_ratios[current_gear_idx - 1])
+				var predicted_rpm: float = wheel_rpm * lower_ratio * final_drive
+				if predicted_rpm < kickdown_ceiling:
+					_set_gear(current_gear_idx - 1)
+		elif transmission_mode == TransmissionMode.MANUAL:
+			if current_rpm >= max_rpm - 80.0 and eff_throttle > 0.1:
+				_rev_cut_timer = 0.085
 
-	# --- 4. Torque Curve Calculation & Exhaust Lift-Off Pop ---
+	# --- 4. Torque Curve Calculation, 4-Stage Damage Power & Exhaust Lift-Off Pop ---
 	var rpm_norm: float = clampf((current_rpm - idle_rpm) / maxf(max_rpm - idle_rpm, 100.0), 0.0, 1.0)
-	if _prev_eff_throttle > 0.65 and eff_throttle < 0.15 and rpm_norm > 0.55 and _exhaust_pop_cd <= 0.0 and not ui_hold_brake:
+	if (not is_engine_dead) and _prev_eff_throttle > 0.65 and eff_throttle < 0.15 and rpm_norm > 0.55 and _exhaust_pop_cd <= 0.0 and not ui_hold_brake:
 		_exhaust_pop_cd = 0.55
 		emit_signal("exhaust_pop_triggered", clampf(rpm_norm, 0.55, 1.0))
 	_prev_eff_throttle = eff_throttle
 
 	var torque_curve: float = 0.55 + 0.45 * sin(rpm_norm * PI * 0.85)
 	var can_fire_nos: bool = nos_trigger_ok and current_gear_idx >= 2
-	if GameData.cheat_unlimited_nos:
+	if is_engine_dead or is_nos_locked_by_damage:
+		is_nos_active = false
+	elif GameData.cheat_unlimited_nos:
 		nos_charge = 100.0
 		is_nos_active = can_fire_nos
 	elif can_fire_nos and nos_charge > 2.0:
@@ -521,12 +574,17 @@ func _physics_process(delta: float) -> void:
 		var regen_rate: float = 16.0 if is_drifting else (9.5 if speed_kmh > 65.0 else 5.5)
 		nos_charge = minf(100.0, nos_charge + delta * regen_rate)
 
+	# Fasa D1: 4-Stage Power Curve (60-100%: 100% | 26-59%: 86-96% | 1-25%: 45-56% Limp | 0%: Dead)
 	var health_mult: float = 1.0
-	if vehicle_health < 25.0:
-		health_mult = lerpf(0.62, 1.0, clampf(vehicle_health / 25.0, 0.0, 1.0))
+	if is_engine_dead:
+		health_mult = 0.0
+	elif is_limp_mode:
+		health_mult = lerpf(0.45, 0.56, clampf(vehicle_health / 25.0, 0.0, 1.0))
+	elif vehicle_health < 60.0:
+		health_mult = lerpf(0.86, 0.96, clampf((vehicle_health - 25.0) / 35.0, 0.0, 1.0))
 
 	var engine_torque: float = 0.0
-	if not rev_limiter_active and current_gear_idx != 1 and _shift_cooldown <= 0.08:
+	if (not is_engine_dead) and (not rev_limiter_active) and current_gear_idx != 1 and _shift_cooldown <= 0.08:
 		var nos_mult: float = 1.55 if is_nos_active else 1.0
 		engine_torque = peak_engine_torque * torque_curve * eff_throttle * nos_mult * health_mult
 		if current_rpm > redline_rpm:
@@ -535,13 +593,16 @@ func _physics_process(delta: float) -> void:
 
 	var wet_traction: float = lerpf(0.86, 1.0, clampf((weather_grip_mult - 0.70) / 0.30, 0.0, 1.0))
 	var total_drive_force: float = ((engine_torque * absf(gear_ratio) * final_drive) / wheel_radius) * wet_traction
+	if is_engine_dead:
+		total_drive_force = 0.0
 	if race_launch_lock:
 		total_drive_force = 0.0
 		eff_brake = 1.0
 		is_braking_visual = true
 		linear_velocity = Vector3(linear_velocity.x * 0.12, minf(linear_velocity.y, 0.2), linear_velocity.z * 0.12)
 		angular_velocity *= 0.12
-		current_rpm = move_toward(current_rpm, lerpf(idle_rpm, redline_rpm * 0.88, clampf(input_throttle, 0.0, 1.0)), delta * 7500.0)
+		if not is_engine_dead:
+			current_rpm = move_toward(current_rpm, lerpf(idle_rpm, redline_rpm * 0.88, clampf(input_throttle, 0.0, 1.0)), delta * 7500.0)
 	elif ui_hold_brake:
 		total_drive_force = 0.0
 		eff_brake = 1.0
@@ -648,7 +709,8 @@ func _physics_process(delta: float) -> void:
 			var hb_force: float = -signf(w_fwd_speed) * handbrake_force * weather_brake_mult * 0.5
 			apply_force(w_fwd * hb_force, horiz_offset)
 		elif eff_throttle < 0.05 and absf(w_fwd_speed) > 0.1:
-			var roll_drag: float = -w_fwd_speed * 26.0
+			var roll_coeff: float = 42.0 if is_engine_dead else 26.0
+			var roll_drag: float = -w_fwd_speed * roll_coeff
 			apply_force(w_fwd * roll_drag, horiz_offset)
 
 	# --- 6. Active Roll/Pitch Stabilizer, Aero Drag & Downforce ---
@@ -669,7 +731,7 @@ func _physics_process(delta: float) -> void:
 	if grounded_wheels >= 2 and speed_kmh > 40.0:
 		apply_central_force(-up_dir * (forward_speed * forward_speed) * downforce_coeff)
 
-	if is_nos_active and grounded_wheels >= 2 and not race_launch_lock and not ui_hold_brake:
+	if is_nos_active and (not is_engine_dead) and (not is_nos_locked_by_damage) and grounded_wheels >= 2 and not race_launch_lock and not ui_hold_brake:
 		var nos_thrust: float = mass * 5.2 * wet_traction
 		apply_central_force(fwd_dir * nos_thrust)
 
