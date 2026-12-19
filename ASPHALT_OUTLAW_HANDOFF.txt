@@ -1,407 +1,843 @@
 ================================================================================
-ASPHALT OUTLAW — DOKUMEN HANDOFF PEMBANGUNAN (KEMAS KINI: HOTFIX D2-1 — BAIKI TELEPORT RIGIDBODY3D TUNDA PERCUMA KE SAFEHOUSE)
-Tarikh Kemas Kini: 2026-12-14 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
+ASPHALT OUTLAW — DOKUMEN HANDOFF & PANDUAN AI (MuzRC/Asphalt-Outlaw)
+Pencipta: Musa Bin Sarudin
+Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
+Enjin: Godot 4.6 | Platform: Android (APK + .pck) & Windows Desktop Beta (.exe)
+Tarikh Kemas Kini: 2026-12-19 | Kemas Kini Terkini: Fasa W1 — Persediaan Build Windows (.exe) Beta
 ================================================================================
 
-1. PERATURAN WAJIB PROJEK & ALIRAN KERJA
---------------------------------------------------------------------------------
-- KEMAS KINI HANDOFF SETIAP PUSH (WAJIB):
-  Setiap kali ada patch / push kemas kini baharu, fail ASPHALT_OUTLAW_HANDOFF.txt
-  MESTI dikemas kini serentak (disertakan sekali dalam pakej ZIP & commit).
-- PENDEKATAN BERFASA MIKRO:
-  Bincang & sahkan skop dahulu sebelum jana fail; kekalkan patch kecil (2-5 fail).
+[ARAHAN WAJIB PENGGUNA — DILARANG DIPADAM]
+Struktur fail `tree` di bawah tidak boleh dipadam / diubah oleh AI kecuali jika
+ada fail yang ditambah, dipadam atau diubah.
+
+1. Jana kod penuh untuk fail yang perlu diperbaiki/diubah dan simpan ke dalam
+   fail ZIP sekali dengan laluan fail asal (kekalkan skop mikro 2-5 fail per
+   patch apabila sesuai).
+
+2. Hanya beri pautan muat turun ZIP dalam chat dan jangan tunjuk kod penuh
+   dalam chat (kecuali diminta). Fail ASPHALT_OUTLAW_HANDOFF.txt MESTI dikemas
+   kini serentak setiap kali fail ZIP dijana (disertakan sekali dalam ZIP & commit).
+
+3. Jangan jana kod atau sebarang fail tanpa arahan jelas. Bincang & sahkan
+   skop dahulu sebelum jana fail.
+
+4. Berikan arahan bash (Termux guna Bash tulen & `$HOME/_tmp_patch` — tiada `/tmp`,
+   tiada Python; laptop guna UCRT64/Git Bash) termasuk
+   `git pull --rebase --autostash origin main` sebelum `git push origin main`
+   supaya tiada ralat semasa push.
+
+5. Sentiasa semak fail yang diperlukan terlebih dahulu dan minta pengguna
+   berikan fail jika tiada, disertakan arahan Termux (`~/storage/downloads`)
+   atau UCRT64 (`../semak_outlaw`) untuk menyalin fail tersebut.
+
+6. Jika kerja jana fail terlalu panjang, sentiasa guna cara berfasa mikro dan
+   maklumkan kepada pengguna. Semasa kerja berfasa, jangan jana semula fail
+   dari fasa sebelumnya kecuali jika ada fail yang perlu diubah.
+
+7. Sentiasa rekod senarai kerja mengikut 3 kategori:
+   (1) SUDAH DILAKSANAKAN, (2) SEDANG DILAKSANAKAN, dan
+   (3) DALAM PERANCANGAN UNTUK DILAKSANAKAN.
+
+8. Semakan Sistem Kemas Kini Manual (Mengikut Platform):
+   - Android: Audit semasa mendapati `UpdateManager.gd` memuat turun `.pck`
+     melalui `HTTPRequest` (`DisplayServer.screen_set_keep_on(true)` — belum ada
+     servis muat turun latar belakang sebenar semasa skrin padam). Untuk Full APK,
+     plugin `AsphaltUpdaterPlugin` belum wujud dalam repo (`use_gradle_build=false`),
+     jadi ia jatuh balik ke pelayar (`OS.shell_open`). Pelaksanaan muat turun
+     berterusan semasa skrin padam & auto-install APK tanpa freeze akan dirangka
+     dalam fasa Android berasingan.
+   - Windows (`.exe`): Diasingkan sepenuhnya daripada `patch.pck` / APK Android
+     melalui `OS.has_feature("windows")`, medan `windows*` berasingan dalam
+     `version.json`, dan semakan semver `windowsVersion`.
+
+[PERATURAN TEKNIKAL WAJIB ASPHALT-OUTLAW — DILARANG DIPADAM]
 - MOD BINAAN HARIAN (.PCK KECIL < 1.5 MB):
-  * Full APK asas terkini: v1.6.4 (versionCode 164, ~98 MB). Semua 74 MB folder
-    assets/ (16 kereta pemain, 7 trafik NPC, 1 polis, 4 watak PS1) sudah tertanam.
+  * Full APK asas terkini (rekod version.json 2026-12-14): v1.6.4 (versionCode 164,
+    102,783,448 bait / ~98 MB). Semua folder assets/ sudah tertanam.
+  * Patch .pck terkini (rekod version.json 2026-12-14): latestVersion 2.1.2
+    (patchVersion 212, 1,689,808 bait / ~1.61 MB — sedikit melebihi sasaran < 1.5 MB).
   * export_presets.cfg [preset.1] (AndroidPatch): exclude_filter="assets/*".
-- DASAR SKRIP .PCK:
-  Semua skrip baharu dimuat guna preload() dan DILARANG guna `class_name`.
+  * export_presets.cfg [preset.2] (Windows Desktop): embed_pck=true (satu fail .exe
+    tunggal, x86_64, tanpa tandatangan digital buat masa beta, ikon PNG 512px melalui
+    application/modify_resources=true).
+- DASAR SKRIP .PCK & BRANCH MAIN:
+  * Semua skrip baharu dimuat guna `preload()` dan DILARANG guna `class_name`.
+  * Jangan tambah medan atau fungsi baharu pada `GameConfig.gd` (Autoload #1)
+    sebelum Full APK baharu ditanam penuh, supaya pengguna `pck_patch` v1.6.4 kekal selamat.
+  * Branch kerja rasmi: `main` (bina & push secara berhati-hati).
 - KESELAMATAN SIMPANAN PEMAIN:
-  JANGAN naikkan SAVE_SCHEMA_VERSION = 2 dalam GameData.gd.
-- BAHASA & TERMUX:
+  * JANGAN naikkan `SAVE_SCHEMA_VERSION = 2` dalam `GameData.gd`.
+- BAHASA & LOKALISASI:
   * Dwi-bahasa 1:1 EN & MS (Bahasa Melayu Malaysia — TIADA bahasa Indonesia).
-  * Arahan Termux guna Bash tulen & $HOME/_tmp_patch (tiada /tmp, tiada Python).
-  * Sentiasa guna `git pull --rebase --autostash origin main` sebelum `git push`.
+  * Perbualan santai Bahasa Sabah mengikut kehendak pengguna.
+- PEMISAHAN PLATFORM (ANDROID vs WINDOWS):
+  * Wajib guna semakan `OS.has_feature("android")` / `OS.has_feature("windows")`.
+  * Versi Windows diasingkan sepenuhnya (`win-v0.1.0` beta, `windowsVersionCode`,
+    `prerelease: true`, `make_latest: false`) dan tidak menimpa medan Android
+    dalam `version.json` (dan sebaliknya).
 
-2. RINGKASAN PENCAPAIAN SIAP (SEHINGGA 2026-12-14)
---------------------------------------------------------------------------------
-[SIAP & LULUS] Fasa M1 — Peta 8x6 km (48 Zon, 4 Jambatan Selat, Lazy Chunk 3x3).
-[SIAP & LULUS] Fasa N1 — Optimasi NPC Thermal-Safe (Trafik 22/34/50 + Ped 16/26/38).
-[SIAP & LULUS] Pembaikan Saiz .pck (< 1 MB) & Dev Mode MAX LVL 25 (XP).
-[SIAP & LULUS] Fasa S1a — Simpanan Storyline/Turf (Schema v2), Boss AI 400+ km/j & StoryNPC 3D.
-[SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
-[SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
+[SPESIFIKASI PEMBANGUNAN & KEPUTUSAN WINDOWS DISAHKAN]
+- Laptop ujian: DESKTOP-ASE4RIK (RAM 15.0 GB, SSD, GPU AMD Radeon(TM), ~2.14 GHz).
+- Bentuk keluaran: Pilihan A — 1 fail `.exe` tunggal (`embed_pck=true`), terus `.exe`
+  tanpa `.zip`, tanpa tandatangan digital (Authenticode) semasa fasa beta.
+- Versi awal Windows: `win-v0.1.0` (Beta), `windowsVersionCode` bermula 1.
+- Tekstur: `import_etc2_astc=true` & `import_s3tc_bptc=true` aktif dalam `project.godot`.
+- Pemetaan papan kekunci disahkan untuk Fasa W2:
+  * Memandu: `WASD` (+ Arrow Keys), Brek tangan: `SPACE`, NOS: `TAB` (serap fokus UI),
+    Reset: `Q` (tekan terus).
+  * Jalan kaki (on-foot): `WASD` (+ Arrow Keys), Lompat: `SPACE`, Lari: `SHIFT`,
+    Masuk/Keluar kereta: `E` / `F`.
+  * Interaksi & UI: Talk: `ENTER`, Peta: `P`, Kamera: `C`, Lampu: `L`,
+    Misi: `M`, Pause/Tutup Modal: `ESC`, Windowed/Fullscreen: `F11`.
+- Skrin mula (`Boot.gd`): Kekalkan tempoh splash asal (~11.2 saat).
 
-[SIAP & DIJANA] Hotfix D2-1 — Baiki Teleport Tunda Percuma Ke Safehouse (RigidBody3D Sync):
-  - Punca ditemui: CarPhysics.place_on_race_grid() sebelum ini hanya ubah global_position/global_rotation
-    secara terus dari butang UI (luar pusingan fizik), menyebabkan Godot 4.6 RigidBody3D menimpa semula
-    kedudukan kereta ke lokasi kemalangan asal, selain yaw Safehouse guna 0.0 dan ui_hold_brake masih aktif.
-  - CarPhysics.gd:
-    * Tambah _apply_body_teleport() + _integrate_forces(state) dengan PhysicsServer3D.body_set_state()
-      (TRANSFORM, LINEAR_VELOCITY, ANGULAR_VELOCITY) serta langkau 1 tick daya fizik semasa teleport
-      supaya place_on_race_grid() dan recover_vehicle() 100% lekat tanpa ditolak balik enjin fizik.
-  - scripts/ui/HUDController.gd:
-    * _on_totalled_free_tow_pressed() kini lepaskan ui_hold_brake/input_handbrake dahulu, muatkan chunk
-      sekeliling Safehouse (_prime_initial_chunks), teleport guna WorldMapData.PLAYER_HOUSE_YAW (PI),
-      dan kemas kini label zon terus ke Coastal Safehouse.
+================================================================================
+[STRUKTUR FAIL DIKUNCI — DILARANG DIPADAM / DIUBAH OLEH AI KECUALI JIKA ADA FAIL YANG DIPADAM ATAU DIUBAH]
+================================================================================
+.
+├── .github
+│   └── workflows
+│       └── build-apk.yml
+├── .gitignore
+├── ASPHALT_OUTLAW_HANDOFF.txt
+├── assets
+│   ├── custom_characters
+│   │   ├── male_hero
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       └── hero_baseColor.png
+│   │   ├── npcs
+│   │   │   ├── cop
+│   │   │   │   ├── license.txt
+│   │   │   │   ├── scene.bin
+│   │   │   │   ├── scene.gltf
+│   │   │   │   └── textures
+│   │   │   │       ├── cop2_mat_baseColor.png
+│   │   │   │       ├── cop3_mat_baseColor.png
+│   │   │   │       └── cop_mat_baseColor.png
+│   │   │   ├── scientist
+│   │   │   │   ├── license.txt
+│   │   │   │   ├── scene.bin
+│   │   │   │   ├── scene.gltf
+│   │   │   │   └── textures
+│   │   │   │       └── scientist_baseColor.png
+│   │   │   └── secretary
+│   │   │       ├── license.txt
+│   │   │       ├── scene.bin
+│   │   │       ├── scene.gltf
+│   │   │       └── textures
+│   │   │           └── secretary_mat_baseColor.png
+│   │   └── special
+│   │       └── ninja
+│   │           ├── license.txt
+│   │           ├── scene.bin
+│   │           ├── scene.gltf
+│   │           └── textures
+│   │               └── ninja_paint_base_baseColor.png
+│   ├── custom_vehicles
+│   │   ├── 1993_mitsubishi_galant
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── mat_0000_wheel.001_baseColor.png
+│   │   │       ├── mat_0001_tire_j.001_baseColor.png
+│   │   │       ├── mat_0003_chrom.003_baseColor.png
+│   │   │       ├── mat_0004_black_s.004_baseColor.jpeg
+│   │   │       ├── mat_0005_black_s.001_baseColor.png
+│   │   │       ├── mat_0008_glass_ex_baseColor.jpeg
+│   │   │       ├── mat_0012_lights.001_baseColor.png
+│   │   │       └── Material.002_baseColor.jpeg
+│   │   ├── 2003_ford_crown_victoria_interceptor
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── BOTTOM_CARBOTTOM_baseColor.png
+│   │   │       ├── BRAKEDISC_ROTOR1_baseColor.png
+│   │   │       ├── BRAKELIGHT_BRAKELIGHT_CENTRE_baseColor.png
+│   │   │       ├── CARSKIN_SKIN1_baseColor.png
+│   │   │       ├── CLEARPLASTIC_MISC_baseColor.png
+│   │   │       ├── DECALDULL_BADGING_baseColor.png
+│   │   │       ├── DECALDULL_BADGING_normal.png
+│   │   │       ├── DOORLINE_DOORLINE_baseColor.png
+│   │   │       ├── DULLPLASTIC_MISC_baseColor.png
+│   │   │       ├── HEADLIGHTGLASS_HEADLIGHT_GLASS_LEFT_baseColor.png
+│   │   │       ├── HEADLIGHTREFLECTOR_HEADLIGHT_LEFT_baseColor.png
+│   │   │       ├── INTERIOR_INTERIOR_baseColor.png
+│   │   │       ├── LICENSEPLATE_LICENSEPLATE_baseColor.png
+│   │   │       ├── MAGSILVER_TIRE_baseColor.png
+│   │   │       ├── PLAINNOTHING_BLACK_baseColor.png
+│   │   │       ├── RUBBER_TIRE_STYLE01_baseColor.png
+│   │   │       ├── RUBBER_TIRE_STYLE01_normal.png
+│   │   │       ├── WINDSHIELD_WINDOW_FRONT_baseColor.png
+│   │   │       └── WINDSHIELD_WINDOW_LEFT_FRONT_baseColor.png
+│   │   ├── 2005_toyota_hiace
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── black_baseColor.png
+│   │   │       ├── chrome_grill_baseColor.png
+│   │   │       ├── chrome_grill_normal.png
+│   │   │       ├── glass2_baseColor.png
+│   │   │       ├── glass_baseColor.png
+│   │   │       ├── lights_baseColor.png
+│   │   │       ├── logo_baseColor.png
+│   │   │       ├── material_baseColor.png
+│   │   │       ├── paint_baseColor.png
+│   │   │       ├── wheel_baseColor.png
+│   │   │       └── wheel_normal.png
+│   │   ├── 2006_isuzu_elf
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── black_baseColor.png
+│   │   │       ├── black_normal.png
+│   │   │       ├── chrome_baseColor.png
+│   │   │       ├── chrome_normal.png
+│   │   │       ├── details_baseColor.png
+│   │   │       ├── glass_baseColor.png
+│   │   │       ├── interior_baseColor.png
+│   │   │       ├── material_baseColor.png
+│   │   │       ├── parts_baseColor.png
+│   │   │       ├── steel_baseColor.png
+│   │   │       ├── tire_rubber_baseColor.png
+│   │   │       └── tire_side_baseColor.png
+│   │   ├── 2010_ford_f-150_raptor_svt
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── BOTTOM_CARBOTTOM_baseColor.png
+│   │   │       ├── BRAKEDISC_ROTOR1_baseColor.png
+│   │   │       ├── BRAKELIGHT_BRAKELIGHT_RIGHT.001_baseColor.png
+│   │   │       ├── BRAKELIGHTGLASS_BRAKELIGHT_GLASS_RIGHT_baseColor.png
+│   │   │       ├── CARBONFIBER_CARBONFIBRE_baseColor.png
+│   │   │       ├── CARSKIN_SKIN1_baseColor.png
+│   │   │       ├── DECAL_BADGING_baseColor.png
+│   │   │       ├── DECAL_BADGING_normal.png
+│   │   │       ├── DOORLINE_DOORLINE_baseColor.png
+│   │   │       ├── DULLPLASTIC_MISC.001_baseColor.png
+│   │   │       ├── HEADLIGHTGLASS_HEADLIGHT_GLASS_LEFT.001_baseColor.png
+│   │   │       ├── HEADLIGHTREFLECTOR_HEADLIGHT_RIGHT.001_baseColor.png
+│   │   │       ├── INTERIOR_INTERIOR.001_baseColor.png
+│   │   │       ├── LICENSEPLATE_LICENSEPLATE_baseColor.png
+│   │   │       ├── MAGMATTE_TIRE_baseColor.png
+│   │   │       ├── RUBBER_TIRE_STYLE01_baseColor.png
+│   │   │       ├── RUBBER_TIRE_STYLE01_normal.png
+│   │   │       ├── RUBBER_TIRE_STYLE02_baseColor.png
+│   │   │       ├── RUBBER_TIRE_STYLE02_normal.png
+│   │   │       ├── WINDOWMASK_METAL_SWATCH_baseColor.png
+│   │   │       ├── WINDSHIELD_WINDOW_FRONT_baseColor.png
+│   │   │       └── WINDSHIELD_WINDOW_LEFT_FRONT_baseColor.png
+│   │   ├── 2015_ford_f-150
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── 20in_offroad_3_baseColor.png
+│   │   │       ├── color.004_baseColor.png
+│   │   │       ├── color_notint.004_baseColor.png
+│   │   │       └── glass_ex_baseColor.png
+│   │   ├── evo9_mr
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── BRAKELIGHT_baseColor.png
+│   │   │       ├── BRAKELIGHT_specularf0.png
+│   │   │       ├── BRAKELIGHTGLASS_baseColor.png
+│   │   │       ├── CARBONFIBER_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── DECAL_baseColor.png
+│   │   │       ├── DECAL_normal.png
+│   │   │       ├── DOORLINE_baseColor.png
+│   │   │       ├── DOORLINE_normal.png
+│   │   │       ├── DOORLINE_specularf0.png
+│   │   │       ├── DULLPLASTIC_baseColor.png
+│   │   │       ├── ENGINE_baseColor.png
+│   │   │       ├── ENGINE_normal.png
+│   │   │       ├── GRILL_0_baseColor.png
+│   │   │       ├── GRILL_baseColor.png
+│   │   │       ├── HEADLIGHTCHROME_baseColor.png
+│   │   │       ├── HEADLIGHTCHROME_normal.png
+│   │   │       ├── HEADLIGHTGLASS_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── MAGSILVER_baseColor.png
+│   │   │       ├── material_baseColor.png
+│   │   │       ├── Paint_Wise_Blue_0_baseColor.png
+│   │   │       ├── Paint_Wise_Blue_1_baseColor.png
+│   │   │       ├── Paint_Wise_Blue_2_baseColor.png
+│   │   │       ├── Paint_Wise_Blue__LANCEREVO9_APEXGLIDE_LANCER_baseColor.png
+│   │   │       ├── Paint_Wise_Blue_baseColor.png
+│   │   │       ├── PLAINNOTHING_baseColor.png
+│   │   │       └── RUBBER_baseColor.png
+│   │   ├── ford_mustang_gt_2003
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── BRAKELIGHTGLASSRED_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── DECAL_baseColor.png
+│   │   │       ├── DECAL_normal.png
+│   │   │       ├── DULLPLASTIC_0_baseColor.png
+│   │   │       ├── DULLPLASTIC_baseColor.png
+│   │   │       ├── ENGINE_baseColor.png
+│   │   │       ├── ENGINE_normal.png
+│   │   │       ├── GRILL_baseColor.png
+│   │   │       ├── HEADLIGHTCHROME_0_normal.png
+│   │   │       ├── HEADLIGHTCHROME_baseColor.png
+│   │   │       ├── HEADLIGHTGLASS_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── MAGSILVER_baseColor.png
+│   │   │       ├── Paint_Torch_Red_0_baseColor.png
+│   │   │       ├── Paint_Torch_Red_1_baseColor.png
+│   │   │       ├── Paint_Torch_Red_2_baseColor.png
+│   │   │       ├── Paint_Torch_Red_3_baseColor.png
+│   │   │       ├── Paint_Torch_Red_baseColor.png
+│   │   │       ├── PLAINNOTHING_baseColor.png
+│   │   │       ├── RUBBER_baseColor.png
+│   │   │       └── RUBBER_normal.png
+│   │   ├── gtr_r34
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── ALUMINUM_baseColor.png
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── BRAKELIGHT_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── DECAL_baseColor.png
+│   │   │       ├── DECAL_normal.png
+│   │   │       ├── DOORLINE_baseColor.png
+│   │   │       ├── DOORLINE_normal.png
+│   │   │       ├── DULLPLASTIC_baseColor.png
+│   │   │       ├── ENGINE_normal.png
+│   │   │       ├── HEADLIGHTCHROME_normal.png
+│   │   │       ├── HEADLIGHTGLASS_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── MAGSILVER_baseColor.png
+│   │   │       ├── material_baseColor.png
+│   │   │       ├── Paint_Bayside_Blue_0_baseColor.png
+│   │   │       ├── Paint_Bayside_Blue_1_baseColor.png
+│   │   │       ├── Paint_Bayside_Blue_2_baseColor.png
+│   │   │       ├── Paint_Bayside_Blue__SKYLINE_DDAY_SHOWDOWN_KING_SKYLINE_baseColor.png
+│   │   │       ├── Paint_Bayside_Blue_baseColor.png
+│   │   │       ├── PLAINNOTHING_baseColor.png
+│   │   │       ├── RUBBER_baseColor.png
+│   │   │       └── RUBBER_normal.png
+│   │   ├── gtr_r35
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── ALUMINUM_baseColor.png
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── BRAKELIGHTGLASS_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── DECAL_normal.png
+│   │   │       ├── DOORLINE_baseColor.png
+│   │   │       ├── DOORLINE_normal.png
+│   │   │       ├── DULLPLASTIC_0_baseColor.png
+│   │   │       ├── DULLPLASTIC_baseColor.png
+│   │   │       ├── ENGINE_baseColor.png
+│   │   │       ├── ENGINE_normal.png
+│   │   │       ├── GRILL_baseColor.png
+│   │   │       ├── HEADLIGHTCHROME_baseColor.png
+│   │   │       ├── HEADLIGHTCHROME_normal.png
+│   │   │       ├── HEADLIGHTGLASS_baseColor.png
+│   │   │       ├── HEADLIGHTREFLECTOR_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── MAGSILVER_baseColor.png
+│   │   │       ├── Paint_Ultimate_Metal_Silver_1_baseColor.png
+│   │   │       ├── Paint_Ultimate_Metal_Silver_2_baseColor.png
+│   │   │       ├── Paint_Ultimate_Metal_Silver_3_baseColor.png
+│   │   │       ├── Paint_Ultimate_Metal_Silver_baseColor.png
+│   │   │       ├── REGPAINTBLACK_baseColor.png
+│   │   │       ├── RUBBER_baseColor.png
+│   │   │       └── RUBBER_normal.png
+│   │   ├── hemi_cuda
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── ALUMINUM_0_baseColor.png
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── CHASSIS_specularf0.png
+│   │   │       ├── DECAL_baseColor.png
+│   │   │       ├── DECAL_normal.png
+│   │   │       ├── DOORLINE_baseColor.png
+│   │   │       ├── DOORLINE_normal.png
+│   │   │       ├── DULLPLASTIC_baseColor.png
+│   │   │       ├── ENGINE_baseColor.png
+│   │   │       ├── ENGINE_normal.png
+│   │   │       ├── GRILL_baseColor.png
+│   │   │       ├── HEADLIGHTCHROME_baseColor.png
+│   │   │       ├── HEADLIGHTCHROME_normal.png
+│   │   │       ├── HEADLIGHTGLASS_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── MAGSILVER_baseColor.png
+│   │   │       ├── Paint_Lime_Light_0_baseColor.png
+│   │   │       ├── Paint_Lime_Light_1_baseColor.png
+│   │   │       ├── Paint_Lime_Light_2_baseColor.png
+│   │   │       ├── Paint_Lime_Light__CUDA_SPEED_CUDA_baseColor.png
+│   │   │       ├── Paint_Lime_Light_baseColor.png
+│   │   │       ├── PLAINNOTHING_baseColor.png
+│   │   │       └── RUBBER_baseColor.png
+│   │   ├── hino_dutro
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── black.001_baseColor.png
+│   │   │       ├── black.001_normal.png
+│   │   │       ├── box_parts_baseColor.png
+│   │   │       ├── chrome_grill_baseColor.png
+│   │   │       ├── chrome_grill_normal.png
+│   │   │       ├── glass.004_baseColor.png
+│   │   │       ├── lights.001_baseColor.png
+│   │   │       ├── lp.001_baseColor.png
+│   │   │       ├── parts.001_baseColor.png
+│   │   │       └── wheel_baseColor.png
+│   │   ├── hino_selega
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── black.001_baseColor.png
+│   │   │       ├── black.001_normal.png
+│   │   │       ├── chrome.002_baseColor.png
+│   │   │       ├── chrome.002_normal.png
+│   │   │       ├── glass.002_baseColor.png
+│   │   │       ├── lp.002_baseColor.png
+│   │   │       ├── parts.002_baseColor.png
+│   │   │       ├── selega_baseColor.png
+│   │   │       └── wheel.001_baseColor.png
+│   │   ├── kenworth_w900
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── front_4_baseColor.png
+│   │   │       ├── front_4_normal.png
+│   │   │       ├── glass_ex_baseColor.png
+│   │   │       ├── mudflaps01_baseColor.png
+│   │   │       ├── road75f_colspec_baseColor.png
+│   │   │       ├── road75f_colspec_normal.png
+│   │   │       ├── suspension_baseColor.png
+│   │   │       ├── suspension_normal.png
+│   │   │       ├── suspension_specularf0.png
+│   │   │       ├── w900_carpaint_baseColor.png
+│   │   │       ├── w900_carpaint_specularf0.png
+│   │   │       ├── w900_chassis_baseColor.png
+│   │   │       ├── w900_chassis_normal.png
+│   │   │       ├── w900_chrome_baseColor.png
+│   │   │       ├── w900_chrome_normal.png
+│   │   │       ├── w900_interior_baseColor.png
+│   │   │       ├── w900_lamps_baseColor.png
+│   │   │       └── w900_lamps_normal.png
+│   │   ├── lamborghini_murcielago_lp640
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── BRAKEDISC_normal.png
+│   │   │       ├── BRAKELIGHT_baseColor.png
+│   │   │       ├── BRAKELIGHTGLASSRED_baseColor.png
+│   │   │       ├── CARBONFIBER_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── DECAL_baseColor.png
+│   │   │       ├── DECAL_normal.png
+│   │   │       ├── DOORLINE_baseColor.png
+│   │   │       ├── DOORLINE_normal.png
+│   │   │       ├── DOORLINE_specularf0.png
+│   │   │       ├── DULLPLASTIC_0_baseColor.png
+│   │   │       ├── DULLPLASTIC_1_baseColor.png
+│   │   │       ├── DULLPLASTIC_baseColor.png
+│   │   │       ├── GRILL_baseColor.png
+│   │   │       ├── HEADLIGHTGLASS_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── Paint_Arancio_Atlas_0_baseColor.png
+│   │   │       ├── Paint_Arancio_Atlas_1_baseColor.png
+│   │   │       ├── Paint_Arancio_Atlas_2_baseColor.png
+│   │   │       ├── Paint_Arancio_Atlas__MURCIELAGO640_RAPIDCITY_MURCIELAGO_baseColor.png
+│   │   │       ├── Paint_Arancio_Atlas_baseColor.png
+│   │   │       ├── PLAINNOTHING_baseColor.png
+│   │   │       └── RUBBER_baseColor.png
+│   │   ├── Lotus_Evora_S
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── Badges_baseColor.png
+│   │   │       ├── Brake_Caliper_baseColor.png
+│   │   │       ├── Brake_Caliper_normal.png
+│   │   │       ├── Brake_Disk_baseColor.png
+│   │   │       ├── Brake_Disk_normal.png
+│   │   │       ├── brake_light_baseColor.png
+│   │   │       ├── Carpaint_Main_normal.png
+│   │   │       ├── Details_baseColor.png
+│   │   │       ├── front_light1_baseColor.png
+│   │   │       ├── front_light1_normal.png
+│   │   │       ├── Glass_baseColor.png
+│   │   │       ├── Glass_metallicRoughness.png
+│   │   │       ├── Glass_transmission.png
+│   │   │       ├── Grids_baseColor.png
+│   │   │       ├── Grids_normal.png
+│   │   │       ├── INT_Asta_Cambio_baseColor.png
+│   │   │       ├── INT_CARBON_fine_baseColor.png
+│   │   │       ├── INT_CARBON_fine_normal.png
+│   │   │       ├── INT_Carpet_baseColor.png
+│   │   │       ├── INT_Carpet_normal.png
+│   │   │       ├── INT_Cinture_baseColor.png
+│   │   │       ├── INT_Cinture_normal.png
+│   │   │       ├── INT_Cuciture_baseColor.png
+│   │   │       ├── INT_Cuciture_RIG_baseColor.png
+│   │   │       ├── INT_Cuciture_RIG_normal.png
+│   │   │       ├── INT_Decals_baseColor.png
+│   │   │       ├── INT_FlatBlack_baseColor.png
+│   │   │       ├── INT_Gomma_baseColor.png
+│   │   │       ├── INT_LED_baseColor.png
+│   │   │       ├── INT_LOGHI_metallici_baseColor.png
+│   │   │       ├── INT_LOGHI_Plastica_baseColor.png
+│   │   │       ├── INT_LOGHI_Plastica_normal.png
+│   │   │       ├── INT_LOGO_Sedile_baseColor.png
+│   │   │       ├── INT_LOGO_Volante_baseColor.png
+│   │   │       ├── INT_Pedali_NM_baseColor.png
+│   │   │       ├── INT_Pedali_NM_normal.png
+│   │   │       ├── INT_Pelle_Morbida_normal.png
+│   │   │       ├── INT_Pelle_Morbida_skin_baseColor.png
+│   │   │       ├── INT_Pelle_Morbida_skin_normal.png
+│   │   │       ├── INT_Pelle_Plasticata_baseColor.png
+│   │   │       ├── INT_Plastica_FLAT_baseColor.png
+│   │   │       ├── INT_Plastica_NERA_Ref_baseColor.png
+│   │   │       ├── INT_Plastica_ROSSA_baseColor.png
+│   │   │       ├── INT_Plastica_Scuro_baseColor.png
+│   │   │       ├── INT_Speakers_GRID_baseColor.png
+│   │   │       ├── INT_Speakers_normal.png
+│   │   │       ├── INT_Tessuto1_baseColor.png
+│   │   │       ├── INT_Tessuto2_baseColor.png
+│   │   │       ├── INT_Tessuto2_normal.png
+│   │   │       ├── INT_Vetro_baseColor.png
+│   │   │       ├── INT_Vetro_transmission.png
+│   │   │       ├── Lotus_Performance_Logo_baseColor.png
+│   │   │       ├── Lotus_Performance_Logo_normal.png
+│   │   │       ├── Tyre_Tread_baseColor.png
+│   │   │       └── Tyre_Tread_normal.png
+│   │   ├── nissan_silvia_s15
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── BRAKELIGHT_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── DECAL_baseColor.png
+│   │   │       ├── DECAL_normal.png
+│   │   │       ├── DOORLINE_baseColor.png
+│   │   │       ├── DOORLINE_normal.png
+│   │   │       ├── DULLPLASTIC_baseColor.png
+│   │   │       ├── ENGINE_normal.png
+│   │   │       ├── HEADLIGHTCHROME_0_normal.png
+│   │   │       ├── HEADLIGHTCHROME_baseColor.png
+│   │   │       ├── HEADLIGHTGLASS_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── MAGSILVER_baseColor.png
+│   │   │       ├── Paint_Lightning_Yellow_0_baseColor.png
+│   │   │       ├── Paint_Lightning_Yellow_1_baseColor.png
+│   │   │       ├── Paint_Lightning_Yellow_2_baseColor.png
+│   │   │       ├── Paint_Lightning_Yellow_3_baseColor.png
+│   │   │       ├── Paint_Lightning_Yellow__SILVIA_DRIFT_SILVIA_baseColor.png
+│   │   │       ├── Paint_Lightning_Yellow_baseColor.png
+│   │   │       ├── PLAINNOTHING_baseColor.png
+│   │   │       └── RUBBER_baseColor.png
+│   │   ├── pagani_zonda_f
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── ALUMINUM_0_baseColor.png
+│   │   │       ├── ALUMINUM_1_baseColor.png
+│   │   │       ├── ALUMINUM_baseColor.png
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── BRAKEDISC_normal.png
+│   │   │       ├── CARBONFIBER_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── DECAL_baseColor.png
+│   │   │       ├── DECAL_normal.png
+│   │   │       ├── ENGINE_baseColor.png
+│   │   │       ├── ENGINE_normal.png
+│   │   │       ├── HEADLIGHTREFLECTOR_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── MAGSILVER_baseColor.png
+│   │   │       ├── Paint_Silver_0_baseColor.png
+│   │   │       ├── Paint_Silver_1_baseColor.png
+│   │   │       ├── Paint_Silver__ZONDA_BOXCUT_ZONDA_baseColor.png
+│   │   │       ├── Paint_Silver_baseColor.png
+│   │   │       ├── PLAINNOTHING_baseColor.png
+│   │   │       └── RUBBER_baseColor.png
+│   │   ├── rx7_fd3s
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── BRAKEDISC_normal.png
+│   │   │       ├── BRAKELIGHT_baseColor.png
+│   │   │       ├── BRAKELIGHTGLASS_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── DOORLINE_baseColor.png
+│   │   │       ├── DOORLINE_normal.png
+│   │   │       ├── DULLPLASTIC_baseColor.png
+│   │   │       ├── ENGINE_baseColor.png
+│   │   │       ├── ENGINE_normal.png
+│   │   │       ├── GRILL_0_baseColor.png
+│   │   │       ├── GRILL_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── INTERIOR_specularf0.png
+│   │   │       ├── MAGSILVER_baseColor.png
+│   │   │       ├── material_baseColor.png
+│   │   │       ├── Paint_Competition_Yellow_Mica_0_baseColor.png
+│   │   │       ├── Paint_Competition_Yellow_Mica_1_baseColor.png
+│   │   │       ├── Paint_Competition_Yellow_Mica_2_baseColor.png
+│   │   │       ├── Paint_Competition_Yellow_Mica__RX7_NOISE_BOMB_DRIFTKING_RX7_baseColor.png
+│   │   │       ├── Paint_Competition_Yellow_Mica_baseColor.png
+│   │   │       ├── REGPAINTBLACK_baseColor.png
+│   │   │       └── RUBBER_baseColor.png
+│   │   ├── subaru_impreza_wrx_sti
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── BRAKEDISC_baseColor.png
+│   │   │       ├── BRAKELIGHTGLASS_baseColor.png
+│   │   │       ├── CARBONFIBER_baseColor.png
+│   │   │       ├── CHASSIS_baseColor.png
+│   │   │       ├── CHASSIS_normal.png
+│   │   │       ├── DECAL_baseColor.png
+│   │   │       ├── DECAL_normal.png
+│   │   │       ├── DOORLINE_baseColor.png
+│   │   │       ├── DOORLINE_normal.png
+│   │   │       ├── DULLPLASTIC_1_baseColor.png
+│   │   │       ├── DULLPLASTIC_baseColor.png
+│   │   │       ├── ENGINE_baseColor.png
+│   │   │       ├── ENGINE_normal.png
+│   │   │       ├── GRILL_0_baseColor.png
+│   │   │       ├── GRILL_baseColor.png
+│   │   │       ├── HEADLIGHTCHROME_baseColor.png
+│   │   │       ├── HEADLIGHTCHROME_normal.png
+│   │   │       ├── HEADLIGHTGLASS_baseColor.png
+│   │   │       ├── INTERIOR_baseColor.png
+│   │   │       ├── INTERIOR_specularf0.png
+│   │   │       ├── MAGSILVER_baseColor.png
+│   │   │       ├── material_baseColor.png
+│   │   │       ├── Paint_WR_Blue_Mica_0_baseColor.png
+│   │   │       ├── Paint_WR_Blue_Mica_1_baseColor.png
+│   │   │       ├── Paint_WR_Blue_Mica_2_baseColor.png
+│   │   │       ├── Paint_WR_Blue_Mica__IMPREZAWRXSTI_DRAG_IMPREZA_baseColor.png
+│   │   │       ├── Paint_WR_Blue_Mica_baseColor.png
+│   │   │       ├── PLAINNOTHING_baseColor.png
+│   │   │       └── RUBBER_baseColor.png
+│   │   ├── toyota_aeroace
+│   │   │   ├── license.txt
+│   │   │   ├── scene.bin
+│   │   │   ├── scene.gltf
+│   │   │   └── textures
+│   │   │       ├── chrome_baseColor.png
+│   │   │       ├── chrome_normal.png
+│   │   │       ├── glass2_baseColor.png
+│   │   │       ├── glass_baseColor.png
+│   │   │       ├── glass_specularf0.png
+│   │   │       ├── interior_baseColor.png
+│   │   │       ├── lights_baseColor.png
+│   │   │       ├── material_baseColor.png
+│   │   │       ├── paint_baseColor.png
+│   │   │       ├── paint_normal.png
+│   │   │       ├── r115_tread_baseColor.png
+│   │   │       └── w905_baseColor.png
+│   │   └── ud_quon
+│   │       ├── license.txt
+│   │       ├── scene.bin
+│   │       ├── scene.gltf
+│   │       └── textures
+│   │           ├── black_baseColor.png
+│   │           ├── chrome_baseColor.png
+│   │           ├── chrome_normal.png
+│   │           ├── glass.003_baseColor.png
+│   │           ├── glass2_baseColor.png
+│   │           ├── interior.001_baseColor.png
+│   │           ├── lights_baseColor.png
+│   │           ├── lights_mixer_baseColor.png
+│   │           ├── material_baseColor.png
+│   │           ├── material_specularf0.png
+│   │           ├── mixer_baseColor.png
+│   │           ├── paint_baseColor.png
+│   │           ├── paint_normal.png
+│   │           ├── r115_tread_baseColor.png
+│   │           ├── silencer_baseColor.png
+│   │           ├── silencer_normal.png
+│   │           ├── spare_baseColor.png
+│   │           └── w905_baseColor.png
+│   ├── icons
+│   │   ├── icon_adaptive_bg_432.png
+│   │   ├── icon_adaptive_fg_432.png
+│   │   ├── icon_app_512.png
+│   │   └── icon_main_192.png
+│   └── ui
+│       ├── godot_logo.png
+│       └── splash_screen.png
+├── docs
+│   └── PELAN_OPTIMASI_NPC.md
+├── export_presets.cfg
+├── icon.svg
+├── project.godot
+├── README.md
+├── scenes
+│   ├── main
+│   │   ├── Boot.tscn
+│   │   ├── MainMenu.tscn
+│   │   └── World.tscn
+│   ├── ui
+│   │   └── DrivingHUD.tscn
+│   └── vehicles
+│       └── PlayerCar.tscn
+├── scripts
+│   ├── ai
+│   │   ├── PedestrianAI.gd
+│   │   ├── PedestrianManager.gd
+│   │   ├── PoliceAI.gd
+│   │   ├── RacerAI.gd
+│   │   ├── TrafficAI.gd
+│   │   ├── TrafficManager.gd
+│   │   └── WantedSystem.gd
+│   ├── autoload
+│   │   ├── GameConfig.gd
+│   │   ├── GameData.gd
+│   │   └── UpdateManager.gd
+│   ├── data
+│   │   └── CarDatabase.gd
+│   ├── main
+│   │   ├── Boot.gd
+│   │   └── Phase1TestWorld.gd
+│   ├── player
+│   │   └── PlayerCharacter.gd
+│   ├── story
+│   │   ├── StoryAct1.gd
+│   │   ├── StoryAct2.gd
+│   │   ├── StoryAct3.gd
+│   │   ├── StoryAct4.gd
+│   │   ├── StoryContractGen.gd
+│   │   ├── StoryManager.gd
+│   │   ├── StoryNPC.gd
+│   │   └── StoryUI.gd
+│   ├── ui
+│   │   ├── GarageController.gd
+│   │   ├── HUDController.gd
+│   │   ├── Minimap2D.gd
+│   │   ├── TitleMenuUI.gd
+│   │   └── WorldMapOverlay.gd
+│   ├── utils
+│   │   └── Loc.gd
+│   ├── vehicle
+│   │   ├── CarAudio.gd
+│   │   ├── CarPhysics.gd
+│   │   ├── CarVisuals.gd
+│   │   └── FollowCamera.gd
+│   └── world
+│       ├── MissionManager.gd
+│       ├── OpenWorldBuilder.gd
+│       ├── Phase2TestTrack.gd
+│       ├── WaypointGraph.gd
+│       ├── WorldMapData.gd
+│       ├── ZonePackCore.gd
+│       ├── ZonePackNorth.gd
+│       └── ZonePackSouth.gd
+└── version.json
 
-[SIAP & DIJANA] Fasa D2 — Panel Kecemasan Kereta Rosak Teruk (0% HP) & Tunda Anti-Softlock:
-  - scripts/ui/HUDController.gd:
-    * Tambah Modal KENDERAAN ROSAK TERUK (TotalledOverlay, full-rect selamat) yang muncul automatik
-      apabila HP jatuh 0% dan kenderaan hampir berhenti (<= 6 km/j selepas 0.45s atau selepas 3.2s
-      meluncur), serta terus dibuka jika pemain tekan RESET semasa enjin mati.
-    * 2 pilihan anti-softlock:
-      1. BAIKI DI TEMPAT 100% (RM 50–450 ikut kos kecemasan): pulih penuh 100% di lokasi semasa
-         (termasuk tegakkan kereta jika terbalik & elak tersepit di bulatan tengah).
-      2. TUNDA PERCUMA KE SAFEHOUSE (RM 0): sentiasa tersedia walau duit RM 0; batalkan misi/lumba
-         aktif, hantar kereta ke Coastal Safehouse & pulih 100% tanpa tersekat.
-    * Tambah paparan langsung status kerosakan 4 peringkat pada HUD: butang NOS papar NOS KUNCI
-      dalam Mod Limp (1–25% HP) dan ENJIN MATI di 0% HP, serta tag status berwarna pada kluster.
-  - scripts/utils/Loc.gd:
-    * Tambah 16 kunci dwi-bahasa Fasa D2 (1211 EN == 1211 MS, sifar duplikat, Bahasa Melayu Malaysia).
+79 directories, 597 files
 
-[SIAP & DIJANA] Fasa D1 — Tala Kerosakan Kemalangan 4 Peringkat, Enjin Mati 0% HP & Ketahanan Berat:
-  - CarPhysics.gd (.pck patch selamat — kekal schema & API asal + signal baharu vehicle_totalled):
-    * Ambang impak dinaikkan ke 32 km/j (38 km/j jika tanpa sentuhan langsung) dengan cooldown 0.55s
-      untuk elak double-hit semasa melantun.
-    * Formula kerosakan ditala semula: (impact_kmh - 24.0) * 0.30 (had 3..26 HP) dengan pengurangan
-      kerosakan ikut berat casis sehingga -28% untuk kenderaan berat (Hiace, F-150, Raptor, Kenworth W900).
-    * Keluk Kuasa 4 Peringkat:
-      - 60%–100% HP: Normal (100% kuasa, NOS aktif).
-      - 26%–59% HP: Rosak Sederhana (86%–96% kuasa, NOS masih aktif).
-      - 1%–25% HP (Limp Mode): Kuasa jatuh 45%–56% & NOS dikunci automatik (is_nos_locked_by_damage).
-      - 0% HP (Totalled / Enjin Mati): is_engine_dead = true, pedal minyak mati (total_drive_force = 0),
-        RPM turun ke 0, brek & brek tangan kekal berfungsi untuk berhenti selamat di cerun.
-  - CarVisuals.gd:
-    * Geselan ringan (<38 km/j ketika HP > 50%) hanya percik api + 1 serpihan tanpa tanggalkan panel badan.
-    * Ambang bahagian tercabut ditala lebih realistik (Tier 1 >= 38 km/j, Tier 2 >= 58 km/j atau HP <= 50%,
-      Tier 3 >= 78 km/j atau HP <= 25%).
-    * Asap enjin selaras 4 peringkat: tiada (>59%), putih/kelabu (26–59%), hitam pekat (1–25%),
-      hitam tebal maksimum (0% HP).
-  - CarAudio.gd:
-    * Enjin mati (0% HP): bunyi enjin, whine/turbo & NOS padam halus ke -60 dB; letupan ekzos dimatikan;
-      bunyi tayar menyeret kekal aktif jika kereta masih meluncur.
-    * Limp Mode (1–25% HP): pic enjin sedikit berat/lemah (-8%) sebagai isyarat audio enjin tenat.
+================================================================================
+REKOD STATUS KERJA PROJEK ASPHALT-OUTLAW
+================================================================================
+1. SUDAH DILAKSANAKAN:
+   - [SIAP & LULUS] Fasa M1 — Peta 8x6 km (48 Zon, 4 Jambatan Selat, Lazy Chunk 3x3).
+   - [SIAP & LULUS] Fasa N1 — Optimasi NPC Thermal-Safe (Trafik 22/34/50 + Ped 16/26/38).
+   - [SIAP & LULUS] Pembaikan Saiz .pck (< 1 MB awal) & Dev Mode MAX LVL 25 (XP).
+   - [SIAP & LULUS] Fasa S1a — Simpanan Storyline/Turf (Schema v2), Boss AI 400+ km/j & StoryNPC 3D.
+   - [SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
+   - [SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
+   - [SIAP & LULUS] Fasa S1d + Hotfix S1d-1 — Kempen Bab 1 (NEON ROOKIES) & Baiki UI butang TALK/dialog.
+   - [SIAP & LULUS] Fasa P1a / P1b / Hotfix P1b-1 / P1b-2 — Enjin 3-Slot Save, Profil Pelumba,
+     Kerjaya, Lokasi Terakhir & Menu Utama Skrin Penuh.
+   - [SIAP & LULUS] Fasa S2a / S2b — Bab 2 (HARBOR DRIFT) & Bab 3 (MIDNIGHT ROTARY) — Akta 1 Lengkap.
+   - [SIAP & LULUS] Fasa S3a / S3b / S3c — Bab 4, 5, 6 — Akta 2 Lengkap.
+   - [SIAP & LULUS] Fasa S4a / S4b / S4c — Bab 7, 8, 9 — Akta 3 Lengkap.
+   - [SIAP & LULUS] Fasa S5a / S5b / S5c — Bab 10, 11, 12 Grand Finale (Boss Viktor, Pagani Zonda F)
+     + 3 Misi Endgame boleh ulang (12/12 Bab, 96 misi + 12 Boss + 48 Kontrak + 3 Endgame).
+   - [SIAP & DIJANA] Fasa P2 — Story Intro Card, Auto-Mula CH 01-1 & Kelipan Butang MISSION.
+   - [SIAP & DIJANA] Fasa D1 — Tala Kerosakan Kemalangan 4 Peringkat, Enjin Mati 0% HP & Ketahanan Berat.
+   - [SIAP & DIJANA] Fasa D2 — Panel Kecemasan Kereta Rosak Teruk (0% HP) & Tunda Anti-Softlock.
+   - [SIAP & DIJANA] Hotfix D2-1 — Baiki Teleport RigidBody3D Tunda Percuma ke Safehouse.
+   - [SIAP & DIJANA] Fasa W1 — Persediaan Build Windows Desktop (.exe Beta) & Penggabungan Handoff:
+     * export_presets.cfg: Tambah [preset.2] ("Windows Desktop", x86_64, embed_pck=true,
+       s3tc_bptc=true, modify_resources=true guna assets/icons/icon_app_512.png, tanpa tandatangan).
+     * project.godot: Aktifkan textures/vram_compression/import_s3tc_bptc=true bawah [rendering].
+     * .github/workflows/build-apk.yml: Tambah mod `windows_exe` + input `windows_version_override`,
+       kiraan versi Windows berasingan (mula win-v0.1.0, win-build 1), penapisan tag `win-*`,
+       langkau JDK/keystore untuk Windows, kemas kini metadata PE X.Y.Z.0, eksport .exe tunggal
+       (semakan saiz >= 1 MB), split release Step 8/8b (prerelease: true, make_latest: false
+       untuk Windows), dan cantuman version.json dua arah supaya medan Android tidak terusik.
+     * scripts/autoload/GameConfig.gd: Tambah sekatan `if not OS.has_feature("android"):` dalam
+       try_load_local_patch() tanpa menambah sebarang medan atau fungsi baharu (selamat pck_patch).
+     * scripts/autoload/UpdateManager.gd: Asingkan semakan update Windows (`_parse_semver`,
+       `_is_semver_newer`, `start_windows_download`, User-Agent Windows, sekat muat turun `.pck`
+       di Windows) tanpa mengubah laluan Android.
+     * scripts/ui/GarageController.gd: Tambah sokongan `windows_available` / `_pending_update_mode = "windows"`
+       (teks inline EN/MS supaya Loc.gd tidak disentuh dalam W1).
+     * ASPHALT_OUTLAW_HANDOFF.txt: Gabung Arahan Wajib Perkara 1-8 + kunci tree penuh (597 fail)
+       + kemas kini rekod versi sebenar (v1.6.4 asas / patch v2.1.2 ~1.61 MB).
 
-[SIAP & DIJANA] Fasa P2 — Story Intro Card, Auto-Mula CH 01-1 & Kelipan Butang MISSION:
-  - scripts/story/StoryUI.gd (tanpa class_name):
-    * Tambah Kad Pengenalan Cerita (StoryIntroOverlay, full-rect selamat) untuk slot baharu
-      (Bab 1 & belum ada misi selesai): paparkan taklimat 12 Bab / 48 Zon & 2 butang
-      (MULAKAN KEMPEN >> | RONDA BEBAS DULU).
-  - scripts/ui/HUDController.gd:
-    * Semakan automatik sekali per sesi semasa bind_story_manager(); tekan MULAKAN KEMPEN
-      terus buka panggilan radio Vex (memanggil nama profil pemain) dan sebaik selesai
-      terus aktifkan misi pertama ch01_m1_first_spark (suar biru + GPS menyala).
-    * Tambah kelipan lembut warna emas pada butang MISSION bila tiada misi aktif
-      (dan kempen belum tamat) supaya pemain sentiasa tahu di mana mahu sambung cerita.
-  - scripts/utils/Loc.gd:
-    * Tambah 10 kunci dwi-bahasa Fasa P2 (1195 EN == 1195 MS, sifar duplikat).
+2. SEDANG DILAKSANAKAN:
+   - Mengekstrak Asphalt-Outlaw-FasaW1-WindowsSetup.zip ke `/c/Projek/Asphalt-Outlaw`,
+     push ke `main`, dan menjalankan workflow GitHub Actions (`build_mode: windows_exe`)
+     untuk membina keluaran beta pertama `AsphaltOutlaw-win-v0.1.0-x86_64.exe` serta
+     menguji kesannya terhadap import tekstur S3TC/BPTC dan semakan GDScript 4.6.
 
-[SIAP & LULUS] Fasa S5c — GRAND FINALE Bab 12 (CROWN OF ASPHALT — Boss Viktor, Pagani Zonda F) + Mod Endgame:
-  - scripts/story/StoryAct4.gd (AKTA 4 LENGKAP — Bab 10, 11, 12 = 24 misi + 3 Misi Endgame boleh ulang):
-    * Tambah 5 Misi Besar Grand Finale Bab 12 merentasi Semenanjung Selatan Timur (P5, P6, P7, P8):
-      1. ch12_m1_golden_sands         — Temui Elena + Pagani Zonda F (Pasir Emas P5) -> Pecut Malam P5 (+35% P5)
-      2. ch12_m2_tropical_drift       — Jalan kaki temui Vex (Tanjung Tropika P6) -> Drift 1,680 mata -> Duel Hujan 1v1 lwn Crown Enforcer GT-R R35 (+40% P6)
-      3. ch12_m3_paddock_lockdown     — Temui Det. Vance (Padok Selatan P7) -> Cabut 5 pemancar peti besi Sindiket -> Lari Polis 3-Bintang (+45% P7)
-      4. ch12_m4_outlaw_circuit_storm — Temui Elena (Litar Mega Outlaw P8) -> Lumba Ribut 2 Pusingan 1v1 lwn Soren (Pagani Zonda F 408 km/j) (+45% P8)
-      5. ch12_m5_crown_gauntlet       — Jalan kaki temui Vex (Gerbang P6/P7) -> Pecut Tengah Malam 4 Zon Akhir -> Lari Polis 3-Bintang (+35% P5)
-    * 3 Misi Kecil Bab 12 (terbuka bebas untuk RM, XP & Turf%):
-      - ch12_s1_tropical_titanium (+35% P6), ch12_s2_paddock_time_attack (+35% P7), ch12_s3_outlaw_circuit_drift (+35% P8).
-    * Penutup Kempen 72 Jam: 4/4 zon P5-P8 100% membuka Pertarungan Grand Finale 1v1 Boss Viktor (Pagani Zonda F ~416 km/j).
-    * Tambah Mod Endgame Pasca-Kempen (terbuka automatik sebaik Viktor ditewaskan & boleh diulang tanpa had):
-      - endgame_apex_rematch_viktor: Ulangan Juara Apex 2 Pusingan ribut lwn Viktor Hyper-Zonda (435 km/j | RM 450,000 + 45,000 XP).
-      - endgame_turf_defense_north: Pertahanan Wilayah Tanah Tinggi H4-H5 (Kabus Tebal 405 km/j + Lari Polis 3-Bintang | RM 260,000 + 25,000 XP).
-      - endgame_turf_defense_south: Pertahanan Wilayah Teluk Selatan B5-B6 (2 Pusingan Malam 415 km/j GT-R R35 | RM 310,000 + 30,000 XP).
-  - scripts/story/StoryManager.gd:
-    * Papar & aktifkan 3 misi Endgame secara automatik dalam Tab CERITA sebaik GameData.story_completed_campaign == true, dengan ganjaran ulangan & banner Kemenangan Juara Apex.
-  - scripts/utils/Loc.gd:
-    * Tambah 60 kunci dwi-bahasa Bab 12 & Endgame (1185 EN == 1185 MS, sifar duplikat).
-  - PENCAPAIAN KESELURUHAN KEMPEN 72 JAM:
-    * 12/12 Bab penuh (4 Akta: StoryAct1..StoryAct4) = 96 misi cerita skrip (60 Besar + 36 Kecil) + 12 Boss Showdown + 48 Kontrak Wilayah + 3 Misi Endgame boleh ulang!
-
-[SIAP & LULUS] Fasa S5b — Akta 4 · Bab 11 (APEX GUARD — Boss Zane, Murcielago LP640 & GT-R R35):
-  - scripts/story/StoryAct4.gd:
-    * Tambah kempen penuh Bab 11 merentasi Semenanjung Selatan Barat (P1, P2, P3, P4) — 5 Misi Besar berbilang fasa + 3 Misi Kecil:
-      1. ch11_m1_cape_sentinel     — Temui Elena + Murcielago LP640 (Tanjung Rumah Api P1) -> Pecut Malam P1 (+35% P1)
-      2. ch11_m2_coral_cliff_drift — Jalan kaki temui Vex (Tebing Karang P2) -> Drift 1,550 mata -> Duel Hujan 1v1 lwn Apex Vanguard Murcielago LP640 (+40% P2)
-      3. ch11_m3_ridge_lockdown    — Temui Det. Vance (Permatang Selatan P3) -> Sapu 5 suar pemintas -> Lari Polis 3-Bintang (+45% P3)
-      4. ch11_m4_sunset_apex       — Temui Elena + GT-R R35 (Semenanjung Senja P4) -> Lumba Hujan Lebat 1v1 lwn Kai (Nissan GT-R R35) (+45% P4)
-      5. ch11_m5_guard_gauntlet    — Jalan kaki temui Vex (Gerbang P2/P3) -> Pecut Tengah Malam 4 Zon Semenanjung -> Lari Polis 3-Bintang (+35% P1)
-    * 3 Misi Kecil Bab 11 (terbuka bebas untuk RM, XP & Turf%):
-      - ch11_s1_coral_carbon_run (+35% P2), ch11_s2_ridge_time_attack (+35% P3), ch11_s3_sunset_drift_king (+35% P4).
-    * Gabungan misi Bab 11 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Zane (Nissan GT-R R35 ~395.5 km/j) & mara ke Bab 12 Grand Finale.
-    * StoryManager.gd tidak perlu disentuh (sudah sedia memuatkan Bab 10-12 dari StoryAct4.gd).
-  - scripts/utils/Loc.gd:
-    * Tambah 44 kunci dwi-bahasa Bab 11 (1125 EN == 1125 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa S5a — Akta 4 · Bab 10 (SHOWDOWN KINGS — Boss Dante, Nissan Skyline GT-R R34):
-  - scripts/story/StoryAct4.gd (BAHARU, tanpa class_name):
-    * Pakej Akta 4 Finale dibuka dengan 5 Misi Besar berbilang fasa Bab 10 merentasi Pulau Selatan Timur (B5, B6, B7, B8):
-      1. ch10_m1_marina_flash      — Temui Elena + GT-R R34 (Menara Marina B5) -> Pecut Malam B5 (+35% B5)
-      2. ch10_m2_palm_cove_burn    — Jalan kaki temui Vex (Teluk Palma B6) -> Drift 1,450 mata -> Duel Hujan 1v1 lwn Showdown Ace Evora S (+40% B6)
-      3. ch10_m3_lagoon_intercept  — Temui Det. Vance (Lagun Biru B7) -> Sapu 5 titik nitrous -> Lari Polis 3-Bintang (+45% B7)
-      4. ch10_m4_east_bay_thunder  — Temui Elena (Marina Timur B8) -> Lumba Hujan Lebat 1v1 lwn Rei (Skyline GT-R R34) (+45% B8)
-      5. ch10_m5_showdown_gauntlet — Jalan kaki temui Vex (Plaza Jambatan B5/B6) -> Pecut Tengah Malam 4 Zon -> Lari Polis 3-Bintang (+35% B5)
-    * 3 Misi Kecil Bab 10 (terbuka bebas untuk RM, XP & Turf%):
-      - ch10_s1_palm_cove_parts (+35% B6), ch10_s2_lagoon_sprint (+35% B7), ch10_s3_east_bay_drift (+35% B8).
-    * Gabungan misi Bab 10 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Dante (Nissan Skyline GT-R R34 ~375 km/j).
-  - scripts/story/StoryManager.gd:
-    * Tambah preload StoryAct4.gd dan sambung Bab 10..12 dalam _get_live_chapter_missions() (Fasa S5b nanti tidak perlu sentuh StoryManager lagi).
-  - scripts/utils/Loc.gd:
-    * Tambah 44 kunci dwi-bahasa Bab 10 (1081 EN == 1081 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa S4c — Akta 3 · Bab 9 (BAY SYNDICATE — Boss Lukas, Lotus Evora S | TAMAT AKTA 3):
-  - scripts/story/StoryAct3.gd (AKTA 3 LENGKAP — Bab 7, Bab 8 & Bab 9 = 15 Besar + 9 Kecil = 24 misi):
-    * Tambah 5 Misi Besar berbilang fasa Bab 9 merentasi Pulau Selatan Barat (B1, B2, B3, B4):
-      1. ch09_m1_bridge_landing     — Temui Elena + Lotus Evora S (Jambatan Selatan B1) -> Pecut Malam B1 (+35% B1)
-      2. ch09_m2_shipyard_smoke     — Jalan kaki temui Vex (Limbung Kapal B2) -> Drift 1,350 mata -> Duel Hujan 1v1 lwn Bay Enforcer Evo IX (+40% B2)
-      3. ch09_m3_bay_wiretap        — Temui Det. Vance (Teluk Selatan B3) -> Sapu 5 pemacu data -> Lari Polis 3-Bintang (+45% B3)
-      4. ch09_m4_harborview_monsoon — Temui Elena (Bulevar Pelabuhan B4) -> Lumba Monsun 1v1 lwn Marco (Lotus Evora S) (+45% B4)
-      5. ch09_m5_syndicate_finale   — Jalan kaki temui Vex (Plaza Jambatan B2/B3) -> Pecut Tengah Malam 4 Zon Pulau Selatan -> Lari Polis 3-Bintang (+35% B1)
-    * 3 Misi Kecil Bab 9 (terbuka bebas untuk RM, XP & Turf%):
-      - ch09_s1_drydock_parts (+35% B2), ch09_s2_downtown_sprint (+35% B3), ch09_s3_harborview_drift (+35% B4).
-    * Gabungan misi Bab 9 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Lukas (Lotus Evora S ~354.5 km/j) & melangkah ke Akta 4 Finale (Bab 10).
-  - scripts/utils/Loc.gd:
-    * Tambah 44 kunci dwi-bahasa Bab 9 (1037 EN == 1037 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa S4b — Akta 3 · Bab 8 (ALPINE APEX — Boss Kuro, Mitsubishi Lancer Evo IX MR):
-  - scripts/story/StoryAct3.gd:
-    * Tambah kempen penuh Bab 8 merentasi Tanah Tinggi Timur Laut (H5, H6, H7, H8) — 5 Misi Besar berbilang fasa + 3 Misi Kecil:
-      1. ch08_m1_pine_canyon_run   — Temui Elena + Evo IX MR (Gaung Pain H5) -> Pecut Malam H5 (+35% H5)
-      2. ch08_m2_cloud_valley_apex — Jalan kaki temui Vex (Lembah Awan H6) -> Drift 1,250 mata -> Duel Hujan 1v1 lwn Apex Striker AWD (+40% H6)
-      3. ch08_m3_eagle_crest_sweep — Temui Det. Vance (Puncak Helang H7) -> Cabut 5 suar telemetri -> Lari Polis 3-Bintang (+45% H7)
-      4. ch08_m4_northeast_storm   — Temui Elena (Timur Laut H8) -> Lumba Hujan Lebat 1v1 lwn Ryu (Lancer Evo IX MR) (+45% H8)
-      5. ch08_m5_alpine_gauntlet   — Jalan kaki temui Vex (Persimpangan H5/H6) -> Pecut Kabus Tebal 4 Zon -> Lari Polis 3-Bintang (+35% H5)
-    * 3 Misi Kecil Bab 8 (terbuka bebas untuk RM, XP & Turf%):
-      - ch08_s1_cloud_valley_parts (+35% H6), ch08_s2_eagle_crest_sprint (+35% H7), ch08_s3_northeast_drift (+35% H8).
-    * Gabungan misi Bab 8 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Kuro (Mitsubishi Lancer Evo IX MR ~334 km/j).
-    * StoryManager.gd tidak perlu disentuh (sudah sedia memuatkan Bab 7-9 dari StoryAct3.gd).
-  - scripts/utils/Loc.gd:
-    * Tambah 44 kunci dwi-bahasa Bab 8 (993 EN == 993 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa S4a — Akta 3 · Bab 7 (MIST RUNNERS — Boss Sora, Subaru Impreza WRX STi):
-  - scripts/story/StoryAct3.gd (BAHARU, tanpa class_name):
-    * Pakej Akta 3 dibuka dengan 5 Misi Besar berbilang fasa Bab 7 merentasi Kaki Bukit Timur & Tanah Tinggi Utara (N7, N8, H3, H4):
-      1. ch07_m1_foothills_mist — Temui Elena + WRX STi (Kaki Bukit N7) -> Pecut Kabus Tebal N7 (+35% N7)
-      2. ch07_m2_touge_gate     — Jalan kaki temui Vex (Gerbang Touge N8) -> Drift 1,150 mata -> Duel Hujan 1v1 lwn Mist Scout WRX (+40% N8)
-      3. ch07_m3_radar_blackout — Temui Det. Vance (Puncak Radar H3) -> Sapu 5 pengganggu radar -> Lari Polis 3-Bintang (+45% H3)
-      4. ch07_m4_crown_storm    — Temui Elena (Mahkota Utara H4) -> Lumba Hujan Lebat 1v1 lwn Haru (Subaru WRX STi) (+45% H4)
-      5. ch07_m5_mist_gauntlet  — Jalan kaki temui Vex (Gerbang N7/N8) -> Pecut Kabus Tebal 4 Zon -> Lari Polis 3-Bintang (+35% N7)
-    * 3 Misi Kecil Bab 7 (terbuka bebas untuk RM, XP & Turf%):
-      - ch07_s1_touge_tires (+35% N8), ch07_s2_radar_sprint (+35% H3), ch07_s3_crown_drift (+35% H4).
-    * Gabungan misi Bab 7 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Sora (Subaru Impreza WRX STi ~313.5 km/j).
-  - scripts/story/StoryManager.gd:
-    * Tambah preload StoryAct3.gd dan sambung Bab 7..9 dalam _get_live_chapter_missions() (Fasa S4b & S4c nanti tidak perlu sentuh StoryManager lagi).
-  - scripts/utils/Loc.gd:
-    * Tambah 44 kunci dwi-bahasa Bab 7 (949 EN == 949 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa S3c — Akta 2 · Bab 6 (CHROME OUTLAWS — Boss Brick, Plymouth Hemi Cuda | TAMAT AKTA 2):
-  - scripts/story/StoryAct2.gd (AKTA 2 LENGKAP — Bab 4, Bab 5 & Bab 6 = 15 Besar + 9 Kecil = 24 misi):
-    * Tambah 5 Misi Besar berbilang fasa Bab 6 merentasi Pedalaman Timur & Tanah Tinggi Barat Laut (M7, M8, H1, H2):
-      1. ch06_m1_timber_chrome    — Temui Elena + Hemi Cuda (Bukit Balak M7) -> Pecut Malam M7 (+35% M7)
-      2. ch06_m2_sunrise_burnout  — Jalan kaki temui Vex (Gerbang M8) -> Drift 1,050 mata -> Duel 1v1 lwn Chrome Bruiser Mustang GT (+40% M8)
-      3. ch06_m3_alpine_sweep     — Temui Det. Vance (Laluan Alpin H1) -> Sapu 5 peti Hemi -> Lari Polis 3-Bintang (+45% H1)
-      4. ch06_m4_misty_ridge_duel — Temui Elena (Permatang H2) -> Lumba Kabus Tebal 1v1 lwn Knox (Plymouth Hemi Cuda) (+45% H2)
-      5. ch06_m5_chrome_finale    — Jalan kaki temui Vex (Gerbang M7/M8) -> Larian Krom Tengah Malam Rentas Utara -> Lari Polis 3-Bintang (+35% M7)
-    * 3 Misi Kecil Bab 6 (terbuka bebas untuk RM, XP & Turf%):
-      - ch06_s1_sunrise_parts (+35% M8), ch06_s2_alpine_sprint (+35% H1), ch06_s3_misty_drift (+35% H2).
-    * Gabungan misi Bab 6 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Brick (Plymouth Hemi Cuda ~293 km/j) & melangkah ke Akta 3 (Bab 7).
-  - scripts/utils/Loc.gd:
-    * Tambah 44 kunci dwi-bahasa Bab 6 (905 EN == 905 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa S3b — Akta 2 · Bab 5 (HIGHWAY V8 — Boss Vega, Ford Mustang GT '03):
-  - scripts/story/StoryAct2.gd:
-    * Tambah kempen penuh Bab 5 merentasi Pedalaman Tengah (M3, M4, M5, M6) — 5 Misi Besar berbilang fasa + 3 Misi Kecil:
-      1. ch05_m1_freight_burn    — Temui Elena + Mustang GT '03 (Koridor M3) -> Pecut Malam M3 (+35% M3)
-      2. ch05_m2_crossroads_roar — Jalan kaki temui Vex (Persimpangan M4) -> Drift 980 mata -> Duel 1v1 lwn V8 Striker Mustang GT (+40% M4)
-      3. ch05_m3_greenwood_raid  — Temui Det. Vance (Kayu Hijau M5) -> Sapu 5 titik supercharger -> Lari Polis 3-Bintang (+45% M5)
-      4. ch05_m4_riverbend_rain  — Temui Elena (Liku Sungai M6) -> Lumba Hujan Lebat 1v1 lwn Colt Mustang GT '03 (+45% M6)
-      5. ch05_m5_v8_gauntlet     — Jalan kaki temui Vex (Persimpangan M3/M4) -> Pecut Tengah Malam 4 Zon -> Lari Polis 3-Bintang (+35% M3)
-    * 3 Misi Kecil Bab 5 (terbuka bebas untuk RM, XP & Turf%):
-      - ch05_s1_crossroads_parts (+35% M4), ch05_s2_greenwood_sprint (+35% M5), ch05_s3_riverbend_drift (+35% M6).
-    * Gabungan misi Bab 5 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Vega (Ford Mustang GT '03 ~272 km/j).
-    * StoryManager.gd tidak perlu disentuh (sudah sedia memuatkan Bab 4-6 dari StoryAct2.gd).
-  - scripts/utils/Loc.gd:
-    * Tambah 44 kunci dwi-bahasa Bab 5 (861 EN == 861 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa S3a — Akta 2 · Bab 4 (IRON HAULERS — Boss Torque, F-150 Raptor & Kenworth W900):
-  - scripts/story/StoryAct2.gd (BAHARU, tanpa class_name):
-    * Pakej Akta 2 dibuka dengan 5 Misi Besar berbilang fasa Bab 4 merentasi Sektor Barat Laut & Pedalaman (N1, N2, M1, M2):
-      1. ch04_m1_dam_toll          — Temui Elena + F-150 Raptor (Empangan N1) -> Pecut Lebuh Raya N1 (+35% N1)
-      2. ch04_m2_quarry_thunder    — Jalan kaki temui Vex + Kenworth W900 (Kuari N2) -> Kargo N2 -> Duel 1v1 lwn Iron Rig Kenworth W900 (+40% N2)
-      3. ch04_m3_gorge_contraband  — Temui Det. Vance (Gaung M1) -> Sapu 5 titik M1 -> Lari Polis 3-Bintang (+45% M1)
-      4. ch04_m4_ironstone_duel    — Temui Elena (Depoh M2) -> Drift 900 mata -> Lumba Kabus Tebal 1v1 lwn Diesel (F-150 SVT Raptor) (+45% M2)
-      5. ch04_m5_convoy_gauntlet   — Jalan kaki temui Vex (Persimpangan N1/M1) -> Pecut Malam 4 Zon -> Lari Polis 3-Bintang (+35% N1)
-    * 3 Misi Kecil Bab 4 (terbuka bebas untuk RM, XP & Turf%):
-      - ch04_s1_quarry_spares (+35% N2), ch04_s2_gorge_timber_run (+35% M1), ch04_s3_ironstone_drift (+35% M2).
-    * Gabungan misi Bab 4 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Torque (F-150 SVT Raptor ~252 km/j).
-  - scripts/story/StoryManager.gd:
-    * Tambah preload StoryAct2.gd dan sambung Bab 4..6 dalam _get_live_chapter_missions() (Fasa S3b & S3c nanti tidak perlu sentuh StoryManager lagi).
-  - scripts/utils/Loc.gd:
-    * Tambah 46 kunci dwi-bahasa Bab 4 (817 EN == 817 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa S2b — Kempen Penuh Bab 3 (MIDNIGHT ROTARY — Boss Ren, Mazda RX-7 FD3S | TAMAT AKTA 1):
-  - scripts/story/StoryAct1.gd (AKTA 1 LENGKAP — Bab 1, Bab 2 & Bab 3 = 15 Besar + 9 Kecil):
-    * Tambah 5 Misi Besar berbilang fasa Bab 3 merentasi Pantai Timur & Lembah Utara (S7, S8, N5, N6):
-      1. ch03_m1_resort_echo      — Temui Elena + RX-7 FD3S (Pekan Pantai S7) -> Pecut Malam S7 (+35% S7)
-      2. ch03_m2_cape_apex        — Jalan kaki temui Vex (Litar S8) -> Drift 800 mata -> 2-Pusingan Oval lwn Rotary Ace Silvia S15 (+40% S8)
-      3. ch03_m3_forest_intercept — Temui Det. Vance (Hutan Simpan N5) -> Sapu 5 titik ECU -> Lari Polis 2-Bintang (+45% N5)
-      4. ch03_m4_valley_storm     — Temui Elena (Lembah N6) -> Lumba Hujan Lebat 1v1 lwn Taka (RX-7 FD3S) (+45% N6)
-      5. ch03_m5_rotary_finale    — Jalan kaki temui Vex (S7) -> Pecut Tengah Malam 4 Zon -> Lari Polis 3-Bintang (+35% S7)
-    * Tambah 3 Misi Kecil Bab 3 (terbuka bebas untuk RM, XP & Turf%):
-      - ch03_s1_forest_parts (+35% N5), ch03_s2_valley_sprint (+35% N6), ch03_s3_cape_drift_king (+35% S8).
-    * Gabungan misi Bab 3 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Ren (Mazda RX-7 FD3S ~231 km/j) & melangkah ke Akta 2 (Bab 4).
-  - scripts/utils/Loc.gd:
-    * Tambah 44 kunci dwi-bahasa Bab 3 (771 EN == 771 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa S2a — Kempen Penuh Bab 2 (HARBOR DRIFT — Boss Kira, Nissan Silvia S15):
-  - scripts/story/StoryAct1.gd:
-    * Tambah 5 Misi Besar berbilang fasa Bab 2 merentasi Sektor Barat (S1, S2, S3, N3):
-      1. ch02_m1_harbor_welcome   — Temui Elena + Silvia S15 (Pelabuhan S3) -> Litar Malam S3 (+35% S3)
-      2. ch02_m2_refinery_burn    — Jalan kaki temui Vex (Depoh S2) -> Drift 650 mata -> Duel 1v1 Enforcer F-150 (+40% S2)
-      3. ch02_m3_industrial_raid  — Temui Det. Vance (Industri N3) -> Sapu 5 titik gudang -> Lari Polis 2-Bintang (+45% N3)
-      4. ch02_m4_cape_midnight    — Temui Elena (Tanjung Barat S1) -> Lumba Hujan 1v1 vs Kenji (Silvia S15) (+45% S1)
-      5. ch02_m5_harbor_gauntlet  — Jalan kaki temui Vex (Pelabuhan S3) -> Pecut Malam 4 Zon -> Lari Polis 3-Bintang (+35% S3)
-    * Tambah 3 Misi Kecil Bab 2 (terbuka bila-bila masa untuk RM, XP & Turf%):
-      - ch02_s1_industrial_cargo (+35% N3), ch02_s2_refinery_octane (+35% S2), ch02_s3_cape_drift_run (+35% S1).
-    * Gabungan misi Bab 2 + 1 Kontrak Wilayah per zon membuka Pertarungan 1v1 Boss Kira (Silvia S15 ~211 km/j).
-    * StoryManager.gd tidak perlu diubah (sudah memuatkan Bab 1-3 secara automatik dari StoryAct1.gd).
-  - scripts/utils/Loc.gd:
-    * Tambah 44 kunci dwi-bahasa Bab 2 (727 EN == 727 MS, sifar duplikat).
-
-[SIAP & LULUS] Fasa P1b-2 — Menu Utama Skrin Penuh (Full-Screen Street Racing Dashboard):
-  - scripts/ui/TitleMenuUI.gd:
-    * Tukar susun atur dock kiri kepada Paparan Menu Utama Skrin Penuh (100% ruang
-      skrin 16:9 hingga 21:9, latar gelap penuh dengan jalur neon jingga di atas):
-      - Bar Atas Penuh: Logo ASPHALT OUTLAW, versi, suis Bahasa & butang UPDATE.
-      - Lajur Kiri (~54%): Kad Profil Pelumba besar (lencana warna, nama, pangkat,
-        LVL, RM, kereta aktif, bar kemajuan 12 Bab / 48 Zon) + grid 2x2 Rekod Kerjaya
-        (Masa Bermain, Jarak KM, Rekod Laju, Koleksi Kereta & Peti).
-      - Lajur Kanan (~46%): Dek Aksi penuh dengan lokasi sambung semula, butang besar
-        TERUSKAN CERITA >>, BUKA GARAJ & NAIK TARAF, PROFIL & 3 SLOT SIMPANAN, dan
-        suis AUTO-PANDU.
-      - Bar Bawah Penuh: Kredit pencipta & cap masa simpanan terakhir.
-    * Kekalkan 100% API & signal asal (GarageController.gd tidak perlu disentuh).
-  - scripts/utils/Loc.gd:
-    * Tambah 4 kunci dwi-bahasa baharu (683 EN == 683 MS).
-
-[SIAP & LULUS] Hotfix P1b-1 — Baiki UI Menu Utama Bertindih & Kereta Tersepit Di Tugu Bulatan:
-  - Punca #1 (Menu Utama & Garaj bertindih):
-    (a) TitleMenuUI.refresh_all() guna gelung `for sk: String in stat_map.keys()` (Array Variant)
-        yang mencetuskan ralat runtime GDScript 4.6 dan menghentikan _set_title_mode() sebelum
-        6 panel Garaj disembunyikan.
-    (b) GameConfig.gd ialah Autoload #1 yang dimuat dari APK asas sebelum .pck dipasang, jadi
-        medan/fungsi baharu pada GameConfig tidak selamat untuk pengguna pck_patch.
-    -> Pembaikan: Ganti gelung kepada Array[String] eksplisit, sembunyikan semua 6 panel Garaj
-       SEBELUM refresh_all() dipanggil, dan pindahkan open_garage_directly & is_quick_resume_enabled()
-       ke GameData.gd (guna GameConfig.get_setting() asal yang sedia ada dalam Full APK).
-  - Punca #2 (Kereta tersangkut dalam tugu bulatan (0, 0)):
-    _is_position_safe_for_resume() tidak menolak jejari pulau tugu (0, 0), auto-save menyimpan
-    koordinat walaupun sedang melanggar objek, dan _prime_initial_chunks() berjalan selepas
-    player_car diletakkan.
-    -> Pembaikan: Tolak jejari < 36m dari (0, 0) dalam GameData (automatik pulihkan save lama
-       yang tersangkut ke Coastal Safehouse), bina _prime_initial_chunks() DAHULU sebelum letak
-       kereta, auto-save hanya bila kereta rata tanpa sentuhan dinding, dan tambah auto-tolak
-       keluar ke bulatan luar (39m) jika tekan RESET di dalam tugu.
-
-[SIAP & LULUS] Fasa P1b — Paparan Menu Utama, Kad Profil Kerjaya & Pengurus 3 Slot:
-  - scripts/ui/TitleMenuUI.gd (BAHARU, tanpa class_name):
-    * Overlay Menu Utama terapung di kiri skrin atas turntable Garaj 3D (kereta aktif
-      kekal berputar di kanan dan boleh dipusing 360°): paparan Kad Profil aktif
-      (lencana warna, nama, pangkat kerjaya, Bab, /48 zon, masa main, RM, LVL),
-      butang TERUSKAN CERITA (tunjuk lokasi sambung terakhir), BUKA GARAJ,
-      PROFIL & 3 SLOT SIMPANAN, suis AUTO-PANDU (Quick Resume), Bahasa & Update.
-    * Modal 2-Tab (PROFIL & KERJAYA | 3 SLOT SIMPANAN): sunting nama pelumba & 6 warna
-      lencana, grid 6 rekod kerjaya (masa main, KM, laju tertinggi, cerita, wilayah,
-      koleksi), serta muat/cipta/padam Slot 1-3 dengan pengesahan 2-tekanan selamat.
-  - scripts/ui/GarageController.gd:
-    * Sokongan penuh Quick Resume (jika ON & baru buka game lepas Boot, terus lompat
-      ke World.tscn pada lokasi terakhir tanpa singgah Menu/Garaj; jika tekan GARAJ
-      dari dunia, terus masuk mod Garaj), tambah butang MENU di TopBar Garaj, dan
-      kemas kini 3D kereta automatik bila tukar Slot Simpanan.
-  - scripts/utils/Loc.gd:
-    * Tambah 40 kunci dwi-bahasa baharu (679 EN == 679 MS).
-
-[SIAP & LULUS] Fasa P1a — Enjin 3-Slot Save, Profil Pelumba, Kerjaya & Lokasi Terakhir:
-  - scripts/autoload/GameData.gd:
-    * Sistem 3 Slot Simpanan (user://save_slot_1..3.json + save_slots_meta.json)
-      dengan auto-migrasi senyap daripada fail lama save_data.json -> Slot 1
-      sambil mengekalkan SAVE_SCHEMA_VERSION = 2.
-    * Medan Profil & Kerjaya: player_name (callsign), avatar_color_idx,
-      total_playtime_sec, total_km_driven, top_speed_kmh, last_saved_at, serta
-      lokasi sambung semula terakhir (last_world_pos, last_world_yaw, last_weather_mode).
-    * Helper penuh: get_slot_summary, select_slot, start_new_slot_game, delete_slot,
-      set_player_profile, get_player_rank_key, format_playtime, save_world_resume_state.
-  - scripts/autoload/GameConfig.gd:
-    * Tambah tetapan "quick_resume" (Auto-Pandu terus lepas Boot) + bendera sesi
-      open_garage_directly supaya tekan GARAJ dari dunia terus buka Garaj.
-  - scripts/world/OpenWorldBuilder.gd:
-    * Sambung pemain tepat di lokasi terakhir & cuaca tersimpan (dengan penapis
-      keselamatan selat/sempadan + _prime_initial_chunks pada lokasi sambung),
-      serta auto-simpan latar belakang setiap 45 saat & masa keluar babak.
-  - scripts/ui/HUDController.gd:
-    * Rekod masa main, jumlah KM & rekod laju tertinggi, butang SIMPAN SEKARANG
-      di Coastal Safehouse & Tetapan, serta suis AUTO-PANDU (Quick Resume).
-  - scripts/utils/Loc.gd:
-    * Tambah 19 kunci dwi-bahasa baharu (639 EN == 639 MS).
-
-[SIAP & LULUS] Hotfix S1d-1 — Baiki Butang TALK & Kotak Dialog StoryUI:
-  - Punca ditemui: StoryUI._ready() memanggil set_anchors_preset(PRESET_FULL_RECT)
-    selepas add_child(), menyebabkan Godot 4 mengekalkan saiz (0,0) dan menolak
-    butang TALK & kotak dialog keluar dari bahagian atas skrin (y < 0).
-  - Pembaikan: StoryUI.gd & HUDController.gd kini guna set_anchors_and_offsets_preset()
-    + reset offset ke 0.0, dan mengecualikan kawasan butang TALK daripada kawasan
-    sentuhan Joystick & seret kamera 360 supaya sentuhan tidak bertindih.
-
-[SIAP & LULUS] Fasa S1d — Kempen Penuh Bab 1 (NEON ROOKIES — 5 Besar + 3 Kecil):
-  - scripts/story/StoryAct1.gd (BAHARU, tanpa class_name):
-    * 5 Misi Besar berbilang fasa berturutan (buka langkah demi langkah):
-      1. ch01_m1_first_spark  — Temui Vex (Safehouse) -> Sprint S4 (+35% S4)
-      2. ch01_m2_elena_intel  — Jalan kaki temui Elena (Dockyard) -> Kargo S5 -> Duel 1v1 Scout (+40% S5)
-      3. ch01_m3_suburb_heat  — Temui Det. Vance (Plaza N4) -> Sapu 5 titik N4 -> Lari Polis 2-Bintang (+45% N4)
-      4. ch01_m4_village_drift— Temui Elena (S6) -> Drift 520 mata -> Lumba Malam 1v1 (+45% S6)
-      5. ch01_m5_neon_gauntlet— Jalan kaki temui Vex -> Sprint Rentas 4 Zon -> Lari Polis 2-Bintang (+35% S4)
-    * 3 Misi Kecil Bab 1 (terbuka bila-bila masa untuk tambah RM, XP & Turf%):
-      - ch01_s1_vex_parts (+30% N4), ch01_s2_airstrip_tune (+35% S5), ch01_s3_village_supply (+35% S6).
-    * Gabungan Bab 1 + Kontrak Wilayah membuka Pertarungan 1v1 Boss Rico (Galant Tuned).
-  - scripts/story/StoryManager.gd:
-    * Muat StoryAct1 secara dinamik (tukar bahasa EN/MS terus dikemas kini hidup),
-      sokong kunci urutan misi & pancar banner Zon Dikuasai 100% / Boss Dibuka.
-  - scripts/utils/Loc.gd:
-    * Tambah 46 kunci dwi-bahasa Bab 1 (620 EN == 620 MS).
-
-3. PELAN INDUK STORYLINE 72 JAM — "SYNDICATE OF THE ARCHIPELAGO"
---------------------------------------------------------------------------------
-Pecahan 12 Bab x 4 Akta (48/48 Zon + 16 Kereta):
-  - [SIAP] Akta 1 · Bab 1  (LVL 1-2)   | S4, S5, N4, S6 | Neon Rookies     — Rico   (Galant Tuned)
-  - [SIAP] Akta 1 · Bab 2  (LVL 3-5)   | S1, S2, S3, N3 | Harbor Drift     — Kira   (Nissan Silvia S15)
-  - [SIAP] Akta 1 · Bab 3  (LVL 6-7)   | S7, S8, N5, N6 | Midnight Rotary  — Ren    (Mazda RX-7 FD3S)
-  - [SIAP] Akta 2 · Bab 4  (LVL 8-9)   | N1, N2, M1, M2 | Iron Haulers     — Torque (F-150 Raptor / Kenworth)
-  - [SIAP] Akta 2 · Bab 5  (LVL 10-11) | M3, M4, M5, M6 | Highway V8       — Vega   (Ford Mustang GT '03)
-  - [SIAP] Akta 2 · Bab 6  (LVL 12-13) | M7, M8, H1, H2 | Chrome Outlaws   — Brick  (Plymouth Hemi Cuda)
-  - [SIAP] Akta 3 · Bab 7  (LVL 14-15) | N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru WRX STi)
-  - [SIAP] Akta 3 · Bab 8  (LVL 16-17) | H5, H6, H7, H8 | Alpine Apex      — Kuro   (Lancer Evo IX MR)
-  - [SIAP] Akta 3 · Bab 9  (LVL 18-19) | B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S)
-  - [SIAP] Akta 4 · Bab 10 (LVL 20-21) | B5, B6, B7, B8 | Showdown Kings   — Dante  (Skyline GT-R R34)
-  - [SIAP] Akta 4 · Bab 11 (LVL 22-23) | P1, P2, P3, P4 | Apex Guard       — Zane   (Murcielago -> GT-R R35)
-  - [SIAP] Akta 4 · Bab 12 (LVL 24-25) | P5, P6, P7, P8 | Crown of Asphalt — Viktor (Pagani Zonda F Finale)
-
-4. LANGKAH SETERUSNYA (ROADMAP BERFASA MIKRO)
---------------------------------------------------------------------------------
--> [SEMUA 12 BAB & ENDGAME SIAP 100%!] Kempen 72-jam "Syndicate of the Archipelago" lengkap sepenuhnya.
--> [FASA TALA KEROSAKAN KEMALANGAN — SIAP D1 & D2!]:
-   - [SIAP & DIJANA] Fasa D1: Teras fizik, visual & audio kerosakan 4 peringkat + enjin mati 0% HP
-     (CarPhysics.gd, CarVisuals.gd, CarAudio.gd).
-   - [SIAP & DIJANA] Fasa D2: Panel Kecemasan & Tunda Anti-Softlock di HUD (HUDController.gd & Loc.gd)
-     — modal 0% HP dengan Baiki Di Tempat & Tunda Percuma ke Safehouse + paparan NOS KUNCI / MOD LIMP.
--> [STATUS SEMASA — UJIAN MAIN PENUH DI TELEFON (SEBELUM KUNCI FULL APK v2.0.0)]
--> [SEBELUM KUNCI FULL APK v2.0.0 Rasmi (versionCode 200)]:
-   1. Fasa Penghalusan Akhir (Opsyenal):
-      - Imbangan ganjaran RM/XP & kelajuan Boss (Bab 1 -> Bab 12, termasuk Viktor 416 km/j & Apex 435 km/j).
-      - Semakan aliran 3 Slot Simpanan (Slot 1 <-> Slot 2), sambung lokasi terakhir & tukar bahasa EN <-> BM.
-   2. Persediaan Bina Full APK v2.0.0 Rasmi (versionCode 200):
-      - Audit project.godot, export_presets.cfg, .github/workflows/ & version.json.
-      - Tanam semua skrip terkini (Storyline 12 Bab, 3-Slot Save, Menu Utama Skrin Penuh, GameConfig.gd)
-        terus dalam APK asas (GameConfig.try_load_local_patch() akan auto-bersih patch.pck lama).
-      - WAJIB kekalkan SAVE_SCHEMA_VERSION = 2 supaya simpanan pemain sedia ada 100% selamat.
+3. DALAM PERANCANGAN UNTUK DILAKSANAKAN:
+   - [Ujian W1 di Laptop] Uji fail `AsphaltOutlaw-win-v0.1.0-x86_64.exe` di DESKTOP-ASE4RIK
+     (semak ikon .exe, paparan skrin 1280x720, tekstur S3TC/BPTC, bunyi, FPS & butang UPDATE).
+   - [Fasa W2] Kawalan Papan Kekunci & Adaptasi HUD Laptop:
+     * Minta fail `scripts/vehicle/CarPhysics.gd`, `scripts/player/PlayerCharacter.gd`,
+       `scripts/ui/HUDController.gd`, `scripts/story/StoryUI.gd`, `scripts/vehicle/FollowCamera.gd`,
+       dan `scripts/utils/Loc.gd`.
+     * Tambah pemetaan papan kekunci disahkan (`WASD`/Arrow, `SPACE`, `TAB`, `ENTER`, `Q` tekan
+       terus, `P`, `E`/`F`, `SHIFT`, `C`, `L`, `M`, `ESC`, `F11`), serap fokus UI pada `TAB`/`ENTER`,
+       dan sembunyikan butang sentuh telefon secara automatik apabila `OS.has_feature("windows")`.
+     * Kekalkan tempoh splash `Boot.gd` (~11.2 saat).
+   - [Fasa Update Android / Perkara 8] Bina plugin Android sebenar (`AsphaltUpdaterPlugin` atau
+     seni bina Gradle build) untuk muat turun Full APK latar belakang semasa skrin padam &
+     auto-install tanpa freeze (sebelum keluaran Full APK penuh seterusnya).
+   - [Persediaan Full APK Baharu] Audit `project.godot`, `export_presets.cfg`, saiz `.pck`
+     (sasar < 1.5 MB), imbangan RM/XP & Boss, dan tanam semua skrip terkini (kekalkan
+     `SAVE_SCHEMA_VERSION = 2`).
+     * Nota versi: Kiraan `RAW_COMMITS + 110` telah pun mencapai `v2.1.2`, jadi Full APK
+       rasmi seterusnya akan bernombor `v2.1.3+` (bukan lagi v2.0.0).
 ================================================================================

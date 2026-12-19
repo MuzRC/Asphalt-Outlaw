@@ -1477,6 +1477,17 @@ func _on_update_check_completed(status: String, info: Dictionary) -> void:
 		btn_upd_action.text = Loc.t("upd_btn_dl_apk")
 		_pending_update_mode = "apk"
 		update_overlay.visible = true
+	elif status == "windows_available":
+		var is_ms: bool = (GameData.get_language() == "ms")
+		var wsize_mb: float = float(info.get("windowsSize", 0)) / 1048576.0
+		var wver: String = str(info.get("windowsVersion", ""))
+		var wnotes: String = str(info.get("windowsReleaseNotes", notes))
+		lbl_upd_title.text = ("Kemas Kini Windows win-v%s" if is_ms else "Windows Update win-v%s") % wver
+		lbl_upd_notes.text = wnotes
+		lbl_upd_status.text = ("Saiz fail (.exe): %.1f MB" if is_ms else "File size (.exe): %.1f MB") % maxf(wsize_mb, 0.1)
+		btn_upd_action.text = "MUAT TURUN .EXE" if is_ms else "DOWNLOAD .EXE"
+		_pending_update_mode = "windows"
+		update_overlay.visible = true
 
 
 func _on_update_action_pressed() -> void:
@@ -1486,6 +1497,8 @@ func _on_update_action_pressed() -> void:
 		UpdateManager.start_pck_download()
 	elif _pending_update_mode == "apk":
 		UpdateManager.start_apk_download()
+	elif _pending_update_mode == "windows":
+		UpdateManager.start_windows_download()
 	elif _pending_update_mode == "reload":
 		UpdateManager.apply_downloaded_patch_and_reload()
 

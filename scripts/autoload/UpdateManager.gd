@@ -12,7 +12,7 @@ const PATCH_TMP_PATH: String = "user://updates/patch_download.tmp"
 
 var is_checking: bool = false
 var is_downloading: bool = false
-var active_download_mode: String = "" # "pck" or "apk"
+var active_download_mode: String = "" # "pck", "apk" or "windows"
 var local_apk_code: int = 1
 var local_patch_version: int = 0
 var last_remote_info: Dictionary = {}
@@ -37,6 +37,36 @@ func _ready() -> void:
 	_dl_http.use_threads = true
 	add_child(_dl_http)
 	_dl_http.request_completed.connect(_on_download_completed)
+
+
+static func _get_user_agent() -> String:
+	return "User-Agent: AsphaltOutlaw-Windows" if OS.has_feature("windows") else "User-Agent: AsphaltOutlaw-Android"
+
+
+static func _parse_semver(ver_str: String) -> Vector3i:
+	var clean: String = ver_str.strip_edges()
+	if clean.begins_with("win-v"):
+		clean = clean.substr(5)
+	elif clean.begins_with("v"):
+		clean = clean.substr(1)
+	var dash_idx: int = clean.find("-")
+	if dash_idx >= 0:
+		clean = clean.substr(0, dash_idx)
+	var parts: PackedStringArray = clean.split(".")
+	var maj: int = int(parts[0]) if parts.size() >= 1 else 0
+	var min_v: int = int(parts[1]) if parts.size() >= 2 else 0
+	var pat: int = int(parts[2]) if parts.size() >= 3 else 0
+	return Vector3i(maj, min_v, pat)
+
+
+static func _is_semver_newer(remote_ver: String, local_ver: String) -> bool:
+	var r: Vector3i = _parse_semver(remote_ver)
+	var l: Vector3i = _parse_semver(local_ver)
+	if r.x != l.x:
+		return r.x > l.x
+	if r.y != l.y:
+		return r.y > l.y
+	return r.z > l.z
 
 
 func _load_patch_meta() -> void:
@@ -69,6 +99,8 @@ func _save_patch_meta(patch_ver: int, latest_ver: String) -> void:
 
 
 func get_version_summary() -> String:
+	if OS.has_feature("windows"):
+		return "Windows Beta win-v%s" % GameConfig.apk_version
 	if GameConfig.loaded_patch and local_patch_version > 0:
 		return "APK v%s  |  Patch v%s (#%d)" % [GameConfig.apk_version, GameConfig.app_version, local_patch_version]
 	return Loc.t("upd_no_patch") % GameConfig.apk_version
@@ -82,7 +114,7 @@ func check_for_updates() -> void:
 
 	var bust: String = str(int(Time.get_unix_time_from_system()))
 	var url: String = "%s?t=%s" % [GameConfig.VERSION_JSON_URL, bust]
-	var headers: PackedStringArray = PackedStringArray(["User-Agent: AsphaltOutlaw-Android"])
+	var headers: PackedStringArray = PackedStringArray([_get_user_agent()])
 	var err: Error = _meta_http.request(url, headers)
 	if err != OK:
 		is_checking = false
@@ -106,6 +138,18 @@ func _on_meta_completed(result: int, response_code: int, _headers: PackedStringA
 
 	var info: Dictionary = parsed as Dictionary
 	last_remote_info = info
+
+	# Phase W1: Keep Windows updates strictly isolated from Android APK/.pck releases.
+	if OS.has_feature("windows"):
+		var remote_win_ver: String = str(info.get("windowsVersion", "")).strip_edges()
+		var remote_win_url: String = str(info.get("windowsUrl", "")).strip_edges()
+		if remote_win_ver != "" and remote_win_url != "" and _is_semver_newer(remote_win_ver, GameConfig.apk_version):
+			last_status = "windows_available"
+			emit_signal("check_completed", "windows_available", info)
+		else:
+			last_status = "up_to_date"
+			emit_signal("check_completed", "up_to_date", info)
+		return
 	var remote_apk_code: int = int(info.get("apkVersionCode", info.get("versionCode", 0)))
 	var remote_patch_ver: int = int(info.get("patchVersion", 0))
 	var remote_apk_url: String = str(info.get("apkUrl", info.get("downloadUrl", ""))).strip_edges()
@@ -124,6 +168,10 @@ func _on_meta_completed(result: int, response_code: int, _headers: PackedStringA
 
 
 func start_pck_download() -> void:
+	if OS.has_feature("windows"):
+		var is_ms: bool = (GameData.get_language() == "ms")
+		emit_signal("download_finished", false, "pck", "Patch .pck hanya untuk Android." if is_ms else "PCK patches are for Android only.")
+		return
 	if is_downloading:
 		return
 	var pck_url: String = str(last_remote_info.get("pckUrl", "")).strip_edges()
@@ -139,13 +187,26 @@ func start_pck_download() -> void:
 		DirAccess.remove_absolute(PATCH_TMP_PATH)
 
 	_dl_http.download_file = PATCH_TMP_PATH
-	var headers: PackedStringArray = PackedStringArray(["User-Agent: AsphaltOutlaw-Android"])
+	var headers: PackedStringArray = PackedStringArray([_get_user_agent()])
 	var err: Error = _dl_http.request(pck_url, headers)
 	if err != OK:
 		is_downloading = false
 		active_download_mode = ""
 		DisplayServer.screen_set_keep_on(false)
 		emit_signal("download_finished", false, "pck", Loc.t("upd_err_start_pck") % err)
+
+
+func start_windows_download() -> void:
+	var is_ms: bool = (GameData.get_language() == "ms")
+	var win_url: String = str(last_remote_info.get("windowsUrl", "")).strip_edges()
+	if win_url == "":
+		emit_signal("download_finished", false, "windows", "Pautan muat turun Windows tiada." if is_ms else "Windows download URL missing.")
+		return
+	var err: Error = OS.shell_open(win_url)
+	if err == OK:
+		emit_signal("download_finished", true, "windows", "Pautan muat turun .exe dibuka dalam pelayar." if is_ms else "Download link for .exe opened in browser.")
+	else:
+		emit_signal("download_finished", false, "windows", "Gagal membuka pautan muat turun (.exe)." if is_ms else "Failed to open .exe download link.")
 
 
 func start_apk_download() -> void:

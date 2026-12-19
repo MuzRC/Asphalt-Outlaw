@@ -142,6 +142,13 @@ func clear_local_patch_files() -> void:
 
 
 func try_load_local_patch(force_mount: bool = false) -> bool:
+	# Phase W1: Guard AndroidPatch (.pck without assets/*) strictly to Android builds.
+	if not OS.has_feature("android"):
+		loaded_patch = false
+		loaded_patch_version = 0
+		app_version = apk_version
+		return false
+
 	if loaded_patch and not force_mount:
 		return true
 
