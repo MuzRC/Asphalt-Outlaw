@@ -12,10 +12,10 @@
   "pckSize": 1689808,
   "releaseNotes": "- Hotfix D2-1: Baiki teleport RigidBody3D tunda percuma ke Safehouse",
   "updatedAt": "2026-12-14",
-  "windowsVersionCode": 1,
-  "windowsVersion": "0.1.0",
-  "windowsUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/win-v0.1.0/AsphaltOutlaw-win-v0.1.0-x86_64.exe",
-  "windowsSize": 155496504,
-  "windowsReleaseNotes": "- Add files via upload\n- Add files via upload\n- Hotfix D2-1: Baiki teleport RigidBody3D tunda percuma ke Safehouse\n- Fasa D2: Modal kereta rosak teruk 0% HP, tunda percuma Safehouse & HUD Mod Limp\n- Fasa D1: Tala kerosakan 4 peringkat, enjin mati 0% HP & ketahanan berat\n- Fasa P2: Story Intro Card, auto-mula CH 01-1, kelipan butang MISSION & Handoff\n- Handoff: Rekod status ujian penuh & pelan persediaan Full APK v2.0.0\n- Fasa S5c: Grand Finale Bab 12 Crown of Asphalt (Boss Viktor Zonda F), Mod Endgame & Handoff\n- Fasa S5b: Akta 4 Bab 11 Apex Guard (Boss Zane Murcielago & GT-R R35, 5 Besar + 3 Kecil) & Handoff\n- Fasa S5a: Akta 4 Bab 10 Showdown Kings (Boss Dante Skyline GT-R R34, StoryAct4) & Handoff\n- Fasa S4c: Akta 3 Bab 9 Bay Syndicate (Boss Lukas Lotus Evora S, Tamat Akta 3) & Handoff",
+  "windowsVersionCode": 2,
+  "windowsVersion": "0.1.1",
+  "windowsUrl": "https://github.com/MuzRC/Asphalt-Outlaw/releases/download/win-v0.1.1/AsphaltOutlaw-win-v0.1.1-x86_64.exe",
+  "windowsSize": 155506328,
+  "windowsReleaseNotes": "- Add files via upload",
   "windowsUpdatedAt": "2026-12-19"
 }
