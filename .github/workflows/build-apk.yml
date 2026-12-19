@@ -4,13 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       build_mode:
-        description: "Pilih jenis build (Full APK atau Kemas Kini Kecil .pck)"
+        description: "Pilih jenis build (Full APK, Kemas Kini Kecil .pck, atau Windows .exe Beta)"
         required: true
         default: "full_apk"
         type: choice
         options:
           - full_apk
           - pck_patch
+          - windows_exe
+      windows_version_override:
+        description: "Opsyenal (Windows sahaja): Tetap versi X.Y.Z (kosong = auto mula 0.1.0, 0.1.1, ...)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -36,28 +42,87 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BUILD_MODE: ${{ inputs.build_mode || 'full_apk' }}
+          WIN_VERSION_OVERRIDE: ${{ inputs.windows_version_override || '' }}
         run: |
-          VERSION_OFFSET=110
-          RAW_COMMITS=$(git rev-list --count HEAD)
-          TOTAL_COMMITS=$((RAW_COMMITS + VERSION_OFFSET))
+          set -euo pipefail
+          if [ "$BUILD_MODE" = "windows_exe" ]; then
+            python3 - << 'PYEOF'
+          import json, os, re, subprocess
 
-          if [ "$TOTAL_COMMITS" -ge 100 ]; then
-            MAJOR=$((TOTAL_COMMITS / 100))
-            MINOR=$(((TOTAL_COMMITS / 10) % 10))
-            PATCH=$((TOTAL_COMMITS % 10))
-            APP_VERSION="${MAJOR}.${MINOR}.${PATCH}"
+          override_raw = os.environ.get("WIN_VERSION_OVERRIDE", "").strip()
+          if override_raw.startswith("win-v"):
+              override_raw = override_raw[5:]
+          elif override_raw.startswith("v"):
+              override_raw = override_raw[1:]
+
+          existing = {}
+          if os.path.exists("version.json"):
+              try:
+                  with open("version.json", "r", encoding="utf-8") as f:
+                      existing = json.load(f)
+              except Exception:
+                  existing = {}
+
+          json_win_code = int(existing.get("windowsVersionCode", 0) or 0)
+          json_win_ver = str(existing.get("windowsVersion", "")).strip()
+
+          try:
+              tag_lines = subprocess.check_output(
+                  ["git", "tag", "-l", "win-v*"], stderr=subprocess.DEVNULL
+              ).decode("utf-8", errors="replace").splitlines()
+          except Exception:
+              tag_lines = []
+          tag_set = set(t.strip() for t in tag_lines if t.strip())
+          win_code = max(json_win_code, len(tag_set)) + 1
+
+          if override_raw:
+              if not re.match(r"^\d+\.\d+\.\d+$", override_raw):
+                  raise SystemExit(f"ERROR: Format windows_version_override tidak sah ({override_raw}). Guna X.Y.Z contohnya 0.2.0.")
+              app_ver = override_raw
+          elif re.match(r"^\d+\.\d+\.\d+$", json_win_ver):
+              maj, min_v, pat = [int(x) for x in json_win_ver.split(".")]
+              pat += 1
+              while f"win-v{maj}.{min_v}.{pat}" in tag_set:
+                  pat += 1
+              app_ver = f"{maj}.{min_v}.{pat}"
+          else:
+              maj, min_v, pat = 0, 1, 0
+              while f"win-v{maj}.{min_v}.{pat}" in tag_set:
+                  pat += 1
+              app_ver = f"{maj}.{min_v}.{pat}"
+
+          gh_env = os.environ["GITHUB_ENV"]
+          with open(gh_env, "a", encoding="utf-8") as f:
+              f.write(f"APP_VERSION={app_ver}\n")
+              f.write(f"VERSION_CODE={win_code}\n")
+              f.write(f"BUILD_MODE=windows_exe\n")
+          print(f"Mod Build: windows_exe | Versi Windows Beta: win-v{app_ver} (Win Build Code: {win_code})")
+          PYEOF
+            export APP_VERSION=$(grep '^APP_VERSION=' "$GITHUB_ENV" | tail -n 1 | cut -d= -f2-)
+            export VERSION_CODE=$(grep '^VERSION_CODE=' "$GITHUB_ENV" | tail -n 1 | cut -d= -f2-)
           else
-            APP_VERSION="1.0.${TOTAL_COMMITS}"
+            VERSION_OFFSET=110
+            RAW_COMMITS=$(git rev-list --count HEAD)
+            TOTAL_COMMITS=$((RAW_COMMITS + VERSION_OFFSET))
+
+            if [ "$TOTAL_COMMITS" -ge 100 ]; then
+              MAJOR=$((TOTAL_COMMITS / 100))
+              MINOR=$(((TOTAL_COMMITS / 10) % 10))
+              PATCH=$((TOTAL_COMMITS % 10))
+              APP_VERSION="${MAJOR}.${MINOR}.${PATCH}"
+            else
+              APP_VERSION="1.0.${TOTAL_COMMITS}"
+            fi
+
+            echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+            echo "VERSION_CODE=$TOTAL_COMMITS" >> "$GITHUB_ENV"
+            echo "BUILD_MODE=$BUILD_MODE" >> "$GITHUB_ENV"
+            export APP_VERSION
+            export VERSION_CODE
+            echo "Mod Build: $BUILD_MODE | Versi Dijana: v$APP_VERSION (Build Code: $TOTAL_COMMITS)"
           fi
 
-          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=$TOTAL_COMMITS" >> "$GITHUB_ENV"
-          echo "BUILD_MODE=$BUILD_MODE" >> "$GITHUB_ENV"
-          export APP_VERSION
-          export VERSION_CODE
           export BUILD_MODE
-
-          echo "Mod Build: $BUILD_MODE | Versi Dijana: v$APP_VERSION (Build Code: $TOTAL_COMMITS)"
 
           python3 - << 'PYEOF'
           import json, os, subprocess, urllib.request
@@ -80,7 +145,19 @@ jobs:
 
           last_tag = ""
           try:
-              last_tag = run_git(["git", "describe", "--tags", "--abbrev=0"])
+              all_tags = run_git(["git", "tag", "--sort=-creatordate"]).splitlines()
+              for t in all_tags:
+                  t = t.strip()
+                  if not t:
+                      continue
+                  if build_mode == "windows_exe":
+                      if t.startswith("win-"):
+                          last_tag = t
+                          break
+                  else:
+                      if not t.startswith("win-"):
+                          last_tag = t
+                          break
           except Exception:
               last_tag = ""
 
@@ -126,7 +203,12 @@ jobs:
           if api_key:
               try:
                   url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key={api_key}"
-                  mode_label = "kemas kini kecil (.pck)" if build_mode == "pck_patch" else "keluaran APK penuh"
+                  if build_mode == "pck_patch":
+                      mode_label = "kemas kini kecil (.pck)"
+                  elif build_mode == "windows_exe":
+                      mode_label = "binaan beta Windows PC (.exe)"
+                  else:
+                      mode_label = "keluaran APK penuh"
                   prompt = (
                       f"Tukarkan perubahan berikut kepada nota kemas kini game memandu 3D open-world Asphalt Outlaw v{app_ver} ({mode_label}) "
                       "dalam Bahasa Melayu Malaysia yang ringkas, mesra pemain, dan tepat.\n"
@@ -163,13 +245,19 @@ jobs:
           with open("clean_notes.txt", "w", encoding="utf-8") as f:
               f.write(ai_summary)
 
-          release_title = f"Patch v{app_ver}" if build_mode == "pck_patch" else f"v{app_ver}"
+          if build_mode == "pck_patch":
+              release_title = f"Patch v{app_ver}"
+          elif build_mode == "windows_exe":
+              release_title = f"Windows Beta win-v{app_ver}"
+          else:
+              release_title = f"v{app_ver}"
           with open("release_notes.md", "w", encoding="utf-8") as f:
               f.write(f"### Apa Yang Baharu dalam Asphalt Outlaw {release_title}\n\n")
               f.write(f"{ai_summary}\n")
           PYEOF
 
       - name: 3. Setup Java JDK 17
+        if: env.BUILD_MODE != 'windows_exe'
         uses: actions/setup-java@v5
         with:
           distribution: 'zulu'
@@ -254,23 +342,29 @@ jobs:
           cp -r /tmp/godot_tpz/templates/* "$HOME/.local/share/godot/export_templates/$TEMPLATE_VER/"
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/godot_tpz
 
-      - name: 5. Kemas Kini Versi & Tetapan Editor Android Godot
+      - name: 5. Kemas Kini Versi & Tetapan Editor Godot
         run: |
           set -euo pipefail
           sed -i 's|^config/version="[^"]*"|config/version="'"${APP_VERSION}"'"|g' project.godot
-          sed -i 's|^version/code=[0-9]\+|version/code='"${VERSION_CODE}"'|g' export_presets.cfg
-          sed -i 's|^version/name="[^"]*"|version/name="'"${APP_VERSION}"'"|g' export_presets.cfg
 
-          mkdir -p "$HOME/.config/godot" /tmp/android_keys
-          keytool -genkey -v \
-            -keystore /tmp/android_keys/debug.keystore \
-            -storepass android -alias androiddebugkey -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=MY"
+          if [ "$BUILD_MODE" = "windows_exe" ]; then
+            sed -i 's|^application/file_version="[^"]*"|application/file_version="'"${APP_VERSION}"'.0"|g' export_presets.cfg
+            sed -i 's|^application/product_version="[^"]*"|application/product_version="'"${APP_VERSION}"'.0"|g' export_presets.cfg
+            echo "Tetapan versi Windows PE dikemas kini ke ${APP_VERSION}.0"
+          else
+            sed -i 's|^version/code=[0-9]\+|version/code='"${VERSION_CODE}"'|g' export_presets.cfg
+            sed -i 's|^version/name="[^"]*"|version/name="'"${APP_VERSION}"'"|g' export_presets.cfg
 
-          GODOT_MINOR=$(godot --version | awk -F'.' '{print $1"."$2}')
-          export GODOT_MINOR
-          python3 - << 'PYEOF'
+            mkdir -p "$HOME/.config/godot" /tmp/android_keys
+            keytool -genkey -v \
+              -keystore /tmp/android_keys/debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=MY"
+
+            GODOT_MINOR=$(godot --version | awk -F'.' '{print $1"."$2}')
+            export GODOT_MINOR
+            python3 - << 'PYEOF'
           import os
 
           home = os.environ["HOME"]
@@ -295,6 +389,7 @@ jobs:
                   f.write(content)
           print(f"Editor settings ditulis untuk 4 dan {minor}.")
           PYEOF
+          fi
 
           echo "Mengimport aset projek dalam mod headless..."
           godot --headless --path . --import || true
@@ -453,7 +548,36 @@ jobs:
           echo "RELEASE_TAG=patch-v${APP_VERSION}" >> "$GITHUB_ENV"
           echo "RELEASE_TITLE=Asphalt Outlaw Patch v${APP_VERSION}" >> "$GITHUB_ENV"
 
-      - name: 8. Cipta GitHub Release
+      - name: 7c. Export Windows Desktop .exe (Mod windows_exe)
+        if: env.BUILD_MODE == 'windows_exe'
+        run: |
+          set -euo pipefail
+          mkdir -p build
+
+          FINAL_WIN_NAME="AsphaltOutlaw-win-v${APP_VERSION}-x86_64.exe"
+          godot --headless --path . --export-release "Windows Desktop" "build/$FINAL_WIN_NAME"
+
+          if [ ! -f "build/$FINAL_WIN_NAME" ]; then
+            echo "ERROR: Gagal menjana fail .exe daripada Godot."
+            ls -la build/
+            exit 1
+          fi
+
+          WIN_SIZE=$(stat -c%s "build/$FINAL_WIN_NAME")
+          if [ "$WIN_SIZE" -lt 1048576 ]; then
+            echo "ERROR: Fail .exe terlalu kecil ($WIN_SIZE bait), kemungkinan eksport tidak lengkap."
+            exit 1
+          fi
+
+          echo "Saiz fail Windows .exe: $WIN_SIZE bait"
+          echo "RELEASE_FILE_PATH=build/$FINAL_WIN_NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_FILE_NAME=$FINAL_WIN_NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_FILE_SIZE=$WIN_SIZE" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=win-v${APP_VERSION}" >> "$GITHUB_ENV"
+          echo "RELEASE_TITLE=Asphalt Outlaw Windows Beta win-v${APP_VERSION}" >> "$GITHUB_ENV"
+
+      - name: 8. Cipta GitHub Release (Android)
+        if: env.BUILD_MODE != 'windows_exe'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: "${{ env.RELEASE_TAG }}"
@@ -461,6 +585,19 @@ jobs:
           body_path: release_notes.md
           files: ${{ env.RELEASE_FILE_PATH }}
           make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 8b. Cipta GitHub Release (Windows Beta)
+        if: env.BUILD_MODE == 'windows_exe'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "${{ env.RELEASE_TAG }}"
+          name: "${{ env.RELEASE_TITLE }}"
+          body_path: release_notes.md
+          files: ${{ env.RELEASE_FILE_PATH }}
+          prerelease: true
+          make_latest: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -499,6 +636,11 @@ jobs:
           else:
               clean_notes = f"Kemaskini baharu Asphalt Outlaw v{app_ver}"
 
+          win_fields = {}
+          for wk in ("windowsVersionCode", "windowsVersion", "windowsUrl", "windowsSize", "windowsReleaseNotes", "windowsUpdatedAt"):
+              if wk in existing:
+                  win_fields[wk] = existing[wk]
+
           if build_mode == "full_apk":
               payload = {
                   "versionCode": ver_code,
@@ -515,6 +657,15 @@ jobs:
                   "releaseNotes": clean_notes,
                   "updatedAt": today
               }
+              payload.update(win_fields)
+          elif build_mode == "windows_exe":
+              payload = dict(existing)
+              payload["windowsVersionCode"] = ver_code
+              payload["windowsVersion"] = app_ver
+              payload["windowsUrl"] = download_url
+              payload["windowsSize"] = file_size
+              payload["windowsReleaseNotes"] = clean_notes
+              payload["windowsUpdatedAt"] = today
           else:
               payload = {
                   "versionCode": existing.get("versionCode", ver_code),
@@ -531,6 +682,7 @@ jobs:
                   "releaseNotes": clean_notes,
                   "updatedAt": today
               }
+              payload.update(win_fields)
 
           with open("version.json", "w", encoding="utf-8") as f:
               json.dump(payload, f, indent=2, ensure_ascii=False)
@@ -542,8 +694,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add version.json
 
+          if [ "$BUILD_MODE" = "windows_exe" ]; then
+            COMMIT_MSG="chore: kemaskini version.json ke win-v${APP_VERSION} (${BUILD_MODE}, win-build ${VERSION_CODE}) [skip ci]"
+          else
+            COMMIT_MSG="chore: kemaskini version.json ke v${APP_VERSION} (${BUILD_MODE}, build ${VERSION_CODE}) [skip ci]"
+          fi
+
           if ! git diff --staged --quiet; then
-            git commit -m "chore: kemaskini version.json ke v${APP_VERSION} (${BUILD_MODE}, build ${VERSION_CODE}) [skip ci]"
+            git commit -m "$COMMIT_MSG"
             if ! git push origin "HEAD:${TARGET_BRANCH}"; then
               echo "Amaran: git push ditolak (commit_refs_rules), cuba kemaskini melalui GitHub API..."
               sleep 3
@@ -551,13 +709,13 @@ jobs:
               CONTENT_B64=$(base64 -w 0 version.json)
               if [ -n "$FILE_SHA" ]; then
                 gh api --method PUT "repos/${GITHUB_REPOSITORY}/contents/version.json" \
-                  -f message="chore: kemaskini version.json ke v${APP_VERSION} (${BUILD_MODE}, build ${VERSION_CODE}) [skip ci]" \
+                  -f message="$COMMIT_MSG" \
                   -f content="$CONTENT_B64" \
                   -f sha="$FILE_SHA" \
                   -f branch="$TARGET_BRANCH" >/dev/null || echo "Amaran: Kemaskini version.json melalui API juga disekat."
               else
                 gh api --method PUT "repos/${GITHUB_REPOSITORY}/contents/version.json" \
-                  -f message="chore: kemaskini version.json ke v${APP_VERSION} (${BUILD_MODE}, build ${VERSION_CODE}) [skip ci]" \
+                  -f message="$COMMIT_MSG" \
                   -f content="$CONTENT_B64" \
                   -f branch="$TARGET_BRANCH" >/dev/null || echo "Amaran: Kemaskini version.json melalui API juga disekat."
               fi
