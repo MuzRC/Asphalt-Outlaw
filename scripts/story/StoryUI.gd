@@ -474,8 +474,9 @@ func _build_interact_button() -> void:
 	_btn_interact.anchor_right = 0.5
 	_btn_interact.anchor_top = 1.0
 	_btn_interact.anchor_bottom = 1.0
-	_btn_interact.offset_left = -205.0
-	_btn_interact.offset_right = 205.0
+	var btn_half_w: float = 250.0 if OS.has_feature("windows") else 205.0
+	_btn_interact.offset_left = -btn_half_w
+	_btn_interact.offset_right = btn_half_w
 	_btn_interact.offset_top = -152.0
 	_btn_interact.offset_bottom = -86.0
 	_btn_interact.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -493,7 +494,8 @@ func set_interact_prompt(show_btn: bool, label_text: String = "", accent_col: Co
 	if not show_btn:
 		_btn_interact.visible = false
 		return
-	_btn_interact.text = label_text if label_text != "" else Loc.t("story_btn_interact")
+	var raw_lbl: String = label_text if label_text != "" else Loc.t("story_btn_interact")
+	_btn_interact.text = ("%s  [ENTER]" % raw_lbl) if OS.has_feature("windows") else raw_lbl
 	var bg := Color(accent_col.r * 0.28, accent_col.g * 0.28, accent_col.b * 0.28, 0.95)
 	var sb: StyleBoxFlat = _make_style(bg, Color(accent_col.r, accent_col.g, accent_col.b, 0.98), 14, 3)
 	_btn_interact.add_theme_stylebox_override("normal", sb)

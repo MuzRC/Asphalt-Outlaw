@@ -1358,7 +1358,17 @@ const DICT_EN: Dictionary = {
 	"tot_btn_tow_free": "FREE TOW TO SAFEHOUSE (RM 0)",
 	"tot_toast_repaired": "ROADSIDE REPAIR COMPLETE! Engine restored 100%% (-RM %d)",
 	"tot_toast_tow_done": "FREE TOW COMPLETE! Vehicle restored at Coastal Safehouse.",
-	"tot_toast_need_cash": "Not enough cash (need RM %d)! Use Free Tow to Safehouse."
+	"tot_toast_need_cash": "Not enough cash (need RM %d)! Use Free Tow to Safehouse.",
+	# Fasa W2: Windows Desktop Controls, Hints & Update Modal
+	"hud_toast_on_foot_pc": "On Foot — WASD/Arrows move, SHIFT run, SPACE jump, E/F enter car, drag mouse to look 360",
+	"hud_keys_drive": "WASD/Arrows: Drive | SPACE: HB | TAB: NOS | E/F: Exit | Q: Reset | C: Cam | G: AT/MT | Z/X: Gear | P: Map | M: Mission | ENTER: Talk | F11: Full",
+	"hud_keys_foot": "WASD/Arrows: Walk | SHIFT: Run | SPACE: Jump | E/F: Enter | Drag Mouse: Look 360 | P: Map | M: Mission | ENTER: Talk | Q: Reset | F11: Full",
+	"hud_toast_fullscreen_on": "Display: Fullscreen (press F11 for Windowed)",
+	"hud_toast_fullscreen_off": "Display: Windowed (press F11 for Fullscreen)",
+	"upd_title_win": "WINDOWS UPDATE AVAILABLE (win-v%s)",
+	"upd_size_win": "Windows .exe size: %.1f MB",
+	"upd_btn_dl_win": "DOWNLOAD .EXE",
+	"upd_btn_reopen_win": "REOPEN .EXE LINK"
 }
 
 const DICT_MS: Dictionary = {
@@ -2713,7 +2723,17 @@ const DICT_MS: Dictionary = {
 	"tot_btn_tow_free": "TUNDA PERCUMA KE SAFEHOUSE (RM 0)",
 	"tot_toast_repaired": "BAIKI DI TEMPAT BERJAYA! Enjin pulih 100%% (-RM %d)",
 	"tot_toast_tow_done": "TUNDA PERCUMA SELESAI! Kenderaan dipulihkan di Rumah Pantai (Safehouse).",
-	"tot_toast_need_cash": "Duit tidak cukup (perlukan RM %d)! Guna Tunda Percuma ke Safehouse."
+	"tot_toast_need_cash": "Duit tidak cukup (perlukan RM %d)! Guna Tunda Percuma ke Safehouse.",
+	# Fasa W2: Kawalan Desktop Windows, Petunjuk Kekunci & Modal Kemas Kini
+	"hud_toast_on_foot_pc": "Jalan Kaki — WASD/Anak Panah gerak, SHIFT lari, SPACE lompat, E/F masuk kereta, seret tetikus pusing 360",
+	"hud_keys_drive": "WASD/Panah: Pandu | SPACE: HB | TAB: NOS | E/F: Keluar | Q: Reset | C: Kam | G: AT/MT | Z/X: Gear | P: Peta | M: Misi | ENTER: Cakap | F11: Penuh",
+	"hud_keys_foot": "WASD/Panah: Jalan | SHIFT: Lari | SPACE: Lompat | E/F: Masuk | Seret Tetikus: Lihat 360 | P: Peta | M: Misi | ENTER: Cakap | Q: Reset | F11: Penuh",
+	"hud_toast_fullscreen_on": "Paparan: Skrin Penuh (tekan F11 untuk Tetingkap)",
+	"hud_toast_fullscreen_off": "Paparan: Tetingkap (tekan F11 untuk Skrin Penuh)",
+	"upd_title_win": "KEMAS KINI WINDOWS TERSEDIA (win-v%s)",
+	"upd_size_win": "Saiz fail Windows (.exe): %.1f MB",
+	"upd_btn_dl_win": "MUAT TURUN .EXE",
+	"upd_btn_reopen_win": "BUKA LAGI PAUTAN .EXE"
 }
 
 

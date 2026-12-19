@@ -283,6 +283,13 @@ var _btn_tot_tow: Button
 var _totalled_coast_timer: float = 0.0
 var _totalled_wait_ready: bool = false
 
+# Fasa W2: Windows Desktop Compact NOS Pill & Keybind Hint Strip
+var _desk_nos_panel: PanelContainer
+var _desk_nos_lbl: Label
+var _desk_nos_bar: ProgressBar
+var _desk_hint_panel: PanelContainer
+var _desk_hint_lbl: Label
+
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
@@ -413,7 +420,8 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 			car.connect("vehicle_repaired", _on_vehicle_repaired)
 		_refresh_transmission_ui()
 		if follow_cam != null:
-			btn_cam.text = follow_cam.get_mode_label()
+			var c_lbl: String = follow_cam.get_mode_label()
+			btn_cam.text = ("%s [C]" % c_lbl) if _is_desktop_mode() else c_lbl
 
 
 func bind_player_character(target_char: CharacterBody3D) -> void:
@@ -880,14 +888,15 @@ func _select_settings_tab(tab_idx: int) -> void:
 func _apply_spacious_ui_theme() -> void:
 	# HUD Besar: Top Left & Top Right bars, Minimap zone, Cluster & Wanted/Mission readability
 	var top_left: Control = get_node_or_null("TopLeftBar") as Control
+	var is_desk: bool = _is_desktop_mode()
 	if top_left != null:
 		top_left.offset_left = 14.0
 		top_left.offset_top = 12.0
-		top_left.offset_right = 566.0
+		top_left.offset_right = 436.0 if is_desk else 566.0
 		top_left.offset_bottom = 72.0
 	var top_right: Control = get_node_or_null("TopRightBar") as Control
 	if top_right != null:
-		top_right.offset_left = -640.0
+		top_right.offset_left = -820.0 if is_desk else -640.0
 		top_right.offset_top = 12.0
 		top_right.offset_right = -14.0
 		top_right.offset_bottom = 72.0
@@ -900,17 +909,17 @@ func _apply_spacious_ui_theme() -> void:
 
 	lbl_meta.add_theme_font_size_override("font_size", 16)
 	lbl_cash.add_theme_font_size_override("font_size", 18)
-	btn_trans.custom_minimum_size = Vector2(56, 42)
-	btn_trans.add_theme_font_size_override("font_size", 17)
+	btn_trans.custom_minimum_size = Vector2(86 if is_desk else 56, 42)
+	btn_trans.add_theme_font_size_override("font_size", 16 if is_desk else 17)
 	btn_ctrl.custom_minimum_size = Vector2(162, 42)
 	btn_ctrl.add_theme_font_size_override("font_size", 16)
 
-	btn_map.custom_minimum_size = Vector2(74, 42)
-	btn_mission_quick.custom_minimum_size = Vector2(88, 42)
+	btn_map.custom_minimum_size = Vector2(98 if is_desk else 74, 42)
+	btn_mission_quick.custom_minimum_size = Vector2(118 if is_desk else 88, 42)
 	btn_garage.custom_minimum_size = Vector2(92, 42)
-	btn_cam.custom_minimum_size = Vector2(126, 42)
-	btn_reset.custom_minimum_size = Vector2(84, 42)
-	btn_settings.custom_minimum_size = Vector2(114, 42)
+	btn_cam.custom_minimum_size = Vector2(154 if is_desk else 126, 42)
+	btn_reset.custom_minimum_size = Vector2(112 if is_desk else 84, 42)
+	btn_settings.custom_minimum_size = Vector2(148 if is_desk else 114, 42)
 	var top_btns: Array[Button] = [btn_map, btn_mission_quick, btn_garage, btn_cam, btn_reset, btn_settings]
 	for tb: Button in top_btns:
 		tb.add_theme_font_size_override("font_size", 16)
@@ -1680,6 +1689,32 @@ func _on_diag_reset_save_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/main/MainMenu.tscn")
 
 
+static func _is_desktop_mode() -> bool:
+	return OS.has_feature("windows")
+
+
+func _disable_focus_on_hud_buttons(node: Node) -> void:
+	if node is BaseButton:
+		(node as BaseButton).focus_mode = Control.FOCUS_NONE
+	elif node is LineEdit or node is TextEdit:
+		return
+	for ch: Node in node.get_children():
+		_disable_focus_on_hud_buttons(ch)
+
+
+func _toggle_fullscreen_window() -> void:
+	if not _is_desktop_mode():
+		return
+	var cur_mode: int = DisplayServer.window_get_mode()
+	var going_full: bool = (cur_mode != DisplayServer.WINDOW_MODE_FULLSCREEN and cur_mode != DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+	if going_full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		_show_toast(Loc.t("hud_toast_fullscreen_on"))
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		_show_toast(Loc.t("hud_toast_fullscreen_off"))
+
+
 func _ready() -> void:
 	Loc.set_lang(GameData.get_language())
 	steer_mode = clampi(int(GameConfig.get_setting("steer_mode", SteerMode.BUTTONS)), 0, 3)
@@ -1711,6 +1746,9 @@ func _ready() -> void:
 	_story_ui.connect("dialog_state_changed", _on_story_ui_dialog_state_changed)
 	_story_ui.connect("intro_action_selected", _on_story_ui_intro_action)
 	_build_totalled_overlay()
+	if _is_desktop_mode():
+		_build_desktop_hud_widgets()
+		_disable_focus_on_hud_buttons(self)
 
 	if btn_pay_fine != null:
 		btn_pay_fine.pressed.connect(_on_pay_fine_pressed)
@@ -1800,15 +1838,15 @@ func _exit_tree() -> void:
 
 
 func _apply_static_texts() -> void:
-	btn_map.text = Loc.t("hud_btn_map")
-	btn_mission_quick.text = Loc.t("hud_btn_mission")
+	var is_desk: bool = _is_desktop_mode()
+	btn_map.text = ("%s [P]" % Loc.t("hud_btn_map")) if is_desk else Loc.t("hud_btn_map")
+	btn_mission_quick.text = ("%s [M]" % Loc.t("hud_btn_mission")) if is_desk else Loc.t("hud_btn_mission")
 	btn_garage.text = Loc.t("hud_btn_garage")
-	btn_reset.text = Loc.t("hud_btn_reset")
-	btn_settings.text = Loc.t("hud_btn_settings")
-	if follow_cam != null:
-		btn_cam.text = follow_cam.get_mode_label()
-	else:
-		btn_cam.text = Loc.t("cam_far")
+	btn_reset.text = ("%s [Q]" % Loc.t("hud_btn_reset")) if is_desk else Loc.t("hud_btn_reset")
+	btn_settings.text = ("%s [ESC]" % Loc.t("hud_btn_settings")) if is_desk else Loc.t("hud_btn_settings")
+	var cam_base: String = follow_cam.get_mode_label() if follow_cam != null else Loc.t("cam_far")
+	btn_cam.text = ("%s [C]" % cam_base) if is_desk else cam_base
+	_refresh_desktop_hints()
 
 	lbl_gyro_title.text = Loc.t("hud_gyro_label")
 	lbl_unit.text = Loc.t("hud_unit_kmh")
@@ -1893,7 +1931,8 @@ func _refresh_pay_fine_button() -> void:
 		return
 	var cost: int = wanted_sys.get_fine_amount(_wanted_stars) if wanted_sys != null else (_wanted_stars * 250)
 	btn_pay_fine.visible = true
-	btn_pay_fine.text = Loc.t("pol_btn_pay_fine") % cost
+	var fine_txt: String = Loc.t("pol_btn_pay_fine") % cost
+	btn_pay_fine.text = ("%s [B]" % fine_txt) if _is_desktop_mode() else fine_txt
 	if GameData.cash >= cost:
 		btn_pay_fine.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	else:
@@ -2163,6 +2202,16 @@ func _on_update_check_completed(status: String, info: Dictionary) -> void:
 		btn_upd_action.text = Loc.t("upd_btn_dl_apk")
 		_pending_update_mode = "apk"
 		update_overlay.visible = true
+	elif status == "windows_available":
+		var wsize_mb: float = float(info.get("windowsSize", 0)) / 1048576.0
+		var wver_txt: String = str(info.get("windowsVersion", ""))
+		var wnotes: String = str(info.get("windowsReleaseNotes", notes))
+		lbl_upd_title.text = Loc.t("upd_title_win") % wver_txt
+		lbl_upd_notes.text = wnotes
+		lbl_upd_status.text = Loc.t("upd_size_win") % maxf(wsize_mb, 0.1)
+		btn_upd_action.text = Loc.t("upd_btn_dl_win")
+		_pending_update_mode = "windows"
+		update_overlay.visible = true
 
 
 func _on_update_action_pressed() -> void:
@@ -2174,6 +2223,8 @@ func _on_update_action_pressed() -> void:
 		UpdateManager.start_pck_download()
 	elif _pending_update_mode == "apk":
 		UpdateManager.start_apk_download()
+	elif _pending_update_mode == "windows":
+		UpdateManager.start_windows_download()
 	elif _pending_update_mode == "reload":
 		UpdateManager.apply_downloaded_patch_and_reload()
 
@@ -2198,6 +2249,8 @@ func _on_update_download_finished(success: bool, mode: String, message: String) 
 		lbl_ver_info.text = UpdateManager.get_version_summary()
 	elif success and mode == "apk":
 		btn_upd_action.text = Loc.t("upd_btn_reopen_apk")
+	elif success and mode == "windows":
+		btn_upd_action.text = Loc.t("upd_btn_reopen_win")
 
 
 func _clear_inputs() -> void:
@@ -2382,8 +2435,9 @@ func _refresh_transmission_ui() -> void:
 		manual_box.visible = false
 		return
 	var is_manual: bool = car.transmission_mode == CarPhysics.TransmissionMode.MANUAL
-	btn_trans.text = "MT" if is_manual else "AT"
-	manual_box.visible = is_manual
+	var tr_base: String = "MT" if is_manual else "AT"
+	btn_trans.text = ("%s [G]" % tr_base) if _is_desktop_mode() else tr_base
+	manual_box.visible = is_manual and (not _is_desktop_mode())
 	lbl_gear.text = car.get_gear_label()
 
 
@@ -2433,15 +2487,18 @@ func _on_cycle_steer_mode() -> void:
 
 
 func _apply_steer_mode_ui() -> void:
-	left_btn_box.visible = (not is_on_foot) and (steer_mode == SteerMode.BUTTONS)
-	wheel_pad.visible = (not is_on_foot) and (steer_mode == SteerMode.WHEEL)
+	var is_desk: bool = _is_desktop_mode()
+	left_btn_box.visible = (not is_desk) and (not is_on_foot) and (steer_mode == SteerMode.BUTTONS)
+	wheel_pad.visible = (not is_desk) and (not is_on_foot) and (steer_mode == SteerMode.WHEEL)
 	if _joy_zone != null:
-		_joy_zone.visible = is_on_foot or (steer_mode == SteerMode.JOYSTICK)
+		_joy_zone.visible = (not is_desk) and (is_on_foot or (steer_mode == SteerMode.JOYSTICK))
 		if _joy_zone.visible:
 			_joy_layout_ready = false
 			_reset_joystick_touch(true)
 		_refresh_joystick_mode_decor()
-	gyro_panel.visible = (not is_on_foot) and (steer_mode == SteerMode.GYRO)
+	gyro_panel.visible = (not is_desk) and (not is_on_foot) and (steer_mode == SteerMode.GYRO)
+	if btn_ctrl != null and is_desk:
+		btn_ctrl.visible = false
 	match steer_mode:
 		SteerMode.BUTTONS:
 			btn_ctrl.text = Loc.t("hud_ctrl_btn")
@@ -2456,7 +2513,8 @@ func _apply_steer_mode_ui() -> void:
 
 func _on_cycle_camera() -> void:
 	if follow_cam != null:
-		btn_cam.text = follow_cam.cycle_view_mode()
+		var c_lbl: String = follow_cam.cycle_view_mode()
+		btn_cam.text = ("%s [C]" % c_lbl) if _is_desktop_mode() else c_lbl
 
 
 func _on_reset_car() -> void:
@@ -2544,32 +2602,75 @@ func _modal_open() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	var vp: Viewport = get_viewport()
+	var is_desk: bool = _is_desktop_mode()
+	if is_desk and event is InputEventKey:
+		var gke: InputEventKey = event as InputEventKey
+		if gke.keycode == KEY_F11 and gke.pressed and not gke.echo:
+			_toggle_fullscreen_window()
+			if vp != null:
+				vp.set_input_as_handled()
+			return
+		# Absorb TAB so Godot ui_focus_next never moves focus away from driving controls
+		if gke.keycode == KEY_TAB:
+			var auth_typing: bool = (_diag_auth_overlay != null and _diag_auth_overlay.visible)
+			if not auth_typing and vp != null:
+				vp.set_input_as_handled()
+				return
+
 	if _modal_open():
+		var focus_ctrl: Control = vp.gui_get_focus_owner() if vp != null else null
+		var typing_text: bool = (focus_ctrl is LineEdit or focus_ctrl is TextEdit)
 		if _story_ui != null and bool(_story_ui.call("is_dialog_open")):
 			if event is InputEventKey and event.pressed and not event.echo:
 				var dkey: int = (event as InputEventKey).keycode
 				if dkey == KEY_SPACE or dkey == KEY_ENTER or dkey == KEY_KP_ENTER:
 					_story_ui.call("advance_dialog")
+					if vp != null:
+						vp.set_input_as_handled()
 				elif dkey == KEY_ESCAPE:
 					_story_ui.call("skip_dialog")
+					if vp != null:
+						vp.set_input_as_handled()
 			return
-		if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
-			if _safehouse_overlay != null and _safehouse_overlay.visible:
-				_close_safehouse_overlay()
-			elif _race_setup_overlay != null and _race_setup_overlay.visible:
-				_race_setup_overlay.visible = false
-			elif _mission_menu_overlay != null and _mission_menu_overlay.visible:
-				_mission_menu_overlay.visible = false
-			elif _diag_auth_overlay != null and _diag_auth_overlay.visible:
-				_close_diag_auth_panel()
-			elif _diag_overlay != null and _diag_overlay.visible:
-				_close_diag_panel()
-			elif update_overlay.visible:
-				update_overlay.visible = false
-			elif world_map_overlay.visible:
+		if _story_ui != null and bool(_story_ui.call("is_intro_open")):
+			if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
+				_story_ui.call("hide_intro_card")
+				_on_story_ui_intro_action(false)
+				if vp != null:
+					vp.set_input_as_handled()
+			return
+		if event is InputEventKey and event.pressed and not event.echo:
+			var mkey: int = (event as InputEventKey).keycode
+			if (not typing_text) and is_desk and mkey == KEY_P and world_map_overlay.visible:
 				world_map_overlay.visible = false
-			elif settings_overlay.visible:
-				_on_close_settings()
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			if (not typing_text) and is_desk and mkey == KEY_M and _mission_menu_overlay != null and _mission_menu_overlay.visible:
+				_mission_menu_overlay.visible = false
+				if vp != null:
+					vp.set_input_as_handled()
+				return
+			if mkey == KEY_ESCAPE:
+				if _safehouse_overlay != null and _safehouse_overlay.visible:
+					_close_safehouse_overlay()
+				elif _race_setup_overlay != null and _race_setup_overlay.visible:
+					_race_setup_overlay.visible = false
+				elif _mission_menu_overlay != null and _mission_menu_overlay.visible:
+					_mission_menu_overlay.visible = false
+				elif _diag_auth_overlay != null and _diag_auth_overlay.visible:
+					_close_diag_auth_panel()
+				elif _diag_overlay != null and _diag_overlay.visible:
+					_close_diag_panel()
+				elif update_overlay.visible:
+					update_overlay.visible = false
+				elif world_map_overlay.visible:
+					world_map_overlay.visible = false
+				elif settings_overlay.visible:
+					_on_close_settings()
+				if vp != null:
+					vp.set_input_as_handled()
 		return
 
 	if event is InputEventScreenTouch:
@@ -2619,9 +2720,9 @@ func _input(event: InputEvent) -> void:
 				_active_touches[ev.index] = new_act
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.button_index == MOUSE_BUTTON_LEFT or (is_desk and is_on_foot and mb.button_index == MOUSE_BUTTON_RIGHT):
 			if mb.pressed:
-				var act: String = _hit_test_pad(mb.position)
+				var act: String = "" if mb.button_index == MOUSE_BUTTON_RIGHT else _hit_test_pad(mb.position)
 				if act == "wheel":
 					_mouse_action = "wheel"
 					_update_wheel_from_pos(mb.position)
@@ -2656,31 +2757,77 @@ func _input(event: InputEvent) -> void:
 				follow_cam.add_orbit_delta(md.x, md.y)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var ke: InputEventKey = event as InputEventKey
-		if ke.keycode == KEY_F:
-			if is_on_foot:
-				_try_enter_car()
-			else:
-				_try_exit_car()
-		elif ke.keycode == KEY_SPACE and is_on_foot:
-			_foot_jump_queued = true
-		elif ke.keycode == KEY_C and not is_on_foot:
-			_on_cycle_camera()
-		elif ke.keycode == KEY_R:
-			_on_reset_car()
-		elif ke.keycode == KEY_M and not is_on_foot:
-			_on_toggle_trans()
-		elif ke.keycode == KEY_ESCAPE:
-			_on_open_settings()
-		elif ke.keycode == KEY_E and car != null and not is_on_foot:
-			car.shift_up()
-		elif ke.keycode == KEY_Q and car != null and not is_on_foot:
-			car.shift_down()
-		elif ke.keycode == KEY_P and _wanted_stars > 0:
-			_on_pay_fine_pressed()
-		elif ke.keycode == KEY_H and _spont_available and not is_on_foot:
-			_on_spontaneous_challenge_pressed()
-		elif (ke.keycode == KEY_T or (ke.keycode == KEY_E and is_on_foot)) and _story_ui != null and bool(_story_ui.call("is_interact_visible")):
-			_on_story_ui_interact_pressed()
+		if is_desk:
+			# Confirmed Fasa W2 Windows Desktop Keymap (zero conflicts with UI focus / on-foot)
+			if ke.keycode == KEY_E or ke.keycode == KEY_F:
+				if is_on_foot:
+					_try_enter_car()
+				else:
+					_try_exit_car()
+				if vp != null:
+					vp.set_input_as_handled()
+			elif (ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER or ke.keycode == KEY_T) and _story_ui != null and bool(_story_ui.call("is_interact_visible")):
+				_on_story_ui_interact_pressed()
+				if vp != null:
+					vp.set_input_as_handled()
+			elif ke.keycode == KEY_SPACE and is_on_foot:
+				_foot_jump_queued = true
+				if vp != null:
+					vp.set_input_as_handled()
+			elif ke.keycode == KEY_Q or ke.keycode == KEY_R:
+				_on_reset_car()
+				if vp != null:
+					vp.set_input_as_handled()
+			elif ke.keycode == KEY_P:
+				_on_open_world_map()
+				if vp != null:
+					vp.set_input_as_handled()
+			elif ke.keycode == KEY_M:
+				_on_quick_mission()
+				if vp != null:
+					vp.set_input_as_handled()
+			elif ke.keycode == KEY_C and not is_on_foot:
+				_on_cycle_camera()
+			elif ke.keycode == KEY_G and not is_on_foot:
+				_on_toggle_trans()
+			elif ke.keycode == KEY_X and car != null and not is_on_foot:
+				car.shift_up()
+			elif ke.keycode == KEY_Z and car != null and not is_on_foot:
+				car.shift_down()
+			elif ke.keycode == KEY_B and _wanted_stars > 0:
+				_on_pay_fine_pressed()
+			elif ke.keycode == KEY_H and _spont_available and not is_on_foot:
+				_on_spontaneous_challenge_pressed()
+			elif ke.keycode == KEY_ESCAPE:
+				_on_open_settings()
+				if vp != null:
+					vp.set_input_as_handled()
+		else:
+			if ke.keycode == KEY_F:
+				if is_on_foot:
+					_try_enter_car()
+				else:
+					_try_exit_car()
+			elif ke.keycode == KEY_SPACE and is_on_foot:
+				_foot_jump_queued = true
+			elif ke.keycode == KEY_C and not is_on_foot:
+				_on_cycle_camera()
+			elif ke.keycode == KEY_R:
+				_on_reset_car()
+			elif ke.keycode == KEY_M and not is_on_foot:
+				_on_toggle_trans()
+			elif ke.keycode == KEY_ESCAPE:
+				_on_open_settings()
+			elif ke.keycode == KEY_E and car != null and not is_on_foot:
+				car.shift_up()
+			elif ke.keycode == KEY_Q and car != null and not is_on_foot:
+				car.shift_down()
+			elif ke.keycode == KEY_P and _wanted_stars > 0:
+				_on_pay_fine_pressed()
+			elif ke.keycode == KEY_H and _spont_available and not is_on_foot:
+				_on_spontaneous_challenge_pressed()
+			elif (ke.keycode == KEY_T or (ke.keycode == KEY_E and is_on_foot)) and _story_ui != null and bool(_story_ui.call("is_interact_visible")):
+				_on_story_ui_interact_pressed()
 
 
 func _hit_test_pad(pos: Vector2) -> String:
@@ -2922,7 +3069,7 @@ func _process(delta: float) -> void:
 	var manual_gas: float = 1.0 if (_has_action("gas") or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) else 0.0
 	var manual_brake: float = 1.0 if (_has_action("brake") or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) else 0.0
 	var hb: bool = _has_action("handbrake") or Input.is_key_pressed(KEY_SPACE)
-	var nos_pressed: bool = _has_action("nos") or Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_N)
+	var nos_pressed: bool = _has_action("nos") or (Input.is_key_pressed(KEY_TAB) if _is_desktop_mode() else (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_N)))
 
 	# Patch 6.35: Low-Speed Joystick Pull-Down Reverse (active in AUTO Acceleration mode)
 	var joy_rev_brake: bool = auto_accel_enabled and (steer_mode == SteerMode.JOYSTICK) and _joy_active and _joy_reverse_active
@@ -2966,7 +3113,7 @@ func _process(delta: float) -> void:
 	if key_right:
 		steer = clampf(steer - 1.0, -1.0, 1.0)
 
-	car.analog_steer_direct = (steer_mode != SteerMode.BUTTONS) and (not key_left) and (not key_right)
+	car.analog_steer_direct = (not _is_desktop_mode()) and (steer_mode != SteerMode.BUTTONS) and (not key_left) and (not key_right)
 	car.input_throttle = gas
 	car.input_brake = brake
 	car.input_handbrake = hb
@@ -2994,6 +3141,7 @@ func _process(delta: float) -> void:
 	else:
 		pad_nos.modulate = Color(1.0, 1.0, 1.0, 1.0 if car.is_nos_active else 0.78)
 		lbl_nos.text = "NOS %d%%" % int(round(car.nos_charge))
+	_refresh_desktop_nos_pill(eng_dead, nos_locked_dmg)
 	pad_brake.modulate.a = 1.0 if brake > 0.1 else 0.72
 	pad_handbrake.modulate.a = 1.0 if hb else 0.72
 	pad_left.modulate.a = 1.0 if steer > 0.1 else 0.72
@@ -3849,7 +3997,8 @@ func _refresh_spontaneous_button_text() -> void:
 	var diff_v: int = int(_spont_info.get("difficulty", 1))
 	var diff_lbl: String = MissionManager.get_difficulty_label(diff_v)
 	var prize_v: int = int(_spont_info.get("prize", 16000))
-	_btn_spont_challenge.text = Loc.t("spont_btn_challenge") % [diff_lbl, prize_v]
+	var sp_txt: String = Loc.t("spont_btn_challenge") % [diff_lbl, prize_v]
+	_btn_spont_challenge.text = ("%s [H]" % sp_txt) if _is_desktop_mode() else sp_txt
 
 
 func _on_spontaneous_challenge_changed(available: bool, info: Dictionary) -> void:
@@ -3887,7 +4036,7 @@ func _apply_display_safe_area_margins() -> void:
 
 	var safe_l: float = 0.0
 	var safe_r: float = 0.0
-	if win_sz.x > 0 and vp_sz.x > 0.0:
+	if (not _is_desktop_mode()) and win_sz.x > 0 and vp_sz.x > 0.0:
 		var sx: float = vp_sz.x / float(win_sz.x)
 		var left_px: int = maxi(safe_rect.position.x, 0)
 		var right_px: int = maxi(win_sz.x - (safe_rect.position.x + safe_rect.size.x), 0)
@@ -3938,7 +4087,7 @@ func _apply_display_safe_area_margins() -> void:
 		manual_box.offset_left = -(right_in + 368.0)
 	if _btn_exit_car != null:
 		_btn_exit_car.offset_right = -right_in
-		_btn_exit_car.offset_left = -(right_in + 126.0)
+		_btn_exit_car.offset_left = -(right_in + (166.0 if _is_desktop_mode() else 126.0))
 	if _on_foot_box != null:
 		_on_foot_box.offset_right = -right_in
 		_on_foot_box.offset_left = -(right_in + 320.0)
@@ -4403,10 +4552,14 @@ func _build_on_foot_controls() -> void:
 
 
 func _refresh_on_foot_texts() -> void:
+	var is_desk: bool = _is_desktop_mode()
 	if _btn_exit_car != null:
-		_btn_exit_car.text = _tr("hud_btn_exit_car")
+		_btn_exit_car.text = ("%s [E/F]" % _tr("hud_btn_exit_car")) if is_desk else _tr("hud_btn_exit_car")
 	if _btn_enter_car != null:
-		_btn_enter_car.text = _tr("hud_btn_enter_car")
+		_btn_enter_car.text = ("%s [E/F]" % _tr("hud_btn_enter_car")) if is_desk else _tr("hud_btn_enter_car")
+		if is_desk:
+			_btn_enter_car.position = Vector2(74.0, 160.0)
+			_btn_enter_car.size = Vector2(226.0, 62.0)
 	if _lbl_foot_jump != null:
 		_lbl_foot_jump.text = _tr("hud_btn_jump")
 	if _lbl_foot_sprint != null:
@@ -4417,7 +4570,7 @@ func _is_point_in_camera_orbit_area(pos: Vector2) -> bool:
 	var vp: Viewport = get_viewport()
 	var vp_sz: Vector2 = vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
 	# Right half of screen below TopRightBar is dedicated to 360-degree camera orbit drag
-	if pos.x < vp_sz.x * 0.46 or pos.y < 82.0:
+	if pos.y < 82.0 or ((not _is_desktop_mode()) and pos.x < vp_sz.x * 0.46):
 		return false
 	if _btn_enter_car != null and _btn_enter_car.visible and _btn_enter_car.get_global_rect().has_point(pos):
 		return false
@@ -4477,22 +4630,30 @@ func _find_safe_exit_pos() -> Vector3:
 
 
 func _refresh_on_foot_ui_visibility() -> void:
+	var is_desk: bool = _is_desktop_mode()
 	var right_pedals: Control = get_node_or_null("RightPedals") as Control
 	var cluster_panel: Control = get_node_or_null("ClusterPanel") as Control
 	if right_pedals != null:
-		right_pedals.visible = not is_on_foot
+		right_pedals.visible = (not is_desk) and (not is_on_foot)
 	if cluster_panel != null:
 		cluster_panel.visible = not is_on_foot
+	if _desk_nos_panel != null:
+		_desk_nos_panel.visible = is_desk and (not is_on_foot)
 	if _on_foot_box != null:
 		_on_foot_box.visible = is_on_foot
+	if _pad_foot_sprint != null:
+		_pad_foot_sprint.visible = is_on_foot and (not is_desk)
+	if _pad_foot_jump != null:
+		_pad_foot_jump.visible = is_on_foot and (not is_desk)
 	if _btn_exit_car != null and is_on_foot:
 		_btn_exit_car.visible = false
 	if btn_trans != null:
 		btn_trans.visible = not is_on_foot
 	if btn_ctrl != null:
-		btn_ctrl.visible = not is_on_foot
+		btn_ctrl.visible = (not is_desk) and (not is_on_foot)
 	if btn_cam != null:
 		btn_cam.visible = not is_on_foot
+	_refresh_desktop_hints()
 	_refresh_transmission_ui()
 	_apply_steer_mode_ui()
 
@@ -4530,7 +4691,7 @@ func _try_exit_car() -> void:
 		world_map_canvas.set_tracking_node(player_char, true)
 
 	_refresh_on_foot_ui_visibility()
-	_show_toast(_tr("hud_toast_on_foot"))
+	_show_toast(Loc.t("hud_toast_on_foot_pc") if _is_desktop_mode() else _tr("hud_toast_on_foot"))
 
 
 func _try_enter_car() -> void:
@@ -4587,20 +4748,21 @@ func _process_on_foot(delta: float) -> void:
 	_update_joystick_visual(delta)
 	_update_mission_button_pulse(delta)
 
-	# Keyboard WASD + Arrow camera support for laptop/PC testing alongside mobile touch joystick
+	# Fasa W2: On Windows Desktop, WASD + Arrow Keys both move character; mouse drag looks 360
+	var is_desk: bool = _is_desktop_mode()
 	var mv: Vector2 = _joy_move_vec
-	if Input.is_key_pressed(KEY_W):
+	if Input.is_key_pressed(KEY_W) or (is_desk and Input.is_key_pressed(KEY_UP)):
 		mv.y -= 1.0
-	if Input.is_key_pressed(KEY_S):
+	if Input.is_key_pressed(KEY_S) or (is_desk and Input.is_key_pressed(KEY_DOWN)):
 		mv.y += 1.0
-	if Input.is_key_pressed(KEY_A):
+	if Input.is_key_pressed(KEY_A) or (is_desk and Input.is_key_pressed(KEY_LEFT)):
 		mv.x -= 1.0
-	if Input.is_key_pressed(KEY_D):
+	if Input.is_key_pressed(KEY_D) or (is_desk and Input.is_key_pressed(KEY_RIGHT)):
 		mv.x += 1.0
 	if mv.length() > 1.0:
 		mv = mv.normalized()
 
-	if follow_cam != null:
+	if (not is_desk) and follow_cam != null:
 		if Input.is_key_pressed(KEY_LEFT):
 			follow_cam.add_orbit_delta(-260.0 * delta, 0.0)
 		if Input.is_key_pressed(KEY_RIGHT):
@@ -4822,3 +4984,142 @@ func _on_totalled_free_tow_pressed() -> void:
 	_prev_car_pos = WorldMapData.PLAYER_HOUSE_SPAWN
 	set_zone_name(WorldMapData.get_zone_name(WorldMapData.PLAYER_HOUSE_SPAWN), false)
 	_show_toast(Loc.t("tot_toast_tow_done"))
+
+
+# ==============================================================================
+# FASA W2 — WINDOWS DESKTOP COMPACT NOS READOUT & KEYBIND HINT STRIP
+# ==============================================================================
+func _build_desktop_hud_widgets() -> void:
+	# 1. Compact NOS bar pill positioned cleanly above ClusterPanel (since RightPedals is hidden on Windows)
+	var cluster_panel: Control = get_node_or_null("ClusterPanel") as Control
+	var nos_top: float = -178.0
+	var nos_bot: float = -136.0
+	var nos_left: float = -318.0
+	var nos_right: float = -24.0
+	if cluster_panel != null and cluster_panel.anchor_top >= 0.99:
+		nos_top = cluster_panel.offset_top - 48.0
+		nos_bot = cluster_panel.offset_top - 6.0
+		nos_left = cluster_panel.offset_left
+		nos_right = cluster_panel.offset_right
+
+	_desk_nos_panel = PanelContainer.new()
+	_desk_nos_panel.name = "DesktopNosPanel"
+	_desk_nos_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desk_nos_panel.anchor_left = 1.0
+	_desk_nos_panel.anchor_right = 1.0
+	_desk_nos_panel.anchor_top = 1.0
+	_desk_nos_panel.anchor_bottom = 1.0
+	_desk_nos_panel.offset_left = nos_left
+	_desk_nos_panel.offset_right = nos_right
+	_desk_nos_panel.offset_top = nos_top
+	_desk_nos_panel.offset_bottom = nos_bot
+	_desk_nos_panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.05, 0.09, 0.16, 0.88),
+		Color(0.24, 0.78, 1.0, 0.84),
+		10,
+		2
+	))
+	add_child(_desk_nos_panel)
+
+	var nmg := MarginContainer.new()
+	nmg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nmg.add_theme_constant_override("margin_left", 12)
+	nmg.add_theme_constant_override("margin_top", 5)
+	nmg.add_theme_constant_override("margin_right", 12)
+	nmg.add_theme_constant_override("margin_bottom", 5)
+	_desk_nos_panel.add_child(nmg)
+
+	var nhb := HBoxContainer.new()
+	nhb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nhb.add_theme_constant_override("separation", 10)
+	nmg.add_child(nhb)
+
+	_desk_nos_lbl = Label.new()
+	_desk_nos_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desk_nos_lbl.custom_minimum_size = Vector2(126, 0)
+	_desk_nos_lbl.text = "NOS 100% [TAB]"
+	_desk_nos_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_desk_nos_lbl.add_theme_font_size_override("font_size", 13)
+	_desk_nos_lbl.add_theme_color_override("font_color", Color(0.54, 0.92, 1.0))
+	nhb.add_child(_desk_nos_lbl)
+
+	_desk_nos_bar = ProgressBar.new()
+	_desk_nos_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desk_nos_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_desk_nos_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_desk_nos_bar.custom_minimum_size = Vector2(0, 14)
+	_desk_nos_bar.min_value = 0.0
+	_desk_nos_bar.max_value = 100.0
+	_desk_nos_bar.value = 100.0
+	_desk_nos_bar.show_percentage = false
+	_desk_nos_bar.add_theme_stylebox_override("background", _make_flat_style(Color(0.08, 0.12, 0.20, 0.95), Color(0.28, 0.40, 0.56, 0.65), 6, 1))
+	_desk_nos_bar.add_theme_stylebox_override("fill", _make_flat_style(Color(0.18, 0.80, 1.0, 0.96), Color(0.66, 0.94, 1.0, 0.95), 6, 1))
+	nhb.add_child(_desk_nos_bar)
+
+	# 2. Bottom-left compact keyboard hint strip (switches Drive vs On-Foot & EN/MS)
+	_desk_hint_panel = PanelContainer.new()
+	_desk_hint_panel.name = "DesktopHintPanel"
+	_desk_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desk_hint_panel.anchor_left = 0.0
+	_desk_hint_panel.anchor_right = 0.0
+	_desk_hint_panel.anchor_top = 1.0
+	_desk_hint_panel.anchor_bottom = 1.0
+	_desk_hint_panel.offset_left = 14.0
+	_desk_hint_panel.offset_right = 928.0
+	_desk_hint_panel.offset_top = -42.0
+	_desk_hint_panel.offset_bottom = -12.0
+	_desk_hint_panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.04, 0.07, 0.13, 0.72),
+		Color(0.32, 0.46, 0.64, 0.55),
+		8,
+		1
+	))
+	add_child(_desk_hint_panel)
+
+	var hmg := MarginContainer.new()
+	hmg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hmg.add_theme_constant_override("margin_left", 10)
+	hmg.add_theme_constant_override("margin_top", 4)
+	hmg.add_theme_constant_override("margin_right", 10)
+	hmg.add_theme_constant_override("margin_bottom", 4)
+	_desk_hint_panel.add_child(hmg)
+
+	_desk_hint_lbl = Label.new()
+	_desk_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_desk_hint_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_desk_hint_lbl.clip_text = true
+	_desk_hint_lbl.add_theme_font_size_override("font_size", 11)
+	_desk_hint_lbl.add_theme_color_override("font_color", Color(0.84, 0.90, 0.98, 0.92))
+	hmg.add_child(_desk_hint_lbl)
+
+	# Keep overlays above desktop HUD widgets
+	if settings_overlay != null:
+		move_child(_desk_nos_panel, settings_overlay.get_index())
+		move_child(_desk_hint_panel, settings_overlay.get_index())
+	_refresh_desktop_hints()
+
+
+func _refresh_desktop_hints() -> void:
+	if not _is_desktop_mode() or _desk_hint_lbl == null:
+		return
+	_desk_hint_lbl.text = Loc.t("hud_keys_foot") if is_on_foot else Loc.t("hud_keys_drive")
+
+
+func _refresh_desktop_nos_pill(eng_dead: bool, nos_locked_dmg: bool) -> void:
+	if not _is_desktop_mode() or _desk_nos_panel == null or car == null:
+		return
+	if eng_dead:
+		_desk_nos_lbl.text = Loc.t("hud_nos_dead").replace("\n", " ")
+		_desk_nos_lbl.add_theme_color_override("font_color", Color(1.0, 0.34, 0.28))
+		_desk_nos_bar.value = 0.0
+		_desk_nos_bar.modulate = Color(0.65, 0.24, 0.24, 0.75)
+	elif nos_locked_dmg:
+		_desk_nos_lbl.text = Loc.t("hud_nos_locked").replace("\n", " ")
+		_desk_nos_lbl.add_theme_color_override("font_color", Color(1.0, 0.62, 0.24))
+		_desk_nos_bar.value = clampf(car.nos_charge, 0.0, 100.0)
+		_desk_nos_bar.modulate = Color(1.0, 0.42, 0.26, 0.85)
+	else:
+		_desk_nos_lbl.text = "NOS %d%% [TAB]" % int(round(car.nos_charge))
+		_desk_nos_lbl.add_theme_color_override("font_color", Color(1.0, 0.76, 0.22) if car.is_nos_active else Color(0.54, 0.92, 1.0))
+		_desk_nos_bar.value = clampf(car.nos_charge, 0.0, 100.0)
+		_desk_nos_bar.modulate = Color(1.0, 0.72, 0.18, 1.0) if car.is_nos_active else Color(1.0, 1.0, 1.0, 1.0)

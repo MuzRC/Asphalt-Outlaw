@@ -3,7 +3,7 @@ ASPHALT OUTLAW — DOKUMEN HANDOFF & PANDUAN AI (MuzRC/Asphalt-Outlaw)
 Pencipta: Musa Bin Sarudin
 Repositori GitHub: https://github.com/MuzRC/Asphalt-Outlaw
 Enjin: Godot 4.6 | Platform: Android (APK + .pck) & Windows Desktop Beta (.exe)
-Tarikh Kemas Kini: 2026-12-19 | Kemas Kini Terkini: Fasa W1 — Persediaan Build Windows (.exe) Beta
+Tarikh Kemas Kini: 2026-12-19 | Kemas Kini Terkini: Fasa W2 — Kawalan Papan Kekunci & Adaptasi HUD Laptop Windows
 ================================================================================
 
 [ARAHAN WAJIB PENGGUNA — DILARANG DIPADAM]
@@ -814,30 +814,47 @@ REKOD STATUS KERJA PROJEK ASPHALT-OUTLAW
        (teks inline EN/MS supaya Loc.gd tidak disentuh dalam W1).
      * ASPHALT_OUTLAW_HANDOFF.txt: Gabung Arahan Wajib Perkara 1-8 + kunci tree penuh (597 fail)
        + kemas kini rekod versi sebenar (v1.6.4 asas / patch v2.1.2 ~1.61 MB).
+   - [SIAP & DIJANA] Fasa W2 — Kawalan Papan Kekunci Windows & Adaptasi HUD Laptop:
+     * scripts/ui/HUDController.gd: Tambah `_is_desktop_mode()` (`OS.has_feature("windows")`),
+       sembunyi automatik semua kawalan sentuh telefon di Windows (LeftSteerButtons, VirtualWheelPad,
+       FloatingJoystickZone, GyroIndicator, RightPedals, ManualShiftBox, pad Lompat/Lari & BtnCtrl),
+       tambah `_desk_nos_panel` (bacaan NOS % + `[TAB]` + status Limp/Mati atas ClusterPanel),
+       tambah `_desk_hint_panel` (petunjuk kekunci memandu/jalan kaki EN/MS bawah-kiri),
+       serap fokus `TAB` (`set_input_as_handled()`) + `_disable_focus_on_hud_buttons()` (langkau LineEdit/TextEdit),
+       tambah `F11` (Windowed <-> Fullscreen), togol `P` (Peta) & `M` (Misi), `Q` (Reset tekan terus),
+       `E`/`F` (Masuk/Keluar kereta), `ENTER`/`KP_ENTER` (TALK), `G` (AT/MT), `Z`/`X` (Gear Manual),
+       `B` (Bayar Saman), Anak Panah gerak watak semasa jalan kaki & seret tetikus kiri/kanan lihat 360,
+       serta sokongan `windows_available` pada modal UPDATE dalam permainan (Android kekal 100% asal).
+     * scripts/story/StoryUI.gd: Tambah lencana `[ENTER]` & lebar selesa (`500px`) pada butang TALK
+       apabila `OS.has_feature("windows")` (Android kekal asal `410px`).
+     * scripts/utils/Loc.gd: Tambah 9 kunci dwi-bahasa Fasa W2 (1220 EN == 1220 MS, sifar duplikat,
+       Bahasa Melayu Malaysia).
+     * Nota `CarPhysics.gd`, `PlayerCharacter.gd`, `FollowCamera.gd`, `WorldMapOverlay.gd`:
+       Disemak penuh — tiada pengubahsuaian diperlukan.
+     * Nota Lampu (`KEY_L`): Belum diikat dalam W2 kerana `CarVisuals.gd` & `OpenWorldBuilder.gd`
+       belum disemak (elak ralat / panggilan fungsi palsu) — dimasukkan ke Fasa W2b.
 
 2. SEDANG DILAKSANAKAN:
-   - Mengekstrak Asphalt-Outlaw-FasaW1-WindowsSetup.zip ke `/c/Projek/Asphalt-Outlaw`,
-     push ke `main`, dan menjalankan workflow GitHub Actions (`build_mode: windows_exe`)
-     untuk membina keluaran beta pertama `AsphaltOutlaw-win-v0.1.0-x86_64.exe` serta
-     menguji kesannya terhadap import tekstur S3TC/BPTC dan semakan GDScript 4.6.
+   - Mengekstrak Asphalt-Outlaw-FasaW2-WindowsControls.zip ke `/c/Projek/Asphalt-Outlaw`
+     (atau upload fail-fail yang diekstrak ke `main` di GitHub), push ke `main`, dan
+     jalankan GitHub Actions (`build_mode: windows_exe`) untuk membina keluaran beta
+     Windows baharu (`win-v0.1.1`) bagi ujian kawalan papan kekunci & HUD di DESKTOP-ASE4RIK.
 
 3. DALAM PERANCANGAN UNTUK DILAKSANAKAN:
-   - [Ujian W1 di Laptop] Uji fail `AsphaltOutlaw-win-v0.1.0-x86_64.exe` di DESKTOP-ASE4RIK
-     (semak ikon .exe, paparan skrin 1280x720, tekstur S3TC/BPTC, bunyi, FPS & butang UPDATE).
-   - [Fasa W2] Kawalan Papan Kekunci & Adaptasi HUD Laptop:
-     * Minta fail `scripts/vehicle/CarPhysics.gd`, `scripts/player/PlayerCharacter.gd`,
-       `scripts/ui/HUDController.gd`, `scripts/story/StoryUI.gd`, `scripts/vehicle/FollowCamera.gd`,
-       dan `scripts/utils/Loc.gd`.
-     * Tambah pemetaan papan kekunci disahkan (`WASD`/Arrow, `SPACE`, `TAB`, `ENTER`, `Q` tekan
-       terus, `P`, `E`/`F`, `SHIFT`, `C`, `L`, `M`, `ESC`, `F11`), serap fokus UI pada `TAB`/`ENTER`,
-       dan sembunyikan butang sentuh telefon secara automatik apabila `OS.has_feature("windows")`.
-     * Kekalkan tempoh splash `Boot.gd` (~11.2 saat).
+   - [Ujian W1/W2 di Laptop] Uji fail `.exe` di DESKTOP-ASE4RIK (semak ikon .exe, tekstur
+     S3TC/BPTC, FPS, semua kekunci `WASD`/Arrow, `SPACE`, `TAB`, `ENTER`, `Q`, `P`, `M`,
+     `E/F`, `SHIFT`, `C`, `G`, `Z/X`, `B`, `ESC`, `F11`, seret tetikus 360 & butang UPDATE).
+   - [Fasa W2b — Lampu Hadapan Manual `L` & Semakan Akhir Desktop]:
+     * Minta fail `scripts/vehicle/CarVisuals.gd` dan `scripts/world/OpenWorldBuilder.gd`
+       untuk sahkan sistem lampu hadapan automatik sebelum ikat togol manual `KEY_L`.
+     * Semak juga `TitleMenuUI.gd` / `GarageController.gd` jika perlu pintasan `F11` global
+       semasa di Menu Utama / Garaj.
    - [Fasa Update Android / Perkara 8] Bina plugin Android sebenar (`AsphaltUpdaterPlugin` atau
      seni bina Gradle build) untuk muat turun Full APK latar belakang semasa skrin padam &
      auto-install tanpa freeze (sebelum keluaran Full APK penuh seterusnya).
    - [Persediaan Full APK Baharu] Audit `project.godot`, `export_presets.cfg`, saiz `.pck`
      (sasar < 1.5 MB), imbangan RM/XP & Boss, dan tanam semua skrip terkini (kekalkan
      `SAVE_SCHEMA_VERSION = 2`).
-     * Nota versi: Kiraan `RAW_COMMITS + 110` telah pun mencapai `v2.1.2`, jadi Full APK
+     * Nota versi: Kiraan `RAW_COMMITS + 110` telah pun mencapai `v2.1.2+`, jadi Full APK
        rasmi seterusnya akan bernombor `v2.1.3+` (bukan lagi v2.0.0).
 ================================================================================
