@@ -327,6 +327,25 @@ static func _col_index_from_x(x: float) -> int:
 	return 8
 
 
+# Fasa U1: Short zone code badge (H1..H8, M1..M8, N1..N8, S1..S8, B1..B8, P1..P8, BR)
+static func get_zone_code(pos: Vector3) -> String:
+	var col: int = _col_index_from_x(pos.x)
+	var z: float = pos.z
+	if z < -2500.0:
+		return "H%d" % col
+	if z < -1500.0:
+		return "M%d" % col
+	if z < -500.0:
+		return "N%d" % col
+	if z <= MAINLAND_MAX_Z:
+		return "S%d" % col
+	if z < SOUTH_ISLAND_MIN_Z:
+		return "BR"
+	if z < 1820.0:
+		return "B%d" % col
+	return "P%d" % col
+
+
 # Determine current driving zone name from player's 3D position (48 Zones + Strait Bridge, Bilingual)
 static func get_zone_name(pos: Vector3) -> String:
 	var x: float = pos.x

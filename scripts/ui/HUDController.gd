@@ -6,6 +6,45 @@ const StoryUIScript = preload("res://scripts/story/StoryUI.gd")
 
 enum SteerMode { BUTTONS, WHEEL, JOYSTICK, GYRO }
 
+class U1VectorIcon extends Control:
+	var icon_kind: String = "pause"
+	var icon_color: Color = Color(0.95, 0.97, 1.0, 0.96)
+	var show_dot: bool = false
+
+	func set_show_dot(enabled: bool) -> void:
+		if show_dot != enabled:
+			show_dot = enabled
+			queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		if icon_kind == "pause":
+			draw_rect(Rect2(c.x - 7.5, c.y - 9.0, 5.0, 18.0), icon_color, true)
+			draw_rect(Rect2(c.x + 2.5, c.y - 9.0, 5.0, 18.0), icon_color, true)
+		elif icon_kind == "cam":
+			draw_rect(Rect2(c.x - 11.0, c.y - 7.0, 15.0, 14.0), icon_color, true)
+			var lens := PackedVector2Array([
+				Vector2(c.x + 4.0, c.y - 2.5),
+				Vector2(c.x + 11.5, c.y - 6.5),
+				Vector2(c.x + 11.5, c.y + 6.5),
+				Vector2(c.x + 4.0, c.y + 2.5)
+			])
+			draw_colored_polygon(lens, icon_color)
+		elif icon_kind == "bell":
+			draw_arc(Vector2(c.x, c.y - 2.0), 7.5, PI, TAU, 20, icon_color, 2.2, true)
+			draw_line(Vector2(c.x - 7.5, c.y - 2.0), Vector2(c.x - 9.5, c.y + 5.5), icon_color, 2.2, true)
+			draw_line(Vector2(c.x + 7.5, c.y - 2.0), Vector2(c.x + 9.5, c.y + 5.5), icon_color, 2.2, true)
+			draw_line(Vector2(c.x - 10.5, c.y + 5.5), Vector2(c.x + 10.5, c.y + 5.5), icon_color, 2.2, true)
+			draw_circle(Vector2(c.x, c.y - 10.5), 1.8, icon_color)
+			draw_arc(Vector2(c.x, c.y + 6.2), 3.0, 0.0, PI, 12, icon_color, 2.0, true)
+			if show_dot:
+				draw_circle(Vector2(size.x - 9.0, 9.0), 5.5, Color(0.96, 0.24, 0.26, 1.0))
+				draw_arc(Vector2(size.x - 9.0, 9.0), 5.5, 0.0, TAU, 18, Color(0.08, 0.11, 0.16, 0.95), 1.4, true)
+		elif icon_kind == "more":
+			draw_circle(Vector2(c.x - 8.5, c.y), 2.6, icon_color)
+			draw_circle(Vector2(c.x, c.y), 2.6, icon_color)
+			draw_circle(Vector2(c.x + 8.5, c.y), 2.6, icon_color)
+
 const JOY_RING_DIAMETER: float = 190.0
 const JOY_RING_RADIUS: float = 95.0
 const JOY_MAX_TRAVEL: float = 74.0
@@ -289,6 +328,36 @@ var _desk_nos_lbl: Label
 var _desk_nos_bar: ProgressBar
 var _desk_hint_panel: PanelContainer
 var _desk_hint_lbl: Label
+
+# Fasa U1: Modern Top HUD (Circular Minimap, RM Pill, 4 Circular Icons, Dropdown, Speed Pill & GPS Bar)
+var _u1_cash_pill: PanelContainer
+var _u1_cash_lbl: Label
+var _u1_top_row: HBoxContainer
+var _u1_btn_pause: Button
+var _u1_btn_cam: Button
+var _u1_btn_bell: Button
+var _u1_bell_icon: U1VectorIcon
+var _u1_btn_more: Button
+var _u1_speed_pill: PanelContainer
+var _u1_speed_lbl: Label
+var _u1_gear_lbl: Label
+var _u1_unit_lbl: Label
+var _u1_rpm_bar: ProgressBar
+var _u1_gps_bar: PanelContainer
+var _u1_gps_badge_lbl: Label
+var _u1_gps_zone_lbl: Label
+var _u1_gps_dist_lbl: Label
+var _u1_status_pill: PanelContainer
+var _u1_status_lbl: Label
+var _u1_dropdown_backdrop: Control
+var _u1_dropdown_panel: PanelContainer
+var _u1_dd_map: Button
+var _u1_dd_garage: Button
+var _u1_dd_trans: Button
+var _u1_dd_ctrl: Button
+var _u1_dd_reset: Button
+var _active_mission_target: Vector2 = Vector2.INF
+var _u1_zone_code_timer: float = 0.0
 
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
@@ -581,6 +650,9 @@ func update_world_map_extras(missions: Array[Dictionary], crates: Array[Vector2]
 
 func set_zone_name(zone_text: String, announce: bool = false) -> void:
 	lbl_zone.text = zone_text
+	if _u1_gps_zone_lbl != null:
+		_u1_gps_zone_lbl.text = zone_text
+	_refresh_u1_zone_code()
 	if announce:
 		_show_toast(zone_text)
 
@@ -1725,6 +1797,7 @@ func _ready() -> void:
 	_ensure_save_resume_row()
 	_ensure_settings_tabs()
 	_apply_spacious_ui_theme()
+	_build_u1_modern_top_hud()
 	_select_settings_tab(0)
 	_build_floating_joystick()
 	_build_on_foot_controls()
@@ -1898,6 +1971,7 @@ func _apply_static_texts() -> void:
 	lbl_map_legend.text = Loc.t("map_legend_628")
 	_refresh_race_and_menu_texts()
 	_refresh_on_foot_texts()
+	_refresh_u1_dropdown_texts()
 
 
 func _on_select_language(lang_code: String) -> void:
@@ -1940,25 +2014,42 @@ func _refresh_pay_fine_button() -> void:
 
 
 func _layout_top_center_panels() -> void:
-	var next_y: float = 12.0
+	var center_anchor: float = 0.41
+	var half_w: float = 168.0
+	if wanted_panel != null:
+		wanted_panel.anchor_left = center_anchor
+		wanted_panel.anchor_right = center_anchor
+		wanted_panel.offset_left = -half_w
+		wanted_panel.offset_right = half_w
+		wanted_panel.offset_top = 14.0
+	if _race_badge_panel != null:
+		_race_badge_panel.anchor_left = center_anchor
+		_race_badge_panel.anchor_right = center_anchor
+		_race_badge_panel.offset_left = -half_w
+		_race_badge_panel.offset_right = half_w
+	if mission_panel != null:
+		mission_panel.anchor_left = center_anchor
+		mission_panel.anchor_right = center_anchor
+		mission_panel.offset_left = -half_w
+		mission_panel.offset_right = half_w
+
+	var next_y: float = 14.0
 	if wanted_panel.visible:
-		next_y = 128.0
-	else:
-		next_y = 80.0
+		next_y = 126.0
 
 	if _race_badge_panel != null and _race_badge_panel.visible:
 		_race_badge_panel.offset_top = next_y
-		_race_badge_panel.offset_bottom = next_y + 42.0
-		next_y += 48.0
+		_race_badge_panel.offset_bottom = next_y + 40.0
+		next_y += 46.0
 
 	mission_panel.offset_top = next_y
-	mission_panel.offset_bottom = next_y + 58.0
+	mission_panel.offset_bottom = next_y + 56.0
 	if mission_panel.visible:
-		next_y += 64.0
+		next_y += 62.0
 	elif wanted_panel.visible:
-		next_y += 10.0
+		next_y += 8.0
 
-	lbl_toast.offset_top = maxf(next_y, 144.0)
+	lbl_toast.offset_top = maxf(next_y, 132.0)
 	lbl_toast.offset_bottom = lbl_toast.offset_top + 46.0
 
 
@@ -2041,14 +2132,18 @@ func _on_wanted_state_changed(stars: int, is_evading: bool, cooldown_ratio: floa
 
 
 func _refresh_cash_label() -> void:
+	var cash_str: String = _format_rm(GameData.cash)
 	if lbl_cash != null:
-		lbl_cash.text = "RM %d" % GameData.cash
+		lbl_cash.text = cash_str
+	if _u1_cash_lbl != null:
+		_u1_cash_lbl.text = cash_str
 	_refresh_pay_fine_button()
 	if _totalled_overlay != null and _totalled_overlay.visible:
 		_refresh_totalled_overlay_ui()
 
 
 func _on_open_world_map() -> void:
+	_close_u1_dropdown()
 	_clear_inputs()
 	world_map_overlay.visible = true
 
@@ -2067,10 +2162,13 @@ func _on_cancel_mission_pressed() -> void:
 
 
 func _update_mission_button_pulse(delta: float) -> void:
+	var busy: bool = _is_story_busy() or (mission_mgr != null and mission_mgr.active_mission_id != "")
+	var show_alert: bool = (not busy) and (not GameData.story_completed_campaign)
+	if _u1_bell_icon != null:
+		_u1_bell_icon.set_show_dot(show_alert)
 	if btn_mission_quick == null:
 		return
-	var busy: bool = _is_story_busy() or (mission_mgr != null and mission_mgr.active_mission_id != "")
-	if busy or GameData.story_completed_campaign:
+	if not show_alert:
 		btn_mission_quick.modulate = Color(1.0, 1.0, 1.0, 1.0)
 		return
 	_mission_btn_pulse_t += delta * 3.8
@@ -2112,6 +2210,7 @@ func _on_go_garage() -> void:
 
 func _on_mission_state_changed(active: bool, title: String, detail: String, target_xz: Vector2) -> void:
 	mission_panel.visible = active
+	_active_mission_target = target_xz if active else Vector2.INF
 	if active:
 		_gps_preview_target = Vector2.INF
 		lbl_mission_title.text = title
@@ -2321,6 +2420,7 @@ func _sync_settings_ui() -> void:
 
 
 func _on_open_settings() -> void:
+	_close_u1_dropdown()
 	_clear_inputs()
 	_sync_settings_ui()
 	_select_settings_tab(_settings_active_tab)
@@ -2439,6 +2539,7 @@ func _refresh_transmission_ui() -> void:
 	btn_trans.text = ("%s [G]" % tr_base) if _is_desktop_mode() else tr_base
 	manual_box.visible = is_manual and (not _is_desktop_mode())
 	lbl_gear.text = car.get_gear_label()
+	_refresh_u1_dropdown_texts()
 
 
 func _set_steer_mode(mode_idx: int) -> void:
@@ -2509,6 +2610,7 @@ func _apply_steer_mode_ui() -> void:
 		SteerMode.GYRO:
 			btn_ctrl.text = Loc.t("hud_ctrl_gyro")
 	_sync_ctrl_settings_buttons()
+	_refresh_u1_dropdown_texts()
 
 
 func _on_cycle_camera() -> void:
@@ -3172,6 +3274,7 @@ func _process(delta: float) -> void:
 	else:
 		lbl_status.text = Loc.t("hud_status_style") % [state_tag, total_km_f, _total_style_points]
 
+	_update_u1_live_hud(delta, rpm_pct, eng_dead, nos_locked_dmg, state_tag)
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
 
 
@@ -3564,6 +3667,7 @@ func _build_mission_menu_overlay() -> void:
 func _open_mission_menu() -> void:
 	if _mission_menu_overlay == null or mission_mgr == null:
 		return
+	_close_u1_dropdown()
 	_clear_inputs()
 	_refresh_mission_menu_ui()
 	_mission_menu_overlay.visible = true
@@ -4052,7 +4156,7 @@ func _apply_display_safe_area_margins() -> void:
 		_joy_zone.anchor_left = 0.0
 		_joy_zone.anchor_right = 0.50
 		_joy_zone.offset_left = joy_left
-		_joy_zone.offset_top = 302.0
+		_joy_zone.offset_top = 232.0
 		_joy_zone.offset_right = 0.0
 		_joy_zone.offset_bottom = 0.0
 		_joy_layout_ready = false
@@ -4091,6 +4195,7 @@ func _apply_display_safe_area_margins() -> void:
 	if _on_foot_box != null:
 		_on_foot_box.offset_right = -right_in
 		_on_foot_box.offset_left = -(right_in + 320.0)
+	_layout_u1_safe_areas(safe_l, safe_r)
 
 
 func _build_floating_joystick() -> void:
@@ -4636,7 +4741,13 @@ func _refresh_on_foot_ui_visibility() -> void:
 	if right_pedals != null:
 		right_pedals.visible = (not is_desk) and (not is_on_foot)
 	if cluster_panel != null:
-		cluster_panel.visible = not is_on_foot
+		cluster_panel.visible = false
+	if _u1_speed_pill != null:
+		_u1_speed_pill.visible = not is_on_foot
+	if _u1_btn_cam != null:
+		_u1_btn_cam.visible = not is_on_foot
+	if _u1_status_pill != null and is_on_foot:
+		_u1_status_pill.visible = false
 	if _desk_nos_panel != null:
 		_desk_nos_panel.visible = is_desk and (not is_on_foot)
 	if _on_foot_box != null:
@@ -4792,6 +4903,7 @@ func _process_on_foot(delta: float) -> void:
 		var dist_to_car: float = player_char.global_position.distance_to(car.global_position)
 		_btn_enter_car.visible = (not kd_now) and (dist_to_car <= 5.2)
 
+	_update_u1_gps_and_zone(delta)
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
 # ==============================================================================
 # FASA D2 — VEHICLE TOTALLED (0% HP) EMERGENCY REPAIR & ANTI-SOFTLOCK TOW MODAL
@@ -4991,16 +5103,10 @@ func _on_totalled_free_tow_pressed() -> void:
 # ==============================================================================
 func _build_desktop_hud_widgets() -> void:
 	# 1. Compact NOS bar pill positioned cleanly above ClusterPanel (since RightPedals is hidden on Windows)
-	var cluster_panel: Control = get_node_or_null("ClusterPanel") as Control
-	var nos_top: float = -178.0
-	var nos_bot: float = -136.0
+	var nos_top: float = -56.0
+	var nos_bot: float = -14.0
 	var nos_left: float = -318.0
 	var nos_right: float = -24.0
-	if cluster_panel != null and cluster_panel.anchor_top >= 0.99:
-		nos_top = cluster_panel.offset_top - 48.0
-		nos_bot = cluster_panel.offset_top - 6.0
-		nos_left = cluster_panel.offset_left
-		nos_right = cluster_panel.offset_right
 
 	_desk_nos_panel = PanelContainer.new()
 	_desk_nos_panel.name = "DesktopNosPanel"
@@ -5123,3 +5229,573 @@ func _refresh_desktop_nos_pill(eng_dead: bool, nos_locked_dmg: bool) -> void:
 		_desk_nos_lbl.add_theme_color_override("font_color", Color(1.0, 0.76, 0.22) if car.is_nos_active else Color(0.54, 0.92, 1.0))
 		_desk_nos_bar.value = clampf(car.nos_charge, 0.0, 100.0)
 		_desk_nos_bar.modulate = Color(1.0, 0.72, 0.18, 1.0) if car.is_nos_active else Color(1.0, 1.0, 1.0, 1.0)
+
+
+# ==============================================================================
+# FASA U1 — MODERN TOP HUD (CIRCULAR MINIMAP, RM PILL, 4 ICONS, DROPDOWN, SPEED & GPS)
+# ==============================================================================
+static func _format_rm(amount: int) -> String:
+	var neg: bool = amount < 0
+	var s: String = str(absi(amount))
+	var out: String = ""
+	var cnt: int = 0
+	for i: int in range(s.length() - 1, -1, -1):
+		if cnt > 0 and cnt % 3 == 0:
+			out = "," + out
+		out = s[i] + out
+		cnt += 1
+	return ("-RM " + out) if neg else ("RM " + out)
+
+
+func _build_u1_modern_top_hud() -> void:
+	# 1. Hide legacy top bars & old bottom-right cluster (keep nodes alive for existing refs)
+	var top_left: Control = get_node_or_null("TopLeftBar") as Control
+	if top_left != null:
+		top_left.visible = false
+	var top_right: Control = get_node_or_null("TopRightBar") as Control
+	if top_right != null:
+		top_right.visible = false
+	var cluster_panel: Control = get_node_or_null("ClusterPanel") as Control
+	if cluster_panel != null:
+		cluster_panel.visible = false
+
+	# 2. Circular Minimap (164 x 164)
+	var map_frame: PanelContainer = get_node_or_null("MinimapFrame") as PanelContainer
+	if map_frame != null:
+		map_frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		map_frame.add_theme_stylebox_override("panel", _make_flat_style(
+			Color(0.05, 0.09, 0.15, 0.92),
+			Color(0.74, 0.82, 0.90, 0.0),
+			82,
+			0
+		))
+		map_frame.offset_left = 16.0
+		map_frame.offset_top = 14.0
+		map_frame.offset_right = 180.0
+		map_frame.offset_bottom = 178.0
+	if lbl_zone != null:
+		lbl_zone.visible = false
+	if minimap != null:
+		minimap.custom_minimum_size = Vector2(164, 164)
+		minimap.set_circular_mode(true)
+		minimap.mouse_filter = Control.MOUSE_FILTER_STOP
+		if not minimap.gui_input.is_connected(_on_u1_minimap_gui_input):
+			minimap.gui_input.connect(_on_u1_minimap_gui_input)
+
+	# 3. Sleek RM Cash Pill right below Circular Minimap
+	_u1_cash_pill = PanelContainer.new()
+	_u1_cash_pill.name = "U1CashPill"
+	_u1_cash_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_cash_pill.offset_left = 16.0
+	_u1_cash_pill.offset_top = 186.0
+	_u1_cash_pill.offset_right = 180.0
+	_u1_cash_pill.offset_bottom = 220.0
+	_u1_cash_pill.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.06, 0.10, 0.15, 0.84),
+		Color(0.54, 0.66, 0.78, 0.34),
+		17,
+		1
+	))
+	add_child(_u1_cash_pill)
+
+	var cash_mg := MarginContainer.new()
+	cash_mg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cash_mg.add_theme_constant_override("margin_left", 10)
+	cash_mg.add_theme_constant_override("margin_top", 2)
+	cash_mg.add_theme_constant_override("margin_right", 10)
+	cash_mg.add_theme_constant_override("margin_bottom", 2)
+	_u1_cash_pill.add_child(cash_mg)
+
+	_u1_cash_lbl = Label.new()
+	_u1_cash_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_cash_lbl.text = _format_rm(GameData.cash)
+	_u1_cash_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_u1_cash_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_u1_cash_lbl.clip_text = true
+	_u1_cash_lbl.add_theme_font_size_override("font_size", 16)
+	_u1_cash_lbl.add_theme_color_override("font_color", Color(0.30, 0.96, 0.64))
+	cash_mg.add_child(_u1_cash_lbl)
+
+	# 4. Top-Right Action Row: 4 Circular Icon Buttons + Speedometer Pill
+	_u1_top_row = HBoxContainer.new()
+	_u1_top_row.name = "U1TopActionRow"
+	_u1_top_row.anchor_left = 1.0
+	_u1_top_row.anchor_right = 1.0
+	_u1_top_row.offset_left = -464.0
+	_u1_top_row.offset_top = 14.0
+	_u1_top_row.offset_right = -16.0
+	_u1_top_row.offset_bottom = 68.0
+	_u1_top_row.alignment = BoxContainer.ALIGNMENT_END
+	_u1_top_row.add_theme_constant_override("separation", 10)
+	add_child(_u1_top_row)
+
+	_u1_btn_pause = _make_u1_circle_button("U1BtnPause", "pause")
+	_u1_btn_pause.pressed.connect(_on_open_settings)
+	_u1_top_row.add_child(_u1_btn_pause)
+
+	_u1_btn_cam = _make_u1_circle_button("U1BtnCam", "cam")
+	_u1_btn_cam.pressed.connect(_on_cycle_camera)
+	_u1_top_row.add_child(_u1_btn_cam)
+
+	_u1_btn_bell = _make_u1_circle_button("U1BtnBell", "bell")
+	_u1_bell_icon = _u1_btn_bell.get_node_or_null("Icon") as U1VectorIcon
+	_u1_btn_bell.pressed.connect(_on_quick_mission)
+	_u1_top_row.add_child(_u1_btn_bell)
+
+	_u1_btn_more = _make_u1_circle_button("U1BtnMore", "more")
+	_u1_btn_more.pressed.connect(_toggle_u1_dropdown)
+	_u1_top_row.add_child(_u1_btn_more)
+
+	# Speedometer Pill (Top-Right)
+	_u1_speed_pill = PanelContainer.new()
+	_u1_speed_pill.name = "U1SpeedPill"
+	_u1_speed_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_speed_pill.custom_minimum_size = Vector2(184, 54)
+	_u1_speed_pill.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.06, 0.10, 0.15, 0.86),
+		Color(0.56, 0.66, 0.78, 0.30),
+		27,
+		1
+	))
+	_u1_top_row.add_child(_u1_speed_pill)
+
+	var sp_mg := MarginContainer.new()
+	sp_mg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sp_mg.add_theme_constant_override("margin_left", 16)
+	sp_mg.add_theme_constant_override("margin_top", 4)
+	sp_mg.add_theme_constant_override("margin_right", 16)
+	sp_mg.add_theme_constant_override("margin_bottom", 4)
+	_u1_speed_pill.add_child(sp_mg)
+
+	var sp_vb := VBoxContainer.new()
+	sp_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sp_vb.add_theme_constant_override("separation", 1)
+	sp_mg.add_child(sp_vb)
+
+	var sp_hb := HBoxContainer.new()
+	sp_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sp_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	sp_hb.add_theme_constant_override("separation", 8)
+	sp_vb.add_child(sp_hb)
+
+	_u1_speed_lbl = Label.new()
+	_u1_speed_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_speed_lbl.text = "0"
+	_u1_speed_lbl.custom_minimum_size = Vector2(76, 0)
+	_u1_speed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_u1_speed_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_u1_speed_lbl.add_theme_font_size_override("font_size", 32)
+	_u1_speed_lbl.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
+	sp_hb.add_child(_u1_speed_lbl)
+
+	var gear_vb := VBoxContainer.new()
+	gear_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gear_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	gear_vb.add_theme_constant_override("separation", -2)
+	sp_hb.add_child(gear_vb)
+
+	_u1_gear_lbl = Label.new()
+	_u1_gear_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_gear_lbl.text = "D1"
+	_u1_gear_lbl.add_theme_font_size_override("font_size", 16)
+	_u1_gear_lbl.add_theme_color_override("font_color", Color(0.24, 0.88, 0.94))
+	gear_vb.add_child(_u1_gear_lbl)
+
+	_u1_unit_lbl = Label.new()
+	_u1_unit_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_unit_lbl.text = "km/h"
+	_u1_unit_lbl.add_theme_font_size_override("font_size", 11)
+	_u1_unit_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.92, 0.92))
+	gear_vb.add_child(_u1_unit_lbl)
+
+	_u1_rpm_bar = ProgressBar.new()
+	_u1_rpm_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_rpm_bar.custom_minimum_size = Vector2(0, 4)
+	_u1_rpm_bar.min_value = 0.0
+	_u1_rpm_bar.max_value = 100.0
+	_u1_rpm_bar.value = 15.0
+	_u1_rpm_bar.show_percentage = false
+	_u1_rpm_bar.add_theme_stylebox_override("background", _make_flat_style(Color(0.14, 0.20, 0.28, 0.80), Color(0, 0, 0, 0), 2, 0))
+	_u1_rpm_bar.add_theme_stylebox_override("fill", _make_flat_style(Color(0.26, 0.88, 0.96, 0.96), Color(0, 0, 0, 0), 2, 0))
+	sp_vb.add_child(_u1_rpm_bar)
+
+	# 5. Sleek Zone & GPS Bar right below the Top Action Row
+	_u1_gps_bar = PanelContainer.new()
+	_u1_gps_bar.name = "U1GpsZoneBar"
+	_u1_gps_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_gps_bar.anchor_left = 1.0
+	_u1_gps_bar.anchor_right = 1.0
+	_u1_gps_bar.offset_left = -464.0
+	_u1_gps_bar.offset_top = 74.0
+	_u1_gps_bar.offset_right = -16.0
+	_u1_gps_bar.offset_bottom = 116.0
+	_u1_gps_bar.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.06, 0.10, 0.15, 0.84),
+		Color(0.54, 0.64, 0.76, 0.28),
+		14,
+		1
+	))
+	add_child(_u1_gps_bar)
+
+	var gps_mg := MarginContainer.new()
+	gps_mg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gps_mg.add_theme_constant_override("margin_left", 10)
+	gps_mg.add_theme_constant_override("margin_top", 5)
+	gps_mg.add_theme_constant_override("margin_right", 12)
+	gps_mg.add_theme_constant_override("margin_bottom", 5)
+	_u1_gps_bar.add_child(gps_mg)
+
+	var gps_hb := HBoxContainer.new()
+	gps_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gps_hb.add_theme_constant_override("separation", 10)
+	gps_mg.add_child(gps_hb)
+
+	var badge_panel := PanelContainer.new()
+	badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge_panel.custom_minimum_size = Vector2(44, 28)
+	badge_panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.98, 0.82, 0.24, 1.0),
+		Color(1.0, 0.90, 0.45, 0.90),
+		7,
+		1
+	))
+	gps_hb.add_child(badge_panel)
+
+	_u1_gps_badge_lbl = Label.new()
+	_u1_gps_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_gps_badge_lbl.text = "S4"
+	_u1_gps_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_u1_gps_badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_u1_gps_badge_lbl.add_theme_font_size_override("font_size", 14)
+	_u1_gps_badge_lbl.add_theme_color_override("font_color", Color(0.07, 0.09, 0.13))
+	badge_panel.add_child(_u1_gps_badge_lbl)
+
+	_u1_gps_zone_lbl = Label.new()
+	_u1_gps_zone_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_gps_zone_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_u1_gps_zone_lbl.text = lbl_zone.text if lbl_zone != null else ""
+	_u1_gps_zone_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_u1_gps_zone_lbl.clip_text = true
+	_u1_gps_zone_lbl.add_theme_font_size_override("font_size", 16)
+	_u1_gps_zone_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
+	gps_hb.add_child(_u1_gps_zone_lbl)
+
+	_u1_gps_dist_lbl = Label.new()
+	_u1_gps_dist_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_gps_dist_lbl.text = ""
+	_u1_gps_dist_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_u1_gps_dist_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_u1_gps_dist_lbl.add_theme_font_size_override("font_size", 15)
+	_u1_gps_dist_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.94))
+	gps_hb.add_child(_u1_gps_dist_lbl)
+
+	# 6. Compact Vehicle Damage / Status Pill (only visible when HP < 99.5% or Limp/Dead)
+	_u1_status_pill = PanelContainer.new()
+	_u1_status_pill.name = "U1StatusPill"
+	_u1_status_pill.visible = false
+	_u1_status_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_status_pill.anchor_left = 1.0
+	_u1_status_pill.anchor_right = 1.0
+	_u1_status_pill.offset_left = -256.0
+	_u1_status_pill.offset_top = 122.0
+	_u1_status_pill.offset_right = -16.0
+	_u1_status_pill.offset_bottom = 150.0
+	_u1_status_pill.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.06, 0.10, 0.15, 0.82),
+		Color(0.54, 0.64, 0.76, 0.28),
+		12,
+		1
+	))
+	add_child(_u1_status_pill)
+
+	var st_mg := MarginContainer.new()
+	st_mg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	st_mg.add_theme_constant_override("margin_left", 10)
+	st_mg.add_theme_constant_override("margin_top", 2)
+	st_mg.add_theme_constant_override("margin_right", 10)
+	st_mg.add_theme_constant_override("margin_bottom", 2)
+	_u1_status_pill.add_child(st_mg)
+
+	_u1_status_lbl = Label.new()
+	_u1_status_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u1_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_u1_status_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_u1_status_lbl.add_theme_font_size_override("font_size", 13)
+	_u1_status_lbl.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+	st_mg.add_child(_u1_status_lbl)
+
+	# 7. Dropdown Menu for '...' Button (MAP, GARAGE, AT/MT, CTRL, RESET)
+	_u1_dropdown_backdrop = Control.new()
+	_u1_dropdown_backdrop.name = "U1DropdownBackdrop"
+	_u1_dropdown_backdrop.visible = false
+	_u1_dropdown_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_u1_dropdown_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_u1_dropdown_backdrop.gui_input.connect(_on_u1_dropdown_backdrop_input)
+	add_child(_u1_dropdown_backdrop)
+
+	_u1_dropdown_panel = PanelContainer.new()
+	_u1_dropdown_panel.name = "U1DropdownPanel"
+	_u1_dropdown_panel.visible = false
+	_u1_dropdown_panel.anchor_left = 1.0
+	_u1_dropdown_panel.anchor_right = 1.0
+	_u1_dropdown_panel.offset_left = -418.0
+	_u1_dropdown_panel.offset_top = 74.0
+	_u1_dropdown_panel.offset_right = -202.0
+	_u1_dropdown_panel.offset_bottom = 324.0
+	_u1_dropdown_panel.add_theme_stylebox_override("panel", _make_flat_style(
+		Color(0.05, 0.08, 0.14, 0.95),
+		Color(0.42, 0.72, 0.92, 0.65),
+		14,
+		2
+	))
+	add_child(_u1_dropdown_panel)
+
+	var dd_mg := MarginContainer.new()
+	dd_mg.add_theme_constant_override("margin_left", 10)
+	dd_mg.add_theme_constant_override("margin_top", 10)
+	dd_mg.add_theme_constant_override("margin_right", 10)
+	dd_mg.add_theme_constant_override("margin_bottom", 10)
+	_u1_dropdown_panel.add_child(dd_mg)
+
+	var dd_vb := VBoxContainer.new()
+	dd_vb.add_theme_constant_override("separation", 6)
+	dd_mg.add_child(dd_vb)
+
+	_u1_dd_map = _make_u1_dropdown_button("U1DdMap")
+	_u1_dd_map.pressed.connect(func():
+		_close_u1_dropdown()
+		_on_open_world_map()
+	)
+	dd_vb.add_child(_u1_dd_map)
+
+	_u1_dd_garage = _make_u1_dropdown_button("U1DdGarage")
+	_u1_dd_garage.pressed.connect(func():
+		_close_u1_dropdown()
+		_on_go_garage()
+	)
+	dd_vb.add_child(_u1_dd_garage)
+
+	_u1_dd_trans = _make_u1_dropdown_button("U1DdTrans")
+	_u1_dd_trans.pressed.connect(_on_toggle_trans)
+	dd_vb.add_child(_u1_dd_trans)
+
+	_u1_dd_ctrl = _make_u1_dropdown_button("U1DdCtrl")
+	_u1_dd_ctrl.pressed.connect(_on_cycle_steer_mode)
+	dd_vb.add_child(_u1_dd_ctrl)
+
+	_u1_dd_reset = _make_u1_dropdown_button("U1DdReset")
+	_u1_dd_reset.pressed.connect(func():
+		_close_u1_dropdown()
+		_on_reset_car()
+	)
+	dd_vb.add_child(_u1_dd_reset)
+
+	# Keep modal overlays above U1 widgets
+	if settings_overlay != null:
+		var ov_idx: int = settings_overlay.get_index()
+		for u1_n: Node in [_u1_cash_pill, _u1_top_row, _u1_gps_bar, _u1_status_pill, _u1_dropdown_backdrop, _u1_dropdown_panel]:
+			if u1_n != null:
+				move_child(u1_n, ov_idx)
+				ov_idx = settings_overlay.get_index()
+
+	_refresh_u1_dropdown_texts()
+
+
+func _make_u1_circle_button(node_name: String, icon_kind: String) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.custom_minimum_size = Vector2(54, 54)
+	b.focus_mode = Control.FOCUS_NONE
+	b.text = ""
+	var sb_norm: StyleBoxFlat = _make_flat_style(Color(0.07, 0.11, 0.17, 0.84), Color(0.62, 0.72, 0.82, 0.30), 27, 1)
+	var sb_press: StyleBoxFlat = _make_flat_style(Color(0.14, 0.22, 0.32, 0.94), Color(0.32, 0.88, 0.96, 0.85), 27, 2)
+	b.add_theme_stylebox_override("normal", sb_norm)
+	b.add_theme_stylebox_override("hover", sb_norm)
+	b.add_theme_stylebox_override("pressed", sb_press)
+
+	var ic := U1VectorIcon.new()
+	ic.name = "Icon"
+	ic.icon_kind = icon_kind
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(ic)
+	return b
+
+
+func _make_u1_dropdown_button(node_name: String) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.custom_minimum_size = Vector2(0, 42)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	var sb_norm: StyleBoxFlat = _make_flat_style(Color(0.09, 0.14, 0.22, 0.90), Color(0.42, 0.54, 0.68, 0.42), 10, 1)
+	var sb_press: StyleBoxFlat = _make_flat_style(Color(0.14, 0.28, 0.40, 0.96), Color(0.28, 0.88, 0.96, 0.88), 10, 2)
+	b.add_theme_stylebox_override("normal", sb_norm)
+	b.add_theme_stylebox_override("hover", sb_norm)
+	b.add_theme_stylebox_override("pressed", sb_press)
+	return b
+
+
+func _on_u1_minimap_gui_input(event: InputEvent) -> void:
+	var tapped: bool = false
+	if event is InputEventScreenTouch:
+		tapped = (event as InputEventScreenTouch).pressed
+	elif event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		tapped = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	if tapped and not _modal_open():
+		_on_open_world_map()
+
+
+func _toggle_u1_dropdown() -> void:
+	if _u1_dropdown_panel == null:
+		return
+	if _u1_dropdown_panel.visible:
+		_close_u1_dropdown()
+	else:
+		_refresh_u1_dropdown_texts()
+		_u1_dropdown_backdrop.visible = true
+		_u1_dropdown_panel.visible = true
+
+
+func _close_u1_dropdown() -> void:
+	if _u1_dropdown_backdrop != null:
+		_u1_dropdown_backdrop.visible = false
+	if _u1_dropdown_panel != null:
+		_u1_dropdown_panel.visible = false
+
+
+func _on_u1_dropdown_backdrop_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		_close_u1_dropdown()
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		_close_u1_dropdown()
+
+
+func _refresh_u1_dropdown_texts() -> void:
+	var is_desk: bool = _is_desktop_mode()
+	if _u1_dd_map != null:
+		_u1_dd_map.text = btn_map.text if btn_map != null else Loc.t("hud_btn_map")
+	if _u1_dd_garage != null:
+		_u1_dd_garage.text = btn_garage.text if btn_garage != null else Loc.t("hud_btn_garage")
+	if _u1_dd_trans != null:
+		var is_man: bool = (car != null and car.transmission_mode == CarPhysics.TransmissionMode.MANUAL)
+		var mode_name: String = Loc.t("hud_trans_manual") if is_man else Loc.t("hud_trans_auto")
+		_u1_dd_trans.text = ("GEAR: %s [G]" % mode_name) if is_desk else ("GEAR: %s" % mode_name)
+		_u1_dd_trans.visible = not is_on_foot
+	if _u1_dd_ctrl != null:
+		_u1_dd_ctrl.text = btn_ctrl.text if btn_ctrl != null else ""
+		_u1_dd_ctrl.visible = (not is_desk) and (not is_on_foot)
+	if _u1_dd_reset != null:
+		_u1_dd_reset.text = btn_reset.text if btn_reset != null else Loc.t("hud_btn_reset")
+
+
+func _layout_u1_safe_areas(safe_l: float, safe_r: float) -> void:
+	var left_in: float = maxf(16.0, safe_l + 12.0)
+	var right_in: float = maxf(16.0, safe_r + 12.0)
+	var map_frame: Control = get_node_or_null("MinimapFrame") as Control
+	if map_frame != null:
+		map_frame.offset_left = left_in
+		map_frame.offset_top = 14.0
+		map_frame.offset_right = left_in + 164.0
+		map_frame.offset_bottom = 178.0
+	if _u1_cash_pill != null:
+		_u1_cash_pill.offset_left = left_in
+		_u1_cash_pill.offset_top = 186.0
+		_u1_cash_pill.offset_right = left_in + 164.0
+		_u1_cash_pill.offset_bottom = 220.0
+	if _u1_top_row != null:
+		_u1_top_row.offset_right = -right_in
+		_u1_top_row.offset_left = -(right_in + 448.0)
+		_u1_top_row.offset_top = 14.0
+		_u1_top_row.offset_bottom = 68.0
+	if _u1_gps_bar != null:
+		_u1_gps_bar.offset_right = -right_in
+		_u1_gps_bar.offset_left = -(right_in + 448.0)
+		_u1_gps_bar.offset_top = 74.0
+		_u1_gps_bar.offset_bottom = 116.0
+	if _u1_status_pill != null:
+		_u1_status_pill.offset_right = -right_in
+		_u1_status_pill.offset_left = -(right_in + 240.0)
+		_u1_status_pill.offset_top = 122.0
+		_u1_status_pill.offset_bottom = 150.0
+	if _u1_dropdown_panel != null:
+		_u1_dropdown_panel.offset_right = -(right_in + 186.0)
+		_u1_dropdown_panel.offset_left = -(right_in + 402.0)
+		_u1_dropdown_panel.offset_top = 74.0
+		_u1_dropdown_panel.offset_bottom = 324.0
+
+
+func _refresh_u1_zone_code() -> void:
+	if _u1_gps_badge_lbl == null:
+		return
+	var ref_node: Node3D = player_char if (is_on_foot and player_char != null) else car
+	if ref_node != null:
+		_u1_gps_badge_lbl.text = WorldMapData.get_zone_code(ref_node.global_position)
+
+
+func _update_u1_gps_and_zone(delta: float) -> void:
+	_u1_zone_code_timer += delta
+	if _u1_zone_code_timer >= 0.35:
+		_u1_zone_code_timer = 0.0
+		_refresh_u1_zone_code()
+
+	if _u1_gps_dist_lbl == null:
+		return
+	var target_xz: Vector2 = _active_mission_target if _active_mission_target != Vector2.INF else _gps_preview_target
+	var ref_node: Node3D = player_char if (is_on_foot and player_char != null) else car
+	if target_xz == Vector2.INF or ref_node == null:
+		_u1_gps_dist_lbl.text = ""
+		return
+	var p_xz := Vector2(ref_node.global_position.x, ref_node.global_position.z)
+	var dist_m: float = p_xz.distance_to(target_xz)
+	if dist_m < 1000.0:
+		_u1_gps_dist_lbl.text = "%d m" % int(round(dist_m))
+	else:
+		_u1_gps_dist_lbl.text = "%.1f km" % (dist_m / 1000.0)
+
+
+func _update_u1_live_hud(delta: float, rpm_pct: float, eng_dead: bool, nos_locked_dmg: bool, state_tag: String) -> void:
+	_update_u1_gps_and_zone(delta)
+	if car == null:
+		return
+	if _u1_speed_lbl != null:
+		_u1_speed_lbl.text = "%d" % int(round(car.speed_kmh))
+	if _u1_gear_lbl != null:
+		var raw_g: String = car.get_gear_label()
+		if raw_g == "R" or raw_g == "N":
+			_u1_gear_lbl.text = raw_g
+		elif car.transmission_mode == CarPhysics.TransmissionMode.MANUAL:
+			_u1_gear_lbl.text = "M%s" % raw_g
+		else:
+			_u1_gear_lbl.text = "D%s" % raw_g
+		if eng_dead:
+			_u1_gear_lbl.add_theme_color_override("font_color", Color(1.0, 0.32, 0.26))
+		elif raw_g == "R":
+			_u1_gear_lbl.add_theme_color_override("font_color", Color(1.0, 0.68, 0.24))
+		else:
+			_u1_gear_lbl.add_theme_color_override("font_color", Color(0.24, 0.88, 0.94))
+	if _u1_rpm_bar != null:
+		_u1_rpm_bar.value = rpm_pct
+		if car.current_rpm >= car.redline_rpm:
+			_u1_rpm_bar.modulate = Color(1.0, 0.24, 0.20)
+		elif car.current_rpm >= car.redline_rpm * 0.78:
+			_u1_rpm_bar.modulate = Color(1.0, 0.68, 0.16)
+		else:
+			_u1_rpm_bar.modulate = Color(1.0, 1.0, 1.0)
+	if _u1_status_pill != null and _u1_status_lbl != null:
+		var show_st: bool = eng_dead or nos_locked_dmg or (car.vehicle_health < 99.5)
+		_u1_status_pill.visible = show_st
+		if show_st:
+			var hp_i: int = int(round(car.vehicle_health))
+			if eng_dead:
+				_u1_status_lbl.text = "%s  |  HP 0%%" % state_tag
+				_u1_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.32, 0.26))
+			elif nos_locked_dmg:
+				_u1_status_lbl.text = "%s  |  HP %d%%" % [state_tag, hp_i]
+				_u1_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.66, 0.22))
+			else:
+				_u1_status_lbl.text = "HP %d%%" % hp_i
+				_u1_status_lbl.add_theme_color_override("font_color", Color(0.96, 0.86, 0.36))
