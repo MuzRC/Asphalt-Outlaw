@@ -44,6 +44,159 @@ class U1VectorIcon extends Control:
 			draw_circle(Vector2(c.x - 8.5, c.y), 2.6, icon_color)
 			draw_circle(Vector2(c.x, c.y), 2.6, icon_color)
 			draw_circle(Vector2(c.x + 8.5, c.y), 2.6, icon_color)
+		elif icon_kind == "headlight":
+			# Headlight bulb D-housing (right) + 3 slanted beam rays (left)
+			draw_arc(Vector2(c.x + 1.0, c.y), 8.5, -PI * 0.5, PI * 0.5, 18, icon_color, 2.2, true)
+			draw_line(Vector2(c.x + 1.0, c.y - 8.5), Vector2(c.x + 1.0, c.y + 8.5), icon_color, 2.2, true)
+			draw_line(Vector2(c.x - 3.5, c.y - 5.5), Vector2(c.x - 11.5, c.y - 3.5), icon_color, 2.0, true)
+			draw_line(Vector2(c.x - 3.5, c.y), Vector2(c.x - 11.5, c.y + 1.5), icon_color, 2.0, true)
+			draw_line(Vector2(c.x - 3.5, c.y + 5.5), Vector2(c.x - 11.5, c.y + 6.8), icon_color, 2.0, true)
+		elif icon_kind == "wrench":
+			# Angled wrench tool
+			draw_line(Vector2(c.x - 8.5, c.y + 8.5), Vector2(c.x + 4.0, c.y - 4.0), icon_color, 3.6, true)
+			draw_arc(Vector2(c.x + 6.5, c.y - 6.5), 5.6, 0.35, TAU - 1.15, 16, icon_color, 2.6, true)
+			draw_circle(Vector2(c.x - 8.5, c.y + 8.5), 2.4, icon_color)
+		elif icon_kind == "wheel_badge":
+			var r: float = minf(size.x, size.y) * 0.36
+			draw_arc(c, r, 0.0, TAU, 32, icon_color, 3.2, true)
+			draw_circle(c, r * 0.24, icon_color)
+			draw_line(c + Vector2(-r * 0.92, 0.0), c + Vector2(r * 0.92, 0.0), icon_color, 3.0, true)
+			draw_line(c, c + Vector2(0.0, r * 0.92), icon_color, 3.0, true)
+		elif icon_kind == "arrow_left":
+			var tri_l := PackedVector2Array([
+				Vector2(c.x - 10.0, c.y),
+				Vector2(c.x + 8.0, c.y - 12.0),
+				Vector2(c.x + 8.0, c.y + 12.0)
+			])
+			draw_colored_polygon(tri_l, icon_color)
+		elif icon_kind == "arrow_right":
+			var tri_r := PackedVector2Array([
+				Vector2(c.x + 10.0, c.y),
+				Vector2(c.x - 8.0, c.y - 12.0),
+				Vector2(c.x - 8.0, c.y + 12.0)
+			])
+			draw_colored_polygon(tri_r, icon_color)
+		elif icon_kind == "pedal_gas":
+			# Sleek vertical gas pedal with grip slats (matching reference UI)
+			var pw: float = minf(size.x * 0.62, 56.0)
+			var ph: float = minf(size.y * 0.72, 126.0)
+			var rx: float = c.x - pw * 0.5
+			var ry: float = c.y - ph * 0.5
+			draw_rect(Rect2(rx, ry, pw, ph), Color(icon_color.r, icon_color.g, icon_color.b, 0.16), true)
+			draw_rect(Rect2(rx, ry, pw, ph), icon_color, false, 2.2)
+			for i: int in range(4):
+				var sx: float = rx + pw * (0.20 + float(i) * 0.20)
+				draw_line(Vector2(sx, ry + 12.0), Vector2(sx, ry + ph * 0.42), icon_color, 2.6, true)
+				draw_line(Vector2(sx, ry + ph * 0.58), Vector2(sx, ry + ph - 12.0), icon_color, 2.6, true)
+		elif icon_kind == "pedal_brake":
+			# Angled brake shoe silhouette with side bracket lines
+			draw_line(Vector2(c.x - 24.0, c.y - 16.0), Vector2(c.x - 24.0, c.y + 16.0), icon_color, 2.4, true)
+			draw_line(Vector2(c.x + 24.0, c.y - 16.0), Vector2(c.x + 24.0, c.y + 16.0), icon_color, 2.4, true)
+			var shoe := PackedVector2Array([
+				Vector2(c.x - 14.0, c.y + 14.0),
+				Vector2(c.x + 14.0, c.y + 14.0),
+				Vector2(c.x + 14.0, c.y - 12.0),
+				Vector2(c.x + 6.0, c.y - 12.0),
+				Vector2(c.x + 2.0, c.y + 2.0),
+				Vector2(c.x - 14.0, c.y + 6.0)
+			])
+			draw_colored_polygon(shoe, Color(icon_color.r, icon_color.g, icon_color.b, 0.82))
+		elif icon_kind == "pedal_hb":
+			# Angled handbrake lever / drift brake triangle
+			var hb_poly := PackedVector2Array([
+				Vector2(c.x - 16.0, c.y + 10.0),
+				Vector2(c.x + 16.0, c.y + 10.0),
+				Vector2(c.x + 10.0, c.y - 12.0)
+			])
+			draw_polyline(PackedVector2Array([hb_poly[0], hb_poly[1], hb_poly[2], hb_poly[0]]), icon_color, 2.6, true)
+			draw_line(Vector2(c.x - 18.0, c.y + 15.0), Vector2(c.x + 18.0, c.y + 15.0), icon_color, 2.2, true)
+
+
+class U2CarWireframe extends Control:
+	var health_pct: float = 100.0
+	var headlights_on: bool = false
+	var braking_on: bool = false
+	var pulse_t: float = 0.0
+
+	func set_state(hp: float, lights_on: bool, is_braking: bool, delta: float) -> void:
+		var changed: bool = absf(hp - health_pct) > 0.4 or lights_on != headlights_on or is_braking != braking_on
+		health_pct = hp
+		headlights_on = lights_on
+		braking_on = is_braking
+		if hp <= 25.0:
+			pulse_t += delta * 6.0
+			changed = true
+		if changed:
+			queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var body_col := Color(0.34, 0.90, 1.0, 0.95)
+		if health_pct <= 0.0:
+			body_col = Color(1.0, 0.24, 0.22, 0.98)
+		elif health_pct <= 25.0:
+			var a: float = 0.72 + 0.28 * absf(sin(pulse_t))
+			body_col = Color(1.0, 0.50, 0.16, a)
+		elif health_pct <= 59.0:
+			body_col = Color(0.98, 0.82, 0.24, 0.96)
+
+		var tire_col: Color = Color(0.98, 0.78, 0.34, 0.92) if health_pct > 25.0 else body_col
+		var half_l: float = 46.0
+		var half_w: float = 17.5
+
+		# 4 Tires (top-down horizontal orientation: front = right, rear = left)
+		var wheel_rects: Array[Rect2] = [
+			Rect2(c.x + 16.0, c.y - half_w - 4.0, 16.0, 5.0),
+			Rect2(c.x + 16.0, c.y + half_w - 1.0, 16.0, 5.0),
+			Rect2(c.x - 32.0, c.y - half_w - 4.0, 16.0, 5.0),
+			Rect2(c.x - 32.0, c.y + half_w - 1.0, 16.0, 5.0)
+		]
+		for wr: Rect2 in wheel_rects:
+			draw_rect(wr, Color(tire_col.r, tire_col.g, tire_col.b, 0.28), true)
+			draw_rect(wr, tire_col, false, 1.6)
+
+		# Outer Sedan Body Contour
+		var hull := PackedVector2Array([
+			Vector2(c.x - half_l + 4.0, c.y - half_w + 3.0),
+			Vector2(c.x + half_l - 8.0, c.y - half_w + 2.0),
+			Vector2(c.x + half_l, c.y - half_w + 7.0),
+			Vector2(c.x + half_l, c.y + half_w - 7.0),
+			Vector2(c.x + half_l - 8.0, c.y + half_w - 2.0),
+			Vector2(c.x - half_l + 4.0, c.y + half_w - 3.0),
+			Vector2(c.x - half_l, c.y + half_w - 7.0),
+			Vector2(c.x - half_l, c.y - half_w + 7.0),
+			Vector2(c.x - half_l + 4.0, c.y - half_w + 3.0)
+		])
+		draw_colored_polygon(hull, Color(body_col.r, body_col.g, body_col.b, 0.10))
+		draw_polyline(hull, body_col, 2.0, true)
+
+		# Cabin / Roof & Windshields
+		var cabin := PackedVector2Array([
+			Vector2(c.x - 22.0, c.y - 11.5),
+			Vector2(c.x + 14.0, c.y - 11.5),
+			Vector2(c.x + 24.0, c.y - 9.0),
+			Vector2(c.x + 24.0, c.y + 9.0),
+			Vector2(c.x + 14.0, c.y + 11.5),
+			Vector2(c.x - 22.0, c.y + 11.5),
+			Vector2(c.x - 30.0, c.y + 9.0),
+			Vector2(c.x - 30.0, c.y - 9.0),
+			Vector2(c.x - 22.0, c.y - 11.5)
+		])
+		draw_polyline(cabin, Color(body_col.r, body_col.g, body_col.b, 0.80), 1.5, true)
+		draw_line(Vector2(c.x + 12.0, c.y - 11.0), Vector2(c.x + 12.0, c.y + 11.0), Color(body_col.r, body_col.g, body_col.b, 0.55), 1.3, true)
+		draw_line(Vector2(c.x - 16.0, c.y - 11.0), Vector2(c.x - 16.0, c.y + 11.0), Color(body_col.r, body_col.g, body_col.b, 0.55), 1.3, true)
+
+		# Headlight Glow (front = right)
+		if headlights_on:
+			var hl_col := Color(0.98, 0.94, 0.56, 0.95)
+			draw_line(Vector2(c.x + half_l, c.y - 10.0), Vector2(c.x + half_l + 7.0, c.y - 12.0), hl_col, 2.4, true)
+			draw_line(Vector2(c.x + half_l, c.y + 10.0), Vector2(c.x + half_l + 7.0, c.y + 12.0), hl_col, 2.4, true)
+
+		# Brake Light Glow (rear = left)
+		if braking_on:
+			var br_col := Color(1.0, 0.22, 0.18, 0.95)
+			draw_line(Vector2(c.x - half_l, c.y - 11.0), Vector2(c.x - half_l, c.y - 5.0), br_col, 3.0, true)
+			draw_line(Vector2(c.x - half_l, c.y + 5.0), Vector2(c.x - half_l, c.y + 11.0), br_col, 3.0, true)
 
 const JOY_RING_DIAMETER: float = 190.0
 const JOY_RING_RADIUS: float = 95.0
@@ -359,6 +512,19 @@ var _u1_dd_reset: Button
 var _active_mission_target: Vector2 = Vector2.INF
 var _u1_zone_code_timer: float = 0.0
 
+# Fasa U2: Modern Bottom HUD (Headlight, Wrench, Wireframe HP, Teal Auto Pill & Translucent Pedals)
+var _u2_left_utils: Control
+var _u2_btn_headlight: Button
+var _u2_headlight_icon: U1VectorIcon
+var _u2_btn_wrench: Button
+var _u2_car_wireframe: U2CarWireframe
+var _u2_btn_auto: Button
+var _u2_steer_center_badge: Panel
+var _u2_wheel_icon: U1VectorIcon
+var _u2_gas_icon: U1VectorIcon
+var _u2_brake_icon: U1VectorIcon
+var _u2_hb_icon: U1VectorIcon
+
 @onready var lbl_meta: Label = $TopLeftBar/Margin/HBox/LblMeta
 @onready var lbl_cash: Label = $TopLeftBar/Margin/HBox/LblCash
 @onready var btn_trans: Button = $TopLeftBar/Margin/HBox/BtnTrans
@@ -491,6 +657,7 @@ func bind_vehicle(target_car: CarPhysics) -> void:
 		if follow_cam != null:
 			var c_lbl: String = follow_cam.get_mode_label()
 			btn_cam.text = ("%s [C]" % c_lbl) if _is_desktop_mode() else c_lbl
+		_refresh_u2_headlight_ui()
 
 
 func bind_player_character(target_char: CharacterBody3D) -> void:
@@ -1798,6 +1965,7 @@ func _ready() -> void:
 	_ensure_settings_tabs()
 	_apply_spacious_ui_theme()
 	_build_u1_modern_top_hud()
+	_build_u2_modern_bottom_hud()
 	_select_settings_tab(0)
 	_build_floating_joystick()
 	_build_on_foot_controls()
@@ -2573,14 +2741,14 @@ func _sync_accel_settings_buttons() -> void:
 
 
 func _refresh_gas_pedal_ui() -> void:
-	if lbl_gas == null:
-		return
-	if auto_accel_enabled:
-		lbl_gas.text = _tr("hud_pedal_gas_auto")
-		lbl_gas.add_theme_font_size_override("font_size", 21)
-	else:
-		lbl_gas.text = Loc.t("hud_pedal_gas")
-		lbl_gas.add_theme_font_size_override("font_size", 26)
+	if lbl_gas != null:
+		if auto_accel_enabled:
+			lbl_gas.text = _tr("hud_pedal_gas_auto")
+			lbl_gas.add_theme_font_size_override("font_size", 21)
+		else:
+			lbl_gas.text = Loc.t("hud_pedal_gas")
+			lbl_gas.add_theme_font_size_override("font_size", 26)
+	_refresh_u2_auto_pill_ui()
 
 
 func _on_cycle_steer_mode() -> void:
@@ -2611,6 +2779,7 @@ func _apply_steer_mode_ui() -> void:
 			btn_ctrl.text = Loc.t("hud_ctrl_gyro")
 	_sync_ctrl_settings_buttons()
 	_refresh_u1_dropdown_texts()
+	_layout_u2_safe_areas(_safe_left_vp, _safe_right_vp)
 
 
 func _on_cycle_camera() -> void:
@@ -2947,6 +3116,12 @@ func _hit_test_pad(pos: Vector2) -> String:
 		return ""
 	if _btn_exit_car != null and _btn_exit_car.visible and _btn_exit_car.get_global_rect().has_point(pos):
 		return ""
+	if _u2_btn_auto != null and _u2_btn_auto.visible and _u2_btn_auto.get_global_rect().has_point(pos):
+		return ""
+	if _u2_btn_headlight != null and _u2_btn_headlight.visible and _u2_btn_headlight.get_global_rect().has_point(pos):
+		return ""
+	if _u2_btn_wrench != null and _u2_btn_wrench.visible and _u2_btn_wrench.get_global_rect().has_point(pos):
+		return ""
 	if pad_gas.get_global_rect().has_point(pos):
 		return "gas"
 	if pad_brake.get_global_rect().has_point(pos):
@@ -3197,6 +3372,8 @@ func _process(delta: float) -> void:
 	elif steer_mode == SteerMode.WHEEL:
 		steer = _wheel_steer_val
 		wheel_visual.rotation = -_wheel_steer_val * 1.45
+		if _u2_wheel_icon != null:
+			_u2_wheel_icon.rotation = -_wheel_steer_val * 1.45
 	elif steer_mode == SteerMode.JOYSTICK:
 		steer = _joy_steer_val
 		_update_joystick_visual(delta)
@@ -3275,6 +3452,7 @@ func _process(delta: float) -> void:
 		lbl_status.text = Loc.t("hud_status_style") % [state_tag, total_km_f, _total_style_points]
 
 	_update_u1_live_hud(delta, rpm_pct, eng_dead, nos_locked_dmg, state_tag)
+	_update_u2_live_hud(delta)
 	lbl_meta.text = "v%s  |  %d FPS" % [GameConfig.app_version, Engine.get_frames_per_second()]
 
 
@@ -4196,6 +4374,7 @@ func _apply_display_safe_area_margins() -> void:
 		_on_foot_box.offset_right = -right_in
 		_on_foot_box.offset_left = -(right_in + 320.0)
 	_layout_u1_safe_areas(safe_l, safe_r)
+	_layout_u2_safe_areas(safe_l, safe_r)
 
 
 func _build_floating_joystick() -> void:
@@ -4366,6 +4545,10 @@ func _is_point_in_joystick_zone(pos: Vector2) -> bool:
 		if _btn_spont_challenge.get_global_rect().has_point(pos):
 			return false
 	if _story_ui != null and bool(_story_ui.call("is_point_on_interact_button", pos)):
+		return false
+	if _u2_btn_headlight != null and _u2_btn_headlight.visible and _u2_btn_headlight.get_global_rect().has_point(pos):
+		return false
+	if _u2_btn_wrench != null and _u2_btn_wrench.visible and _u2_btn_wrench.get_global_rect().has_point(pos):
 		return false
 	return _joy_zone.get_global_rect().has_point(pos)
 
@@ -4554,9 +4737,9 @@ func _build_on_foot_controls() -> void:
 	_btn_exit_car.anchor_right = 1.0
 	_btn_exit_car.anchor_bottom = 1.0
 	_btn_exit_car.offset_left = -150.0
-	_btn_exit_car.offset_top = -418.0
+	_btn_exit_car.offset_top = -346.0
 	_btn_exit_car.offset_right = -24.0
-	_btn_exit_car.offset_bottom = -366.0
+	_btn_exit_car.offset_bottom = -296.0
 	_btn_exit_car.add_theme_font_size_override("font_size", 18)
 	_btn_exit_car.add_theme_color_override("font_color", Color(0.95, 0.99, 1.0))
 	var exit_sb: StyleBoxFlat = _make_flat_style(
@@ -4748,6 +4931,10 @@ func _refresh_on_foot_ui_visibility() -> void:
 		_u1_btn_cam.visible = not is_on_foot
 	if _u1_status_pill != null and is_on_foot:
 		_u1_status_pill.visible = false
+	if _u2_left_utils != null:
+		_u2_left_utils.visible = (not is_desk) and (not is_on_foot)
+	if _u2_btn_auto != null:
+		_u2_btn_auto.visible = (not is_desk) and (not is_on_foot)
 	if _desk_nos_panel != null:
 		_desk_nos_panel.visible = is_desk and (not is_on_foot)
 	if _on_foot_box != null:
@@ -5799,3 +5986,344 @@ func _update_u1_live_hud(delta: float, rpm_pct: float, eng_dead: bool, nos_locke
 			else:
 				_u1_status_lbl.text = "HP %d%%" % hp_i
 				_u1_status_lbl.add_theme_color_override("font_color", Color(0.96, 0.86, 0.36))
+
+
+# ==============================================================================
+# FASA U2 — MODERN BOTTOM HUD (HEADLIGHT, WRENCH, WIREFRAME HP, AUTO PILL, PEDALS)
+# ==============================================================================
+func _make_u2_glass_style(bg_col: Color, border_col: Color, rad_tl: int, rad_tr: int, rad_br: int, rad_bl: int, border_w: int = 2) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_width_left = border_w
+	sb.border_width_top = border_w
+	sb.border_width_right = border_w
+	sb.border_width_bottom = border_w
+	sb.border_color = border_col
+	sb.corner_radius_top_left = rad_tl
+	sb.corner_radius_top_right = rad_tr
+	sb.corner_radius_bottom_right = rad_br
+	sb.corner_radius_bottom_left = rad_bl
+	return sb
+
+
+func _build_u2_modern_bottom_hud() -> void:
+	var is_desk: bool = _is_desktop_mode()
+
+	# 1. Bottom-Left Utility Cluster (Headlight Circle + Wrench Circle + Car Wireframe HP)
+	_u2_left_utils = Control.new()
+	_u2_left_utils.name = "U2LeftUtils"
+	_u2_left_utils.visible = not is_desk
+	_u2_left_utils.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u2_left_utils.anchor_left = 0.0
+	_u2_left_utils.anchor_top = 1.0
+	_u2_left_utils.anchor_right = 0.0
+	_u2_left_utils.anchor_bottom = 1.0
+	_u2_left_utils.offset_left = 24.0
+	_u2_left_utils.offset_top = -258.0
+	_u2_left_utils.offset_right = 240.0
+	_u2_left_utils.offset_bottom = -142.0
+	add_child(_u2_left_utils)
+
+	_u2_btn_headlight = _make_u1_circle_button("U2BtnHeadlight", "headlight")
+	_u2_btn_headlight.position = Vector2(0.0, 0.0)
+	_u2_btn_headlight.size = Vector2(52.0, 52.0)
+	_u2_btn_headlight.custom_minimum_size = Vector2(52.0, 52.0)
+	_u2_headlight_icon = _u2_btn_headlight.get_node_or_null("Icon") as U1VectorIcon
+	_u2_btn_headlight.pressed.connect(_on_u2_headlight_pressed)
+	_u2_left_utils.add_child(_u2_btn_headlight)
+
+	_u2_btn_wrench = _make_u1_circle_button("U2BtnWrench", "wrench")
+	_u2_btn_wrench.position = Vector2(0.0, 60.0)
+	_u2_btn_wrench.size = Vector2(52.0, 52.0)
+	_u2_btn_wrench.custom_minimum_size = Vector2(52.0, 52.0)
+	var wr_sb: StyleBoxFlat = _make_flat_style(Color(0.18, 0.14, 0.09, 0.84), Color(0.98, 0.80, 0.36, 0.84), 26, 2)
+	var wr_press: StyleBoxFlat = _make_flat_style(Color(0.32, 0.24, 0.12, 0.94), Color(1.0, 0.90, 0.56, 0.96), 26, 2)
+	_u2_btn_wrench.add_theme_stylebox_override("normal", wr_sb)
+	_u2_btn_wrench.add_theme_stylebox_override("hover", wr_sb)
+	_u2_btn_wrench.add_theme_stylebox_override("pressed", wr_press)
+	var wr_ic: U1VectorIcon = _u2_btn_wrench.get_node_or_null("Icon") as U1VectorIcon
+	if wr_ic != null:
+		wr_ic.icon_color = Color(0.98, 0.84, 0.42, 0.98)
+	_u2_btn_wrench.pressed.connect(_on_reset_car)
+	_u2_left_utils.add_child(_u2_btn_wrench)
+
+	_u2_car_wireframe = U2CarWireframe.new()
+	_u2_car_wireframe.name = "U2CarWireframe"
+	_u2_car_wireframe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u2_car_wireframe.position = Vector2(62.0, 58.0)
+	_u2_car_wireframe.size = Vector2(120.0, 56.0)
+	_u2_left_utils.add_child(_u2_car_wireframe)
+
+	# 2. Restyle LeftSteerButtons into Sleek Dark Translucent Pill Controls + Center Wheel Emblem
+	if left_btn_box != null:
+		left_btn_box.offset_top = -132.0
+		left_btn_box.offset_bottom = -22.0
+	if pad_left != null:
+		pad_left.offset_left = 0.0
+		pad_left.offset_top = 4.0
+		pad_left.offset_right = 118.0
+		pad_left.offset_bottom = 104.0
+		pad_left.add_theme_stylebox_override("panel", _make_u2_glass_style(
+			Color(0.08, 0.12, 0.18, 0.68),
+			Color(0.82, 0.88, 0.96, 0.42),
+			50, 18, 18, 50, 2
+		))
+		var old_ll: Label = pad_left.get_node_or_null("Lbl") as Label
+		if old_ll != null:
+			old_ll.visible = false
+		var al := U1VectorIcon.new()
+		al.name = "U2ArrowLeft"
+		al.icon_kind = "arrow_left"
+		al.icon_color = Color(0.92, 0.96, 1.0, 0.88)
+		al.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		al.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pad_left.add_child(al)
+
+	if left_btn_box != null:
+		_u2_steer_center_badge = Panel.new()
+		_u2_steer_center_badge.name = "U2SteerCenterBadge"
+		_u2_steer_center_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_u2_steer_center_badge.position = Vector2(124.0, 22.0)
+		_u2_steer_center_badge.size = Vector2(64.0, 64.0)
+		_u2_steer_center_badge.add_theme_stylebox_override("panel", _make_flat_style(
+			Color(0.08, 0.12, 0.18, 0.72),
+			Color(0.32, 0.86, 0.94, 0.50),
+			32, 2
+		))
+		left_btn_box.add_child(_u2_steer_center_badge)
+		var cb_ic := U1VectorIcon.new()
+		cb_ic.icon_kind = "wheel_badge"
+		cb_ic.icon_color = Color(0.86, 0.92, 0.98, 0.78)
+		cb_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cb_ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_u2_steer_center_badge.add_child(cb_ic)
+
+	if pad_right != null:
+		pad_right.offset_left = 194.0
+		pad_right.offset_top = 4.0
+		pad_right.offset_right = 312.0
+		pad_right.offset_bottom = 104.0
+		pad_right.add_theme_stylebox_override("panel", _make_u2_glass_style(
+			Color(0.08, 0.12, 0.18, 0.68),
+			Color(0.82, 0.88, 0.96, 0.42),
+			18, 50, 50, 18, 2
+		))
+		var old_rl: Label = pad_right.get_node_or_null("Lbl") as Label
+		if old_rl != null:
+			old_rl.visible = false
+		var ar := U1VectorIcon.new()
+		ar.name = "U2ArrowRight"
+		ar.icon_kind = "arrow_right"
+		ar.icon_color = Color(0.92, 0.96, 1.0, 0.88)
+		ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pad_right.add_child(ar)
+
+	# 3. Restyle VirtualWheelPad into Sleek Translucent Circular Wheel
+	if wheel_pad != null:
+		wheel_pad.add_theme_stylebox_override("panel", _make_flat_style(
+			Color(0.08, 0.12, 0.18, 0.70),
+			Color(0.76, 0.86, 0.96, 0.48),
+			100, 2
+		))
+		if wheel_visual != null:
+			wheel_visual.visible = false
+		_u2_wheel_icon = U1VectorIcon.new()
+		_u2_wheel_icon.name = "U2WheelVector"
+		_u2_wheel_icon.icon_kind = "wheel_badge"
+		_u2_wheel_icon.icon_color = Color(0.90, 0.95, 1.0, 0.86)
+		_u2_wheel_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_u2_wheel_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_u2_wheel_icon.pivot_offset = Vector2(100.0, 100.0)
+		wheel_pad.add_child(_u2_wheel_icon)
+
+	# 4. Bottom-Right Teal "Auto on" Pill Button (right above RightPedals)
+	_u2_btn_auto = Button.new()
+	_u2_btn_auto.name = "U2BtnAutoPill"
+	_u2_btn_auto.visible = not is_desk
+	_u2_btn_auto.focus_mode = Control.FOCUS_NONE
+	_u2_btn_auto.anchor_left = 1.0
+	_u2_btn_auto.anchor_top = 1.0
+	_u2_btn_auto.anchor_right = 1.0
+	_u2_btn_auto.anchor_bottom = 1.0
+	_u2_btn_auto.offset_left = -148.0
+	_u2_btn_auto.offset_top = -282.0
+	_u2_btn_auto.offset_right = -24.0
+	_u2_btn_auto.offset_bottom = -236.0
+	_u2_btn_auto.add_theme_font_size_override("font_size", 17)
+	_u2_btn_auto.add_theme_color_override("font_color", Color(0.96, 0.99, 1.0))
+	_u2_btn_auto.pressed.connect(_on_u2_auto_pill_pressed)
+	add_child(_u2_btn_auto)
+
+	# 5. Restyle RightPedals into Modern Dark Translucent Pedals with Vector Icons
+	var pedal_glass: StyleBoxFlat = _make_flat_style(Color(0.08, 0.12, 0.18, 0.72), Color(0.84, 0.90, 0.96, 0.42), 18, 2)
+	var hb_glass: StyleBoxFlat = _make_flat_style(Color(0.14, 0.12, 0.09, 0.74), Color(0.96, 0.78, 0.42, 0.62), 16, 2)
+	var nos_glass: StyleBoxFlat = _make_flat_style(Color(0.06, 0.18, 0.28, 0.80), Color(0.28, 0.86, 1.0, 0.76), 18, 2)
+
+	if pad_gas != null:
+		pad_gas.offset_left = 178.0
+		pad_gas.offset_top = 10.0
+		pad_gas.offset_right = 294.0
+		pad_gas.offset_bottom = 198.0
+		pad_gas.add_theme_stylebox_override("panel", pedal_glass)
+		if lbl_gas != null:
+			lbl_gas.visible = false
+		_u2_gas_icon = U1VectorIcon.new()
+		_u2_gas_icon.name = "U2GasIcon"
+		_u2_gas_icon.icon_kind = "pedal_gas"
+		_u2_gas_icon.icon_color = Color(0.90, 0.94, 0.98, 0.84)
+		_u2_gas_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_u2_gas_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pad_gas.add_child(_u2_gas_icon)
+
+	if pad_brake != null:
+		pad_brake.offset_left = 44.0
+		pad_brake.offset_top = 106.0
+		pad_brake.offset_right = 162.0
+		pad_brake.offset_bottom = 198.0
+		pad_brake.add_theme_stylebox_override("panel", pedal_glass)
+		if lbl_brake != null:
+			lbl_brake.visible = false
+		_u2_brake_icon = U1VectorIcon.new()
+		_u2_brake_icon.name = "U2BrakeIcon"
+		_u2_brake_icon.icon_kind = "pedal_brake"
+		_u2_brake_icon.icon_color = Color(0.92, 0.95, 0.98, 0.84)
+		_u2_brake_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_u2_brake_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pad_brake.add_child(_u2_brake_icon)
+
+	if pad_handbrake != null:
+		pad_handbrake.offset_left = 44.0
+		pad_handbrake.offset_top = 10.0
+		pad_handbrake.offset_right = 162.0
+		pad_handbrake.offset_bottom = 92.0
+		pad_handbrake.add_theme_stylebox_override("panel", hb_glass)
+		var old_hbl: Label = pad_handbrake.get_node_or_null("Lbl") as Label
+		if old_hbl != null:
+			old_hbl.visible = false
+		_u2_hb_icon = U1VectorIcon.new()
+		_u2_hb_icon.name = "U2HbIcon"
+		_u2_hb_icon.icon_kind = "pedal_hb"
+		_u2_hb_icon.icon_color = Color(0.98, 0.82, 0.46, 0.88)
+		_u2_hb_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_u2_hb_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pad_handbrake.add_child(_u2_hb_icon)
+
+	if pad_nos != null:
+		pad_nos.offset_left = -74.0
+		pad_nos.offset_top = 106.0
+		pad_nos.offset_right = 30.0
+		pad_nos.offset_bottom = 198.0
+		pad_nos.add_theme_stylebox_override("panel", nos_glass)
+		if lbl_nos != null:
+			lbl_nos.add_theme_font_size_override("font_size", 16)
+			lbl_nos.add_theme_color_override("font_color", Color(0.76, 0.96, 1.0))
+
+	# 6. Restyle ManualShiftBox buttons in matching dark translucent circles
+	var shift_sb: StyleBoxFlat = _make_flat_style(Color(0.08, 0.12, 0.18, 0.78), Color(0.42, 0.82, 0.96, 0.65), 28, 2)
+	for sb_btn: Button in [btn_shift_up, btn_shift_down]:
+		if sb_btn != null:
+			sb_btn.custom_minimum_size = Vector2(56, 56)
+			sb_btn.add_theme_stylebox_override("normal", shift_sb)
+			sb_btn.add_theme_stylebox_override("hover", shift_sb)
+			sb_btn.add_theme_stylebox_override("pressed", shift_sb)
+
+	# Keep modal overlays above U2 widgets
+	if settings_overlay != null:
+		var ov_idx: int = settings_overlay.get_index()
+		for u2_n: Node in [_u2_left_utils, _u2_btn_auto]:
+			if u2_n != null:
+				move_child(u2_n, ov_idx)
+				ov_idx = settings_overlay.get_index()
+
+	_refresh_u2_auto_pill_ui()
+	_refresh_u2_headlight_ui()
+
+
+func _on_u2_headlight_pressed() -> void:
+	if car_visuals == null or not car_visuals.has_method("toggle_headlights"):
+		return
+	var is_on: bool = bool(car_visuals.call("toggle_headlights"))
+	_refresh_u2_headlight_ui()
+	var is_ms: bool = (GameData.get_language() == "ms")
+	if is_on:
+		_show_toast("Lampu Depan: HIDUP" if is_ms else "Headlights: ON")
+	else:
+		_show_toast("Lampu Depan: PADAM" if is_ms else "Headlights: OFF")
+
+
+func _refresh_u2_headlight_ui() -> void:
+	if _u2_btn_headlight == null:
+		return
+	var is_on: bool = (car_visuals != null and car_visuals.has_method("is_headlights_on") and bool(car_visuals.call("is_headlights_on")))
+	if is_on:
+		var on_sb: StyleBoxFlat = _make_flat_style(Color(0.10, 0.30, 0.38, 0.88), Color(0.44, 0.94, 1.0, 0.92), 26, 2)
+		_u2_btn_headlight.add_theme_stylebox_override("normal", on_sb)
+		_u2_btn_headlight.add_theme_stylebox_override("hover", on_sb)
+		_u2_btn_headlight.add_theme_stylebox_override("pressed", on_sb)
+		if _u2_headlight_icon != null:
+			_u2_headlight_icon.icon_color = Color(1.0, 0.98, 0.80, 1.0)
+			_u2_headlight_icon.queue_redraw()
+	else:
+		var off_sb: StyleBoxFlat = _make_flat_style(Color(0.08, 0.12, 0.18, 0.78), Color(0.68, 0.76, 0.86, 0.40), 26, 1)
+		_u2_btn_headlight.add_theme_stylebox_override("normal", off_sb)
+		_u2_btn_headlight.add_theme_stylebox_override("hover", off_sb)
+		_u2_btn_headlight.add_theme_stylebox_override("pressed", off_sb)
+		if _u2_headlight_icon != null:
+			_u2_headlight_icon.icon_color = Color(0.86, 0.90, 0.96, 0.82)
+			_u2_headlight_icon.queue_redraw()
+
+
+func _on_u2_auto_pill_pressed() -> void:
+	_set_auto_accel(not auto_accel_enabled)
+
+
+func _refresh_u2_auto_pill_ui() -> void:
+	if _u2_btn_auto == null:
+		return
+	if auto_accel_enabled:
+		_u2_btn_auto.text = "Auto on"
+		var on_sb: StyleBoxFlat = _make_flat_style(Color(0.06, 0.46, 0.50, 0.92), Color(0.38, 0.90, 0.94, 0.88), 23, 2)
+		_u2_btn_auto.add_theme_stylebox_override("normal", on_sb)
+		_u2_btn_auto.add_theme_stylebox_override("hover", on_sb)
+		_u2_btn_auto.add_theme_stylebox_override("pressed", on_sb)
+		_u2_btn_auto.add_theme_color_override("font_color", Color(0.96, 1.0, 1.0))
+	else:
+		_u2_btn_auto.text = "Auto off"
+		var off_sb: StyleBoxFlat = _make_flat_style(Color(0.08, 0.12, 0.18, 0.80), Color(0.58, 0.68, 0.78, 0.42), 23, 1)
+		_u2_btn_auto.add_theme_stylebox_override("normal", off_sb)
+		_u2_btn_auto.add_theme_stylebox_override("hover", off_sb)
+		_u2_btn_auto.add_theme_stylebox_override("pressed", off_sb)
+		_u2_btn_auto.add_theme_color_override("font_color", Color(0.76, 0.84, 0.92))
+
+
+func _layout_u2_safe_areas(safe_l: float, safe_r: float) -> void:
+	var ctrl_left: float = maxf(24.0, safe_l + 16.0)
+	var right_in: float = maxf(24.0, safe_r + 14.0)
+	if _u2_left_utils != null:
+		_u2_left_utils.offset_left = ctrl_left
+		_u2_left_utils.offset_right = ctrl_left + 216.0
+		if steer_mode == SteerMode.WHEEL:
+			_u2_left_utils.offset_top = -352.0
+			_u2_left_utils.offset_bottom = -236.0
+		else:
+			_u2_left_utils.offset_top = -258.0
+			_u2_left_utils.offset_bottom = -142.0
+	if _u2_btn_auto != null:
+		_u2_btn_auto.offset_right = -right_in
+		_u2_btn_auto.offset_left = -(right_in + 124.0)
+		_u2_btn_auto.offset_top = -282.0
+		_u2_btn_auto.offset_bottom = -236.0
+	if manual_box != null:
+		manual_box.offset_right = -(right_in + 382.0)
+		manual_box.offset_left = -(right_in + 440.0)
+		manual_box.offset_top = -196.0
+		manual_box.offset_bottom = -64.0
+
+
+func _update_u2_live_hud(delta: float) -> void:
+	if car == null:
+		return
+	var lights_on: bool = (car_visuals != null and car_visuals.has_method("is_headlights_on") and bool(car_visuals.call("is_headlights_on")))
+	if _u2_car_wireframe != null:
+		_u2_car_wireframe.set_state(car.vehicle_health, lights_on, car.is_braking_visual, delta)

@@ -28,6 +28,7 @@ var tail_light_root: Node3D
 var brake_light_mat: StandardMaterial3D
 var reverse_light_mat: StandardMaterial3D
 var head_spot: SpotLight3D
+var manual_headlights_override: int = -1 # -1 = auto by weather, 0 = forced off, 1 = forced on
 var blob_shadow: MeshInstance3D
 var blob_shadow_mat: StandardMaterial3D
 var smoke_emitters: Array[CPUParticles3D] = []
@@ -71,10 +72,16 @@ func _apply_graphics_settings(cfg: Dictionary) -> void:
 		for p: CPUParticles3D in smoke_emitters:
 			p.emitting = false
 
-	# Auto-activate headlights in night/midnight/fog/rain regardless of graphics tier
+	# Auto-activate headlights in night/midnight/fog/rain, or respect Fasa U2 manual toggle
 	if head_spot != null:
 		var need_lights: bool = GameConfig.should_headlights_be_on(w_mode)
-		head_spot.visible = need_lights or (quality >= 2 and w_mode == GameConfig.WeatherMode.PETANG)
+		var auto_on: bool = need_lights or (quality >= 2 and w_mode == GameConfig.WeatherMode.PETANG)
+		if manual_headlights_override == 1:
+			head_spot.visible = true
+		elif manual_headlights_override == 0:
+			head_spot.visible = false
+		else:
+			head_spot.visible = auto_on
 		if w_mode == GameConfig.WeatherMode.TENGAH_MALAM:
 			head_spot.light_energy = 4.6
 			head_spot.spot_range = 68.0
@@ -87,6 +94,10 @@ func _apply_graphics_settings(cfg: Dictionary) -> void:
 			head_spot.light_energy = 2.6
 			head_spot.spot_range = 46.0
 			head_spot.spot_angle = 38.0
+		elif manual_headlights_override == 1:
+			head_spot.light_energy = 2.8
+			head_spot.spot_range = 46.0
+			head_spot.spot_angle = 38.0
 		else:
 			head_spot.light_energy = 1.8
 			head_spot.spot_range = 34.0
@@ -97,6 +108,17 @@ func _apply_graphics_settings(cfg: Dictionary) -> void:
 		blob_shadow.visible = _shadow_enabled_by_gfx
 	if blob_shadow_mat != null:
 		blob_shadow_mat.albedo_color.a = 0.92 if quality < 2 else 0.55
+
+
+func is_headlights_on() -> bool:
+	return head_spot != null and head_spot.visible
+
+
+func toggle_headlights() -> bool:
+	var next_on: bool = not is_headlights_on()
+	manual_headlights_override = 1 if next_on else 0
+	_apply_graphics_settings(GameConfig.settings)
+	return next_on
 
 
 func get_vehicle_display_label() -> String:

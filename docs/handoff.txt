@@ -38,35 +38,39 @@ Nota untuk AI:
 
 3. STATUS PATCH TERKINI
 --------------------------------------------------------------------------------
-[SIAP & DIJANA — BELUM UJI TELEFON] Fasa U1 — Rombakan UI Moden Bahagian Atas:
-  - scripts/world/WorldMapData.gd:
-    * Tambah get_zone_code(pos) (H1..H8, M1..M8, N1..N8, S1..S8, B1..B8, P1..P8, BR)
-      untuk lencana kod zon kuning pada bar GPS baharu.
-  - scripts/ui/Minimap2D.gd:
-    * Mod bulat penuh dengan palet gelap moden, laluan GPS biru-sian, lencana
-      kompas "N" bulat, paparan jam halus di bawah, dan bingkai bulat anti-alias.
+[SIAP & DIJANA — BELUM UJI TELEFON] Fasa U2 — Rombakan UI Moden Bahagian Bawah:
+  - CarVisuals.gd:
+    * Tambah suis manual lampu depan (manual_headlights_override, is_headlights_on(),
+      toggle_headlights()) supaya pemain boleh hidup/matikan lampu depan bila-bila
+      masa termasuk waktu siang sambil kekalkan mod auto ikut cuaca secara lalai.
   - scripts/ui/HUDController.gd:
-    * Minimap Bulat (164x164, ketik untuk buka Peta Dunia) + Pil Duit RM bergaya
-      moden (format koma, contoh RM 2,500) di bawah minimap; sorok FPS/versi dari
-      skrin memandu (info versi dalam Tetapan kekal untuk 7-tekanan Dev Mode).
-    * Bar Atas Kanan: 4 butang ikon bulat prosedural (Pause/Tetapan, Kamera,
-      Loceng/Misi bertitik merah bila tiada misi aktif, dan Menu '...') + Pil
-      Speedometer moden (laju besar, gear D1..D6/M1..M6 warna sian, km/h, bar RPM
-      nipis di bahagian bawah; ClusterPanel lama disembunyikan).
-    * Menu Dropdown '...': simpan MAP, GARAGE, AT/MT, CTRL, dan RESET dengan kemas.
-    * Bar Zon & GPS di bawah bar atas: lencana kod zon kuning, nama zon, dan jarak
-      automatik (m / km) apabila misi atau waypoint GPS aktif, serta pil status
-      kerosakan/HP kompak bila HP < 99.5%.
-    * Susun semula WantedPanel, RaceBadgePanel, MissionPanel & CenterToast ke ruang
-      tengah atas supaya sifar tindihan di Android & Windows Desktop.
+    * Kluster Utiliti Bawah Kiri:
+      - Butang bulat Lampu Depan (ikon vektor, menyala sian bila HIDUP).
+      - Butang bulat Sepana berbingkai emas (sambung terus ke fungsi Reset/Baiki).
+      - Ikon Rangka Kereta (U2CarWireframe) prosedural dari atas dengan warna
+        automatik 4 peringkat kerosakan (Sian >59%, Kuning 26-59%, Oren berdenyut
+        1-25% Mod Limp, Merah 0% Enjin Mati) + nyalaan lampu depan & brek.
+    * Stereng Bawah Kiri Lut Sinar:
+      - PadLeft & PadRight digayakan menjadi pil gelap lut sinar dengan ikon
+        anak panah vektor & lencana stereng di tengah; VirtualWheelPad digayakan
+        menjadi roda bulat lut sinar dengan ikon stereng vektor berpusing.
+    * Kawalan Bawah Kanan Moden:
+      - Butang pil warna teal "Auto on / Auto off" di atas pedal kanan (sambung
+        terus ke suis auto_accel_enabled).
+      - Pedal Gas, Brek, Brek Tangan & NOS digayakan dengan tona kaca gelap lut
+        sinar + ikon vektor pedal (tanpa ubah sistem hit-test sedia ada).
+      - Susun semula kedudukan BtnExitCar & ManualShiftBox supaya sifar tindihan.
+
+[SIAP & LULUS] Fasa U1 — Rombakan UI Moden Bahagian Atas:
+  - WorldMapData.gd (get_zone_code), Minimap2D.gd (bulat moden + kompas N + jam),
+    HUDController.gd (Minimap bulat, Pil RM, 4 ikon bulat + dropdown '...',
+    Pil Speedometer kanan atas, Bar Zon & GPS berjarak automatik).
 
 [SIAP & LULUS] Hotfix D2-1 — Baiki Teleport Tunda Percuma Ke Safehouse (RigidBody3D Sync):
-  - CarPhysics.gd (_apply_body_teleport + _integrate_forces + PhysicsServer3D) &
-    HUDController.gd (_on_totalled_free_tow_pressed). Lulus ujian telefon.
+  - CarPhysics.gd & HUDController.gd. Lulus ujian telefon.
 
 [SIAP & LULUS] Fasa D2 — Panel Kecemasan Kereta Rosak Teruk (0% HP) & Tunda Anti-Softlock:
-  - Modal TotalledOverlay (Baiki Di Tempat 100% & Tunda Percuma RM 0 ke Safehouse)
-    + status NOS KUNCI / ENJIN MATI pada HUD. Lulus ujian telefon.
+  - TotalledOverlay + status NOS KUNCI / ENJIN MATI pada HUD. Lulus ujian telefon.
 
 [SIAP & LULUS] Fasa D1 — Tala Kerosakan Kemalangan 4 Peringkat, Enjin Mati 0% HP & Ketahanan Berat:
   - CarPhysics.gd, CarVisuals.gd & CarAudio.gd. Lulus ujian telefon.
@@ -74,11 +78,8 @@ Nota untuk AI:
 4. FOKUS SEMASA & LANGKAH SETERUSNYA
 --------------------------------------------------------------------------------
 -> SEMUA 12 BAB & ENDGAME SIAP 100% (lihat docs/story.txt).
--> FASA D1, D2 & HOTFIX D2-1 LULUS UJIAN TELEFON.
--> FASA U1 SIAP DIJANA — uji di telefon dahulu sebelum sambung ke:
-   * Fasa U2: Rombakan UI Moden Bahagian Bawah (suis lampu depan dalam CarVisuals.gd,
-     butang bulat Lampu & Sepana, ikon rangka kereta 4-warna HP, butang pil teal
-     'Auto on', serta stereng & pedal lut sinar moden).
--> Selepas Fasa U2 lulus: kunci Full APK v2.0.0 Rasmi (versionCode 200) — rujuk
-   docs/release_v2.txt.
+-> FASA D1, D2, HOTFIX D2-1 & FASA U1 LULUS.
+-> FASA U2 SIAP DIJANA — tunggu pengesahan ujian penuh UI baharu (U1 + U2) di telefon.
+-> Sasaran seterusnya: kunci Full APK v2.0.0 Rasmi (versionCode 200) — rujuk
+   docs/release_v2.txt untuk senarai semak penuh.
 ================================================================================
