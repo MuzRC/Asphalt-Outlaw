@@ -45,36 +45,43 @@ Nota untuk AI:
 
 3. STATUS PATCH TERKINI
 --------------------------------------------------------------------------------
-[SIAP & DIJANA — BELUM UJI TELEFON] Hotfix U2-1 — Baiki Tindihan Joystick & Pedal Gas:
-  - scripts/ui/HUDController.gd:
-    * _layout_u2_safe_areas(): Naikkan kluster _u2_left_utils (Lampu, Sepana &
-      Rangka Kereta) ke -346..-230 apabila steer_mode == SteerMode.JOYSTICK
-      supaya duduk kemas di atas bulatan Joystick tanpa bertindih.
-    * U1VectorIcon ("pedal_gas"): Buang bingkai segi empat dalaman yang nampak
-      berlapis dan lukis garisan grip pedal bersih terus dalam panel kaca lut sinar.
+[SIAP & DIJANA — BELUM UJI TELEFON] Fasa R1 — Jalan Basah Lopak Pantulan & Embun Pagi:
+  - scripts/world/OpenWorldBuilder.gd:
+    * Tukar mat_asphalt & mat_touge kepada ShaderMaterial prosedural ringan
+      (gl_compatibility Android-safe, koordinat dunia XZ supaya lopak bersambung
+      licin di simpang tanpa garisan putus).
+    * Pantulan langit Fresnel automatik dalam lopak air (mengikut warna langit &
+      cahaya semasa) + riak titisan hujan halus pada grafik MEDIUM/HIGH.
+    * 4 tahap kebasahan automatik ikut cuaca:
+      - HUJAN_LEBAT (1.0): asfalt gelap basah, lopak luas berkilat + riak hujan.
+      - HUJAN_RENYAI (0.62): asfalt lembap, lopak sederhana + riak ringan.
+      - PAGI (0.28) & KABUS_TEBAL (0.35): kesan embun pagi / lembap lembut tanpa
+        lopak besar atau riak hujan.
+      - TENGAH_HARI, PETANG, MALAM, TENGAH_MALAM (0.0): asfalt kering biasa.
+    * Luaskan jenis parameter pembina jalan/kotak kepada `Material` supaya 100%
+      serasi dengan ZonePackCore, ZonePackNorth & ZonePackSouth.
 
-[SIAP & DIJANA] Naik Taraf CI/CD — Workflow Auto-Pilih Hibrid & Pengukuhan Keselamatan:
-  - .github/workflows/build-apk.yml: Pencetus push auto-hibrid (pck/full/win),
-    GEMINI_API_KEY via header x-goog-api-key, apksigner guna env: pass, dan
-    keystore di /tmp/release.keystore dengan trap EXIT cleanup.
+[SIAP & LULUS] Hotfix U2-1 & Fasa U2 — Rombakan UI Moden Bahagian Bawah:
+  - CarVisuals.gd & HUDController.gd (suis lampu, sepana, wireframe HP, teal
+    Auto pill, pedal lut sinar bersih & clearance Joystick). Lulus ujian telefon.
 
-[SIAP & DIJANA] Fasa U2 — Rombakan UI Moden Bahagian Bawah:
-  - CarVisuals.gd (suis manual lampu depan) & HUDController.gd (butang bulat
-    Lampu & Sepana, ikon rangka kereta 4-warna HP, butang pil teal "Auto on",
-    serta stereng & pedal lut sinar moden).
+[SIAP & LULUS] Naik Taraf CI/CD — Workflow Auto-Pilih Hibrid & Keselamatan:
+  - .github/workflows/build-apk.yml. Lulus.
 
 [SIAP & LULUS] Fasa U1 — Rombakan UI Moden Bahagian Atas:
-  - WorldMapData.gd, Minimap2D.gd & HUDController.gd (Minimap bulat, Pil RM,
-    4 ikon bulat + dropdown '...', Pil Speedometer kanan atas, Bar Zon & GPS).
+  - WorldMapData.gd, Minimap2D.gd & HUDController.gd. Lulus ujian telefon.
 
-[SIAP & LULUS] Hotfix D2-1, Fasa D2 & Fasa D1 — Sistem Kerosakan 4 Peringkat & Tunda:
-  - Lulus ujian telefon.
+[SIAP & LULUS] Audit Konfigurasi v2.0.0:
+  - project.godot, export_presets.cfg, version.json, GameConfig.gd & GameData.gd
+    sudah diaudit dan lulus (SAVE_SCHEMA_VERSION = 2 kekal, auto-bersih patch.pck
+    sedia).
 
 4. FOKUS SEMASA & LANGKAH SETERUSNYA
 --------------------------------------------------------------------------------
 -> SEMUA 12 BAB & ENDGAME SIAP 100% (lihat docs/story.txt).
--> UJI HOTFIX U2-1 DI TELEFON (sekaligus menguji workflow auto-pilih .pck).
--> Sasaran seterusnya: kunci Full APK v2.0.0 Rasmi (versionCode 200) — rujuk
-   docs/release_v2.txt untuk senarai semak penuh (guna tanda `[full]` dalam commit
-   atau pilih `full_apk` secara manual).
+-> FASA R1 SIAP DIJANA — uji rupa jalan basah (Hujan Lebat, Hujan Renyai & Pagi)
+   dan FPS di telefon dahulu.
+-> Sebaik Fasa R1 lulus ujian telefon: terus kunci Full APK Rasmi baharu dengan
+   tanda `[full]` dalam commit atau mod manual `full_apk` (akan jana APK v2.2.x+
+   dan auto-bersih patch.pck lama di telefon pemain).
 ================================================================================

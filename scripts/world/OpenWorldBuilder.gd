@@ -59,8 +59,8 @@ var _lightning_flash_timer: float = 0.0
 var _thunder_delay_timer: float = -1.0
 
 # Shared Pre-Baked World Materials (Created ONCE at startup -> zero shader stutter during streaming)
-var mat_asphalt: StandardMaterial3D
-var mat_touge: StandardMaterial3D
+var mat_asphalt: ShaderMaterial
+var mat_touge: ShaderMaterial
 var mat_concrete: StandardMaterial3D
 var mat_sidewalk: StandardMaterial3D
 var mat_curb: StandardMaterial3D
@@ -828,6 +828,7 @@ func _apply_weather_mode(mode: int) -> void:
 			obelisk_glow = 0.45
 			window_glow = 0.22
 			lamp_glow = 0.12
+			wet_level = 0.28
 		GameConfig.WeatherMode.TENGAH_HARI:
 			sun_rot_deg = Vector3(-72.0, -20.0, 0.0)
 			sun_col = Color(1.0, 0.98, 0.92)
@@ -905,6 +906,7 @@ func _apply_weather_mode(mode: int) -> void:
 			obelisk_glow = 1.25
 			window_glow = 1.35
 			lamp_glow = 1.85
+			wet_level = 0.35
 		GameConfig.WeatherMode.HUJAN_RENYAI:
 			sun_rot_deg = Vector3(-45.0, -30.0, 0.0)
 			sun_col = Color(0.76, 0.82, 0.90)
@@ -920,7 +922,7 @@ func _apply_weather_mode(mode: int) -> void:
 			obelisk_glow = 1.15
 			window_glow = 1.25
 			lamp_glow = 1.75
-			wet_level = 0.55
+			wet_level = 0.62
 		GameConfig.WeatherMode.HUJAN_LEBAT:
 			sun_rot_deg = Vector3(-50.0, -25.0, 0.0)
 			sun_col = Color(0.62, 0.69, 0.80)
@@ -978,7 +980,7 @@ func _apply_weather_mode(mode: int) -> void:
 	if mat_lamp_bulb != null:
 		mat_lamp_bulb.emission_energy_multiplier = lamp_glow
 
-	_apply_wet_surface_materials(wet_level)
+	_apply_wet_surface_materials(wet_level, sky_top, sky_hor)
 	_apply_rain_emitter_and_audio()
 
 	if _weather_mode == GameConfig.WeatherMode.HUJAN_LEBAT:
@@ -992,17 +994,27 @@ func _apply_weather_mode(mode: int) -> void:
 		_thunder_delay_timer = -1.0
 
 
-func _apply_wet_surface_materials(wet_level: float) -> void:
-	if mat_asphalt != null:
-		mat_asphalt.roughness = lerpf(0.92, 0.24, wet_level)
-		mat_asphalt.metallic = lerpf(0.0, 0.18, wet_level)
-	if mat_touge != null:
-		mat_touge.roughness = lerpf(0.90, 0.26, wet_level)
-		mat_touge.metallic = lerpf(0.0, 0.16, wet_level)
+func _apply_wet_surface_materials(wet_level: float, sky_top: Color = Color(0.18, 0.23, 0.30), sky_hor: Color = Color(0.38, 0.43, 0.50)) -> void:
+	var is_heavy: bool = (_weather_mode == GameConfig.WeatherMode.HUJAN_LEBAT)
+	var is_light: bool = (_weather_mode == GameConfig.WeatherMode.HUJAN_RENYAI)
+	var ripple_amt: float = 0.0
+	if _graphics_quality >= 1:
+		if is_heavy:
+			ripple_amt = 1.0
+		elif is_light:
+			ripple_amt = 0.55
+
+	for road_mat: ShaderMaterial in [mat_asphalt, mat_touge]:
+		if road_mat != null:
+			road_mat.set_shader_parameter("wet_level", clampf(wet_level, 0.0, 1.0))
+			road_mat.set_shader_parameter("rain_ripple", ripple_amt)
+			road_mat.set_shader_parameter("sky_top_col", sky_top)
+			road_mat.set_shader_parameter("sky_horizon_col", sky_hor)
 	if mat_concrete != null:
-		mat_concrete.roughness = lerpf(0.88, 0.34, wet_level)
+		mat_concrete.roughness = lerpf(0.88, 0.30, wet_level)
+		mat_concrete.metallic = lerpf(0.0, 0.10, wet_level)
 	if mat_sidewalk != null:
-		mat_sidewalk.roughness = lerpf(0.90, 0.38, wet_level)
+		mat_sidewalk.roughness = lerpf(0.90, 0.36, wet_level)
 
 
 func _apply_rain_emitter_and_audio() -> void:
@@ -1168,18 +1180,122 @@ func _create_building_facade_textures() -> Array[ImageTexture]:
 	return [ImageTexture.create_from_image(img_alb), ImageTexture.create_from_image(img_emi)]
 
 
-func _create_procedural_materials() -> void:
-	mat_asphalt = StandardMaterial3D.new()
-	mat_asphalt.albedo_texture = _make_speckled_texture(Color(0.17, 0.18, 0.21), 0.045, 0, 1.0, 101)
-	mat_asphalt.uv1_triplanar = true
-	mat_asphalt.uv1_scale = Vector3(0.22, 0.22, 0.22)
-	mat_asphalt.roughness = 0.92
+func _create_wet_road_shader() -> Shader:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
 
-	mat_touge = StandardMaterial3D.new()
-	mat_touge.albedo_texture = _make_speckled_texture(Color(0.21, 0.22, 0.24), 0.055, 0, 1.0, 202)
-	mat_touge.uv1_triplanar = true
-	mat_touge.uv1_scale = Vector3(0.24, 0.24, 0.24)
-	mat_touge.roughness = 0.90
+uniform sampler2D asphalt_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform float uv_scale = 0.22;
+uniform float wet_level : hint_range(0.0, 1.0) = 0.0;
+uniform float rain_ripple : hint_range(0.0, 1.0) = 0.0;
+uniform float base_roughness = 0.92;
+uniform vec3 sky_top_col : source_color = vec3(0.18, 0.23, 0.30);
+uniform vec3 sky_horizon_col : source_color = vec3(0.38, 0.43, 0.50);
+
+varying vec3 world_pos;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash21(i);
+	float b = hash21(i + vec2(1.0, 0.0));
+	float c = hash21(i + vec2(0.0, 1.0));
+	float d = hash21(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec3 grain = texture(asphalt_tex, world_pos.xz * uv_scale).rgb;
+	vec3 col = grain;
+	float rough = base_roughness;
+	float metal = 0.0;
+	float spec = 0.45;
+	vec3 refl_add = vec3(0.0);
+
+	if (wet_level > 0.01) {
+		// Seamless world-space puddles (2-octave lightweight value noise)
+		float n1 = vnoise(world_pos.xz * 0.075);
+		float n2 = vnoise(world_pos.xz * 0.22 + vec2(13.7, 7.3));
+		float puddle_n = n1 * 0.68 + n2 * 0.32;
+
+		// Rain forms standing puddles; morning dew / fog creates subtle damp sheen only
+		float puddle_strength = smoothstep(0.32, 0.95, wet_level);
+		float thresh = mix(0.76, 0.44, puddle_strength);
+		float puddle = smoothstep(thresh, thresh + 0.13, puddle_n) * puddle_strength;
+
+		// Darken damp asphalt & deepen puddle pockets
+		float damp = wet_level * 0.52;
+		col *= mix(1.0, 0.54, clamp(damp + puddle * 0.48, 0.0, 0.92));
+
+		// Smooth glossy roughness inside puddles, damp sheen outside
+		float damp_rough = mix(base_roughness, 0.42, wet_level);
+		rough = mix(damp_rough, 0.06, puddle);
+		metal = mix(wet_level * 0.08, 0.22, puddle);
+		spec = mix(0.55, 0.92, puddle);
+
+		// Fresnel sky reflection on wet film & puddles (mobile-friendly SSR alternative)
+		float ndotv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+		float fresnel = pow(1.0 - ndotv, 2.8);
+		vec3 sky_refl = mix(sky_top_col, sky_horizon_col, clamp(fresnel * 1.15 + 0.22, 0.0, 1.0));
+
+		float refl_weight = (puddle * (0.30 + 0.58 * fresnel)) + (wet_level * 0.10 * fresnel);
+		col = mix(col, sky_refl * 1.08, clamp(refl_weight * 0.72, 0.0, 0.78));
+		refl_add = sky_refl * (puddle * (0.14 + 0.22 * fresnel) + wet_level * 0.04 * fresnel);
+
+		// Subtle animated raindrop rings inside puddles (disabled on LOW quality or dry/dew)
+		if (rain_ripple > 0.01 && puddle > 0.15) {
+			vec2 cell_uv = world_pos.xz * 0.72;
+			vec2 cell_id = floor(cell_uv);
+			vec2 local_uv = fract(cell_uv) - 0.5;
+			float phase = fract(TIME * 1.45 + hash21(cell_id));
+			float d = length(local_uv);
+			float ring = smoothstep(0.055, 0.0, abs(d - phase * 0.44)) * (1.0 - phase);
+			float rip = ring * rain_ripple * puddle;
+			rough = clamp(rough + rip * 0.22, 0.05, 0.65);
+			refl_add += vec3(0.24, 0.28, 0.34) * rip;
+		}
+	}
+
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	SPECULAR = spec;
+	EMISSION = refl_add;
+}
+"""
+	return sh
+
+
+func _make_wet_road_material(sh: Shader, tex: ImageTexture, uv_sc: float, base_rgh: float) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("asphalt_tex", tex)
+	sm.set_shader_parameter("uv_scale", uv_sc)
+	sm.set_shader_parameter("base_roughness", base_rgh)
+	sm.set_shader_parameter("wet_level", 0.0)
+	sm.set_shader_parameter("rain_ripple", 0.0)
+	return sm
+
+
+func _create_procedural_materials() -> void:
+	var road_shader: Shader = _create_wet_road_shader()
+	var asphalt_tex: ImageTexture = _make_speckled_texture(Color(0.17, 0.18, 0.21), 0.045, 0, 1.0, 101)
+	mat_asphalt = _make_wet_road_material(road_shader, asphalt_tex, 0.22, 0.92)
+
+	var touge_tex: ImageTexture = _make_speckled_texture(Color(0.21, 0.22, 0.24), 0.055, 0, 1.0, 202)
+	mat_touge = _make_wet_road_material(road_shader, touge_tex, 0.24, 0.90)
 
 	mat_concrete = StandardMaterial3D.new()
 	mat_concrete.albedo_texture = _make_speckled_texture(Color(0.30, 0.31, 0.33), 0.035, 16, 0.80, 303)
@@ -1420,7 +1536,7 @@ func _create_procedural_materials() -> void:
 # ==============================================================================
 # SHARED GEOMETRY & MULTIMESH HELPERS (USED BY ALL ZONEPACKS)
 # ==============================================================================
-func add_solid_box(box_size: Vector3, pos: Vector3, rot_deg: Vector3, mat: StandardMaterial3D, cast_shadows: bool = false, parent_node: Node3D = null) -> StaticBody3D:
+func add_solid_box(box_size: Vector3, pos: Vector3, rot_deg: Vector3, mat: Material, cast_shadows: bool = false, parent_node: Node3D = null) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = pos
 	body.rotation_degrees = rot_deg
@@ -1445,7 +1561,7 @@ func add_solid_box(box_size: Vector3, pos: Vector3, rot_deg: Vector3, mat: Stand
 	return body
 
 
-func add_visual_slab(slab_size: Vector3, pos: Vector3, mat: StandardMaterial3D, parent_node: Node3D = null) -> void:
+func add_visual_slab(slab_size: Vector3, pos: Vector3, mat: Material, parent_node: Node3D = null) -> void:
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = slab_size
@@ -1480,7 +1596,7 @@ func add_solid_cylinder_collider(radius: float, height: float, pos: Vector3, par
 	parent_node.add_child(sb)
 
 
-func add_ramp_between(p1: Vector3, p2: Vector3, width: float, mat: StandardMaterial3D, parent_node: Node3D = null) -> void:
+func add_ramp_between(p1: Vector3, p2: Vector3, width: float, mat: Material, parent_node: Node3D = null) -> void:
 	var diff: Vector3 = p2 - p1
 	var length: float = diff.length() + 1.8
 	var horiz: float = Vector2(diff.x, diff.z).length()
@@ -1530,7 +1646,7 @@ func add_ramp_between(p1: Vector3, p2: Vector3, width: float, mat: StandardMater
 	target_parent.add_child(body)
 
 
-func build_multimesh_unit_boxes(xforms: Array[Transform3D], cols: Array[Color], mat: StandardMaterial3D, parent_node: Node3D) -> void:
+func build_multimesh_unit_boxes(xforms: Array[Transform3D], cols: Array[Color], mat: Material, parent_node: Node3D) -> void:
 	if xforms.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -1551,7 +1667,7 @@ func build_multimesh_unit_boxes(xforms: Array[Transform3D], cols: Array[Color], 
 	parent_node.add_child(mmi)
 
 
-func build_multimesh_unit_boxes_plain(xforms: Array[Transform3D], mat: StandardMaterial3D, parent_node: Node3D) -> void:
+func build_multimesh_unit_boxes_plain(xforms: Array[Transform3D], mat: Material, parent_node: Node3D) -> void:
 	if xforms.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -1570,7 +1686,7 @@ func build_multimesh_unit_boxes_plain(xforms: Array[Transform3D], mat: StandardM
 	parent_node.add_child(mmi)
 
 
-func build_multimesh_cylinders(xforms: Array[Transform3D], cols: Array[Color], mat: StandardMaterial3D, parent_node: Node3D, radial_segs: int = 12) -> void:
+func build_multimesh_cylinders(xforms: Array[Transform3D], cols: Array[Color], mat: Material, parent_node: Node3D, radial_segs: int = 12) -> void:
 	if xforms.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -1793,7 +1909,7 @@ func _build_flat_road_network() -> void:
 		var is_horiz: bool = absf(diff.x) >= absf(diff.y)
 		var road_size: Vector3 = Vector3(length, 0.06, w) if is_horiz else Vector3(w, 0.06, length)
 		var y_off: float = 0.022 if kind_str == "bridge" else (0.018 if (kind_str == "highway" or kind_str == "coastal") else 0.015)
-		var r_mat: StandardMaterial3D = mat_touge if kind_str == "touge" else mat_asphalt
+		var r_mat: Material = mat_touge if kind_str == "touge" else mat_asphalt
 		add_visual_slab(road_size, Vector3(mid.x, y_off, mid.y), r_mat)
 
 		var dir: Vector2 = diff.normalized()
