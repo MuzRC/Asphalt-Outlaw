@@ -27,8 +27,7 @@ Nota untuk AI:
   * Full APK asas terkini: v1.6.4 (versionCode 164, ~98 MB). Semua 74 MB folder
     assets/ (16 kereta pemain, 7 trafik NPC, 1 polis, 4 watak PS1) sudah tertanam.
   * export_presets.cfg [preset.1] (AndroidPatch): exclude_filter="assets/*".
-  * .github/workflows/build-apk.yml kini auto-pilih mod binaan setiap kali push
-    ke main:
+  * .github/workflows/build-apk.yml auto-pilih mod binaan setiap kali push ke main:
     - Langkau automatik jika hanya docs/**, version.json, atau release_notes.md.
     - [full]/[apk] dalam mesej commit ATAU ubah assets/, project.godot, atau
       export_presets.cfg -> automatik bina Full APK (full_apk).
@@ -46,22 +45,20 @@ Nota untuk AI:
 
 3. STATUS PATCH TERKINI
 --------------------------------------------------------------------------------
-[SIAP & DIJANA] Naik Taraf CI/CD — Workflow Auto-Pilih Hibrid & Pengukuhan Keselamatan:
-  - .github/workflows/build-apk.yml:
-    * Tambah pencetus `push` ke `main` (dengan `paths-ignore` untuk docs/**,
-      version.json & release_notes.md) + `concurrency` elak konflik version.json.
-    * Tambah Langkah 1b (Auto Hibrid): kesan tanda commit ([full]/[apk], [win],
-      [pck]) & `git diff` fail berubah (assets/, project.godot, export_presets.cfg)
-      untuk pilih automatik antara pck_patch, full_apk, atau windows_exe.
-    * Pengukuhan keselamatan:
-      1. GEMINI_API_KEY dihantar melalui HTTP header `x-goog-api-key` (bukan URL)
-         dan log ralat tidak mendedahkan URL.
-      2. apksigner guna `--ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD`
-         (tiada kata laluan dalam senarai proses CLI).
-      3. Keystore ditulis ke `/tmp/release.keystore` (chmod 600) dengan
-         `trap ... EXIT` supaya dijamin terpadam walaupun binaan gagal.
+[SIAP & DIJANA — BELUM UJI TELEFON] Hotfix U2-1 — Baiki Tindihan Joystick & Pedal Gas:
+  - scripts/ui/HUDController.gd:
+    * _layout_u2_safe_areas(): Naikkan kluster _u2_left_utils (Lampu, Sepana &
+      Rangka Kereta) ke -346..-230 apabila steer_mode == SteerMode.JOYSTICK
+      supaya duduk kemas di atas bulatan Joystick tanpa bertindih.
+    * U1VectorIcon ("pedal_gas"): Buang bingkai segi empat dalaman yang nampak
+      berlapis dan lukis garisan grip pedal bersih terus dalam panel kaca lut sinar.
 
-[SIAP & DIJANA — BELUM UJI TELEFON] Fasa U2 — Rombakan UI Moden Bahagian Bawah:
+[SIAP & DIJANA] Naik Taraf CI/CD — Workflow Auto-Pilih Hibrid & Pengukuhan Keselamatan:
+  - .github/workflows/build-apk.yml: Pencetus push auto-hibrid (pck/full/win),
+    GEMINI_API_KEY via header x-goog-api-key, apksigner guna env: pass, dan
+    keystore di /tmp/release.keystore dengan trap EXIT cleanup.
+
+[SIAP & DIJANA] Fasa U2 — Rombakan UI Moden Bahagian Bawah:
   - CarVisuals.gd (suis manual lampu depan) & HUDController.gd (butang bulat
     Lampu & Sepana, ikon rangka kereta 4-warna HP, butang pil teal "Auto on",
     serta stereng & pedal lut sinar moden).
@@ -76,7 +73,7 @@ Nota untuk AI:
 4. FOKUS SEMASA & LANGKAH SETERUSNYA
 --------------------------------------------------------------------------------
 -> SEMUA 12 BAB & ENDGAME SIAP 100% (lihat docs/story.txt).
--> UJI FASA U2 DI TELEFON & SAHKAN WORKFLOW AUTO-PILIH BERJALAN LANCAR.
+-> UJI HOTFIX U2-1 DI TELEFON (sekaligus menguji workflow auto-pilih .pck).
 -> Sasaran seterusnya: kunci Full APK v2.0.0 Rasmi (versionCode 200) — rujuk
    docs/release_v2.txt untuk senarai semak penuh (guna tanda `[full]` dalam commit
    atau pilih `full_apk` secara manual).

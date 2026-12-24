@@ -77,17 +77,18 @@ class U1VectorIcon extends Control:
 			])
 			draw_colored_polygon(tri_r, icon_color)
 		elif icon_kind == "pedal_gas":
-			# Sleek vertical gas pedal with grip slats (matching reference UI)
-			var pw: float = minf(size.x * 0.62, 56.0)
-			var ph: float = minf(size.y * 0.72, 126.0)
+			# Clean vertical grip slats directly inside translucent pedal (no double box)
+			var pw: float = minf(size.x * 0.64, 64.0)
+			var ph: float = minf(size.y * 0.76, 138.0)
 			var rx: float = c.x - pw * 0.5
 			var ry: float = c.y - ph * 0.5
-			draw_rect(Rect2(rx, ry, pw, ph), Color(icon_color.r, icon_color.g, icon_color.b, 0.16), true)
-			draw_rect(Rect2(rx, ry, pw, ph), icon_color, false, 2.2)
+			var slat_col := Color(icon_color.r, icon_color.g, icon_color.b, 0.78)
 			for i: int in range(4):
-				var sx: float = rx + pw * (0.20 + float(i) * 0.20)
-				draw_line(Vector2(sx, ry + 12.0), Vector2(sx, ry + ph * 0.42), icon_color, 2.6, true)
-				draw_line(Vector2(sx, ry + ph * 0.58), Vector2(sx, ry + ph - 12.0), icon_color, 2.6, true)
+				var sx: float = rx + pw * (0.14 + float(i) * 0.24)
+				draw_line(Vector2(sx, ry + 8.0), Vector2(sx, ry + ph * 0.41), slat_col, 3.6, true)
+				draw_line(Vector2(sx, ry + ph * 0.59), Vector2(sx, ry + ph - 8.0), slat_col, 3.6, true)
+			# Subtle center pedal emblem
+			draw_line(Vector2(c.x - 10.0, c.y), Vector2(c.x + 10.0, c.y), Color(icon_color.r, icon_color.g, icon_color.b, 0.55), 2.2, true)
 		elif icon_kind == "pedal_brake":
 			# Angled brake shoe silhouette with side bracket lines
 			draw_line(Vector2(c.x - 24.0, c.y - 16.0), Vector2(c.x - 24.0, c.y + 16.0), icon_color, 2.4, true)
@@ -6306,6 +6307,9 @@ func _layout_u2_safe_areas(safe_l: float, safe_r: float) -> void:
 		if steer_mode == SteerMode.WHEEL:
 			_u2_left_utils.offset_top = -352.0
 			_u2_left_utils.offset_bottom = -236.0
+		elif steer_mode == SteerMode.JOYSTICK:
+			_u2_left_utils.offset_top = -346.0
+			_u2_left_utils.offset_bottom = -230.0
 		else:
 			_u2_left_utils.offset_top = -258.0
 			_u2_left_utils.offset_bottom = -142.0
