@@ -1,0 +1,37 @@
+================================================================================
+ASPHALT OUTLAW — RUJUKAN INDUK STORYLINE 72 JAM
+"SYNDICATE OF THE ARCHIPELAGO" | 12/12 BAB SIAP (96 MISI + 12 BOSS + 3 ENDGAME)
+================================================================================
+
+1. RINGKASAN SKALA KEMPEN
+--------------------------------------------------------------------------------
+- 4 Akta (StoryAct1..StoryAct4), 12 Bab, 48 Zon (100% kawasan peta 8x6 km).
+- 96 misi cerita skrip (60 Besar + 36 Kecil) + 12 Boss Showdown + 48 Kontrak Wilayah.
+- 3 Misi Endgame boleh ulang tanpa had (terbuka sebaik Viktor ditewaskan).
+- Jumlah kunci dwi-bahasa terkini dalam scripts/utils/Loc.gd:
+  1211 EN == 1211 MS (sifar duplikat, Bahasa Melayu Malaysia).
+
+2. JADUAL 12 BAB x 4 AKTA
+--------------------------------------------------------------------------------
+[SIAP] Akta 1 · Bab 1  (LVL 1-2)   | S4, S5, N4, S6 | Neon Rookies     — Rico   (Galant Tuned)
+[SIAP] Akta 1 · Bab 2  (LVL 3-5)   | S1, S2, S3, N3 | Harbor Drift     — Kira   (Nissan Silvia S15, ~211 km/j)
+[SIAP] Akta 1 · Bab 3  (LVL 6-7)   | S7, S8, N5, N6 | Midnight Rotary  — Ren    (Mazda RX-7 FD3S, ~231 km/j)
+[SIAP] Akta 2 · Bab 4  (LVL 8-9)   | N1, N2, M1, M2 | Iron Haulers     — Torque (F-150 SVT Raptor ~252 km/j / Kenworth W900)
+[SIAP] Akta 2 · Bab 5  (LVL 10-11) | M3, M4, M5, M6 | Highway V8       — Vega   (Ford Mustang GT '03, ~272 km/j)
+[SIAP] Akta 2 · Bab 6  (LVL 12-13) | M7, M8, H1, H2 | Chrome Outlaws   — Brick  (Plymouth Hemi Cuda, ~293 km/j)
+[SIAP] Akta 3 · Bab 7  (LVL 14-15) | N7, N8, H3, H4 | Mist Runners     — Sora   (Subaru Impreza WRX STi, ~313.5 km/j)
+[SIAP] Akta 3 · Bab 8  (LVL 16-17) | H5, H6, H7, H8 | Alpine Apex      — Kuro   (Mitsubishi Lancer Evo IX MR, ~334 km/j)
+[SIAP] Akta 3 · Bab 9  (LVL 18-19) | B1, B2, B3, B4 | Bay Syndicate    — Lukas  (Lotus Evora S, ~354.5 km/j)
+[SIAP] Akta 4 · Bab 10 (LVL 20-21) | B5, B6, B7, B8 | Showdown Kings   — Dante  (Nissan Skyline GT-R R34, ~375 km/j)
+[SIAP] Akta 4 · Bab 11 (LVL 22-23) | P1, P2, P3, P4 | Apex Guard       — Zane   (Murcielago -> GT-R R35, ~395.5 km/j)
+[SIAP] Akta 4 · Bab 12 (LVL 24-25) | P5, P6, P7, P8 | Crown of Asphalt — Viktor (Pagani Zonda F Finale, ~416 km/j)
+
+3. MOD ENDGAME PASCA-KEMPEN (BOLEH ULANG)
+--------------------------------------------------------------------------------
+- endgame_apex_rematch_viktor:
+  Ulangan Juara Apex 2 Pusingan ribut lwn Viktor Hyper-Zonda (435 km/j | RM 450,000 + 45,000 XP).
+- endgame_turf_defense_north:
+  Pertahanan Wilayah Tanah Tinggi H4-H5 (Kabus Tebal 405 km/j + Lari Polis 3-Bintang | RM 260,000 + 25,000 XP).
+- endgame_turf_defense_south:
+  Pertahanan Wilayah Teluk Selatan B5-B6 (2 Pusingan Malam 415 km/j GT-R R35 | RM 310,000 + 30,000 XP).
+================================================================================

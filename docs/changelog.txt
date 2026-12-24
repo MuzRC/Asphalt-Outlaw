@@ -1,0 +1,140 @@
+================================================================================
+ASPHALT OUTLAW — ARKIB CHANGELOG & SEJARAH PEMBANGUNAN
+Tarikh Kemas Kini: 2026-12-14 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
+================================================================================
+
+PENCAPAIAN TERAS [SIAP & LULUS]
+--------------------------------------------------------------------------------
+[SIAP & LULUS] Fasa M1 — Peta 8x6 km (48 Zon, 4 Jambatan Selat, Lazy Chunk 3x3).
+[SIAP & LULUS] Fasa N1 — Optimasi NPC Thermal-Safe (Trafik 22/34/50 + Ped 16/26/38).
+[SIAP & LULUS] Pembaikan Saiz .pck (< 1 MB) & Dev Mode MAX LVL 25 (XP).
+[SIAP & LULUS] Fasa S1a — Simpanan Storyline/Turf (Schema v2), Boss AI 400+ km/j & StoryNPC 3D.
+[SIAP & LULUS] Fasa S1b — UI Dialog Street Racing, Tab STORY 48-Zon Turf & Dev Story Controls.
+[SIAP & LULUS] Fasa S1c — Enjin StoryManager berbilang fasa & Penjana Kontrak 48 Zon.
+
+LOG TERPERINCI FASA & HOTFIX [SIAP & DIJANA / LULUS]
+--------------------------------------------------------------------------------
+[SIAP & DIJANA] Fasa P2 — Story Intro Card, Auto-Mula CH 01-1 & Kelipan Butang MISSION:
+  - scripts/story/StoryUI.gd (tanpa class_name):
+    * Tambah Kad Pengenalan Cerita (StoryIntroOverlay, full-rect selamat) untuk slot baharu
+      (Bab 1 & belum ada misi selesai): paparkan taklimat 12 Bab / 48 Zon & 2 butang
+      (MULAKAN KEMPEN >> | RONDA BEBAS DULU).
+  - scripts/ui/HUDController.gd:
+    * Semakan automatik sekali per sesi semasa bind_story_manager(); tekan MULAKAN KEMPEN
+      terus buka panggilan radio Vex (memanggil nama profil pemain) dan sebaik selesai
+      terus aktifkan misi pertama ch01_m1_first_spark (suar biru + GPS menyala).
+    * Tambah kelipan lembut warna emas pada butang MISSION bila tiada misi aktif
+      (dan kempen belum tamat) supaya pemain sentiasa tahu di mana mahu sambung cerita.
+  - scripts/utils/Loc.gd:
+    * Tambah 10 kunci dwi-bahasa Fasa P2 (1195 EN == 1195 MS, sifar duplikat).
+
+[SIAP & LULUS] Fasa S5c — GRAND FINALE Bab 12 (CROWN OF ASPHALT — Boss Viktor, Pagani Zonda F) + Mod Endgame:
+  - scripts/story/StoryAct4.gd (AKTA 4 LENGKAP — Bab 10, 11, 12 = 24 misi + 3 Misi Endgame boleh ulang):
+    * 5 Misi Besar Grand Finale Bab 12 (P5, P6, P7, P8):
+      1. ch12_m1_golden_sands         — Temui Elena + Pagani Zonda F (Pasir Emas P5) -> Pecut Malam P5 (+35% P5)
+      2. ch12_m2_tropical_drift       — Jalan kaki temui Vex (Tanjung Tropika P6) -> Drift 1,680 mata -> Duel Hujan 1v1 lwn Crown Enforcer GT-R R35 (+40% P6)
+      3. ch12_m3_paddock_lockdown     — Temui Det. Vance (Padok Selatan P7) -> Cabut 5 pemancar peti besi Sindiket -> Lari Polis 3-Bintang (+45% P7)
+      4. ch12_m4_outlaw_circuit_storm — Temui Elena (Litar Mega Outlaw P8) -> Lumba Ribut 2 Pusingan 1v1 lwn Soren (Pagani Zonda F 408 km/j) (+45% P8)
+      5. ch12_m5_crown_gauntlet       — Jalan kaki temui Vex (Gerbang P6/P7) -> Pecut Tengah Malam 4 Zon Akhir -> Lari Polis 3-Bintang (+35% P5)
+    * 3 Misi Kecil Bab 12: ch12_s1_tropical_titanium (+35% P6), ch12_s2_paddock_time_attack (+35% P7), ch12_s3_outlaw_circuit_drift (+35% P8).
+    * Mod Endgame Pasca-Kempen (endgame_apex_rematch_viktor, endgame_turf_defense_north, endgame_turf_defense_south).
+  - scripts/story/StoryManager.gd:
+    * Papar & aktifkan 3 misi Endgame automatik sebaik GameData.story_completed_campaign == true.
+  - scripts/utils/Loc.gd:
+    * Tambah 60 kunci dwi-bahasa Bab 12 & Endgame (1185 EN == 1185 MS, sifar duplikat).
+
+[SIAP & LULUS] Fasa S5b — Akta 4 · Bab 11 (APEX GUARD — Boss Zane, Murcielago LP640 & GT-R R35):
+  - scripts/story/StoryAct4.gd (P1, P2, P3, P4):
+    * 5 Misi Besar: ch11_m1_cape_sentinel, ch11_m2_coral_cliff_drift, ch11_m3_ridge_lockdown, ch11_m4_sunset_apex, ch11_m5_guard_gauntlet.
+    * 3 Misi Kecil: ch11_s1_coral_carbon_run, ch11_s2_ridge_time_attack, ch11_s3_sunset_drift_king.
+  - scripts/utils/Loc.gd: +44 kunci (1125 EN == 1125 MS).
+
+[SIAP & LULUS] Fasa S5a — Akta 4 · Bab 10 (SHOWDOWN KINGS — Boss Dante, Nissan Skyline GT-R R34):
+  - scripts/story/StoryAct4.gd (BAHARU, tanpa class_name; B5, B6, B7, B8):
+    * 5 Misi Besar: ch10_m1_marina_flash, ch10_m2_palm_cove_burn, ch10_m3_lagoon_intercept, ch10_m4_east_bay_thunder, ch10_m5_showdown_gauntlet.
+    * 3 Misi Kecil: ch10_s1_palm_cove_parts, ch10_s2_lagoon_sprint, ch10_s3_east_bay_drift.
+  - scripts/story/StoryManager.gd: Tambah preload StoryAct4.gd dan sambung Bab 10..12.
+  - scripts/utils/Loc.gd: +44 kunci (1081 EN == 1081 MS).
+
+[SIAP & LULUS] Fasa S4c — Akta 3 · Bab 9 (BAY SYNDICATE — Boss Lukas, Lotus Evora S | TAMAT AKTA 3):
+  - scripts/story/StoryAct3.gd (B1, B2, B3, B4):
+    * 5 Misi Besar: ch09_m1_bridge_landing, ch09_m2_shipyard_smoke, ch09_m3_bay_wiretap, ch09_m4_harborview_monsoon, ch09_m5_syndicate_finale.
+    * 3 Misi Kecil: ch09_s1_drydock_parts, ch09_s2_downtown_sprint, ch09_s3_harborview_drift.
+  - scripts/utils/Loc.gd: +44 kunci (1037 EN == 1037 MS).
+
+[SIAP & LULUS] Fasa S4b — Akta 3 · Bab 8 (ALPINE APEX — Boss Kuro, Mitsubishi Lancer Evo IX MR):
+  - scripts/story/StoryAct3.gd (H5, H6, H7, H8):
+    * 5 Misi Besar: ch08_m1_pine_canyon_run, ch08_m2_cloud_valley_apex, ch08_m3_eagle_crest_sweep, ch08_m4_northeast_storm, ch08_m5_alpine_gauntlet.
+    * 3 Misi Kecil: ch08_s1_cloud_valley_parts, ch08_s2_eagle_crest_sprint, ch08_s3_northeast_drift.
+  - scripts/utils/Loc.gd: +44 kunci (993 EN == 993 MS).
+
+[SIAP & LULUS] Fasa S4a — Akta 3 · Bab 7 (MIST RUNNERS — Boss Sora, Subaru Impreza WRX STi):
+  - scripts/story/StoryAct3.gd (BAHARU, tanpa class_name; N7, N8, H3, H4):
+    * 5 Misi Besar: ch07_m1_foothills_mist, ch07_m2_touge_gate, ch07_m3_radar_blackout, ch07_m4_crown_storm, ch07_m5_mist_gauntlet.
+    * 3 Misi Kecil: ch07_s1_touge_tires, ch07_s2_radar_sprint, ch07_s3_crown_drift.
+  - scripts/story/StoryManager.gd: Tambah preload StoryAct3.gd dan sambung Bab 7..9.
+  - scripts/utils/Loc.gd: +44 kunci (949 EN == 949 MS).
+
+[SIAP & LULUS] Fasa S3c — Akta 2 · Bab 6 (CHROME OUTLAWS — Boss Brick, Plymouth Hemi Cuda | TAMAT AKTA 2):
+  - scripts/story/StoryAct2.gd (M7, M8, H1, H2):
+    * 5 Misi Besar: ch06_m1_timber_chrome, ch06_m2_sunrise_burnout, ch06_m3_alpine_sweep, ch06_m4_misty_ridge_duel, ch06_m5_chrome_finale.
+    * 3 Misi Kecil: ch06_s1_sunrise_parts, ch06_s2_alpine_sprint, ch06_s3_misty_drift.
+  - scripts/utils/Loc.gd: +44 kunci (905 EN == 905 MS).
+
+[SIAP & LULUS] Fasa S3b — Akta 2 · Bab 5 (HIGHWAY V8 — Boss Vega, Ford Mustang GT '03):
+  - scripts/story/StoryAct2.gd (M3, M4, M5, M6):
+    * 5 Misi Besar: ch05_m1_freight_burn, ch05_m2_crossroads_roar, ch05_m3_greenwood_raid, ch05_m4_riverbend_rain, ch05_m5_v8_gauntlet.
+    * 3 Misi Kecil: ch05_s1_crossroads_parts, ch05_s2_greenwood_sprint, ch05_s3_riverbend_drift.
+  - scripts/utils/Loc.gd: +44 kunci (861 EN == 861 MS).
+
+[SIAP & LULUS] Fasa S3a — Akta 2 · Bab 4 (IRON HAULERS — Boss Torque, F-150 Raptor & Kenworth W900):
+  - scripts/story/StoryAct2.gd (BAHARU, tanpa class_name; N1, N2, M1, M2):
+    * 5 Misi Besar: ch04_m1_dam_toll, ch04_m2_quarry_thunder, ch04_m3_gorge_contraband, ch04_m4_ironstone_duel, ch04_m5_convoy_gauntlet.
+    * 3 Misi Kecil: ch04_s1_quarry_spares, ch04_s2_gorge_timber_run, ch04_s3_ironstone_drift.
+  - scripts/story/StoryManager.gd: Tambah preload StoryAct2.gd dan sambung Bab 4..6.
+  - scripts/utils/Loc.gd: +46 kunci (817 EN == 817 MS).
+
+[SIAP & LULUS] Fasa S2b — Kempen Penuh Bab 3 (MIDNIGHT ROTARY — Boss Ren, Mazda RX-7 FD3S | TAMAT AKTA 1):
+  - scripts/story/StoryAct1.gd (S7, S8, N5, N6):
+    * 5 Misi Besar: ch03_m1_resort_echo, ch03_m2_cape_apex, ch03_m3_forest_intercept, ch03_m4_valley_storm, ch03_m5_rotary_finale.
+    * 3 Misi Kecil: ch03_s1_forest_parts, ch03_s2_valley_sprint, ch03_s3_cape_drift_king.
+  - scripts/utils/Loc.gd: +44 kunci (771 EN == 771 MS).
+
+[SIAP & LULUS] Fasa S2a — Kempen Penuh Bab 2 (HARBOR DRIFT — Boss Kira, Nissan Silvia S15):
+  - scripts/story/StoryAct1.gd (S1, S2, S3, N3):
+    * 5 Misi Besar: ch02_m1_harbor_welcome, ch02_m2_refinery_burn, ch02_m3_industrial_raid, ch02_m4_cape_midnight, ch02_m5_harbor_gauntlet.
+    * 3 Misi Kecil: ch02_s1_industrial_cargo, ch02_s2_refinery_octane, ch02_s3_cape_drift_run.
+  - scripts/utils/Loc.gd: +44 kunci (727 EN == 727 MS).
+
+[SIAP & LULUS] Fasa P1b-2 — Menu Utama Skrin Penuh (Full-Screen Street Racing Dashboard):
+  - scripts/ui/TitleMenuUI.gd: Paparan Menu Utama Skrin Penuh (Bar Atas, Lajur Kiri Kad Profil & 2x2 Rekod Kerjaya, Lajur Kanan Dek Aksi, Bar Bawah Kredit Pencipta).
+  - scripts/utils/Loc.gd: +4 kunci (683 EN == 683 MS).
+
+[SIAP & LULUS] Hotfix P1b-1 — Baiki UI Menu Utama Bertindih & Kereta Tersepit Di Tugu Bulatan:
+  - Punca #1: Array Variant `stat_map.keys()` dalam TitleMenuUI.refresh_all() serta medan baharu pada GameConfig.gd (dimuat dari APK asas sebelum .pck).
+    -> Ganti kepada Array[String] eksplisit, sembunyi 6 panel Garaj sebelum refresh_all(), dan pindahkan open_garage_directly & is_quick_resume_enabled() ke GameData.gd.
+  - Punca #2: _is_position_safe_for_resume() tidak menolak jejari pulau tugu (0, 0).
+    -> Tolak jejari < 36m dari (0, 0), bina _prime_initial_chunks() dahulu, auto-save hanya bila kereta rata tanpa sentuhan dinding, dan auto-tolak keluar ke 39m jika RESET dalam tugu.
+
+[SIAP & LULUS] Fasa P1b — Paparan Menu Utama, Kad Profil Kerjaya & Pengurus 3 Slot:
+  - scripts/ui/TitleMenuUI.gd (BAHARU, tanpa class_name): Overlay Menu Utama + Modal 2-Tab (PROFIL & KERJAYA | 3 SLOT SIMPANAN).
+  - scripts/ui/GarageController.gd: Sokongan Quick Resume, butang MENU di TopBar, auto-kemas kini 3D kereta bila tukar slot.
+  - scripts/utils/Loc.gd: +40 kunci (679 EN == 679 MS).
+
+[SIAP & LULUS] Fasa P1a — Enjin 3-Slot Save, Profil Pelumba, Kerjaya & Lokasi Terakhir:
+  - scripts/autoload/GameData.gd: user://save_slot_1..3.json + save_slots_meta.json (auto-migrasi dari save_data.json, SAVE_SCHEMA_VERSION = 2).
+  - scripts/autoload/GameConfig.gd: Tetapan "quick_resume" & bendera sesi open_garage_directly.
+  - scripts/world/OpenWorldBuilder.gd: Sambung lokasi terakhir & cuaca tersimpan, auto-simpan setiap 45 saat & masa keluar babak.
+  - scripts/ui/HUDController.gd: Rekod masa main, KM, laju tertinggi, butang SIMPAN SEKARANG & suis AUTO-PANDU.
+  - scripts/utils/Loc.gd: +19 kunci (639 EN == 639 MS).
+
+[SIAP & LULUS] Hotfix S1d-1 — Baiki Butang TALK & Kotak Dialog StoryUI:
+  - StoryUI.gd & HUDController.gd guna set_anchors_and_offsets_preset() + reset offset 0.0, dan kecualikan kawasan butang TALK daripada Joystick & seret kamera 360.
+
+[SIAP & LULUS] Fasa S1d — Kempen Penuh Bab 1 (NEON ROOKIES — 5 Besar + 3 Kecil):
+  - scripts/story/StoryAct1.gd (BAHARU, tanpa class_name; S4, S5, N4, S6).
+    * 5 Misi Besar: ch01_m1_first_spark, ch01_m2_elena_intel, ch01_m3_suburb_heat, ch01_m4_village_drift, ch01_m5_neon_gauntlet.
+    * 3 Misi Kecil: ch01_s1_vex_parts, ch01_s2_airstrip_tune, ch01_s3_village_supply.
+  - scripts/story/StoryManager.gd: Muat StoryAct1 secara dinamik.
+  - scripts/utils/Loc.gd: +46 kunci (620 EN == 620 MS).
+================================================================================

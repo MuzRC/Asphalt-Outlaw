@@ -1,0 +1,101 @@
+================================================================================
+ASPHALT OUTLAW — DOKUMEN HANDOFF UTAMA
+Tarikh Kemas Kini: 2026-12-14 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
+================================================================================
+
+1. PETA FAIL RUJUKAN (BACA IKUT KEPERLUAN SAHAJA)
+--------------------------------------------------------------------------------
+- Kerja harian / baiki bug biasa       -> docs/handoff.txt (fail ini)
+- Semak sejarah patch & hotfix lama    -> docs/changelog.txt
+- Ubah misi, Boss, RM/XP atau Loc.gd   -> docs/story.txt
+- Audit & kunci Full APK v2.0.0        -> docs/release_v2.txt
+
+Nota untuk AI:
+- Jika dalam mod sembang biasa dan tugasan memerlukan sejarah lama, data cerita
+  atau checklist v2.0.0, minta pengguna lampirkan fail berkaitan di atas.
+- Jika dalam mod ejen yang boleh membaca repo, buka fail berkaitan sahaja tanpa
+  membaca semua fail sekaligus.
+
+2. PERATURAN WAJIB PROJEK & ALIRAN KERJA
+--------------------------------------------------------------------------------
+- KEMAS KINI HANDOFF SETIAP PUSH (WAJIB):
+  Setiap kali ada patch / push kemas kini baharu, docs/handoff.txt (dan fail
+  docs/ lain jika berkaitan) MESTI dikemas kini serentak dalam pakej ZIP & commit.
+- PENDEKATAN BERFASA MIKRO:
+  Bincang & sahkan skop dahulu sebelum jana fail; kekalkan patch kecil (2-5 fail).
+- MOD BINAAN HARIAN (.PCK KECIL < 1.5 MB):
+  * Full APK asas terkini: v1.6.4 (versionCode 164, ~98 MB). Semua 74 MB folder
+    assets/ (16 kereta pemain, 7 trafik NPC, 1 polis, 4 watak PS1) sudah tertanam.
+  * export_presets.cfg [preset.1] (AndroidPatch): exclude_filter="assets/*".
+- DASAR SKRIP .PCK:
+  Semua skrip baharu dimuat guna preload() dan DILARANG guna `class_name`.
+- KESELAMATAN SIMPANAN PEMAIN:
+  JANGAN naikkan SAVE_SCHEMA_VERSION = 2 dalam GameData.gd.
+- BAHASA & TERMUX:
+  * Dwi-bahasa 1:1 EN & MS (Bahasa Melayu Malaysia — TIADA bahasa Indonesia).
+  * Arahan Termux guna Bash tulen & $HOME/_tmp_patch (tiada /tmp, tiada Python).
+  * Sentiasa guna `git pull --rebase --autostash origin main` sebelum `git push`.
+
+3. STATUS PATCH TERKINI (BELUM DISAHKAN LULUS UJIAN TELEFON)
+--------------------------------------------------------------------------------
+[SIAP & DIJANA] Hotfix D2-1 — Baiki Teleport Tunda Percuma Ke Safehouse (RigidBody3D Sync):
+  - Punca ditemui: CarPhysics.place_on_race_grid() sebelum ini hanya ubah
+    global_position/global_rotation secara terus dari butang UI (luar pusingan fizik),
+    menyebabkan Godot 4.6 RigidBody3D menimpa semula kedudukan kereta ke lokasi
+    kemalangan asal, selain yaw Safehouse guna 0.0 dan ui_hold_brake masih aktif.
+  - CarPhysics.gd:
+    * Tambah _apply_body_teleport() + _integrate_forces(state) dengan
+      PhysicsServer3D.body_set_state() (TRANSFORM, LINEAR_VELOCITY, ANGULAR_VELOCITY)
+      serta langkau 1 tick daya fizik semasa teleport supaya place_on_race_grid() dan
+      recover_vehicle() 100% lekat tanpa ditolak balik enjin fizik.
+  - scripts/ui/HUDController.gd:
+    * _on_totalled_free_tow_pressed() kini lepaskan ui_hold_brake/input_handbrake dahulu,
+      muatkan chunk sekeliling Safehouse (_prime_initial_chunks), teleport guna
+      WorldMapData.PLAYER_HOUSE_YAW (PI), dan kemas kini label zon terus ke Coastal Safehouse.
+
+[SIAP & DIJANA] Fasa D2 — Panel Kecemasan Kereta Rosak Teruk (0% HP) & Tunda Anti-Softlock:
+  - scripts/ui/HUDController.gd:
+    * Modal KENDERAAN ROSAK TERUK (TotalledOverlay, full-rect selamat) muncul automatik
+      apabila HP jatuh 0% dan kenderaan hampir berhenti (<= 6 km/j selepas 0.45s atau
+      selepas 3.2s meluncur), serta terus dibuka jika pemain tekan RESET semasa enjin mati.
+    * 2 pilihan anti-softlock:
+      1. BAIKI DI TEMPAT 100% (RM 50-450 ikut kos kecemasan): pulih penuh 100% di lokasi
+         semasa (termasuk tegakkan kereta jika terbalik & elak tersepit di bulatan tengah).
+      2. TUNDA PERCUMA KE SAFEHOUSE (RM 0): sentiasa tersedia walau duit RM 0; batalkan
+         misi/lumba aktif, hantar kereta ke Coastal Safehouse & pulih 100% tanpa tersekat.
+    * Paparan langsung status kerosakan 4 peringkat pada HUD: butang NOS papar NOS KUNCI
+      dalam Mod Limp (1-25% HP) dan ENJIN MATI di 0% HP, serta tag status berwarna pada kluster.
+  - scripts/utils/Loc.gd:
+    * Tambah 16 kunci dwi-bahasa Fasa D2 (1211 EN == 1211 MS, sifar duplikat).
+
+[SIAP & DIJANA] Fasa D1 — Tala Kerosakan Kemalangan 4 Peringkat, Enjin Mati 0% HP & Ketahanan Berat:
+  - CarPhysics.gd (.pck patch selamat + signal baharu vehicle_totalled):
+    * Ambang impak dinaikkan ke 32 km/j (38 km/j jika tanpa sentuhan langsung) dengan
+      cooldown 0.55s untuk elak double-hit semasa melantun.
+    * Formula kerosakan: (impact_kmh - 24.0) * 0.30 (had 3..26 HP) dengan pengurangan
+      ikut berat casis sehingga -28% untuk kenderaan berat (Hiace, F-150, Raptor, Kenworth W900).
+    * Keluk Kuasa 4 Peringkat:
+      - 60%-100% HP: Normal (100% kuasa, NOS aktif).
+      - 26%-59% HP: Rosak Sederhana (86%-96% kuasa, NOS masih aktif).
+      - 1%-25% HP (Limp Mode): Kuasa jatuh 45%-56% & NOS dikunci (is_nos_locked_by_damage).
+      - 0% HP (Totalled / Enjin Mati): is_engine_dead = true, pedal minyak mati
+        (total_drive_force = 0), RPM turun ke 0, brek & brek tangan kekal berfungsi.
+  - CarVisuals.gd:
+    * Geselan ringan (<38 km/j ketika HP > 50%) hanya percik api + 1 serpihan tanpa
+      tanggalkan panel badan.
+    * Ambang bahagian tercabut: Tier 1 >= 38 km/j, Tier 2 >= 58 km/j atau HP <= 50%,
+      Tier 3 >= 78 km/j atau HP <= 25%.
+    * Asap enjin selaras 4 peringkat: tiada (>59%), putih/kelabu (26-59%),
+      hitam pekat (1-25%), hitam tebal maksimum (0% HP).
+  - CarAudio.gd:
+    * Enjin mati (0% HP): bunyi enjin, whine/turbo & NOS padam halus ke -60 dB;
+      letupan ekzos dimatikan; bunyi tayar menyeret kekal aktif jika meluncur.
+    * Limp Mode (1-25% HP): pic enjin sedikit berat/lemah (-8%).
+
+4. FOKUS SEMASA & LANGKAH SETERUSNYA
+--------------------------------------------------------------------------------
+-> SEMUA 12 BAB & ENDGAME SIAP 100% (lihat docs/story.txt).
+-> FASA D1, D2 & HOTFIX D2-1 SIAP DIJANA — tunggu pengesahan ujian penuh di telefon.
+-> Sasaran seterusnya: kunci Full APK v2.0.0 Rasmi (versionCode 200) — rujuk
+   docs/release_v2.txt untuk senarai semak penuh.
+================================================================================

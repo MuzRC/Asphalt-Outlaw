@@ -1,0 +1,25 @@
+================================================================================
+ASPHALT OUTLAW — SENARAI SEMAK KELUARAN FULL APK v2.0.0 (versionCode 200)
+Tarikh Disediakan: 2026-12-14 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
+================================================================================
+
+1. UJIAN PENUH DI TELEFON (WAJIB SEBELUM KUNCI v2.0.0)
+--------------------------------------------------------------------------------
+[ ] Hotfix D2-1: Tunda Percuma ke Safehouse 100% lekat & menghadap arah betul.
+[ ] Fasa D2: Modal 0% HP (Baiki Di Tempat & Tunda Percuma RM 0) + tag NOS KUNCI / ENJIN MATI.
+[ ] Fasa D1: Kerosakan 4 peringkat, Limp Mode (1-25%), enjin mati (0%), bunyi & asap selaras.
+[ ] Aliran 3 Slot Simpanan (cipta, tukar Slot 1 <-> Slot 2, padam dengan 2-tekanan).
+[ ] Sambung lokasi terakhir & cuaca tersimpan (termasuk ujian anti-tersepit tugu bulatan).
+[ ] Tukar bahasa hidup EN <-> BM (pastikan tiada teks Bahasa Indonesia atau kunci mentah).
+[ ] Semakan keseimbangan ganjaran RM/XP & kelajuan Boss (Bab 1 -> Bab 12, Viktor 416 km/j & Apex 435 km/j).
+
+2. AUDIT KONFIGURASI & BINAAN
+--------------------------------------------------------------------------------
+[ ] Audit project.godot (tetapan nama, versi, ikon, orientasi skrin).
+[ ] Audit export_presets.cfg (pastikan preset Android Full sertakan semua assets/, preset AndroidPatch kekal exclude_filter="assets/*").
+[ ] Audit .github/workflows/ (pastikan aliran binaan APK v2.0.0 tepat).
+[ ] Audit version.json (naikkan kepada v2.0.0 / versionCode 200).
+[ ] Tanam semua skrip terkini (Storyline 12 Bab, 3-Slot Save, Menu Utama Skrin Penuh, GameConfig.gd) terus dalam APK asas.
+[ ] Pastikan GameConfig.try_load_local_patch() auto-bersih patch.pck lama selepas naik taraf.
+[ ] WAJIB kekalkan SAVE_SCHEMA_VERSION = 2 dalam GameData.gd supaya simpanan pemain sedia ada 100% selamat.
+================================================================================
