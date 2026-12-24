@@ -1,6 +1,6 @@
 ================================================================================
 ASPHALT OUTLAW — ARKIB CHANGELOG & SEJARAH PEMBANGUNAN
-Tarikh Kemas Kini: 2026-12-14 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
+Tarikh Kemas Kini: 2026-12-24 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
 PENCAPAIAN TERAS [SIAP & LULUS]
@@ -14,6 +14,45 @@ PENCAPAIAN TERAS [SIAP & LULUS]
 
 LOG TERPERINCI FASA & HOTFIX [SIAP & DIJANA / LULUS]
 --------------------------------------------------------------------------------
+[SIAP & DIKUNCI] Keluaran Full APK Rasmi v2 (Semua Skrip, Storyline 12 Bab, UI Moden & Jalan Basah):
+  - project.godot, export_presets.cfg, GameConfig.gd & GameData.gd diaudit penuh:
+    * Semua 16 kereta pemain, 7 trafik NPC, polis, 4 watak & semua skrip terkini
+      ditanam terus dalam Full APK asas (auto-bersih patch.pck lama di telefon).
+    * SAVE_SCHEMA_VERSION = 2 dikekalkan (3-slot simpanan pemain 100% selamat).
+
+[SIAP & LULUS] Fasa R1 — Shader Jalan Basah Lopak Pantulan (Hujan) & Embun Pagi:
+  - scripts/world/OpenWorldBuilder.gd:
+    * ShaderMaterial prosedural ringan (gl_compatibility Android-safe, world-space XZ)
+      pada mat_asphalt & mat_touge dengan pantulan langit Fresnel + riak hujan halus.
+    * 4 tahap kebasahan automatik: Hujan Lebat (1.0), Hujan Renyai (0.62),
+      Embun Pagi (0.28) & Kabus Tebal (0.35), serta asfalt kering biasa (0.0).
+
+[SIAP & LULUS] Naik Taraf CI/CD — Workflow Auto-Pilih Hibrid & Keselamatan:
+  - .github/workflows/build-apk.yml:
+    * Auto-pilih pck_patch / full_apk / windows_exe setiap kali push ke main
+      (paths-ignore untuk docs/**, tanda [full]/[win]/[pck] & diff aset/konfig).
+    * Pengukuhan keselamatan: GEMINI_API_KEY melalui header x-goog-api-key,
+      apksigner guna env: pass, dan keystore di /tmp/release.keystore dengan trap EXIT.
+
+[SIAP & LULUS] Fasa U2 & Hotfix U2-1 — Rombakan UI Moden Bahagian Bawah:
+  - CarVisuals.gd: Suis manual lampu depan (toggle_headlights / is_headlights_on).
+  - scripts/ui/HUDController.gd: Butang bulat Lampu & Sepana, ikon rangka kereta
+    4-warna HP (U2CarWireframe), butang pil teal "Auto on / Auto off", stereng &
+    pedal kaca lut sinar bersih, serta pelarasan ketinggian bebas tindihan Joystick.
+
+[SIAP & LULUS] Fasa U1 — Rombakan UI Moden Bahagian Atas:
+  - scripts/world/WorldMapData.gd: Tambah get_zone_code(pos) (H1..P8, BR).
+  - scripts/ui/Minimap2D.gd: Mod minimap bulat penuh, kompas "N", jam halus & bingkai.
+  - scripts/ui/HUDController.gd: Minimap bulat + Pil RM (sorok FPS), 4 butang ikon
+    bulat (Pause, Kamera, Loceng/Misi bertitik merah, Menu '...'), dropdown '...',
+    Pil Speedometer kanan atas & Bar Zon/GPS berjarak automatik.
+
+[SIAP & LULUS] Fasa D1, D2 & Hotfix D2-1 — Sistem Kerosakan 4 Peringkat & Tunda Anti-Softlock:
+  - CarPhysics.gd, CarVisuals.gd, CarAudio.gd & HUDController.gd:
+    * Kerosakan 4 peringkat (Normal, Sederhana, Mod Limp 1-25% kunci NOS, Enjin Mati 0% HP).
+    * Modal TotalledOverlay (Baiki Di Tempat 100% & Tunda Percuma RM 0 ke Safehouse)
+      dengan RigidBody3D teleport sync (PhysicsServer3D.body_set_state).
+
 [SIAP & DIJANA] Fasa P2 — Story Intro Card, Auto-Mula CH 01-1 & Kelipan Butang MISSION:
   - scripts/story/StoryUI.gd (tanpa class_name):
     * Tambah Kad Pengenalan Cerita (StoryIntroOverlay, full-rect selamat) untuk slot baharu

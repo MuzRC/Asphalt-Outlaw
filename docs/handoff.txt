@@ -8,11 +8,11 @@ Tarikh Kemas Kini: 2026-12-24 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 - Kerja harian / baiki bug biasa       -> docs/handoff.txt (fail ini)
 - Semak sejarah patch & hotfix lama    -> docs/changelog.txt
 - Ubah misi, Boss, RM/XP atau Loc.gd   -> docs/story.txt
-- Audit & kunci Full APK v2.0.0        -> docs/release_v2.txt
+- Audit & kunci Full APK v2 Rasmi      -> docs/release_v2.txt
 
 Nota untuk AI:
 - Jika dalam mod sembang biasa dan tugasan memerlukan sejarah lama, data cerita
-  atau checklist v2.0.0, minta pengguna lampirkan fail berkaitan di atas.
+  atau checklist v2, minta pengguna lampirkan fail berkaitan di atas.
 - Jika dalam mod ejen yang boleh membaca repo, buka fail berkaitan sahaja tanpa
   membaca semua fail sekaligus.
 
@@ -24,8 +24,10 @@ Nota untuk AI:
 - PENDEKATAN BERFASA MIKRO:
   Bincang & sahkan skop dahulu sebelum jana fail; kekalkan patch kecil (2-5 fail).
 - MOD BINAAN HARIAN (.PCK KECIL < 1.5 MB) & WORKFLOW AUTO HIBRID:
-  * Full APK asas terkini: v1.6.4 (versionCode 164, ~98 MB). Semua 74 MB folder
-    assets/ (16 kereta pemain, 7 trafik NPC, 1 polis, 4 watak PS1) sudah tertanam.
+  * Full APK asas terkini: Keluaran Full APK v2 Rasmi (auto-versi v2.2.x+,
+    versionCode >= 223). Semua 74 MB folder assets/ & semua skrip terkini
+    (Storyline 12 Bab, UI Moden U1/U2, Jalan Basah R1, Kerosakan D1/D2) sudah
+    tertanam penuh dalam APK asas; patch.pck lama dibersihkan automatik.
   * export_presets.cfg [preset.1] (AndroidPatch): exclude_filter="assets/*".
   * .github/workflows/build-apk.yml auto-pilih mod binaan setiap kali push ke main:
     - Langkau automatik jika hanya docs/**, version.json, atau release_notes.md.
@@ -45,43 +47,26 @@ Nota untuk AI:
 
 3. STATUS PATCH TERKINI
 --------------------------------------------------------------------------------
-[SIAP & DIJANA — BELUM UJI TELEFON] Fasa R1 — Jalan Basah Lopak Pantulan & Embun Pagi:
-  - scripts/world/OpenWorldBuilder.gd:
-    * Tukar mat_asphalt & mat_touge kepada ShaderMaterial prosedural ringan
-      (gl_compatibility Android-safe, koordinat dunia XZ supaya lopak bersambung
-      licin di simpang tanpa garisan putus).
-    * Pantulan langit Fresnel automatik dalam lopak air (mengikut warna langit &
-      cahaya semasa) + riak titisan hujan halus pada grafik MEDIUM/HIGH.
-    * 4 tahap kebasahan automatik ikut cuaca:
-      - HUJAN_LEBAT (1.0): asfalt gelap basah, lopak luas berkilat + riak hujan.
-      - HUJAN_RENYAI (0.62): asfalt lembap, lopak sederhana + riak ringan.
-      - PAGI (0.28) & KABUS_TEBAL (0.35): kesan embun pagi / lembap lembut tanpa
-        lopak besar atau riak hujan.
-      - TENGAH_HARI, PETANG, MALAM, TENGAH_MALAM (0.0): asfalt kering biasa.
-    * Luaskan jenis parameter pembina jalan/kotak kepada `Material` supaya 100%
-      serasi dengan ZonePackCore, ZonePackNorth & ZonePackSouth.
+[SIAP & DIKUNCI] Keluaran Full APK v2 Rasmi (Trigger `[full]` via project.godot):
+  - Semua audit & ujian telefon dalam docs/release_v2.txt selesai 100%.
+  - Semua sejarah Fasa D1, D2, Hotfix D2-1, U1, U2, Hotfix U2-1, CI Auto-Hibrid,
+    dan Fasa R1 telah diarkibkan ke dalam docs/changelog.txt.
 
-[SIAP & LULUS] Hotfix U2-1 & Fasa U2 — Rombakan UI Moden Bahagian Bawah:
-  - CarVisuals.gd & HUDController.gd (suis lampu, sepana, wireframe HP, teal
-    Auto pill, pedal lut sinar bersih & clearance Joystick). Lulus ujian telefon.
+[SIAP & LULUS] Fasa R1 — Shader Jalan Basah Lopak Pantulan (Hujan) & Embun Pagi:
+  - scripts/world/OpenWorldBuilder.gd. Lulus ujian telefon.
+
+[SIAP & LULUS] Fasa U1, U2 & Hotfix U2-1 — Rombakan UI Moden Penuh (Atas & Bawah):
+  - WorldMapData.gd, Minimap2D.gd, CarVisuals.gd & HUDController.gd. Lulus ujian.
 
 [SIAP & LULUS] Naik Taraf CI/CD — Workflow Auto-Pilih Hibrid & Keselamatan:
   - .github/workflows/build-apk.yml. Lulus.
 
-[SIAP & LULUS] Fasa U1 — Rombakan UI Moden Bahagian Atas:
-  - WorldMapData.gd, Minimap2D.gd & HUDController.gd. Lulus ujian telefon.
-
-[SIAP & LULUS] Audit Konfigurasi v2.0.0:
-  - project.godot, export_presets.cfg, version.json, GameConfig.gd & GameData.gd
-    sudah diaudit dan lulus (SAVE_SCHEMA_VERSION = 2 kekal, auto-bersih patch.pck
-    sedia).
-
 4. FOKUS SEMASA & LANGKAH SETERUSNYA
 --------------------------------------------------------------------------------
 -> SEMUA 12 BAB & ENDGAME SIAP 100% (lihat docs/story.txt).
--> FASA R1 SIAP DIJANA — uji rupa jalan basah (Hujan Lebat, Hujan Renyai & Pagi)
-   dan FPS di telefon dahulu.
--> Sebaik Fasa R1 lulus ujian telefon: terus kunci Full APK Rasmi baharu dengan
-   tanda `[full]` dalam commit atau mod manual `full_apk` (akan jana APK v2.2.x+
-   dan auto-bersih patch.pck lama di telefon pemain).
+-> KELUARAN FULL APK v2 RASMI SIAP DIKUNCI — pasang & uji Full APK baharu di
+   telefon untuk pastikan auto-bersih patch.pck lama & 3-slot simpanan kekal utuh.
+-> Selepas Full APK v2 stabil, sebarang ciri baharu (contohnya binaan Windows PC
+   Beta `[win]` atau Fasa NPC/kandungan tambahan) boleh diteruskan semula guna
+   patch ringan `.pck` seperti biasa.
 ================================================================================

@@ -1,25 +1,30 @@
 ================================================================================
-ASPHALT OUTLAW — SENARAI SEMAK KELUARAN FULL APK v2.0.0 (versionCode 200)
-Tarikh Disediakan: 2026-12-14 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
+ASPHALT OUTLAW — SENARAI SEMAK KELUARAN FULL APK v2 RASMI
+Tarikh Dikunci: 2026-12-24 | Repo: MuzRC/Asphalt-Outlaw | Enjin: Godot 4.6
 ================================================================================
 
-1. UJIAN PENUH DI TELEFON (WAJIB SEBELUM KUNCI v2.0.0)
+1. UJIAN PENUH DI TELEFON [SELESAI & LULUS]
 --------------------------------------------------------------------------------
-[ ] Hotfix D2-1: Tunda Percuma ke Safehouse 100% lekat & menghadap arah betul.
-[ ] Fasa D2: Modal 0% HP (Baiki Di Tempat & Tunda Percuma RM 0) + tag NOS KUNCI / ENJIN MATI.
-[ ] Fasa D1: Kerosakan 4 peringkat, Limp Mode (1-25%), enjin mati (0%), bunyi & asap selaras.
-[ ] Aliran 3 Slot Simpanan (cipta, tukar Slot 1 <-> Slot 2, padam dengan 2-tekanan).
-[ ] Sambung lokasi terakhir & cuaca tersimpan (termasuk ujian anti-tersepit tugu bulatan).
-[ ] Tukar bahasa hidup EN <-> BM (pastikan tiada teks Bahasa Indonesia atau kunci mentah).
-[ ] Semakan keseimbangan ganjaran RM/XP & kelajuan Boss (Bab 1 -> Bab 12, Viktor 416 km/j & Apex 435 km/j).
+[x] Hotfix D2-1: Tunda Percuma ke Safehouse 100% lekat & menghadap arah betul.
+[x] Fasa D2: Modal 0% HP (Baiki Di Tempat & Tunda Percuma RM 0) + tag NOS KUNCI / ENJIN MATI.
+[x] Fasa D1: Kerosakan 4 peringkat, Limp Mode (1-25%), enjin mati (0%), bunyi & asap selaras.
+[x] Fasa U1, U2 & Hotfix U2-1: UI Moden Penuh (Minimap bulat, Pil RM, 4 ikon + dropdown,
+    Pil Speedometer, Bar GPS, Lampu, Sepana, Rangka Kereta 4-warna, Auto on & Pedal lut sinar).
+[x] Fasa R1: Shader jalan basah lopak pantulan (Hujan Lebat/Renyai) & embun pagi/kabus.
+[x] Aliran 3 Slot Simpanan (cipta, tukar Slot 1 <-> Slot 2, padam dengan 2-tekanan).
+[x] Sambung lokasi terakhir & cuaca tersimpan (termasuk ujian anti-tersepit tugu bulatan).
+[x] Tukar bahasa hidup EN <-> BM (sifar teks Bahasa Indonesia atau kunci mentah).
+[x] Semakan keseimbangan ganjaran RM/XP & kelajuan Boss (Bab 1 -> Bab 12 & Endgame).
 
-2. AUDIT KONFIGURASI & BINAAN
+2. AUDIT KONFIGURASI & BINAAN [SELESAI & LULUS]
 --------------------------------------------------------------------------------
-[ ] Audit project.godot (tetapan nama, versi, ikon, orientasi skrin).
-[ ] Audit export_presets.cfg (pastikan preset Android Full sertakan semua assets/, preset AndroidPatch kekal exclude_filter="assets/*").
-[ ] Audit .github/workflows/ (pastikan aliran binaan APK v2.0.0 tepat).
-[ ] Audit version.json (naikkan kepada v2.0.0 / versionCode 200).
-[ ] Tanam semua skrip terkini (Storyline 12 Bab, 3-Slot Save, Menu Utama Skrin Penuh, GameConfig.gd) terus dalam APK asas.
-[ ] Pastikan GameConfig.try_load_local_patch() auto-bersih patch.pck lama selepas naik taraf.
-[ ] WAJIB kekalkan SAVE_SCHEMA_VERSION = 2 dalam GameData.gd supaya simpanan pemain sedia ada 100% selamat.
+[x] Audit project.godot (tetapan nama, ikon, orientasi skrin, perender gl_compatibility).
+[x] Audit export_presets.cfg (preset Android Full sertakan semua assets/, preset
+    AndroidPatch kekal exclude_filter="assets/*", preset Windows Desktop sedia).
+[x] Audit .github/workflows/build-apk.yml (auto-pilih hibrid + pengukuhan keselamatan).
+[x] Audit version.json (auto-naik oleh workflow ke Full APK v2.2.x+ / versionCode >= 223).
+[x] Tanam semua skrip terkini (Storyline 12 Bab, 3-Slot Save, Menu Utama Skrin Penuh,
+    UI Moden U1/U2, Jalan Basah R1, Kerosakan D1/D2) terus dalam Full APK asas.
+[x] Pastikan GameConfig.try_load_local_patch() auto-bersih patch.pck lama selepas naik taraf.
+[x] WAJIB kekalkan SAVE_SCHEMA_VERSION = 2 dalam GameData.gd (simpanan pemain 100% selamat).
 ================================================================================
